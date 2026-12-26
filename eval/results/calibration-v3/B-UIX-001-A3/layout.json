@@ -1,0 +1,166 @@
+{
+ "desktop_slack": [
+  {
+   "id": "tension",
+   "text": "Tension 97/100",
+   "box": [
+    40,
+    40,
+    161,
+    40
+   ],
+   "font_px": 18,
+   "fg": "#FFFFFF",
+   "bg": "#123A54"
+  },
+  {
+   "id": "bait",
+   "text": "Bait 0",
+   "box": [
+    1803,
+    40,
+    77,
+    38
+   ],
+   "font_px": 18,
+   "fg": "#FFFFFF",
+   "bg": "#123A54"
+  },
+  {
+   "id": "warning",
+   "text": "Slack",
+   "box": [
+    924,
+    998,
+    72,
+    38
+   ],
+   "font_px": 18,
+   "fg": "#FFFFFF",
+   "bg": "#6B5F1F"
+  }
+ ],
+ "desktop_release": [
+  {
+   "id": "tension",
+   "text": "Tension 97/100",
+   "box": [
+    40,
+    40,
+    161,
+    40
+   ],
+   "font_px": 18,
+   "fg": "#FFFFFF",
+   "bg": "#123A54"
+  },
+  {
+   "id": "bait",
+   "text": "Bait 0",
+   "box": [
+    1803,
+    40,
+    77,
+    38
+   ],
+   "font_px": 18,
+   "fg": "#FFFFFF",
+   "bg": "#123A54"
+  },
+  {
+   "id": "warning",
+   "text": "Release the line immediately",
+   "box": [
+    817,
+    998,
+    286,
+    42
+   ],
+   "font_px": 18,
+   "fg": "#FFFFFF",
+   "bg": "#7A2F2F"
+  }
+ ],
+ "portrait_slack": [
+  {
+   "id": "tension",
+   "text": "Tension 97/100",
+   "box": [
+    10,
+    50,
+    161,
+    40
+   ],
+   "font_px": 18,
+   "fg": "#FFFFFF",
+   "bg": "#123A54"
+  },
+  {
+   "id": "bait",
+   "text": "Bait 0",
+   "box": [
+    303,
+    50,
+    77,
+    38
+   ],
+   "font_px": 18,
+   "fg": "#FFFFFF",
+   "bg": "#123A54"
+  },
+  {
+   "id": "warning",
+   "text": "Slack",
+   "box": [
+    159,
+    760,
+    72,
+    38
+   ],
+   "font_px": 18,
+   "fg": "#FFFFFF",
+   "bg": "#6B5F1F"
+  }
+ ],
+ "portrait_release": [
+  {
+   "id": "tension",
+   "text": "Tension 97/100",
+   "box": [
+    10,
+    50,
+    161,
+    40
+   ],
+   "font_px": 18,
+   "fg": "#FFFFFF",
+   "bg": "#123A54"
+  },
+  {
+   "id": "bait",
+   "text": "Bait 0",
+   "box": [
+    303,
+    50,
+    77,
+    38
+   ],
+   "font_px": 18,
+   "fg": "#FFFFFF",
+   "bg": "#123A54"
+  },
+  {
+   "id": "warning",
+   "text": "Release the line immediately",
+   "box": [
+    52,
+    758,
+    286,
+    42
+   ],
+   "font_px": 18,
+   "fg": "#FFFFFF",
+   "bg": "#7A2F2F"
+  }
+ ]
+}

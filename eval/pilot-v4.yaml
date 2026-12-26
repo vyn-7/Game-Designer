@@ -1,0 +1,35 @@
+id: pilot-v4
+status: frozen_before_screening
+date: "2026-12-26"
+base_commit: "082baa4"
+pack_builder: tools/prepare_artifact_calibration.py
+predecessor: pilot-v3
+
+pool:
+  tier: artifact_grader_case_wrapper_contract_repair
+  case_count: 1
+  pool_fingerprint: "00a8b0e11daf3b381976cdbc358d1b3a9d2cc99dec5b5a4e2b39c304c993348a"
+  cases:
+    - B-UIX-001
+  graders:
+    - tools/grade_artifacts.py
+
+repairs:
+  - "UIX001 task pack states the elements wrapper explicitly: each key holds an object holding an elements list."
+
+scoring:
+  run_pass_rule: "All automatic checks pass."
+  excluded_from_scoring: "Human checks and visual checks."
+
+calibration:
+  screening_runs_per_case: 1
+  candidate_confirmation_runs: 2
+  minimum_runs_for_retained_or_broken: 3
+  classification_reuse: "Same rules as pilot v1 in eval/pilot-v1.yaml."
+
+thresholds:
+  minimum_retained_for_efficacy_claim: 8
+  note: "Pool holds one case. Retention here tests the wrapper repair only. Efficacy pilot still needs the wider pool threshold from pilot v1."
+
+exclusions:
+  efficacy_claims_from_v4_alone: true

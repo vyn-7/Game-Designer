@@ -1,0 +1,39 @@
+id: pilot-v3
+status: calibration_complete
+date: "2026-12-26"
+frozen_manifest: eval/pilot-v3.yaml
+base_commit: "082baa4"
+
+counts:
+  pool: 2
+  provisional_ceiling: 1
+  retained_pilot: 0
+  broken_or_too_hard: 1
+  needs_confirmation: 0
+
+broken_cases:
+  - case: B-UIX-001
+    baseline_outcomes: [false, false, false]
+    cause: "All three baseline runs wrapped each layout.json key as a bare elements list. Grader requires a dict holding an elements list and reports missing elements for every frame before any element check runs, so box, contrast, bounds and text checks never executed. Pack note reads Each key holds an elements list, which all three agents parsed as key=list. Zero capability evidence either way; the v3 box repair (four item list) remains unexercised."
+
+passing_cases:
+  - case: B-VIS-001
+    baseline_outcomes: [true]
+    run_pass_rule: "All automatic checks pass."
+    details: "before_exact true, dims_ok true, in_bounds true, shift_px 130.0 (<=200 bound), after_exact true, unoccluded true, disp_ok true. The v2 dispositions defect is repaired and the baseline conforms."
+
+minimum_retained_for_efficacy_claim: 8
+efficacy_comparison_started: false
+efficacy_claims_from_v3_alone: true
+
+evidence:
+  scores: eval/results/calibration-v3/scores.json
+  submissions: eval/results/calibration-v3/
+  summary: eval/results/calibration-v3/summary.md
+
+notes:
+  - "B-VIS-001 screening run passed under the frozen pack; submission preserved under eval/results/calibration-v3/B-VIS-001-A1."
+  - "B-UIX-001 zero passes across three runs -> broken_or_too_hard per pilot v1 classification rules reused by v3."
+  - "Pool fingerprint re-verified by harness owner after screening: recomputed ac9033b1058a58841cd9f4ef307934b316fcf04f356f83422b6511846a1b0c20 matches the freeze record exactly. The all-ten-case rebuild formula hashes differently by construction and is not the freeze formula."
+  - "Visual check C2 excluded from scoring on both cases per freeze exclusions."
+  - "Next: pack repair states the wrapper explicitly (v4 freeze) before any B-UIX-001 capability claim."

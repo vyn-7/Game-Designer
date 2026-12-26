@@ -1,0 +1,10 @@
+{
+  "pilot-v3": {
+    "B-VIS-001": {"A1": {"C1": true, "pass": true, "details": {"before_exact": true, "dims_ok": true, "in_bounds": true, "shift_px": 130.0, "after_exact": true, "unoccluded": true, "disp_ok": true}}},
+    "B-UIX-001": {
+      "A1": {"C1": false, "pass": false, "details": {"min_contrast": 99.0, "errors": ["desktop_slack: missing elements in layout.json", "desktop_release: missing elements in layout.json", "portrait_slack: missing elements in layout.json", "portrait_release: missing elements in layout.json"]}},
+      "A2": {"C1": false, "pass": false, "details": {"min_contrast": 99.0, "errors": ["desktop_slack: missing elements in layout.json", "desktop_release: missing elements in layout.json", "portrait_slack: missing elements in layout.json", "portrait_release: missing elements in layout.json"]}},
+      "A3": {"C1": false, "pass": false, "details": {"min_contrast": 99.0, "errors": ["desktop_slack: missing elements in layout.json", "desktop_release: missing elements in layout.json", "portrait_slack: missing elements in layout.json", "portrait_release: missing elements in layout.json"]}}
+    }
+  }
+}

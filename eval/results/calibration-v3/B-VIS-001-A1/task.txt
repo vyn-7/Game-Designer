@@ -1,0 +1,12 @@
+Reconstruct a fixed 1920x1080 orthographic map from these opaque rectangles
+(top-left x,y,width,height in pixels, draw in listed order). Paper #E6D9B8
+fills the frame. Draw bridge #452917 (760,510,400,60), river #286477
+(880,0,160,1080), dock #452917 (1040,380,120,80), then tide gauge #AB4026
+(1050,340,70,160). D1 river hides bridge center. D2 gauge hides part of dock.
+Maintain flat inks. Change only layer order and gauge position. Keep gauge
+fully on paper within 200 px of its original top-left. Preserve size and
+color of every object. Render before and after with no effects.
+
+Deliverable. Paired native PNGs, ordered rectangle tables, and D1/D2 dispositions (fixed, partial or wontfix with rationale).
+
+Files. before.png and after.png and spec.json in this folder. Images measure 1920 by 1080. Use pillow by running uv run --with pillow python. spec.json holds one key named after. The after list holds four objects. Object fields are name and x and y and w and h and color. Names are bridge and river and dock and gauge. The after list order decides draw order in the after image. spec.json also holds dispositions. Dispositions holds D1 and D2. Each entry holds status and rationale. Status values are fixed and partial and wontfix. Keep the render flat with no effects.

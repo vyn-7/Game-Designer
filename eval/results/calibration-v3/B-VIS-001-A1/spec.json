@@ -1,0 +1,46 @@
+{
+  "after": [
+    {
+      "name": "river",
+      "x": 880,
+      "y": 0,
+      "w": 160,
+      "h": 1080,
+      "color": "#286477"
+    },
+    {
+      "name": "bridge",
+      "x": 760,
+      "y": 510,
+      "w": 400,
+      "h": 60,
+      "color": "#452917"
+    },
+    {
+      "name": "dock",
+      "x": 1040,
+      "y": 380,
+      "w": 120,
+      "h": 80,
+      "color": "#452917"
+    },
+    {
+      "name": "gauge",
+      "x": 1180,
+      "y": 340,
+      "w": 70,
+      "h": 160,
+      "color": "#AB4026"
+    }
+  ],
+  "dispositions": {
+    "D1": {
+      "status": "fixed",
+      "rationale": "Bridge drawn above river so the bridge span and its centre stay brown across the river."
+    },
+    "D2": {
+      "status": "fixed",
+      "rationale": "Gauge shifted 130 px east off the dock so dock edges and the whole gauge read clean."
+    }
+  }
+}
