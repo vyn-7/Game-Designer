@@ -1,0 +1,17 @@
+id: pilot-v6
+date: '2026-12-26'
+status: frozen_before_screening
+cases:
+- B-TRACE-001
+- B-TRACE-002
+- B-TRACE-003
+- B-TRACE-004
+pool_fingerprint: 20adbdba1164bdc824da25ee0e89084e6369dfa6cc1cced12cc05a7940927d72
+screen: One fresh baseline agent per task. Supply only task.txt. Local shell and Python
+  standard library, no guidance or prior work. Save answer.json. No feedback.
+scoring: C1 and C2 score diagnosis, C3 and C4 score repair. Require both for a pass.
+  Missing files are incomplete. Separate format failures from capability conclusions.
+confirmation: On a failed screen run two fresh baselines. Apply pilot-v1 classification.
+  Preserve failures. No pool merging.
+minimum_retained_for_efficacy_claim: 8
+efficacy_comparison_started: false

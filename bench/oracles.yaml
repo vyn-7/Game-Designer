@@ -694,3 +694,51 @@
   grader_status: implemented
   human_checks: false
   notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-DEEP-001
+  tier: artifact_grader
+  oracle: tools/deep_bench.py;tools/deep_economy.py
+  grader_status: implemented
+  human_checks: false
+  notes: Grades a submitted design under explicit simulation rules. No player outcome inferred.
+- id: B-DEEP-002
+  tier: artifact_grader
+  oracle: tools/deep_bench.py;tools/deep_encounter.py
+  grader_status: implemented
+  human_checks: false
+  notes: Grades a submitted design under explicit simulation rules. No player outcome inferred.
+- id: B-DEEP-003
+  tier: artifact_grader
+  oracle: tools/deep_bench.py;tools/deep_coop.py
+  grader_status: implemented
+  human_checks: false
+  notes: Grades a submitted design under explicit simulation rules. No player outcome inferred.
+- id: B-DEEP-004
+  tier: artifact_grader
+  oracle: tools/deep_bench.py;tools/deep_ice.py
+  grader_status: implemented
+  human_checks: false
+  notes: Grades a submitted design under explicit simulation rules. No player outcome inferred.
+- id: B-TRACE-001
+  tier: artifact_grader
+  oracle: tools/trace_bench.py;tools/trace_economy.py
+  grader_status: implemented
+  human_checks: false
+  notes: Scores diagnosis and repair on synthetic gameplay traces. No player outcomes inferred.
+- id: B-TRACE-002
+  tier: artifact_grader
+  oracle: tools/trace_bench.py;tools/trace_combat.py
+  grader_status: implemented
+  human_checks: false
+  notes: Scores diagnosis and repair on synthetic gameplay traces. No player outcomes inferred.
+- id: B-TRACE-003
+  tier: artifact_grader
+  oracle: tools/trace_bench.py;tools/trace_coop.py
+  grader_status: implemented
+  human_checks: false
+  notes: Scores diagnosis and repair on synthetic gameplay traces. No player outcomes inferred.
+- id: B-TRACE-004
+  tier: artifact_grader
+  oracle: tools/trace_bench.py;tools/trace_panel.py
+  grader_status: implemented
+  human_checks: false
+  notes: Scores diagnosis and repair on synthetic gameplay traces. No player outcomes inferred.

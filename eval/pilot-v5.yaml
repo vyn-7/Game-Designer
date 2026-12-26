@@ -1,0 +1,17 @@
+id: pilot-v5
+date: '2026-12-26'
+status: frozen_before_screening
+cases:
+- B-DEEP-001
+- B-DEEP-002
+- B-DEEP-003
+- B-DEEP-004
+pool_fingerprint: 7b89f6f8e5b797e461f1020e1fab7fb553a981ddcc00ddf6917e58732caaf152
+screen: One fresh baseline agent per task. Supply only task.txt. Local shell and Python
+  standard library, no guidance or prior work. Save answer.json. No feedback.
+scoring: Every C check must pass. Missing artifacts are incomplete runs. Keep format
+  failures separate from capability conclusions.
+confirmation: On a failed screen run two fresh baselines. Apply pilot-v1 classification.
+  Preserve failures. No pool merging.
+minimum_retained_for_efficacy_claim: 8
+efficacy_comparison_started: false

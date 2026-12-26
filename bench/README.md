@@ -6,7 +6,7 @@ Do not reuse tuning cases in generalization claims.
 
 ## Inventory
 
-The suite holds 116 cases.
+The suite holds 124 cases.
 Cases span 18 families.
 Every family holds a negative case or a defect fix case.
 See [COVERAGE](COVERAGE.md) for the full listing.
@@ -22,7 +22,7 @@ The validator enforces tier entries when the registry exists.
 The audit script reports grader status for every case.
 
 1. Deterministic oracle cases total 78. Each case holds one automatic check. Each case holds integer expected values. An independent enumeration oracle recomputes each answer from the stated rules.
-2. Artifact grader cases total 8. A script grades the automatic checks. Human checks in those cases remain unexecuted.
+2. Artifact grader cases total 16. A script grades the automatic checks. Human checks in those cases remain unexecuted.
 3. Fixture grader cases total 2. A script probes submitted artifacts against a pinned starting state.
 4. Archived probe cases total 2. A test replays facts from one archived answer. No general grader exists for new submissions.
 5. Human blocked cases total 26. No grader covers the stated automatic checks. Human review or playtesting still needs to happen. These cases stay out of comparative claims.
@@ -141,3 +141,52 @@ See section 14 in [MANDATE](../docs/MANDATE.md).
 Record family coverage and skill coverage and difficulty coverage in project documents.
 State missing cells plainly.
 Authored coverage does not equal validated coverage.
+
+## Design challenges
+
+Each challenge takes one JSON design. The graders simulate the resulting play
+and accept more than one valid solution. The expert sources motivate the
+failure modes. The numeric thresholds are local benchmark rules.
+
+| Case | Decision | Source review |
+|---|---|---|
+| [Fishing](cases/economy/B-DEEP-001.yaml) | Does a fixed schedule undermine the forecast? | [Sirlin and Schreiber](../research/syntheses/DEEP001.md) |
+| [Bell keeper](cases/level/B-DEEP-002.yaml) | Can both attacks be answered under input delay? | [Riot Games](../research/syntheses/DEEP002.md) |
+| [Switchyard](cases/multiplayer/B-DEEP-003.yaml) | Can one pilot direct both switches? | [Van Hemert and Kane](../research/syntheses/DEEP003.md) |
+| [Ice room](cases/level/B-DEEP-004.yaml) | Can players bypass the lesson or get stuck? | [Burfield](../research/syntheses/DEEP004.md) |
+
+Run from the repository root. Give each solver only its own generated task.
+Use a new directory for each preparation. A grade exits 0 only on a full pass.
+Replay reports outcomes, including failures, without executing submitted code.
+
+```bash
+python3 tools/deep_bench.py --prepare /tmp/design-v5
+python3 tools/deep_bench.py --grade B-DEEP-004 eval/results/calibration-v5/B-DEEP-004/A1.json
+python3 tools/deep_bench.py --replay eval/results/calibration-v5
+python3 tools/deep_sensitivity.py
+```
+
+## Trace diagnosis and repair
+
+[The v6 protocol](../eval/pilot-v6.yaml) separates two questions. Can the designer
+explain recorded behavior with a reproducible witness (C1 and C2)? Does the proposed
+change satisfy the full contract beyond the recorded examples (C3 and C4)?
+Both pairs must pass. Each pack contains only the brief and submission format.
+
+| Case | Failure the grader can expose | Practitioner context |
+|---|---|---|
+| [Night Ferry](cases/economy/B-TRACE-001.yaml) | Fixing two short loops can leave a longer free trip or erase a route choice. | [Sirlin and Schreiber](../research/syntheses/DEEP001.md) |
+| [Salt Pier](cases/technical/B-TRACE-002.yaml) | A log can fit two input bugs. A larger queue can block the next hook yet accept stale taps. | [Riot on counterplay](../research/syntheses/DEEP002.md) |
+| [Glass Reef](cases/multiplayer/B-TRACE-003.yaml) | A balanced cue can disclose a partner's decision when players remember the last hand. | [Van Hemert and Kane](../research/syntheses/DEEP003.md) |
+| [Lighthouse](cases/level/B-TRACE-004.yaml) | A winning route can coexist with reachable states from which no win remains. | [Burfield on puzzle design](../research/syntheses/DEEP004.md) |
+
+The sources motivate the design questions. The logs, hypotheses, numerical
+constraints and passing criteria are synthetic. These tasks disclose the target
+behavior and limit the repair space. They do not test whether a designer would
+choose those goals when reviewing a live game.
+
+```sh
+python3 tools/trace_bench.py --prepare /tmp/design-v6
+python3 tools/trace_bench.py --grade B-TRACE-004 eval/results/calibration-v6/B-TRACE-004/A1.json
+python3 tools/trace_bench.py --replay eval/results/calibration-v6
+```

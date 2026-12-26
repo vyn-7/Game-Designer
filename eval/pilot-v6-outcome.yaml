@@ -1,0 +1,10 @@
+id: pilot-v6
+status: calibration_complete_below_minimum
+frozen_manifest: eval/pilot-v6.yaml
+counts: {pool: 4, provisional_ceiling: 4, retained_pilot: 0, broken_or_too_hard: 0, needs_confirmation: 0}
+minimum_retained_for_efficacy_claim: 8
+efficacy_comparison_started: false
+evidence:
+  scores: eval/results/calibration-v6/scores.json
+  summary: eval/results/calibration-v6/summary.md
+  post_screen_diagnostic: eval/results/calibration-v6/sensitivity.json

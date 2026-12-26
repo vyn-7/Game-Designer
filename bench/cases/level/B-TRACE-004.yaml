@@ -1,0 +1,44 @@
+id: B-TRACE-004
+family: level
+title: The lighthouse panel
+difficulty: multi_system
+capability: Distinguish recoverable detours from irreversible losses and preserve puzzle depth after rewiring.
+skills_under_test: [level-blockout-encounters, procedural-generation]
+rubric: level
+prompt: |
+  The lighthouse has five lamps of weights 1, 2, 4, 8 and 16. A readout sums the lit weights.
+  Start at 0. Lighting all five (31) ends play immediately. No reset, undo or time limit.
+  Each press flips every lamp in its wiring mask (bitwise XOR). Check prerequisites BEFORE pressing.
+  A and B always work. C needs 2 lit, D needs both 1 and 2, E needs 8, F needs both 1 and 4.
+  Wiring masks in button order A through F are 19, 16, 3, 22, 11, 9.
+  QA paused six independent sessions. Each line gives session id, presses and final readout.
+    1  ABDFAD  25
+    2  ADFEC    4
+    3  ADFED   17
+    4  ABDFEF  30
+    5  ADFA    31
+    6  ADFEDA   2
+  Which sessions can no longer finish by any sequence? A completed session counts as successful.
+  Supply a shortest legal sequence from 0 into any such unwinnable state and the complete set
+  of readouts reachable from that endpoint, including itself. If none exist use empty sequence and sets.
+  For the next build, move exactly one wire on one button from a connected lamp to an unconnected
+  lamp on that button. Keep prerequisites. Require at least 24 distinct reachable readouts including
+  start and finish, a shortest win in 5 through 8 presses and a win within 9 more presses from
+  every reachable readout. You may simulate.
+deliverable: |
+  Return JSON with lost (array of session id integers), path (uppercase button string),
+  closure (array of readout integers) for the original build and masks (six integer masks
+  in A through F order) for the next build. Use no duplicate entries in either set.
+checks:
+  - id: B-TRACE-004-C1
+    kind: auto
+    description: Classify session endpoints by reverse reachability in the original build.
+  - id: B-TRACE-004-C2
+    kind: auto
+    description: Replay a minimum witness and compare its entire forward closure.
+  - id: B-TRACE-004-C3
+    kind: auto
+    description: Enforce one moved wire, reachable state count and shortest route bounds.
+  - id: B-TRACE-004-C4
+    kind: auto
+    description: Require a legal edit and bounded recovery even off the winning route.

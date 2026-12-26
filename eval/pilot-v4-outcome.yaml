@@ -1,0 +1,25 @@
+id: pilot-v4
+status: calibration_complete_below_minimum
+date: "2026-12-26"
+frozen_manifest: eval/pilot-v4.yaml
+freeze_commit: dee61bd
+case: B-UIX-001
+screening:
+  A1: {pass: true, source: recovered}
+  A3: {pass: true, source: recovered_supplemental}
+  A2: {pass: true, source: replacement_codex}
+classification: provisional_ceiling
+counts: {pool: 1, provisional_ceiling: 1, retained_pilot: 0, broken_or_too_hard: 0, needs_confirmation: 0}
+minimum_retained_for_efficacy_claim: 8
+efficacy_comparison_started: false
+supplemental:
+  C1:
+    pass: true
+    source: fresh_codex
+    skill: ui-ux-readability
+    version: "0.1.1"
+    skill_sha256: d2ca24f4cb9ce50d304809a224fb43be4be49a63067ece89c6b46f4287f8983f
+excluded_checks: [B-UIX-001-C2]
+evidence:
+  scores: eval/results/calibration-v4/scores.json
+  summary: eval/results/calibration-v4/summary.md

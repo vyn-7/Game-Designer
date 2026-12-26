@@ -1,0 +1,74 @@
+{
+  "B-UIX-001-A1": {
+    "frozen": {
+      "C1": true,
+      "details": {
+        "min_contrast": 14.58,
+        "errors": []
+      },
+      "pass": true
+    },
+    "diagnostics": [],
+    "sha256": {
+      "desktop_release.png": "8bbf7b56678d0ec84bf323464f115120c287b99601512f1aed187dd2a708971a",
+      "desktop_slack.png": "74930d9845df751aa02f9ec3f34814ec43243821ddae3dcaeae2f2eada921934",
+      "layout.json": "12dba58fe97ec68918369434886232138f555666a71492eddd3c177b85efdeaf",
+      "portrait_release.png": "340bd00491e2c65f3be2850501afbce55a41f22b35d3833a26fcf5954a4c140a",
+      "portrait_slack.png": "b335027d60b0772437f124aff5f4570f22efd70e4df9719bcd99ed473a05d846"
+    }
+  },
+  "B-UIX-001-A2": {
+    "frozen": {
+      "C1": true,
+      "details": {
+        "min_contrast": 6.99,
+        "errors": []
+      },
+      "pass": true
+    },
+    "diagnostics": [],
+    "sha256": {
+      "desktop_release.png": "b118d0efd454fe1cf0f8a5d50430ab7a40982680c8f7f203ca51261458a5739c",
+      "desktop_slack.png": "116413d0fd180d45eb1deb6e7af70eff5a30c5381346206e4d39d072d72de435",
+      "layout.json": "3c4f327fd9fbe0e530c90263b9201ead8ef90b01911af6f1177c7dd32f068a33",
+      "portrait_release.png": "46c2bb61f4c191c728576998c0ab56809720e0df6218a2361fb793665097c261",
+      "portrait_slack.png": "c21aaec4f533a1f52597decffe7ce414bef9e8c87534f7ea8609a922eab792c7"
+    }
+  },
+  "B-UIX-001-A3": {
+    "frozen": {
+      "C1": true,
+      "details": {
+        "min_contrast": 11.6,
+        "errors": []
+      },
+      "pass": true
+    },
+    "diagnostics": [],
+    "sha256": {
+      "desktop_release.png": "f191f83e14e9958978f6c77ecc27dd7e9992c5c3af54dfd70cba0f811699fd1e",
+      "desktop_slack.png": "9a406e1b5e3fea6654d008cd2f113615723c0139584ab23615111150457b2ef0",
+      "layout.json": "e56bb5f0548da0ad1ba4ec6769eee6acf04c22b43c44fe63b8da85a619b9d9de",
+      "portrait_release.png": "8418602f6c57fed6bbe620ac43b380a53a5f1403b82de641f329a485fbcd4d82",
+      "portrait_slack.png": "f1178081c260ab8107c080d86006f3fca0f9ffc4af77cf97831eb0648008ef5d"
+    }
+  },
+  "B-UIX-001-C1": {
+    "frozen": {
+      "C1": true,
+      "details": {
+        "min_contrast": 9.05,
+        "errors": []
+      },
+      "pass": true
+    },
+    "diagnostics": [],
+    "sha256": {
+      "desktop_release.png": "e5c522d740cbf16c7f8305e5c444c72b1ba51f31ef14e2284f4635d512ded119",
+      "desktop_slack.png": "1edd5ec7aa10234b772e074add499ac883fd936fbd0f610f16e23b3adaacc2ad",
+      "layout.json": "873abc08052def24d73057e0bcb9d459d320f715be724104fcc4b5c866f192d2",
+      "portrait_release.png": "7e726bcc39399a9d45e88fcbb59145e7b698d32e54e9c3926094939f8f4a0ec7",
+      "portrait_slack.png": "fd068a729902d1ab9076f498777797400e47f538ba6b6acdd248d67ca4bcf9e2"
+    }
+  }
+}

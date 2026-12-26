@@ -26,10 +26,10 @@ covered. It is intentionally blunt; consult it before citing this repository.
 
 ## Evaluation status
 
-- 116 cases are authored; coverage *counts* now meet the mandate targets (>=100 cases, 10 per
+- 124 cases are authored; coverage *counts* now meet the mandate targets (>=100 cases, 10 per
   specialist skill), but validity does not follow from counts. Per-case reliability tiers are in
   `bench/oracles.yaml` (audit: `python3 tools/audit_bench.py`):
-  deterministic-oracle 78, artifact-grader 8, fixture-grader 2, archived-probe 2, human-blocked 26.
+  deterministic-oracle 78, artifact-grader 16, fixture-grader 2, archived-probe 2, human-blocked 26.
 - The 78 deterministic cases measure constraint/state reasoning in game-flavoured scenarios, not
   art, feel, horror, level quality, or playability. Their decision pilot hit a ceiling
   (A/B/C/D each 12/12 on the pilot subset; C 78/78 overall), so they do not discriminate skills
@@ -38,6 +38,7 @@ covered. It is intentionally blunt; consult it before citing this repository.
   one failure then two passes across three runs. Final classes are 77 provisional ceiling and
   1 retained against a frozen minimum of 8 retained (`eval/pilot-v1-outcome.yaml`). The efficacy
   comparison does not start under pilot v1.
+- [HUD calibration](../eval/results/calibration-v4/summary.md) passed the automatic check with and without guidance. The frozen check can accept missing bait and blank panels. Supplementary diagnostics cannot establish visual readability.
 - [Pilot attempts](RESULTS.md) cover a few tasks. One implementation comparison used
   one trial per condition with shared host, variable guidance reads and incomplete cost
   telemetry. Neither Gate 5 nor Gate 6 has passed. No efficacy estimate is justified.

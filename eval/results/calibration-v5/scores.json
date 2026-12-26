@@ -1,0 +1,58 @@
+{
+  "B-DEEP-001": {
+    "runs": [
+      {
+        "pass": true,
+        "checks": {
+          "C1": true,
+          "C2": true,
+          "C3": true,
+          "C4": true
+        }
+      }
+    ],
+    "classification": "provisional_ceiling"
+  },
+  "B-DEEP-002": {
+    "runs": [
+      {
+        "pass": true,
+        "checks": {
+          "C1": true,
+          "C2": true,
+          "C3": true,
+          "C4": true
+        }
+      }
+    ],
+    "classification": "provisional_ceiling"
+  },
+  "B-DEEP-003": {
+    "runs": [
+      {
+        "pass": true,
+        "checks": {
+          "C1": true,
+          "C2": true,
+          "C3": true,
+          "C4": true
+        }
+      }
+    ],
+    "classification": "provisional_ceiling"
+  },
+  "B-DEEP-004": {
+    "runs": [
+      {
+        "pass": true,
+        "checks": {
+          "C1": true,
+          "C2": true,
+          "C3": true,
+          "C4": true
+        }
+      }
+    ],
+    "classification": "provisional_ceiling"
+  }
+}

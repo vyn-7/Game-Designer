@@ -1,0 +1,52 @@
+id: B-DEEP-002
+family: level
+title: A counter for both hands of the bell keeper
+difficulty: conflicting
+capability: Retune an arena boss so both branches remain counterable under independent timing errors while preserving overlapping attack cues.
+skills_under_test: [level-blockout-encounters, game-feel-juice]
+prompt: |
+  Repair a five-strike arena fight. The animation team wants to keep the busy
+  windups, but defenders report that a successful block can trap them in recovery.
+  Supply one shared attack timeline and two executable defense schedules.
+  All times are absolute integer ticks. Tick 0 is the start, one tick is 50 ms.
+
+  Nominal hit ticks are currently [12,19,32,38,49]. Pin the first and last.
+  Choose hits 2,3,4 within [18,24], [27,33], [36,42] respectively, endpoints
+  included. Total absolute displacement from the original must be at most 7.
+  Each cue starts either 9 or 12 ticks before its nominal hit. At most three
+  cues may use 12. Each cue is visible from its start through the tick BEFORE
+  the nominal hit, independent of hit jitter. Exactly two adjacent cue pairs
+  must overlap, each for at most four ticks. Never show three cues at once.
+
+  At cue three the boss reveals which sequence is in play. The strike types
+  are S H S H S on branch A and S H H S S on B. The player must use a matching
+  guard once for each strike in order. The first two planned button ticks must
+  be identical between branches. Every button must be pressed at least four
+  ticks after its own cue starts. The player is ready at tick 0.
+
+  Each press registers on the planned tick or one tick later, independently.
+  An S guard registered at r covers ticks r+1 through r+6 inclusive. Its next
+  guard can register at r+8 or later. H covers r+2 through r+7 inclusive and
+  allows the next registration at r+9 or later. A registration during recovery
+  is lost. Each hit independently lands one tick early, on time, or one tick
+  late. Use fixed planned presses per branch, with no adjustments after seeing
+  delays. Both branches must block every strike under every combination of
+  delays and hit offsets. A clean nominal replay alone is insufficient.
+deliverable: |
+  Return a JSON object with exactly four keys. hits and cues give the five
+  nominal hit ticks and five cue start ticks. A and B give five planned button
+  ticks each, one per strike. Each value is an array of five integers in order.
+rubric: level
+checks:
+  - id: B-DEEP-002-C1
+    kind: auto
+    description: Check schema, pins, animation windows and total retiming cost.
+  - id: B-DEEP-002-C2
+    kind: auto
+    description: Replay cue occupancy by tick. Check allowed lengths, long cue budget and adjacent overlaps.
+  - id: B-DEEP-002-C3
+    kind: auto
+    description: Require a shared opening, the reaction floor and coverage of all three impact offsets at either registration time per strike on both branches.
+  - id: B-DEEP-002-C4
+    kind: auto
+    description: For every adjacent guard pair on each branch, require the later registration to be legal for all four independent delay pairs.

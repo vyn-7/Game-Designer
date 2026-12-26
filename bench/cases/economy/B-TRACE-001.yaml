@@ -1,0 +1,66 @@
+id: B-TRACE-001
+family: economy
+title: The night ferry ledger
+difficulty: multi_system
+capability: Isolate the smallest combinations of discounts that distort courier incentives and preserve route choice through a fare adjustment.
+skills_under_test: [progression-economy, core-loop-design]
+prompt: |
+  In Night Ferry a skipper may reposition an empty boat between deliveries.
+  Some night crews finish richer than dispatch expects. The team suspects
+  the return subsidy, the shortcut through D, or the discount calendar.
+  Audit the current rules before changing any fares.
+
+  Each two-letter leg is directed, with its fare in coins. Subtract the
+  fare from the wallet. Negative fares pay the skipper. Credit is unlimited.
+  AB 3, BC 4, CA -4, AD 4, DC 3, BE 3, EC 2, BD 2, DA -2, CB -2.
+  A nightly three-bit calendar discounts AB, DC, CA respectively by 2
+  coins per traversal when the corresponding bit is 1. All eight calendars
+  can occur. Travel has no cooldown or time cost. Nothing resets on docking.
+  Synthetic empty runs below start at 20 coins, with no contract income.
+  The string of ports includes both endpoints. Each row is independent.
+
+    calendar  ports    end wallet
+    000       CA       24
+    001       ABCA     19
+    010       BDCB     19
+    100       ABDA     19
+    101       ABECA    20
+    011       ADCA     21
+
+  The design promise is that every nonempty trip back to its starting
+  port costs at least one coin. For diagnosis, measure the cheapest simple
+  circuit anywhere on each calendar. A simple circuit repeats only its
+  starting port, at the end. Identify every inclusion-minimal failing
+  calendar (turning off any nonempty subset of its active bits restores
+  the promise). Supply one offending simple circuit and its signed cost
+  per such calendar. A witness need not be cheapest.
+
+  For the repair add permanent surcharges of 0, 1 or 2 coins to each leg,
+  spending at most three surcharge points in total. Keep the discounts.
+  The promise must hold for every calendar and trips of any length.
+  Preserve these service guarantees among simple A-to-C paths (no port
+  repeats). On 000, ABC and ADC must both be cheapest at no more than 8.
+  With just one of the first two bits active, ABC for AB's discount or
+  ADC for DC's must be uniquely cheapest at no more than 6, regardless
+  of the last bit. With both active, the cheapest fare must be at most 6.
+deliverable: |
+  One JSON object with exactly three keys. minima is a list of eight
+  original signed circuit costs in binary order 000 through 111. causes
+  maps each minimal failing calendar string to [ports, original signed
+  cost], with ports an uppercase string. add is a list of ten surcharges
+  in the leg order printed above. Use integers for all numbers.
+rubric: economy
+checks:
+  - id: B-TRACE-001-C1
+    kind: auto
+    description: Recompute the original minimum circuit costs including clean calendars.
+  - id: B-TRACE-001-C2
+    kind: auto
+    description: Verify the exact set of minimal failing calendars and replay each signed witness.
+  - id: B-TRACE-001-C3
+    kind: auto
+    description: Check the budget and exhaustively test repaired circuits on every calendar.
+  - id: B-TRACE-001-C4
+    kind: auto
+    description: Check the budget, service caps, required ties and unique winners across calendars.
+notes: See research/syntheses/DEEP001.md for Sirlin on viable options and Schreiber on opportunity costs. The fares, traces and service requirements are synthetic.

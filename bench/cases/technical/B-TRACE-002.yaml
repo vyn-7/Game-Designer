@@ -1,0 +1,81 @@
+id: B-TRACE-002
+family: technical
+title: The second hook at Salt Pier
+difficulty: defect_fix
+capability: Separate competing explanations for lost guards, then restore chained defense without banking stale taps.
+skills_under_test: [game-feel-juice, implementation-qa]
+prompt: |
+  In Salt Pier, guarding a chain hook briefly freezes the action for impact.
+  The dockhand can tap again during recovery to deflect a follow-up hook.
+  QA suspects the flash hides the tell. Here the replay rig injects the
+  same guard inputs even with the flash disabled. Diagnose from these
+  synthetic replays. Only a block or a miss was recorded.
+
+  Each row [a,s,f,h] starts with a recovering player. Recovery ends at active
+  tick 0. A tap arrives at the start of tick -a. Immediately before processing
+  active tick -s, insert f frozen ticks. If a=s and f>0 the tap lands on the
+  FIRST frozen tick. Otherwise it lands before the freeze. No active time
+  passes during freeze. A queued tap is checked once at 0, then cleared.
+  Its active age is a and its wall age is a+f. A fresh tap starts a guard
+  at 0. The hook hits at active tick h. Only a covering guard blocks it.
+
+  Recorded rows, in order:
+    [3,3,2,1] miss
+    [2,2,3,2] miss
+    [3,1,1,3] block
+    [3,3,0,2] block
+    [4,2,0,1] block
+    [5,1,0,2] miss
+    [1,1,4,4] miss
+
+  Exactly one of these builds ran every row. The reference accepts taps of
+  active age <=4 including frozen inputs and covers ticks 1 through 3.
+  Each build changes ONLY the stated behavior:
+    A checks wall age instead of active age.
+    B discards taps arriving during freeze.
+    C requires active age strictly below 4.
+    D covers only ticks 1 through 2.
+    E discards any tap pending across a nonzero freeze, including one
+      arriving on the first frozen tick.
+  Identify every build consistent with the log. Design two new probes,
+  each changing exactly one field of the FIRST row and a different field
+  from the other probe. Use 1 <= s <= a <= 6, 0 <= f <= 6, 1 <= h <= 4.
+  Each remaining build must block one probe and miss the other, with a
+  different outcome pair for each build. Predict outcomes before patching.
+
+  Replace the whole guard rule regardless of diagnosis. Always sample taps,
+  including during freeze. The new age is a + max(0,f-k), with k frozen
+  ticks forgiven. Consume at recovery end if age <= q. A guard consumed
+  at t covers t+d through t+d+w-1 inclusive. Its next recovery ends at
+  t+d+w+2. A tap during that recovery waits until it ends. A tap after
+  recovery fires immediately. Taps never interrupt a guard.
+
+  For every first tap a=1..4 and f=0..4, block a hook at any tick 1..3.
+  Then block another at any tick 7..9 when the next tap arrives at active
+  tick 3, 4 or 5, with an independent freeze of 0..4 ticks beginning on
+  that tap. A same-tick hit resolves after input sampling. Each hook must
+  be blocked by its own guard. Preserve the punish windows: a single
+  fresh guard at 0 must leave ticks 0 and 4 exposed. Never fire a queued
+  tap of a=5..8 with f=0..10, or a=1..4 with f=8..10 (long cinematic
+  freezes). All ranges are inclusive. These budgets belong to this fight.
+deliverable: |
+  Return JSON with exactly three keys. builds is an array of distinct
+  uppercase build letters. probes is an array of two objects each with
+  exactly row (four integers in the log format) and outcomes (an object
+  mapping each remaining build letter to "block" or "miss"). patch is
+  an object containing exactly the integers q (1..8), k (0..10), d (0..2)
+  and w (1..5).
+rubric: technical
+checks:
+  - id: B-TRACE-002-C1
+    kind: auto
+    description: Replay all observations and require the complete set of compatible builds.
+  - id: B-TRACE-002-C2
+    kind: auto
+    description: Verify two single-variable probes and their opposing predictions for every compatible build.
+  - id: B-TRACE-002-C3
+    kind: auto
+    description: Replay both guards across the full short-freeze, tap and hook timing ranges.
+  - id: B-TRACE-002-C4
+    kind: auto
+    description: Reject banked stale inputs and unintended coverage of either punish tick.

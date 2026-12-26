@@ -1,0 +1,66 @@
+{
+  "B-TRACE-001": {
+    "runs": [
+      {
+        "pass": true,
+        "diagnosis": true,
+        "repair": true,
+        "checks": {
+          "C1": true,
+          "C2": true,
+          "C3": true,
+          "C4": true
+        }
+      }
+    ],
+    "classification": "provisional_ceiling"
+  },
+  "B-TRACE-002": {
+    "runs": [
+      {
+        "pass": true,
+        "diagnosis": true,
+        "repair": true,
+        "checks": {
+          "C1": true,
+          "C2": true,
+          "C3": true,
+          "C4": true
+        }
+      }
+    ],
+    "classification": "provisional_ceiling"
+  },
+  "B-TRACE-003": {
+    "runs": [
+      {
+        "pass": true,
+        "diagnosis": true,
+        "repair": true,
+        "checks": {
+          "C1": true,
+          "C2": true,
+          "C3": true,
+          "C4": true
+        }
+      }
+    ],
+    "classification": "provisional_ceiling"
+  },
+  "B-TRACE-004": {
+    "runs": [
+      {
+        "pass": true,
+        "diagnosis": true,
+        "repair": true,
+        "checks": {
+          "C1": true,
+          "C2": true,
+          "C3": true,
+          "C4": true
+        }
+      }
+    ],
+    "classification": "provisional_ceiling"
+  }
+}

@@ -1,0 +1,174 @@
+{
+ "desktop_slack": {
+  "elements": [
+   {
+    "id": "tension",
+    "text": "Tension 97/100",
+    "box": [
+     60,
+     60,
+     300,
+     48
+    ],
+    "font_px": 18,
+    "fg": "#F5F5F5",
+    "bg": "#16213E"
+   },
+   {
+    "id": "bait",
+    "text": "Bait 0",
+    "box": [
+     1560,
+     60,
+     300,
+     48
+    ],
+    "font_px": 18,
+    "fg": "#F5F5F5",
+    "bg": "#16213E"
+   },
+   {
+    "id": "warning",
+    "text": "Slack",
+    "box": [
+     760,
+     930,
+     400,
+     48
+    ],
+    "font_px": 18,
+    "fg": "#F5F5F5",
+    "bg": "#16213E"
+   }
+  ]
+ },
+ "desktop_release": {
+  "elements": [
+   {
+    "id": "tension",
+    "text": "Tension 97/100",
+    "box": [
+     60,
+     60,
+     300,
+     48
+    ],
+    "font_px": 18,
+    "fg": "#F5F5F5",
+    "bg": "#16213E"
+   },
+   {
+    "id": "bait",
+    "text": "Bait 0",
+    "box": [
+     1560,
+     60,
+     300,
+     48
+    ],
+    "font_px": 18,
+    "fg": "#F5F5F5",
+    "bg": "#16213E"
+   },
+   {
+    "id": "warning",
+    "text": "Release the line immediately",
+    "box": [
+     760,
+     930,
+     400,
+     48
+    ],
+    "font_px": 18,
+    "fg": "#F5F5F5",
+    "bg": "#16213E"
+   }
+  ]
+ },
+ "portrait_slack": {
+  "elements": [
+   {
+    "id": "warning",
+    "text": "Slack",
+    "box": [
+     45,
+     50,
+     300,
+     48
+    ],
+    "font_px": 18,
+    "fg": "#F5F5F5",
+    "bg": "#16213E"
+   },
+   {
+    "id": "tension",
+    "text": "Tension 97/100",
+    "box": [
+     10,
+     705,
+     170,
+     48
+    ],
+    "font_px": 18,
+    "fg": "#F5F5F5",
+    "bg": "#16213E"
+   },
+   {
+    "id": "bait",
+    "text": "Bait 0",
+    "box": [
+     210,
+     705,
+     170,
+     48
+    ],
+    "font_px": 18,
+    "fg": "#F5F5F5",
+    "bg": "#16213E"
+   }
+  ]
+ },
+ "portrait_release": {
+  "elements": [
+   {
+    "id": "warning",
+    "text": "Release the line immediately",
+    "box": [
+     45,
+     50,
+     300,
+     48
+    ],
+    "font_px": 18,
+    "fg": "#F5F5F5",
+    "bg": "#16213E"
+   },
+   {
+    "id": "tension",
+    "text": "Tension 97/100",
+    "box": [
+     10,
+     705,
+     170,
+     48
+    ],
+    "font_px": 18,
+    "fg": "#F5F5F5",
+    "bg": "#16213E"
+   },
+   {
+    "id": "bait",
+    "text": "Bait 0",
+    "box": [
+     210,
+     705,
+     170,
+     48
+    ],
+    "font_px": 18,
+    "fg": "#F5F5F5",
+    "bg": "#16213E"
+   }
+  ]
+ }
+}

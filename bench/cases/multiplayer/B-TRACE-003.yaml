@@ -1,0 +1,80 @@
+id: B-TRACE-003
+family: multiplayer
+title: The bell at Glass Reef
+difficulty: multi_system
+capability: Diagnose a loss of independent decisions in repeated co-op play and repair the public feedback rule.
+skills_under_test: [multiplayer-social-design, core-loop-design]
+prompt: |
+  Two divers, A and B, tune a glass reef. Both must strike the right fork
+  (0 or 1). Veterans clear every dive, but some report taking orders. The team
+  suspects repeated draws, the public bell, or the mandatory hand signs.
+
+  On each dive each diver draws a private digit 0..7 independently and uniformly
+  with replacement. Read a digit as three bits H M L, most significant first.
+  The previous pair of digits is public from the last debrief. The bell sounds
+  before signs. Its pitch is the table entry at row (previous A XOR current A)
+  and column (previous B XOR current B), both numbered 0..7. XOR is bitwise.
+  01011010
+  10100101
+  10010011
+  01101100
+  01101001
+  10010110
+  11001010
+  00110101
+
+  Each simultaneously shows their current H. Each then strikes their own M
+  XOR the other's H. No other cues or communication. Players know all rules.
+  Synthetic debug replays, each starting after debrief (5,3), show current
+  digits AB, pitch, signs AB and successful strikes AB. Logs include both
+  private digits for debugging. Players only see their own until debrief.
+  77 0 11 00
+  76 0 11 00
+  75 1 11 01
+  74 1 11 01
+  64 0 11 01
+  33 1 00 11
+  31 0 00 10
+  44 1 11 11
+  54 0 11 11
+  07 0 01 11
+
+  Test four forecasts in order. A predicts A before signs, B predicts B
+  before signs, A predicts B after signs, B predicts A after signs. Every
+  forecast should be a fair coin for every possible observation. For each,
+  group all deals by what the predictor sees at that point and sum the larger
+  strike count in each group to get the best possible number correct.
+
+  Find one observation after debrief (5,3) where a forecast is certain. Count
+  matching deals by target strike. Repeat that count ignoring only pitch,
+  holding all other observations fixed. Compute the four best scores over
+  all 64 current deals after that debrief. Then compute them over all 4096
+  previous/current deals when players forget both previous digits but the
+  bell still uses them. Each deal has equal weight in its experiment.
+
+  Replace only the pitch table. Restore fair forecasts for every known
+  previous pair. Keep four high pitches in each row and column and change
+  at most eight cells to preserve the existing sound cues.
+deliverable: |
+  Return only a JSON object with keys "witness", "known", "forgotten", "table".
+  "witness" has exactly "forecast" (1..4 in the given order), "digit" (own
+  current digit), "pitch" (0 or 1), "incoming" (other's H after signs, null
+  before), "counts" and "muted" (each [number needing 0, number needing 1]
+  for the predicted strike, with pitch and ignoring pitch respectively).
+  "known" and "forgotten" are lists of four integer scores for the original
+  table in forecast order. "table" lists eight replacement binary row strings.
+rubric: multiplayer
+checks:
+  - id: B-TRACE-003-C1
+    kind: auto
+    description: Replay a reachable certain forecast and its matched pitch ablation.
+  - id: B-TRACE-003-C2
+    kind: auto
+    description: Verify exact best prediction counts with both memory conditions.
+  - id: B-TRACE-003-C3
+    kind: auto
+    description: Test both post-sign partner forecasts across all previous and current deals.
+  - id: B-TRACE-003-C4
+    kind: auto
+    description: Preserve pre-sign uncertainty, pitch frequencies and the edit budget.
+notes: "Synthetic information test inspired by research/syntheses/DEEP003.md. The rules and numerical targets are local hypotheses."

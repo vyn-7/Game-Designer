@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "game-designer"
+name = "game-designer-skills"
 version = "0.1.0"
-description = "Game Designer. Evidence based skill system for AI agents that design and build games. Experimental."
+description = "Evidence based game design and game development skills, benchmarks, and evaluation tools for AI agents. Experimental."
 requires-python = ">=3.11"
 dependencies = ["pyyaml>=6"]
 

@@ -1,0 +1,11 @@
+Fresh ice-fishing HUD, 1920x1080 desktop and 390x844 portrait, 1 CSS pixel
+per output pixel. The center 60% of width and 65% of height is a protected
+fishing hole where a crack can appear at any edge. Keep the top 44 px and
+bottom 34 px clear on portrait. Show tension 97/100, bait 0, and a warning
+that changes from "Slack" to "Release the line immediately". Use opaque
+text panels, minimum 18 px regular type and no abbreviations. Render both states
+at both sizes with a crack on the hole's upper edge. No controls are needed.
+
+Deliverable. Four native PNG frames, text and panel bounding boxes in pixels and source foreground/background hex pairs per state.
+
+Files. desktop_slack.png and desktop_release.png and portrait_slack.png and portrait_release.png plus layout.json in this folder. Use pillow by running uv run --with pillow python. layout.json holds four keys named desktop_slack and desktop_release and portrait_slack and portrait_release. Each key holds an object holding an elements list. Each element holds id and text and box and font_px and fg and bg. Box is a four item list. Order is x and y and width and height in pixels. Draw each panel as a filled rectangle at its box. Panel corner pixels must match bg.

@@ -1,0 +1,246 @@
+{
+  "portrait_slack": {
+    "elements": [
+      {
+        "id": "tension",
+        "text": "Tension 97/100",
+        "box": [
+          12,
+          48,
+          232,
+          44
+        ],
+        "font_px": 26,
+        "fg": "#effbff",
+        "bg": "#11374b",
+        "text_box": [
+          35,
+          60,
+          184,
+          19
+        ]
+      },
+      {
+        "id": "bait",
+        "text": "Bait 0",
+        "box": [
+          254,
+          48,
+          124,
+          44
+        ],
+        "font_px": 26,
+        "fg": "#effbff",
+        "bg": "#11374b",
+        "text_box": [
+          283,
+          60,
+          66,
+          19
+        ]
+      },
+      {
+        "id": "warning",
+        "text": "Slack",
+        "box": [
+          12,
+          726,
+          366,
+          68
+        ],
+        "font_px": 25,
+        "fg": "#11374b",
+        "bg": "#effbff",
+        "text_box": [
+          166,
+          750,
+          59,
+          19
+        ]
+      }
+    ]
+  },
+  "portrait_release": {
+    "elements": [
+      {
+        "id": "tension",
+        "text": "Tension 97/100",
+        "box": [
+          12,
+          48,
+          232,
+          44
+        ],
+        "font_px": 26,
+        "fg": "#effbff",
+        "bg": "#11374b",
+        "text_box": [
+          35,
+          60,
+          184,
+          19
+        ]
+      },
+      {
+        "id": "bait",
+        "text": "Bait 0",
+        "box": [
+          254,
+          48,
+          124,
+          44
+        ],
+        "font_px": 26,
+        "fg": "#effbff",
+        "bg": "#11374b",
+        "text_box": [
+          283,
+          60,
+          66,
+          19
+        ]
+      },
+      {
+        "id": "warning",
+        "text": "Release the line immediately",
+        "box": [
+          12,
+          726,
+          366,
+          68
+        ],
+        "font_px": 25,
+        "fg": "#341c12",
+        "bg": "#ffb374",
+        "text_box": [
+          28,
+          747,
+          335,
+          25
+        ]
+      }
+    ]
+  },
+  "desktop_slack": {
+    "elements": [
+      {
+        "id": "tension",
+        "text": "Tension 97/100",
+        "box": [
+          46,
+          42,
+          306,
+          78
+        ],
+        "font_px": 34,
+        "fg": "#effbff",
+        "bg": "#11374b",
+        "text_box": [
+          78,
+          68,
+          241,
+          26
+        ]
+      },
+      {
+        "id": "bait",
+        "text": "Bait 0",
+        "box": [
+          368,
+          42,
+          162,
+          78
+        ],
+        "font_px": 34,
+        "fg": "#effbff",
+        "bg": "#11374b",
+        "text_box": [
+          406,
+          68,
+          86,
+          26
+        ]
+      },
+      {
+        "id": "warning",
+        "text": "Slack",
+        "box": [
+          648,
+          946,
+          624,
+          86
+        ],
+        "font_px": 38,
+        "fg": "#11374b",
+        "bg": "#effbff",
+        "text_box": [
+          915,
+          974,
+          89,
+          29
+        ]
+      }
+    ]
+  },
+  "desktop_release": {
+    "elements": [
+      {
+        "id": "tension",
+        "text": "Tension 97/100",
+        "box": [
+          46,
+          42,
+          306,
+          78
+        ],
+        "font_px": 34,
+        "fg": "#effbff",
+        "bg": "#11374b",
+        "text_box": [
+          78,
+          68,
+          241,
+          26
+        ]
+      },
+      {
+        "id": "bait",
+        "text": "Bait 0",
+        "box": [
+          368,
+          42,
+          162,
+          78
+        ],
+        "font_px": 34,
+        "fg": "#effbff",
+        "bg": "#11374b",
+        "text_box": [
+          406,
+          68,
+          86,
+          26
+        ]
+      },
+      {
+        "id": "warning",
+        "text": "Release the line immediately",
+        "box": [
+          648,
+          946,
+          624,
+          86
+        ],
+        "font_px": 38,
+        "fg": "#341c12",
+        "bg": "#ffb374",
+        "text_box": [
+          707,
+          970,
+          509,
+          38
+        ]
+      }
+    ]
+  }
+}

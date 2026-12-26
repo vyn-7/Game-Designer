@@ -1,0 +1,26 @@
+{
+  "B-DEEP-001": {
+    "edits": 21,
+    "basic_pass": 4,
+    "hidden_failures": 2,
+    "full_pass": 2
+  },
+  "B-DEEP-002": {
+    "edits": 12,
+    "basic_pass": 12,
+    "hidden_failures": 10,
+    "full_pass": 2
+  },
+  "B-DEEP-003": {
+    "edits": 172,
+    "basic_pass": 18,
+    "hidden_failures": 14,
+    "full_pass": 4
+  },
+  "B-DEEP-004": {
+    "edits": 200,
+    "basic_pass": 57,
+    "hidden_failures": 18,
+    "full_pass": 39
+  }
+}

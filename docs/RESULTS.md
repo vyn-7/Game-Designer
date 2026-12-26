@@ -211,3 +211,33 @@ Final classes total 8 provisional ceiling and 0 retained and 2 broken.
 Frozen minimum retained count is 5.
 The minimum stays unmet.
 No efficacy comparison started under pilot v2.
+
+## Pilot calibration v3 and v4 · 2026-12-26
+
+[Version 3](../eval/results/calibration-v3/summary.md) repaired the map revision
+format. Its baseline passed. All three HUD submissions used a list where the
+grader expected an object, preventing element checks.
+
+[Version 4](../eval/results/calibration-v4/summary.md) clarified the wrapper.
+The original screen passed, as did a recovered extra baseline and a replacement
+baseline. The [outcome](../eval/pilot-v4-outcome.yaml) is provisional ceiling.
+A separate UI/UX specialist submission also passed the automatic check. Visual
+review remains pending. Mutation tests exposed two false positives in the
+frozen check. Supplemental diagnostics are reported separately.
+
+No v4 case qualified for the efficacy pilot. The minimum of eight retained
+cases remains unmet. Do not pool repairs of the same case as independent tasks.
+
+## Pilot v5 · Simulation-based design challenges
+
+All four fresh baseline submissions passed all 16 checks. The [frozen pool](../eval/pilot-v5.yaml)
+yielded no retained cases. In a separate sensitivity analysis, 44 of 91 edits
+that passed basic checks failed the deeper design requirements. See the
+[case-level results and limitations](../eval/results/calibration-v5/summary.md).
+
+## Pilot v6 · Trace diagnosis and repair
+
+Four fresh baselines passed all eight diagnosis checks and all eight repair
+checks. Zero cases qualified for comparison. In a separate enumeration, 135
+guard patches covered both hooks and only one also preserved punish windows
+and expired stale taps. See the [answers, diagnostics and limits](../eval/results/calibration-v6/summary.md).

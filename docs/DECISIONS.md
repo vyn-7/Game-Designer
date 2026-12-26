@@ -142,3 +142,30 @@ that reference earlier ones.
 - Reason: Authored case count (116) previously overstated validated coverage: 26 cases claimed auto checks with no implemented grader, and the 78 deterministic probes hit a ceiling across all arms. Tiers make grader reality machine-checkable instead of implicit.
 - Alternatives: prose-only status in docs (drift-prone); implementing graders for all 26 now (requires per-case design decisions and, for visual/human checks, human validation).
 - Revisit: when a grader is implemented for a human-blocked case, move its tier with a recorded decision and rerun the affected cases.
+
+## D-012 · Preserve the HUD screen and separate diagnostic checks
+
+- 2026-12-26. The v4 baseline screen passed the repaired wrapper contract.
+  Keep the interrupted attempt unscored and identify the fresh replacement.
+  Classify from baseline only. Exclude the separate specialist smoke test.
+- Keep the original grader unchanged so earlier pool fingerprints still replay.
+  Test absent bait, blank text panels and identical warning frames separately.
+  Before using a revised grader for comparison, freeze the new scoring criteria
+  and test alternative valid layouts. See the [v4 results](../eval/results/calibration-v4/summary.md).
+
+## D-013 · Grade design consequences across alternative play
+
+Pilot v5 accepts multiple designs and evaluates their consequences under specified
+rules. Each case has expert-source notes, valid alternatives and negative controls
+that can survive a nominal playthrough. The freeze hashes the four case files,
+graders and shared scoring code. Keep post-screen edit diagnostics separate from
+baseline classification. All four baseline attempts passed. Test diagnosis from
+observed behavior in a new pool before considering any efficacy study.
+
+## D-014 · Separate diagnosis from repair
+
+Pilot v6 requires a witness for the original behavior and a patch for a larger
+set of possible plays. A successful fix alone cannot earn diagnosis credit.
+When observations support multiple causes, accept uncertainty and require
+probes that distinguish the causes. Keep the [screening rule](../eval/pilot-v6.yaml)
+fixed across the four cases. Report grader controls separately from agent runs.

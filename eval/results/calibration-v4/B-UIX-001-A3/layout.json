@@ -1,0 +1,174 @@
+{
+ "desktop_slack": {
+  "elements": [
+   {
+    "id": "tension",
+    "text": "Tension 97/100",
+    "box": [
+     60,
+     60,
+     220,
+     56
+    ],
+    "font_px": 20,
+    "fg": "#ffffff",
+    "bg": "#1a3a5e"
+   },
+   {
+    "id": "bait",
+    "text": "Bait 0",
+    "box": [
+     1640,
+     60,
+     220,
+     56
+    ],
+    "font_px": 20,
+    "fg": "#ffffff",
+    "bg": "#1a3a5e"
+   },
+   {
+    "id": "warning",
+    "text": "Slack",
+    "box": [
+     780,
+     940,
+     360,
+     64
+    ],
+    "font_px": 20,
+    "fg": "#ffffff",
+    "bg": "#1a3a5e"
+   }
+  ]
+ },
+ "desktop_release": {
+  "elements": [
+   {
+    "id": "tension",
+    "text": "Tension 97/100",
+    "box": [
+     60,
+     60,
+     220,
+     56
+    ],
+    "font_px": 20,
+    "fg": "#ffffff",
+    "bg": "#1a3a5e"
+   },
+   {
+    "id": "bait",
+    "text": "Bait 0",
+    "box": [
+     1640,
+     60,
+     220,
+     56
+    ],
+    "font_px": 20,
+    "fg": "#ffffff",
+    "bg": "#1a3a5e"
+   },
+   {
+    "id": "warning",
+    "text": "Release the line immediately",
+    "box": [
+     780,
+     940,
+     360,
+     64
+    ],
+    "font_px": 20,
+    "fg": "#ffffff",
+    "bg": "#1a3a5e"
+   }
+  ]
+ },
+ "portrait_slack": {
+  "elements": [
+   {
+    "id": "tension",
+    "text": "Tension 97/100",
+    "box": [
+     10,
+     50,
+     200,
+     56
+    ],
+    "font_px": 20,
+    "fg": "#ffffff",
+    "bg": "#1a3a5e"
+   },
+   {
+    "id": "bait",
+    "text": "Bait 0",
+    "box": [
+     220,
+     50,
+     160,
+     56
+    ],
+    "font_px": 20,
+    "fg": "#ffffff",
+    "bg": "#1a3a5e"
+   },
+   {
+    "id": "warning",
+    "text": "Slack",
+    "box": [
+     10,
+     712,
+     370,
+     64
+    ],
+    "font_px": 20,
+    "fg": "#ffffff",
+    "bg": "#1a3a5e"
+   }
+  ]
+ },
+ "portrait_release": {
+  "elements": [
+   {
+    "id": "tension",
+    "text": "Tension 97/100",
+    "box": [
+     10,
+     50,
+     200,
+     56
+    ],
+    "font_px": 20,
+    "fg": "#ffffff",
+    "bg": "#1a3a5e"
+   },
+   {
+    "id": "bait",
+    "text": "Bait 0",
+    "box": [
+     220,
+     50,
+     160,
+     56
+    ],
+    "font_px": 20,
+    "fg": "#ffffff",
+    "bg": "#1a3a5e"
+   },
+   {
+    "id": "warning",
+    "text": "Release the line immediately",
+    "box": [
+     10,
+     712,
+     370,
+     64
+    ],
+    "font_px": 20,
+    "fg": "#ffffff",
+    "bg": "#1a3a5e"
+   }
+  ]
+ }
+}

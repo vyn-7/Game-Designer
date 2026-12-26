@@ -1,4 +1,4 @@
-# Contributing to Game Designer
+# Contributing to Game Designer Skills
 
 Thank you for considering a contribution. Keep changes small, verifiable, and consistent with
 the conventions below. If a claim cannot be checked, say so in the change instead of overstating it.
@@ -8,8 +8,8 @@ the conventions below. If a claim cannot be checked, say so in the change instea
 Requirements: Python 3.11 or later, Git.
 
 ```bash
-git clone https://github.com/vyn-7/game-designer.git
-cd game-designer
+git clone https://github.com/vyn-7/game-designer-skills.git
+cd game-designer-skills
 pip install pyyaml pytest pillow
 # or, with uv: uv run --with pytest --with pyyaml --with pillow python -m pytest tests/ -q
 ```

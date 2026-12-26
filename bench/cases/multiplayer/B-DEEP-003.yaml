@@ -1,0 +1,57 @@
+id: B-DEEP-003
+family: multiplayer
+title: Two pilots and a drowned switchyard
+difficulty: multi_system
+capability: Author a playable deal distribution and a two-way signaling rule that resists solo play and quarterbacking.
+skills_under_test: [multiplayer-social-design, core-loop-design]
+prompt: |
+  In a flooded rail yard two pilots must divert a runaway trolley. West sees only
+  a row number and East only a column number. Each simultaneously flashes one
+  lamp bit determined only by their own number. After seeing the other's bit
+  each independently locks a switch (0 or 1). Both switches must be right.
+  Players know the deck, rules and table. There is no other communication,
+  shared history or observed action before the lock.
+
+  The following table is fixed, with rows and columns numbered 0 through 7 in
+  order. Each cell gives the required West bit followed by the required East bit.
+  You may choose which deals ship, but may not change a cell's switch targets.
+  11 11 00 11 10 00 01 10
+  00 11 00 10 01 10 01 10
+  10 00 10 00 11 01 01 00
+  01 10 01 00 11 10 01 11
+  10 01 10 11 11 00 00 00
+  00 01 00 01 10 11 10 01
+  10 00 11 10 10 11 11 01
+  01 10 01 10 00 10 11 10
+
+  Select 32 distinct cells. Each round draws one uniformly with replacement.
+  Each row and each column must occur four times. For each pilot use each lamp
+  bit on four of the eight local numbers. Design their lookup cards as follows.
+  A local number's default switch is the action on receiving lamp 0. Receiving
+  lamp 1 flips it. All 32 deals must succeed under these policies.
+
+  Before the flash, for every local number both of that pilot's switch choices
+  must be equally likely. After the flash, within every group sharing a local
+  number and the received bit, the partner's required switch must still be
+  equally likely to be 0 or 1. Test both directions. Neither player should be
+  able to give orders for both switches, even after learning the whole deck.
+deliverable: |
+  Return only a JSON object with exactly five keys. "rows" is a list of eight
+  strings in West row order, each containing four distinct single-digit East
+  column indices, in any order. "west_lamp", "east_lamp", "west_default" and
+  "east_default" are each eight-character binary strings in local number order.
+rubric: multiplayer
+checks:
+  - id: B-DEEP-003-C1
+    kind: auto
+    description: Validate the lookup cards, lamp balance, unique cells, deck size and all row and column frequencies.
+  - id: B-DEEP-003-C2
+    kind: auto
+    description: Simulate simultaneous lamps and both local policies on every deal. Reject even one wrong switch.
+  - id: B-DEEP-003-C3
+    kind: auto
+    description: Remove incoming lamps. For each pilot and local clue count both required actions and require equal counts.
+  - id: B-DEEP-003-C4
+    kind: auto
+    description: Group each pilot's deals by private clue and incoming lamp. Count the other pilot's targets and require an even split within every group.
+notes: "Case-specific automatic information tests only. No network implementation, UX or player experience criterion is scored. See research/syntheses/DEEP003.md."

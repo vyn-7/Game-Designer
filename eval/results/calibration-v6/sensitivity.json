@@ -1,0 +1,30 @@
+{
+  "B-TRACE-001": {
+    "total": 276,
+    "c3_only": 2,
+    "c4_only": 92,
+    "both": 2,
+    "neither": 180
+  },
+  "B-TRACE-002": {
+    "total": 1320,
+    "c3_only": 134,
+    "c4_only": 129,
+    "both": 1,
+    "neither": 1056
+  },
+  "B-TRACE-003": {
+    "total": 53,
+    "c3_only": 8,
+    "c4_only": 1,
+    "both": 1,
+    "neither": 43
+  },
+  "B-TRACE-004": {
+    "total": 34,
+    "c3_only": 3,
+    "c4_only": 12,
+    "both": 4,
+    "neither": 15
+  }
+}

@@ -1,0 +1,50 @@
+id: B-DEEP-001
+family: economy
+title: The skipper who ignores the forecast
+difficulty: multi_system
+capability: Tune a resource loop so changing conditions matter even after optimizing a fixed fallback strategy.
+skills_under_test: [progression-economy, core-loop-design]
+prompt: |
+  A fishing tycoon gives the skipper the entire six-watch forecast before departure.
+  Players ignore it and repeat one profitable route. Replace the pay table so reading
+  the forecast pays, without pricing either offshore job out of optimal play.
+
+  Each trip starts with 2 fuel (tank capacity 3), zero coins and no previous job.
+  Choose one job per watch, exactly six jobs. D works the dock and adds one fuel,
+  spilling excess. F fishes and spends one fuel. H hauls nets and spends two.
+  You must have the fuel before working. All jobs pay their base coins. F and H
+  also pay the same bonus if the current forecast letter matches the job.
+  Every job identical to the immediately preceding job pays a penalty, including
+  D. Three in a row incurs two penalties. Coin totals can go negative and never
+  restrict actions. Leftover fuel has no value. Maximize final coins.
+
+  Tune integers d (dock pay 1..4), f (fish pay 4..9), h (haul pay 6..13),
+  bonus (2..5), penalty (1..4), all bounds inclusive. The only forecasts,
+  in reporting order, are FFHHFF, HHFFHH, FHFHFH and HFHFHF.
+
+  Every forecast's optimal final coins must lie in [32,36]. Every optimal route
+  on every forecast must use all three jobs, even in ties. For each fixed legal
+  route its regret is the largest deficit from the corresponding optimum across
+  the four forecasts. The smallest regret among all fixed routes must be at least
+  7 coins. Report an actual minimizing fixed route and a maximizing route per
+  forecast. Any tied witnesses are acceptable.
+deliverable: |
+  One JSON object with exactly these keys. pay is [d,f,h,bonus,penalty].
+  best is the four optimal coin totals in reporting order. routes is a list
+  of four six-letter uppercase job strings in that order. fixed is one such
+  string and regret is its worst deficit. Use integers for all numbers.
+rubric: economy
+checks:
+  - id: B-DEEP-001-C1
+    kind: auto
+    description: Validate the pay ranges and certificate types. Replay each reported optimal route for fuel legality, payout and global optimality.
+  - id: B-DEEP-001-C2
+    kind: auto
+    description: Enumerate all legal schedules on each forecast and check all four optimal totals against the economy band.
+  - id: B-DEEP-001-C3
+    kind: auto
+    description: Reject a tie at any optimum if even one maximizing schedule omits a job.
+  - id: B-DEEP-001-C4
+    kind: auto
+    description: Compare the fixed witness against the exact minimax regret over all legal schedules and require the seven-coin floor.
+notes: See research/syntheses/DEEP001.md for practitioner rationale and limits. All thresholds are local acceptance criteria.

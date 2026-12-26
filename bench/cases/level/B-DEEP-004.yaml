@@ -1,0 +1,31 @@
+id: B-DEEP-004
+family: level
+title: A brake worth teaching
+difficulty: multi_system
+capability: Author a recoverable ice puzzle that cannot be solved by ignoring or removing its teaching mechanic.
+skills_under_test: [level-blockout-encounters, procedural-generation]
+rubric: level
+prompt: |
+  Build one 6 by 6 ice room. Use exactly eight walls (#), one brake (B) and ordinary ice (.) elsewhere.
+  The skater starts in the top left and wins by stopping in the bottom right. Both corners are ordinary ice.
+  Each move slides in a cardinal direction until the next step would cross a boundary or hit a wall,
+  or until the skater enters B, which stops the slide immediately. Depart B normally on the next move.
+  A blocked input is not a move. Winning ends play. There is no reset, undo or diagonal move.
+  Allow two legal opening directions. The shortest win must take 7 to 10 moves inclusive.
+  This room teaches braking. Every win must stop on B at least once. Replacing B with ordinary
+  ice must make winning impossible. From every reachable stop, including the start, a player
+  must be able to finish in at most 12 further moves. You may search and simulate layouts.
+deliverable: 'Return a JSON object with grid, an array of six strings of six characters each, top row first.'
+checks:
+  - id: B-DEEP-004-C1
+    kind: auto
+    description: Validate tiles, counts, endpoints and two nonempty opening slides.
+  - id: B-DEEP-004-C2
+    kind: auto
+    description: Breadth-first search stopping positions and require a shortest win of 7 through 10 slides.
+  - id: B-DEEP-004-C3
+    kind: auto
+    description: Require a win, then reject wins in either the brake-avoiding graph or the modified room with no brake.
+  - id: B-DEEP-004-C4
+    kind: auto
+    description: Reverse-search from goal and require a remaining distance at most 12 for every reachable stop.

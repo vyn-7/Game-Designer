@@ -6,7 +6,7 @@ Failures and negative results stay visible.
 
 Status on 2026-12-26.
 The protocol and templates exist.
-Controlled comparisons have not run.
+The decision pilot hit a ceiling. [Calibration through v6](results/calibration-v6/summary.md) has not yielded enough discriminating cases for the efficacy study.
 Gate 6 remains unmet for every skill.
 Do not cite this repository as proven.
 
