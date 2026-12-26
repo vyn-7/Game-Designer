@@ -1,4 +1,4 @@
-# SWE-bench Verified — reading note (stream BENCH)
+# SWE-bench Verified: reading note (stream BENCH)
 
 Sources: S-BENCH-003 (swebench.com/verified, full), S-BENCH-004 (OpenAI report, partial: head+tail, annotation-result tables skipped), S-BENCH-005 (GitHub repo README, full), S-BENCH-006 (original paper, abstract only).
 Read 2026-12-25.

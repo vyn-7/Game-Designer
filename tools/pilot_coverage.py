@@ -32,7 +32,7 @@ def main():
         overflow += route["overflow_prerequisites"]
         counts.update(targets)
         kinds.update(check["kind"] for check in case["checks"])
-        cells = [", ".join(sorted(group)) or "–" for group in
+        cells = [", ".join(sorted(group)) or "-" for group in
                  (targets, targets - selected, selected - targets)]
         print("|", " | ".join([family, cid, case["difficulty"], *cells]), "|")
     print(f"\nAll targets selected on {complete}/{len(cases)} prompts. "
@@ -40,13 +40,13 @@ def main():
     print("## Missing difficulties by family\n")
     for family in sorted(FAMILIES):
         present = {c["difficulty"] for c in cases.values() if c["family"] == family}
-        print(f"- {family} — {', '.join(sorted(DIFFICULTIES - present))}")
+        print(f"- {family}: {', '.join(sorted(DIFFICULTIES - present))}")
     print("\n## Authored cases per specialist (target 10)\n")
     for skill in sorted(skills - {catalog["entry_skill"]}):
-        print(f"- {skill} — {counts[skill]}")
+        print(f"- {skill}: {counts[skill]}")
     print("\n## Authored checks by kind\n")
     for kind, count in sorted(kinds.items()):
-        print(f"- {kind} — {count}")
+        print(f"- {kind}: {count}")
 
 
 if __name__ == "__main__":

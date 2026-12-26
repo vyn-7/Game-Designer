@@ -1,4 +1,4 @@
-# Synthesis — TOOL stream (skill-evaluation tooling)
+# Synthesis: TOOL stream (skill-evaluation tooling)
 
 ## Research questions
 
@@ -32,8 +32,8 @@
   score as value; its own paper shows static and behavioral measures are near-orthogonal (rho = 0.14)
   [S-TOOL-001 vs S-TOOL-002]. We resolve this by making static checks necessary-but-insufficient gates.
 - ACES reports positive mean composite lift (0.2134) while SWE-Skills-Bench finds 92/98 skills
-  insignificant. Not strictly contradictory — different populations (NVIDIA production enterprise
-  skills with reuse infrastructure vs arbitrary public SWE skills) — but it warns against assuming our
+  insignificant. Not strictly contradictory: different populations (NVIDIA production enterprise
+  skills with reuse infrastructure vs arbitrary public SWE skills): but it warns against assuming our
   skills will behave like either population [S-TOOL-002, S-TOOL-003].
 
 ## Open questions
@@ -47,7 +47,7 @@
 ## Testable hypotheses
 
 - H1: When our first ~10 skills run through SkillEvaluator tier 1, it surfaces at least one defect per
-  10 skills that tools/validate.py misses (or vice versa) — justifying the two-layer gate. Test: run
+  10 skills that tools/validate.py misses (or vice versa): justifying the two-layer gate. Test: run
   both on the first skill batch and diff findings.
 - H2: In our pilot paired runs, at least one skill will be classified Harmful via template anchoring,
   as SWE-Skills-Bench predicts for template-heavy skills. Test: paired deltas with a rubric that
@@ -60,7 +60,7 @@
 - Gate order for every skill: tools/validate.py (knowledge quality) -> `skillevaluator validate
   --tiers 1 --no-llm` (structure/security) -> `harness-check` (Gate 3) -> paired bench runs (Gates 5-7).
 - Keep SKILL.md mechanically conservative: directory name == frontmatter `name`, description <=1024
-  chars — these are the observed hard limits in harness profiles [C-TOOL-005].
+  chars: these are the observed hard limits in harness profiles [C-TOOL-005].
 - Write skills to resist template anchoring: state explicitly that project context overrides skill
   defaults; include negative cases ("when NOT to apply") so the skill cannot be blindly followed
   [C-TOOL-004].

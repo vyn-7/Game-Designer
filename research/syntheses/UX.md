@@ -1,4 +1,4 @@
-# Synthesis — UX stream (game UI/UX, readability and accessibility)
+# Synthesis: UX stream (game UI/UX, readability and accessibility)
 
 ## Research questions
 
@@ -36,17 +36,17 @@
 5. **Where to spend first.** GAG's complaint tracking ranks remapping, text size, colorblindness,
    subtitle presentation as the four most-complained-about barriers (with a self-declared bias caveat),
    and Yuan et al.'s interaction model gives the audit skeleton: feedback perception, response
-   determination, input [C-UX-012, C-UX-014]. AGI tags turn these into store-facing commitments —
+   determination, input [C-UX-012, C-UX-014]. AGI tags turn these into store-facing commitments:
    label only what is implemented [C-UX-015].
 6. **HUD layout is measurable but under-studied.** The one controlled study found (snippet-depth)
    links HUD composition and spatial organization to player experience, moderated by expertise and
-   genre [C-UX-013] — enough to mandate A/B-ing HUD layouts in playtests, not enough to prescribe one.
+   genre [C-UX-013]: enough to mandate A/B-ing HUD layouts in playtests, not enough to prescribe one.
 
 ## Contradictions
 
 - **Subtitle default size.** XAG sets a 26px@1080p floor (larger "encouraged"); GAG demands 46px@1080p
   "by default or through options" [S-UX-001 vs S-UX-007]. Resolution: treat 26px as a hard floor,
-  subtitle text above it (larger than menu text), and expose an option — the sources agree on the
+  subtitle text above it (larger than menu text), and expose an option: the sources agree on the
   option, disagree on the default.
 - **Caption line count.** XAG/BBC norm of <=2 lines vs majority single-line preference in the W4A
   survey, with two-line defenders arguing less eye movement [S-UX-003, S-UX-010 vs S-UX-012]. No

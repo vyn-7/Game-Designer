@@ -1,4 +1,4 @@
-# Synthesis — GBENCH: game-development / game-agent benchmarks
+# Synthesis: GBENCH: game-development / game-agent benchmarks
 
 Sources: research/sources/GBENCH.yaml (S-GBENCH-001..023). Claims: research/claims/GBENCH.yaml (C-GBENCH-001..020). Reading note: research/benchmarks/gamedevbench.md. Accessed 2026-12-25.
 

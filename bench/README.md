@@ -69,11 +69,11 @@ notes: ""                      # optional: context, starting project state, gotc
 Rules:
 
 - `auto` checks must be objectively verifiable (tests, scripts, metrics). `visual`, `human`, and
-  `playtest` checks state their procedure and are never collapsed into one score — see
+  `playtest` checks state their procedure and are never collapsed into one score: see
   `docs/VISUAL_GAMEPLAY_ASSESSMENT.md`. `llm_judge` must state how it is calibrated/blinded.
 - At least one `negative` or `defect_fix` case per major family where the commonly recommended
   technique is inappropriate; the rubric must reward refusing/misapplying it correctly.
-- Cases specify starting project state (fresh, existing repo, legacy conventions) — matched
+- Cases specify starting project state (fresh, existing repo, legacy conventions): matched
   across conditions by the eval protocol.
 - No paraphrase padding: each case measures a distinct capability or failure mode.
 
@@ -101,4 +101,4 @@ retro-fit weights after seeing results (integrity rules: `docs/MANDATE.md` §14)
 ## Coverage matrix
 
 After writing cases, record family x difficulty x skill coverage and the missing cells in
-`docs/ROADMAP.md` Phase 3 status — declared-but-unrun coverage is forbidden by the mandate.
+`docs/ROADMAP.md` Phase 3 status: declared-but-unrun coverage is forbidden by the mandate.

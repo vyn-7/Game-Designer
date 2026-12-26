@@ -18,7 +18,7 @@ rubric: art_direction
 checks:
   - id: B-ART-001-C1
     kind: auto
-    description: Count unique six-digit hex inks in the guide (1–4) and require every object ink to resolve to one.
+    description: Count unique six-digit hex inks in the guide (1-4) and require every object ink to resolve to one.
   - id: B-ART-001-C2
     kind: visual
     description: Show shuffled full-size frames without the key to two reviewers. Each must point to the hookable cleat on every bank and trace the catching feature against its background. Record individual misses by bank.

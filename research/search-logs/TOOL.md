@@ -1,19 +1,19 @@
-# Search log — TOOL stream (skill-evaluation tooling probe)
+# Search log: TOOL stream (skill-evaluation tooling probe)
 
 Questions driving the search: (1) does NVIDIA SkillEvaluator exist, what does it do, does it run?
 (2) what alternative skill-evaluation/validation tooling exists and is it practical for this repo?
 
 | Date | Engine / source | Exact query or action | #results skimmed | #included | Reason for exclusions |
 |---|---|---|---|---|---|
-| 2026-12-25 | Direct fetch (web_extract) | `https://github.com/NVIDIA/SkillEvaluator` (full README) | 1 | 1 | — |
-| 2026-12-25 | Direct (git clone + CLI probe in /tmp) | clone at commit `54511aaf`; `uv tool install` from clone; `quality-check`, `harness-check`, `validate --tiers 1 --no-llm` on `/tmp/sample-skill` | n/a | 1 | Tiers 2–3 not run (need LLM provider keys; tier 3 needs Docker sandbox) |
+| 2026-12-25 | Direct fetch (web_extract) | `https://github.com/NVIDIA/SkillEvaluator` (full README) | 1 | 1 |: |
+| 2026-12-25 | Direct (git clone + CLI probe in /tmp) | clone at commit `54511aaf`; `uv tool install` from clone; `quality-check`, `harness-check`, `validate --tiers 1 --no-llm` on `/tmp/sample-skill` | n/a | 1 | Tiers 2-3 not run (need LLM provider keys; tier 3 needs Docker sandbox) |
 | 2026-12-25 | Direct fetch (web_extract) | `https://arxiv.org/abs/2608.20614` (ACES paper abstract) | 1 | 1 | Full text not read (abstract only, rate-limit economy) |
 | 2026-12-25 | web_search | `anthropics skills skill-creator github agent skills validator lint` | 5 | 3 | PR #2466 (community catalog-wide validator) excluded: unmerged; treq.dev + aicraftbook.com used only as corroboration of file listing, not as evidence |
 | 2026-12-25 | web_search | `SWE-Skills-Bench arXiv 2603.15401 code repository github harness` | 5 | 3 | benchmarkalmanac.com used as corroboration only (snippet); HarnessAdapt-RL excluded (cites the benchmark, is not skill tooling) |
-| 2026-12-25 | Direct fetch (web_extract) | skill-creator dir listing; ControllableModel/SWE-Skills-Bench README; arxiv abs/2603.15401 abstract | 3 | 3 | — |
+| 2026-12-25 | Direct fetch (web_extract) | skill-creator dir listing; ControllableModel/SWE-Skills-Bench README; arxiv abs/2603.15401 abstract | 3 | 3 |: |
 | 2026-12-25 | web_search | `skills-ref agentskills.io reference validator SKILL.md specification python` | 5 | 4 | agentskills.io/skill.md playbook excluded (duplicate of the specification page) |
-| 2026-12-25 | Direct fetch (web_extract) | raw `skills-ref/README.md` (agentskills/agentskills) | 1 | 1 | — |
-| 2026-12-25 | Local file read | `tools/validate.py` check list (for adopt-vs-keep comparison) | 1 | 1 | — |
+| 2026-12-25 | Direct fetch (web_extract) | raw `skills-ref/README.md` (agentskills/agentskills) | 1 | 1 |: |
+| 2026-12-25 | Local file read | `tools/validate.py` check list (for adopt-vs-keep comparison) | 1 | 1 |: |
 
 ## Coverage and gaps
 

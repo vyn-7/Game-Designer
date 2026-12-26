@@ -8,12 +8,12 @@ ranking formula or a universal number of skills to load.
 
 - [Dominik Kundel and Gabriel Chua, OpenAI, 2026-01-22](https://developers.openai.com/blog/eval-skills)
   distinguish explicit requests, implicit requests, distracting context and negative
-  controls in their skill evaluation guide (§§2–4). Naming a skill can exercise
+  controls in their skill evaluation guide (§§2-4). Naming a skill can exercise
   execution while bypassing the discovery problem. The example concerns Codex
   setting up a web app. A deterministic catalog lookup has a different discovery mechanism.
 - [Anthropic Engineering, 2026-01-09](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
   describes balancing unnecessary and missed searches and checking whether a task
-  admits a passing solution (evaluation roadmap, steps 1–3). This is an engineering
+  admits a passing solution (evaluation roadmap, steps 1-3). This is an engineering
   account of tool use. It gives no game-specific error costs.
 - [Doug Church, Game Developer, 1999-07-16](https://www.gamedeveloper.com/design/formal-abstract-design-tools)
   separates a player's ability to plan from their ability to understand what their

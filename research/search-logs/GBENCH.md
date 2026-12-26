@@ -1,4 +1,4 @@
-# Search log — GBENCH (game-development / game-agent benchmarks)
+# Search log: GBENCH (game-development / game-agent benchmarks)
 
 Date: 2026-12-25. Engine: web search + direct fetches (arXiv HTML/PDF, PMLR, GitHub, project pages, IJCAI proceedings). Inclusion criteria: benchmarks/evaluations of LLM/VLM agents on game development, game creation, game playing, procedural content generation, or engine-internal agent evaluation, 2023-2026 (plus two mandate-named older candidates MineDojo/MineRL). Exclusions: game AI unrelated to evaluation, vendor marketing pages, and benchmarks whose existence could not be verified.
 
@@ -36,7 +36,7 @@ The original verification dates refer to support for the underlying results.
 | Source | Portion examined | Boundary checked |
 |---|---|---|
 | S-GBENCH-001 | PMLR abstract | Feedback ablation and modality split |
-| S-GBENCH-003 | §§5.1–5.3, related work and limitations | Tool access versus use, mixed visual outcomes, interactive browser games and judge drift |
+| S-GBENCH-003 | §§5.1-5.3, related work and limitations | Tool access versus use, mixed visual outcomes, interactive browser games and judge drift |
 | S-GBENCH-004, S-GBENCH-005 | arXiv abstracts | Engine transfer and interdependent requirements |
 | S-GBENCH-006 | Abstract and introduction | Integration failures despite isolated behavior passes |
 | S-BENCH-004 | Validation design and examples | Independent annotation and tests that reject alternate fixes |

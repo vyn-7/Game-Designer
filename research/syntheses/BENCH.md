@@ -1,4 +1,4 @@
-# Synthesis — stream BENCH: what agent-skill benchmarks teach this repository
+# Synthesis: stream BENCH: what agent-skill benchmarks teach this repository
 
 ## Research questions
 - RQ1: How do benchmarks construct with-skill vs without-skill comparisons?

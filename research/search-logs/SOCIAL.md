@@ -1,4 +1,4 @@
-# Search log — SOCIAL stream (multiplayer, playtesting, analytics, production, procedural generation)
+# Search log: SOCIAL stream (multiplayer, playtesting, analytics, production, procedural generation)
 
 Questions driving the search: (1) What primary-source netcode and multiplayer-system guidance exists
 (authoritative server/prediction/lag compensation, deterministic lockstep, matchmaking)? (2) What does

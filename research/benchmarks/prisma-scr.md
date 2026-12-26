@@ -1,6 +1,6 @@
-# PRISMA-ScR — reading note (stream BENCH)
+# PRISMA-ScR: reading note (stream BENCH)
 
-Source: S-BENCH-007 — official page https://www.prisma-statement.org/scoping (read in full 2026-12-25); fillable checklist PDF (2019-09-11 edition) NOT downloaded; explanatory paper Tricco et al., Ann Intern Med 2018;169(7):467-473, doi 10.7326/M18-0850, NOT read.
+Source: S-BENCH-007: official page https://www.prisma-statement.org/scoping (read in full 2026-12-25); fillable checklist PDF (2019-09-11 edition) NOT downloaded; explanatory paper Tricco et al., Ann Intern Med 2018;169(7):467-473, doi 10.7326/M18-0850, NOT read.
 
 ## What it is / what it specifies
 PRISMA extension for Scoping Reviews (PRISMA-ScR), published 2018: a REPORTING checklist with 20 essential + 2 optional items - title, structured summary, rationale, objectives, protocol-and-registration, eligibility criteria, information sources, search, selection of sources, data charting, data items, critical appraisal (of individual sources and within sources), synthesis of results, summary of evidence, limitations, conclusions, funding. Scoping reviews map the scope of literature and help decide whether a systematic review is warranted.

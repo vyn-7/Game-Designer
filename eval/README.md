@@ -18,10 +18,10 @@ should exit 1. Archived test files are retained as text to avoid test discovery 
 
 | Condition | What the agent receives | Purpose |
 |---|---|---|
-| A — Baseline | Task prompt and repository/project state only; no specialist skills | Reference performance |
-| B — Existing guidance | A relevant established skill or conventional general guidance where a suitable baseline exists | Controls for generic guidance |
-| C — New specialist skill | One new research-grounded specialist skill (or the minimal routed set) | Tests the new skill itself |
-| D — Full production workflow | Specialist skill(s) plus router, anti-pattern diagnostics, and validation procedures | Tests the integrated system |
+| A. Baseline | Task prompt and repository/project state only; no specialist skills | Reference performance |
+| B. Existing guidance | A relevant established skill or conventional general guidance where a suitable baseline exists | Controls for generic guidance |
+| C. New specialist skill | One new research-grounded specialist skill (or the minimal routed set) | Tests the new skill itself |
+| D. Full production workflow | Specialist skill(s) plus router, anti-pattern diagnostics, and validation procedures | Tests the integrated system |
 
 Additional ablations (e.g., skill size variants, claim-only vs procedure, router on/off) are
 optional and recorded in the manifest.

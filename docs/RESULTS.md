@@ -167,8 +167,8 @@ remain untested. Pair coverage does not guarantee equal frequency per perk.
 A subsequent audit (`bench/oracles.yaml`, `python3 tools/audit_bench.py`, enforced in
 `tools/validate.py`) classifies all 116 authored cases: 78 deterministic-oracle, 8
 artifact-grader, 2 fixture-grader, 2 archived-probe, 26 human-blocked. The deterministic tier
-measures constraint/state reasoning in game-flavoured scenarios — not art direction, game feel,
-horror experience, or playability — and its decision pilot showed a ceiling (A/B/C/D 12/12 on
+measures constraint/state reasoning in game-flavoured scenarios: not art direction, game feel,
+horror experience, or playability: and its decision pilot showed a ceiling (A/B/C/D 12/12 on
 the pilot subset; C 78/78 overall), so it does not discriminate skills from baseline. Earlier
 sections of this file describe the original 38-case pilot; they are retained as history and must
 not be read as covering the later 78 cases. No new playable games were authored to pass cases:

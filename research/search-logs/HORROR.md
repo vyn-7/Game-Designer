@@ -1,4 +1,4 @@
-# Search log — HORROR stream (horror, suspense and emotional pacing design)
+# Search log: HORROR stream (horror, suspense and emotional pacing design)
 
 Questions driving the search: (1) which design levers for fear/suspense in games are backed by
 empirical research? (2) how should fear be paced over time (tension/release, scare density,

@@ -1,6 +1,6 @@
-# SWE-Skills-Bench — reading note (stream BENCH)
+# SWE-Skills-Bench: reading note (stream BENCH)
 
-Source: S-BENCH-002 — arXiv:2603.15401, v2 (2026-10-27); code repo github.com/ControllableModel/SWE-Skills-Bench, MIT license (GitHub API checked 2026-12-25; main branch, last push 2026-10-16; commit hash not recorded).
+Source: S-BENCH-002: arXiv:2603.15401, v2 (2026-10-27); code repo github.com/ControllableModel/SWE-Skills-Bench, MIT license (GitHub API checked 2026-12-25; main branch, last push 2026-10-16; commit hash not recorded).
 Read 2026-12-25: abstract + main text sections 1-6 in full from https://arxiv.org/html/2603.15401v2 (appendices and figures not read).
 
 ## What it measures

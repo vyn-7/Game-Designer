@@ -3,13 +3,13 @@
 Updated: 2026-12-26. This roadmap separates completed work, work in progress, and planned work.
 It is a plan, not evidence of completion.
 
-## Phase 0 — Foundations (completed in this snapshot)
+## Phase 0: Foundations (completed in this snapshot)
 
 - Shared conventions, research worker brief, repository validator, quality-check documentation.
 - Research protocol (PRISMA-ScR-adapted), evaluation protocol, visual/gameplay assessment
   procedure, release gates, limitation register, decision log.
 
-## Phase 1 — Evidence corpus (completed 2026-12-25)
+## Phase 1: Evidence corpus (completed 2026-12-25)
 
 - Nine research streams delivered: BENCH (15 sources / 18 claims; SkillsBench v4 and
   SWE-Skills-Bench v2 read at full depth), GBENCH (24/20; GameDevBench ICML 2026 note), TOOL (7/7;
@@ -21,7 +21,7 @@ It is a plan, not evidence of completion.
 - Skills evidence integration: D-003 finalized from SkillsBench/SWE-Skills-Bench findings;
   D-005 finalized from the live SkillEvaluator probe.
 
-## Phase 2 — Specialist skills and routing (in progress)
+## Phase 2: Specialist skills and routing (in progress)
 
 - Implemented (2026-12-25): all 14 catalog skills authored (core loop, progression/economy, level
   blockout/encounters, game feel/juice, horror/suspense, UI/UX readability, art direction,
@@ -40,14 +40,14 @@ It is a plan, not evidence of completion.
 
 - Router catalog token estimates updated to measured values.
 
-## Phase 3 — Benchmark pilot (in progress)
+## Phase 3: Benchmark pilot (in progress)
 
 - 38 cases, 18 family rubrics and a [coverage matrix](../bench/COVERAGE.md) are present.
   Every family has a negative or defect-fix case. All 11 difficulties are represented across the suite. All 14 specialists remain below ten cases. Independent human task review is pending.
 - Regression fixtures cover missing links, unsupported claims, broken routes, invalid rubrics
   and pilot coverage. Structural checks do not establish task validity.
 
-## Phase 4 — Evaluation harness and pilot experiments (in progress)
+## Phase 4: Evaluation harness and pilot experiments (in progress)
 
 - First implementation comparison, forge evaluation, and core-loop and level probes recorded in
   [Results](RESULTS.md). The corrected level case was rerun and remains a tuning case.
@@ -57,7 +57,7 @@ It is a plan, not evidence of completion.
 - Report positive, null, and negative results in `docs/RESULTS.md`; revise skills only with
   recorded reason and expected effect.
 
-## Phase 5 — Expansion to mature suite (planned)
+## Phase 5: Expansion to mature suite (planned)
 
 - Expand to >=100 distinct cases; >=10 relevant cases per major skill family; multiple cases per
   mandatory genre (horror, multiplayer, simulation, tycoon, RPG/MMORPG, puzzle, roguelite) that
@@ -69,7 +69,7 @@ It is a plan, not evidence of completion.
   reliability where sufficient ratings exist.
 - Cross-model and cross-harness transfer checks; context-size and routing ablations.
 
-## Phase 6 — Stewardship (planned)
+## Phase 6: Stewardship (planned)
 
 - Periodic re-verification of claims >365 days old and platform/API changes.
 - CI integration (`validate.py --strict`, tests) when repository hosting supports it.

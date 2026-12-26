@@ -1,4 +1,4 @@
-# Synthesis — HORROR stream (horror, suspense and emotional pacing design)
+# Synthesis: HORROR stream (horror, suspense and emotional pacing design)
 
 ## Research questions
 

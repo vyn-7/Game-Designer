@@ -4,7 +4,7 @@ Each entry records a decision affecting the repository, its evidence/reason, alt
 considered, consequences, and revisit trigger. Entries are append-only; revisions get new ids
 that reference earlier ones.
 
-## D-001 — Registers are YAML validated by a repository script
+## D-001: Registers are YAML validated by a repository script
 
 - Date: 2026-12-25
 - Status: accepted
@@ -15,7 +15,7 @@ that reference earlier ones.
   complexity).
 - Revisit: if external tooling requires another canonical format.
 
-## D-002 — Parallel research streams write disjoint files
+## D-002: Parallel research streams write disjoint files
 
 - Date: 2026-12-25
 - Status: accepted
@@ -25,7 +25,7 @@ that reference earlier ones.
   record.
 - Revisit: if stream count shrinks or merge tooling changes.
 
-## D-003 — Specialist skills use Agent Skills format with focused scope and precedence clauses
+## D-003: Specialist skills use Agent Skills format with focused scope and precedence clauses
 
 - Date: 2026-12-25 (updated 2026-12-25 after benchmark evidence integration)
 - Status: accepted
@@ -49,22 +49,22 @@ that reference earlier ones.
   are recorded alongside outcomes (C-BENCH-011).
 - Revisit: after pilot evaluation of skill size/granularity ablations.
 
-## D-004 — Skills remain experimental/candidate until gates are satisfied
+## D-004: Skills remain experimental/candidate until gates are satisfied
 
 - Date: 2026-12-25
 - Status: accepted
-- Decision: No skill is marked `released` without recorded Gate 1–8 evidence; initial skills are
+- Decision: No skill is marked `released` without recorded Gate 1-8 evidence; initial skills are
   `candidate` at most.
 - Reason: Scientific honesty rules; avoiding unvalidated claims of effectiveness.
 - Revisit: after controlled evaluations and human review.
 
-## D-005 — Adopt existing tooling where it adds value; keep our validator lightweight
+## D-005: Adopt existing tooling where it adds value; keep our validator lightweight
 
 - Date: 2026-12-25 (updated 2026-12-25 after probe)
 - Status: accepted
 - Decision: Adopt NVIDIA SkillEvaluator (`skillevaluator`, Apache-2.0) tier 1 + `harness-check`
   as the external structural/security/compatibility gate; keep `tools/validate.py` as the sole
-  knowledge-quality authority (traceability, evidence discipline, registers); defer tiers 2–3
+  knowledge-quality authority (traceability, evidence discipline, registers); defer tiers 2-3
   pending pilot infrastructure; build our own paired with/without evaluation following the
   ACES / SWE-Skills-Bench methodology; reject skills-ref (self-declared demo-only).
 - Evidence: `research/benchmarks/tool-probe-results.md` (probe executed 2026-12-25 on commit
@@ -72,14 +72,14 @@ that reference earlier ones.
   Static quality scores are not effectiveness evidence: ACES reports rho=0.14 correlation with
   behavioral lift and positive lift in only 72.8% of 947 paired cases [C-TOOL-003]; SWE-Skills-Bench
   found 92/98 skills non-significant with harmful cases up to -17.0 points [C-TOOL-004]. Hence a
-  structural pass is necessary hygiene, never Gate 5–7 evidence.
+  structural pass is necessary hygiene, never Gate 5-7 evidence.
 - Alternatives considered: skills-ref (rejected: "not meant to be used in production" per its own
   README); Anthropic skill-creator (optional authoring aid, not CI infrastructure); adopting the
   SWE-Skills-Bench containerized harness (rejected for a 30-case pilot: 98 pinned repos + paid APIs
   out of proportion).
 - Revisit: tier 2/3 adoption and `skillevaluator ci` integration after the bench pilot exists.
 
-## D-006 — Benchmark suite starts as a documented pilot and expands by coverage matrix
+## D-006: Benchmark suite starts as a documented pilot and expands by coverage matrix
 
 - Date: 2026-12-25
 - Status: accepted
@@ -89,7 +89,7 @@ that reference earlier ones.
   documenting incomplete coverage instead of declaring unvalidated coverage.
 - Revisit: after pilot task/evaluation pass.
 
-## D-007 — Specify pickup timing in B-LVL-002
+## D-007: Specify pickup timing in B-LVL-002
 
 - Date: 2026-12-26
 - The first prompt prohibited automatic awards while C1 acquired the key on arrival.
@@ -99,7 +99,7 @@ that reference earlier ones.
   elsewhere. All edges, budgets and check thresholds remain fixed. Repeat with a fresh
   agent as a task clarity check. Keep this case out of held-out evaluations.
 
-## D-008 — Separate task intent from genre compatibility
+## D-008: Separate task intent from genre compatibility
 
 - Date: 2026-12-26
 - Router skill 0.2.0 and catalog 4. The original selector gave wildcard genres
@@ -113,7 +113,7 @@ that reference earlier ones.
   See [routing results](RESULTS.md#selector-comparison). Re-run all three suites
   and the inventory on future revisions, using new families for fresh evaluation.
 
-## D-009 — Conditional spatial guidance and classified routing
+## D-009: Conditional spatial guidance and classified routing
 
 - 2026-12-26. Catalog 5 and procedural-generation 0.2.0 reserve the level
   dependency for spatial tasks. A rotation or item generator has no traversal
@@ -126,7 +126,7 @@ that reference earlier ones.
 - Retain all historical scores. Recheck classification agreement, context cost,
   indirect exclusions and specialist discovery on new task families.
 
-## D-010 — Qualify high-confidence recommendations
+## D-010: Qualify high-confidence recommendations
 
 - 2026-12-26. Seven additional source records and targeted rereads qualify
   19 claims across BENCH, GBENCH, UX and SOCIAL. Confidence ratings are unchanged.
@@ -134,7 +134,7 @@ that reference earlier ones.
   impossibility, menu timers versus gameplay timers and platform determinism.
   This resolves missing qualification metadata. It does not demonstrate skill efficacy.
 
-## D-011 — Reliability tiers gate benchmark claims
+## D-011: Reliability tiers gate benchmark claims
 
 - Date: 2026-12-26
 - Status: accepted

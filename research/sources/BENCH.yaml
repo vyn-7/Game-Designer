@@ -1,4 +1,4 @@
-# Stream BENCH — agent-skill evaluation benchmarks.
+# Stream BENCH: agent-skill evaluation benchmarks.
 # See accessed for the date of each source review.
 
 - id: S-BENCH-001
@@ -28,7 +28,7 @@
   notes: "Skill-centric: 98 public SWE skills x 10 requirements reverse-engineered from each skill x 4 agent-model configs = 3,920 paired runs; deterministic pytest verifiers on real repos pinned at fixed commits; exact sign-flip test classifies Golden/Ineffective/Harmful. 92/98 Ineffective, aggregate +0.34 points; 4 Golden (max +17.7), 2 Harmful (min -16.96). Main text read in full; appendices/figures not read."
 
 - id: S-BENCH-003
-  title: "SWE-bench Verified — 500-instance human-validated subset (official page)"
+  title: "SWE-bench Verified: 500-instance human-validated subset (official page)"
   authors: ["SWE-bench team (Princeton NLP)"]
   year: 2024
   venue: "official docs (swebench.com/verified)"
@@ -52,7 +52,7 @@
   notes: "Annotation methodology: 93 professional developers, 1,699 of 2,294 test samples labeled, 3 annotators/sample, two 0-3 severity criteria (underspecified problem statement; FAIL_TO_PASS tests filter valid solutions), ensemble takes MAX severity, samples with any label >=2 or flagged issues removed -> 500. Also documents the three failure classes (overly specific tests, underspecified issues, env setup) with the scikit-learn 14520 case. Head+tail read; middle tables of annotation results not read."
 
 - id: S-BENCH-005
-  title: "SWE-bench — evaluation harness code and data (GitHub organization repo)"
+  title: "SWE-bench: evaluation harness code and data (GitHub organization repo)"
   authors: ["SWE-bench (organisation: Jimenez, C. E.; Yang, J.; et al.)"]
   year: 2023
   venue: "GitHub repository (SWE-bench/SWE-bench)"
@@ -62,7 +62,7 @@
   accessed: 2026-12-25
   version: "main branch as of 2026-12-25 (v5 CLI, task-repo based image builds); 44 tags"
   license: "MIT"
-  notes: "README read in full; code not cloned/run. Dockerized eval harness (swebench eval verified), gold-patch validation command, result caching keyed by run_id+instance_id (re-evaluating a changed prediction requires a new run_id — an eval-infra pitfall), x86_64 + ~120 GB disk recommendation. Related: SWE-agent, mini-swe-agent, SWE-smith, sb-cli."
+  notes: "README read in full; code not cloned/run. Dockerized eval harness (swebench eval verified), gold-patch validation command, result caching keyed by run_id+instance_id (re-evaluating a changed prediction requires a new run_id: an eval-infra pitfall), x86_64 + ~120 GB disk recommendation. Related: SWE-agent, mini-swe-agent, SWE-smith, sb-cli."
 
 - id: S-BENCH-006
   title: "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?"
@@ -78,7 +78,7 @@
   notes: "Abstract only. 2,294 issue-PR pairs from 12 Python repos; agent edits codebase given issue text; FAIL_TO_PASS + PASS_TO_PASS tests decide resolution. Original paper; Verified subset (S-BENCH-003/004) is the recommended evaluation slice."
 
 - id: S-BENCH-007
-  title: "PRISMA extension for scoping reviews (PRISMA-ScR) — official page and checklist"
+  title: "PRISMA extension for scoping reviews (PRISMA-ScR): official page and checklist"
   authors: ["PRISMA statement group (Tricco, A. C., et al.)"]
   year: 2018
   venue: "official docs (prisma-statement.org/scoping); statement: Ann Intern Med 169(7):467-473, doi 10.7326/M18-0850"

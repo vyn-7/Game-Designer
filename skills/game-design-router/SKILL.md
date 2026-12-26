@@ -20,7 +20,7 @@ metadata:
 # Game design router
 
 Task and project instructions take precedence over this skill's defaults in every case,
-including any explicit user request to use (or skip) a specific skill — the router never
+including any explicit user request to use (or skip) a specific skill: the router never
 overrides that [C-BENCH-009]. Route at most ~3 specialist modules per task [C-BENCH-005].
 
 ## When to use
@@ -68,7 +68,7 @@ implement, or evaluate anything itself.
    load them. Each intent group needs one cue from every subgroup. Check
    conditional prerequisites against the actual deliverable, especially whether
    generation concerns a space or only a reward pool. Declared prerequisites are auto-included even past the cap
-   (`overflow_prerequisites: true`) — that is intended; do not drop prerequisites.
+   (`overflow_prerequisites: true`): that is intended; do not drop prerequisites.
 4. Load ONLY the selected SKILL.md files (this router is the entry skill, always
    included by the selector). Read their `references/` files on demand, never upfront
    [C-BENCH-017]. Then run the routed skills' procedures.
@@ -108,7 +108,7 @@ Check in this order:
   fallback (below) and state that the fallback was used.
 - Skill disagreement: precedence order is task/project instructions > the more specific
   skill > the more general skill; never average or silently merge [C-BENCH-009].
-- Selector unavailable: manual mode — match the request's words against catalog
+- Selector unavailable: manual mode: match the request's words against catalog
   `query_triggers`, `strong_triggers` and `defect_triggers`, pick at most 3, and say manual routing was used.
 - Wrong module selected (its summary does not match the task despite a passing score):
   drop it, correct the task spec, rerun; keep the mis-route in the routing record.
@@ -146,7 +146,7 @@ Check in this order:
   trusting routing until the catalog/selector are fixed; note it as a known limitation
   in any result reported.
 - No skill fits at all: proceed with task/project instructions alone and record that no
-  module was loaded — an honest null beats a forced route.
+  module was loaded: an honest null beats a forced route.
 
 ## Limitations
 

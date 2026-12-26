@@ -1,4 +1,4 @@
-# Synthesis — SOCIAL stream (multiplayer, playtesting, analytics, production, procedural generation)
+# Synthesis: SOCIAL stream (multiplayer, playtesting, analytics, production, procedural generation)
 
 ## Research questions
 

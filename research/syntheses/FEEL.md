@@ -1,4 +1,4 @@
-# Synthesis — FEEL stream (game feel, input, juice, technical art)
+# Synthesis: FEEL stream (game feel, input, juice, technical art)
 
 ## Research questions
 
@@ -9,8 +9,8 @@
 
 ## Findings
 
-1. **Feel has a usable evaluation vocabulary.** Swink's model — real-time control of virtual objects
-   in a simulated space, interactions emphasized by polish — decomposes feel into six metrics
+1. **Feel has a usable evaluation vocabulary.** Swink's model: real-time control of virtual objects
+   in a simulated space, interactions emphasized by polish: decomposes feel into six metrics
    (input, response, context, polish, metaphor, rules) and three auditable principles (predictable,
    instantaneous, appealing response) [C-FEEL-001]. This is the pre-playtest review checklist.
 2. **Input forgiveness is a numbers game with shipped answers.** Celeste's released source shows
@@ -27,7 +27,7 @@
    directly by the juice canon [C-FEEL-006]; anticipation is what lets a fast enemy telegraph read.
 5. **Juice costs frame time, and frame time is feel.** Particle effects have a known
    speed-quality lever (off-screen render targets at a chosen frame-buffer fraction) inside a
-   rendering pipeline whose per-frame budget is the hard constraint [C-FEEL-007] — an effect that
+   rendering pipeline whose per-frame budget is the hard constraint [C-FEEL-007]: an effect that
    misses budget degrades the response loop it was added to serve [C-FEEL-003].
 
 ## Contradictions
@@ -39,8 +39,8 @@
   C-FEEL-004].
 - **Anticipation vs instantaneous response.** Lasseter prescribes preparing the audience before an
   action [S-FEEL-008]; Swink prescribes instantaneous response to player input [S-FEEL-001]. Not a
-  real conflict — anticipation belongs on non-player-critical motion (enemy telegraphs, ability
-  windups), immediacy on player-critical response — but it must be an explicit allocation decision
+  real conflict: anticipation belongs on non-player-critical motion (enemy telegraphs, ability
+  windups), immediacy on player-critical response: but it must be an explicit allocation decision
   per action [C-FEEL-006, C-FEEL-001].
 - **The GDC folklore vs the code.** Widely repeated frame counts for Celeste's coyote time (6 frames)
   could not be verified from the probed source; the code expresses 0.1 s against `Engine.DeltaTime`.
@@ -69,7 +69,7 @@
 ## Implications for skills (procedural)
 
 - When authoring feel-related skills, take numbers from shipped code or primary talks with recorded
-  provenance — never from repeated folklore (frame counts) or AI-generated summaries [C-FEEL-002].
+  provenance: never from repeated folklore (frame counts) or AI-generated summaries [C-FEEL-002].
 - Any feel skill should ship the six-metric checklist plus the juice ablation method as procedure
   steps, and state which numbers are defaults to tune, not constants [C-FEEL-001, C-FEEL-004].
 - VFX guidance in skills must include the budget check (profile before/after, off-screen particle

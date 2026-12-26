@@ -1,4 +1,4 @@
-# Search log — stream BENCH (agent-skill evaluation benchmarks)
+# Search log: stream BENCH (agent-skill evaluation benchmarks)
 
 Reviewer: BENCH research worker (single-reviewer, agent). Dates: 2026-12-25. Language: English only.
 

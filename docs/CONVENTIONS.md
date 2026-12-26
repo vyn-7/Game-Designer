@@ -3,7 +3,7 @@
 All registers are YAML so they are diff-friendly and machine-validated by `tools/validate.py`.
 Each research stream writes its **own** files (no shared-file edits), the validator merges them.
 
-## 1. Source register — `research/sources/<stream>.yaml`
+## 1. Source register: `research/sources/<stream>.yaml`
 
 ```yaml
 - id: S-<STREAM>-001          # unique, stable; STREAM is an uppercase tag e.g. BENCH, HORROR, LEVEL
@@ -25,7 +25,7 @@ Rules: never invent a source. If a URL could not be fetched, either drop the sou
 `read_depth: snippet` and say so in `notes`. A book you know of but did not read is `read_depth: snippet`
 at best and may NOT be the sole support for an `empirically_supported` claim.
 
-## 2. Claim register — `research/claims/<stream>.yaml`
+## 2. Claim register: `research/claims/<stream>.yaml`
 
 ```yaml
 - id: C-<STREAM>-001
@@ -52,23 +52,23 @@ Category discipline:
 - A GDC talk or designer book is `professionally_documented` or `practitioner_heuristic`, never `empirically_supported`.
 - If you are extrapolating from adjacent research (e.g., web usability → game HUD), say so and downgrade.
 
-## 3. Search log — `research/search-logs/<stream>.md`
+## 3. Search log: `research/search-logs/<stream>.md`
 
 Table of: date, database/engine, exact query, #results skimmed, #included, reason for exclusions.
 Plus a "Coverage and gaps" section stating what was NOT examined.
 
-## 4. Synthesis — `research/syntheses/<stream>.md`
+## 4. Synthesis: `research/syntheses/<stream>.md`
 
 Research questions → findings (citing claim ids) → contradictions → open questions → testable hypotheses
 → implications for skills (procedural, not summary).
 
-## 5. Skills — `skills/<skill-id>/SKILL.md`
+## 5. Skills: `skills/<skill-id>/SKILL.md`
 
 Agent Skills format (YAML frontmatter `name`, `description`, plus repo metadata under `metadata:`).
 Required body sections (validator-enforced): `## When to use`, `## Inputs`, `## Procedure`,
 `## Failure detection`, `## Corrective actions`, `## Outputs`, `## Verification`, `## Failure recovery`,
 `## Limitations`, `## Evidence`. Claim ids are referenced inline as `[C-XXX-000]`.
 
-## 6. Bench cases — `bench/cases/<family>/<case-id>.yaml`
+## 6. Bench cases: `bench/cases/<family>/<case-id>.yaml`
 
 See `bench/README.md`.

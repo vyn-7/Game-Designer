@@ -1,4 +1,4 @@
-# Secrets and local configuration — never publish
+# Secrets and local configuration: never publish
 .env
 .env.*
 !.env.example

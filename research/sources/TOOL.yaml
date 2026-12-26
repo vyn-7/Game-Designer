@@ -1,5 +1,5 @@
 - id: S-TOOL-001
-  title: "NVIDIA SkillEvaluator — multi-tier framework for evaluating AI agent skills and plugins"
+  title: "NVIDIA SkillEvaluator: multi-tier framework for evaluating AI agent skills and plugins"
   authors: ["NVIDIA CORPORATION"]
   year: 2026
   venue: "GitHub repository (NVIDIA/SkillEvaluator)"
@@ -13,7 +13,7 @@
 
 - id: S-TOOL-002
   title: "Evaluating Skills, Not Just Agents: Agentic Continuous Evaluation of Skills (ACES)"
-  authors: ["NVIDIA (organisational; individual author list not verified — arXiv submitter 'Christopher Kevin')"]
+  authors: ["NVIDIA (organisational; individual author list not verified: arXiv submitter 'Christopher Kevin')"]
   year: 2026
   venue: "arXiv 2608.20614 (accepted: Agent Skills '26 @ ACM CAIS 2026; KDD 2026 Workshop on Enterprise AI Agents, oral)"
   url: "https://arxiv.org/abs/2608.20614"
@@ -36,7 +36,7 @@
   notes: "Abstract only. 98 public SWE skills x 10 requirements x 4 agent-model configurations = 3,920 paired with/without evaluations; per-skill classification Golden / Ineffective / Harmful; 92/98 skills no significant effect; average pass ratio 76.6% -> 76.9%; best gains +17.7 points (procedures agent would omit); harmful skills anchor the agent on their own templates and override task instructions, losses up to -17.0 points."
 
 - id: S-TOOL-004
-  title: "SWE-Skills-Bench — code and data repository"
+  title: "SWE-Skills-Bench: code and data repository"
   authors: ["ControllableModel (organisation)"]
   year: 2026
   venue: "GitHub repository (ControllableModel/SWE-Skills-Bench)"
@@ -49,7 +49,7 @@
   notes: "README read; not run. Harness: main.py CLI (run / list-skills / validate / show-report), eval.py scoring, 98-skill config YAML (repo, commit, image, setup, eval params), orchestrator with enroot (used for reported results) and Docker backends, agent drivers for Claude Code and Codex, hidden test suites per requirement. Reported results ran on an HPC cluster with enroot."
 
 - id: S-TOOL-005
-  title: "anthropics/skills — skill-creator (skill for creating, evaluating and improving skills)"
+  title: "anthropics/skills: skill-creator (skill for creating, evaluating and improving skills)"
   authors: ["Anthropic"]
   year: 2026
   venue: "GitHub repository (anthropics/skills, path skills/skill-creator)"
@@ -59,10 +59,10 @@
   accessed: 2026-12-25
   version: "main branch as of 2026-12-25; directory listing + secondary descriptions only"
   license: "Apache-2.0"
-  notes: "Directory contains SKILL.md, agents/, eval-viewer/, references/, scripts/, LICENSE.txt. Per secondary writeups (treq.dev, aicraftbook.com — corroboration only): includes quick_validate.py / package_skill.py scripts, an eval loop that grades test runs with and without the skill using a grader subagent, and description tuning via `claude -p` (requires Claude Code). The anthropics/skills repo itself has no repo-wide CI/lint for skills; validators live inside the skills."
+  notes: "Directory contains SKILL.md, agents/, eval-viewer/, references/, scripts/, LICENSE.txt. Per secondary writeups (treq.dev, aicraftbook.com: corroboration only): includes quick_validate.py / package_skill.py scripts, an eval loop that grades test runs with and without the skill using a grader subagent, and description tuning via `claude -p` (requires Claude Code). The anthropics/skills repo itself has no repo-wide CI/lint for skills; validators live inside the skills."
 
 - id: S-TOOL-006
-  title: "skills-ref — Agent Skills reference library and CLI"
+  title: "skills-ref: Agent Skills reference library and CLI"
   authors: ["agentskills (organisation; Agent Skills specification project)"]
   year: 2026
   venue: "GitHub repository (agentskills/agentskills, path skills-ref)"

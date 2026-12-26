@@ -63,7 +63,7 @@
   methodology: "Direct probe 2026-12-25 on a minimal sample skill: 7/7 profiles loaded; the run also surfaced profile-specific limits (e.g., copilot-cli 1,024 UTF-16-unit description limit, codex description truncation to ~1,021 chars shown in the README's own example) and a schema note that directory name must match frontmatter name."
   confidence: medium
   conditions: "Profiles are versioned static approximations of each harness's loader, not live agent runs; rerun after SkillEvaluator or harness releases."
-  limitations: "Does not prove a harness actually follows the skill at runtime — only that it will load it. Single sample skill tested; profile accuracy for our own hermes profile was not independently verified against hermes's real loader."
+  limitations: "Does not prove a harness actually follows the skill at runtime: only that it will load it. Single sample skill tested; profile accuracy for our own hermes profile was not independently verified against hermes's real loader."
   used_by: []
   tested_in_repo: false
   last_verified: 2026-12-25
@@ -83,7 +83,7 @@
   last_verified: 2026-12-25
 
 - id: C-TOOL-007
-  claim: "Build bench implementation cases with the SWE-Skills-Bench construction pattern — reverse-engineer requirements from each skill's own claimed procedures, translate every acceptance criterion into a deterministic executable verifier, pin repository state at a fixed commit, and run paired with/without — rather than adopting that project's containerized harness."
+  claim: "Build bench implementation cases with the SWE-Skills-Bench construction pattern: reverse-engineer requirements from each skill's own claimed procedures, translate every acceptance criterion into a deterministic executable verifier, pin repository state at a fixed commit, and run paired with/without: rather than adopting that project's containerized harness."
   domain: evaluation
   category: benchmark_supported
   supports: [S-TOOL-003, S-TOOL-004]

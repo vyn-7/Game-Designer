@@ -167,7 +167,7 @@ def check_claims(rep: Report, sources: dict) -> dict:
             if d is None:
                 rep.err(where, f"{cid}: last_verified is not a date")
             elif (TODAY - d).days > STALE_DAYS:
-                rep.warn(where, f"{cid}: last verified {d} (> {STALE_DAYS} days) — recheck")
+                rep.warn(where, f"{cid}: last verified {d} (> {STALE_DAYS} days): recheck")
             if cid:
                 c["_file"] = rel(f)
                 claims[cid] = c
@@ -236,7 +236,7 @@ def check_skills(rep: Report, claims: dict) -> dict:
             if r not in claims:
                 rep.err(where, f"cites unknown claim {r}")
         if not refs:
-            rep.err(where, "cites no claims — evidence traceability missing")
+            rep.err(where, "cites no claims: evidence traceability missing")
         lines = text.count("\n") + 1
         toks = est_tokens(text)
         if not re.search(r"^#\s+\S", body, flags=re.M):

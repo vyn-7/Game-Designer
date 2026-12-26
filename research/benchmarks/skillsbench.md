@@ -1,6 +1,6 @@
-# SkillsBench — reading note (stream BENCH)
+# SkillsBench: reading note (stream BENCH)
 
-Source: S-BENCH-001 — arXiv:2602.12670, v4 (2026-06-14), license CC BY 4.0 (stated on the HTML page).
+Source: S-BENCH-001: arXiv:2602.12670, v4 (2026-06-14), license CC BY 4.0 (stated on the HTML page).
 Read 2026-12-25: abstract + main text sections 1-8 in full from https://arxiv.org/html/2602.12670 (appendices not read; repo commit hash not recorded).
 
 ## What it measures

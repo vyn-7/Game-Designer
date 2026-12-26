@@ -256,7 +256,7 @@
   notes: "Visually grounded evolving rubrics drive a revise loop on 55 GameCraft-Bench tasks: +14.0 points average over initial Codex submissions, beats fixed rubrics by 5.4 points with 32% fewer tokens, human raters prefer its games on 25/30 tasks. Evidence that rubric-guided visual iteration measurably improves generated games."
 
 - id: S-GBENCH-022
-  title: "BG-100: Beyond Code Generation — Evaluating LLM Agents' Software Engineering Capabilities via Board Game Digitization"
+  title: "BG-100: Beyond Code Generation: Evaluating LLM Agents' Software Engineering Capabilities via Board Game Digitization"
   authors: ["(authors per arXiv/paper listing)"]
   year: 2026
   venue: "arXiv:2612.34655 (preprint)"
