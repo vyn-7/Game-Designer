@@ -1,0 +1,52 @@
+# Pilot v2 freeze record. Written before screening runs.
+# Fingerprint covers case files and grader files and task pack texts.
+# A changed fingerprint needs a new pilot id.
+id: pilot-v2
+status: frozen_before_screening
+date: "2026-12-26"
+base_commit: "0825847"
+pack_builder: tools/prepare_artifact_calibration.py
+
+pool:
+  tier: artifact_grader_and_fixture_grader
+  case_count: 10
+  pool_fingerprint: "77b3817c6231add3ca0f6b26f4bcee00000f5c3e5bc3778f7354765042065189"
+  cases:
+    - B-IMPL-001
+    - B-IMPL-002
+    - B-PCG-001
+    - B-PCG-002
+    - B-PCG-003
+    - B-TECH-001
+    - B-TECH-002
+    - B-SCOPE-001
+    - B-VIS-001
+    - B-UIX-001
+  graders:
+    - tools/grade_artifacts.py
+    - tools/grade_tide.py
+    - tools/grade_forge.py
+
+scoring:
+  run_pass_rule: "All automatic checks pass."
+  excluded_from_scoring: "Human checks and visual checks and playtest checks and judge checks."
+  archived_baseline_known: "B-IMPL-001 holds one archived baseline pass from the tide pilot."
+
+calibration:
+  screening_runs_per_case: 1
+  candidate_confirmation_runs: 2
+  minimum_runs_for_retained_or_broken: 3
+  classification_reuse: "Same rules as pilot v1 in eval/pilot-v1.yaml."
+
+thresholds:
+  minimum_retained_for_efficacy_claim: 5
+  below_minimum_reporting: "Descriptive results only. No efficacy claim."
+
+format_clarifications:
+  - "VIS001 task pack states exact image names and spec.json keys. Grader contract only held those names before."
+  - "UIX001 task pack states exact frame names and layout.json keys. Grader contract only held those names before."
+  - "All other task packs restate deliverable file names from case prompts."
+
+exclusions:
+  deterministic_cases: "Pilot v1 closed at one retained case. New deterministic pool needs a new pilot id."
+  human_blocked_cases: "Excluded. Graders or human validation come first."
