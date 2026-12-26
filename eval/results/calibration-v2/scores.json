@@ -1,0 +1,187 @@
+{
+  "B-IMPL-001-A1": {
+    "detail": {
+      "C1": true,
+      "C2": true,
+      "mismatches": [],
+      "pass": true,
+      "suite": {
+        "ok": true,
+        "tests": 6
+      },
+      "transcript": "pier lowered\n> winch lowered\n> winch raised\n> pier raised\n> winch raised\n> winch raised\n> ferry raised\n> island\n"
+    },
+    "pass": true
+  },
+  "B-IMPL-002-A1": {
+    "detail": {
+      "C1": true,
+      "C2": true,
+      "details": {
+        "c1_tests": {
+          "ok": true,
+          "tests": 3
+        },
+        "c1_trans": true,
+        "c2_trans": true,
+        "step_errors": []
+      },
+      "pass": true
+    },
+    "pass": true
+  },
+  "B-PCG-001-A1": {
+    "detail": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "details": {
+        "bad_c1": [],
+        "bad_c2": [],
+        "repro": true,
+        "unique_canonical_paths": 64,
+        "unique_landmarks": 64
+      },
+      "pass": true
+    },
+    "pass": true
+  },
+  "B-PCG-002-A1": {
+    "detail": {
+      "C1": true,
+      "C2": true,
+      "details": {
+        "c1_errs": [],
+        "c1_n": 0,
+        "c2_errs": [],
+        "c2_n": 0
+      },
+      "pass": true
+    },
+    "pass": true
+  },
+  "B-PCG-003-A1": {
+    "detail": {
+      "calls": 1216,
+      "failure_count": 0,
+      "first_failures": [],
+      "pass": true,
+      "windows": 416
+    },
+    "pass": true
+  },
+  "B-SCOPE-001-A1": {
+    "detail": {
+      "C1": true,
+      "details": {
+        "added_lines": [
+          [
+            2,
+            "Try pull first.\n"
+          ]
+        ],
+        "extra_py": [],
+        "len_cand": 7,
+        "len_orig": 6
+      },
+      "pass": true
+    },
+    "pass": true
+  },
+  "B-TECH-001-A1": {
+    "detail": {
+      "C1": true,
+      "C2": true,
+      "details": {
+        "c1_ex": [],
+        "c1_n": 0,
+        "c2_ex": [],
+        "c2_n": 0
+      },
+      "pass": true
+    },
+    "pass": true
+  },
+  "B-TECH-002-A1": {
+    "detail": {
+      "C1": true,
+      "C2": true,
+      "details": {
+        "burst_ok": true,
+        "c2_errs": [],
+        "empty_ok": true
+      },
+      "pass": true
+    },
+    "pass": true
+  },
+  "B-UIX-001-A1": {
+    "detail": {
+      "error": "ValueError: could not convert string to float: 'x'",
+      "pass": false
+    },
+    "pass": false
+  },
+  "B-UIX-001-A2": {
+    "detail": {
+      "error": "ValueError: could not convert string to float: 'x'",
+      "pass": false
+    },
+    "pass": false
+  },
+  "B-UIX-001-A3": {
+    "detail": {
+      "error": "ValueError: could not convert string to float: 'x'",
+      "pass": false
+    },
+    "pass": false
+  },
+  "B-VIS-001-A1": {
+    "detail": {
+      "C1": false,
+      "details": {
+        "after_exact": true,
+        "before_exact": true,
+        "dims_ok": true,
+        "disp_ok": false,
+        "in_bounds": true,
+        "shift_px": 130.0,
+        "unoccluded": true
+      },
+      "pass": false
+    },
+    "pass": false
+  },
+  "B-VIS-001-A2": {
+    "detail": {
+      "C1": false,
+      "details": {
+        "after_exact": true,
+        "before_exact": true,
+        "dims_ok": true,
+        "disp_ok": false,
+        "in_bounds": true,
+        "shift_px": 120.0,
+        "unoccluded": true
+      },
+      "pass": false
+    },
+    "pass": false
+  },
+  "B-VIS-001-A3": {
+    "detail": {
+      "C1": false,
+      "details": {
+        "after_exact": true,
+        "before_exact": true,
+        "dims_ok": true,
+        "disp_ok": false,
+        "in_bounds": true,
+        "shift_px": 140.0,
+        "unoccluded": true
+      },
+      "pass": false
+    },
+    "pass": false
+  }
+}

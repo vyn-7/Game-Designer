@@ -194,3 +194,20 @@ Retained case is B-WORLD-006.
 Frozen minimum retained count is 8.
 The minimum stays unmet.
 No efficacy comparison started under pilot v1.
+
+## Pilot calibration v2 · 2026-12-26
+
+Frozen pool record sits at [eval/pilot-v2.yaml](../eval/pilot-v2.yaml).
+Outcome record sits at [eval/pilot-v2-outcome.yaml](../eval/pilot-v2-outcome.yaml).
+Full summary sits at [summary](../eval/results/calibration-v2/summary.md).
+
+Fresh baseline agents ran ten artifact cases.
+Eight cases passed screening.
+VIS001 failed three runs on a missing dispositions field.
+Pixel checks passed in all three VIS001 runs.
+UIX001 failed three runs on box format.
+The grader crashed on object boxes in all three UIX001 runs.
+Final classes total 8 provisional ceiling and 0 retained and 2 broken.
+Frozen minimum retained count is 5.
+The minimum stays unmet.
+No efficacy comparison started under pilot v2.

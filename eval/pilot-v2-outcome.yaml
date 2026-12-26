@@ -1,0 +1,33 @@
+id: pilot-v2
+status: calibration_complete_below_minimum
+date: "2026-12-26"
+frozen_manifest: eval/pilot-v2.yaml
+
+counts:
+  pool: 10
+  provisional_ceiling: 8
+  retained_pilot: 0
+  broken_or_too_hard: 2
+  needs_confirmation: 0
+
+broken_cases:
+  - case: B-VIS-001
+    baseline_outcomes: [false, false, false]
+    cause: "spec.json lacked the dispositions object in all three runs. Pixel checks passed in all three runs."
+  - case: B-UIX-001
+    baseline_outcomes: [false, false, false]
+    cause: "Layout boxes used object form. Grader expects four value lists and crashed on object boxes in all three runs."
+
+minimum_retained_for_efficacy_claim: 5
+efficacy_comparison_started: false
+
+evidence:
+  scores: eval/results/calibration-v2/scores.json
+  classification: eval/results/calibration-v2/classification.json
+  summary: eval/results/calibration-v2/summary.md
+
+notes:
+  - "Eight cases passed screening under baseline only."
+  - "B-IMPL-001 outcomes count one archived pass plus one screening pass."
+  - "Both broken labels trace to format contracts. Capability evidence stays mixed."
+  - "Pilot v3 repairs both format contracts under a new freeze."

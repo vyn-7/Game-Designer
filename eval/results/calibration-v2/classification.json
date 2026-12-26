@@ -1,0 +1,77 @@
+{
+  "B-IMPL-001": {
+    "baseline_passes": [
+      true,
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 2
+  },
+  "B-IMPL-002": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-PCG-001": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-PCG-002": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-PCG-003": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-SCOPE-001": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-TECH-001": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-TECH-002": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-UIX-001": {
+    "baseline_passes": [
+      false,
+      false,
+      false
+    ],
+    "class": "broken_or_too_hard",
+    "runs": 3
+  },
+  "B-VIS-001": {
+    "baseline_passes": [
+      false,
+      false,
+      false
+    ],
+    "class": "broken_or_too_hard",
+    "runs": 3
+  }
+}

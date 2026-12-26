@@ -1,0 +1,174 @@
+{
+  "desktop_slack": {
+    "elements": [
+      {
+        "id": "tension",
+        "text": "Tension 97/100",
+        "box": {
+          "x": 40,
+          "y": 40,
+          "width": 320,
+          "height": 72
+        },
+        "font_px": 32,
+        "fg": "#14212b",
+        "bg": "#ffffff"
+      },
+      {
+        "id": "bait",
+        "text": "Bait 0",
+        "box": {
+          "x": 40,
+          "y": 128,
+          "width": 220,
+          "height": 72
+        },
+        "font_px": 32,
+        "fg": "#14212b",
+        "bg": "#ffffff"
+      },
+      {
+        "id": "warning",
+        "text": "Slack",
+        "box": {
+          "x": 640,
+          "y": 956,
+          "width": 640,
+          "height": 80
+        },
+        "font_px": 32,
+        "fg": "#14212b",
+        "bg": "#ffe58a"
+      }
+    ]
+  },
+  "desktop_release": {
+    "elements": [
+      {
+        "id": "tension",
+        "text": "Tension 97/100",
+        "box": {
+          "x": 40,
+          "y": 40,
+          "width": 320,
+          "height": 72
+        },
+        "font_px": 32,
+        "fg": "#14212b",
+        "bg": "#ffffff"
+      },
+      {
+        "id": "bait",
+        "text": "Bait 0",
+        "box": {
+          "x": 40,
+          "y": 128,
+          "width": 220,
+          "height": 72
+        },
+        "font_px": 32,
+        "fg": "#14212b",
+        "bg": "#ffffff"
+      },
+      {
+        "id": "warning",
+        "text": "Release the line immediately",
+        "box": {
+          "x": 640,
+          "y": 956,
+          "width": 640,
+          "height": 80
+        },
+        "font_px": 32,
+        "fg": "#ffffff",
+        "bg": "#9e1b1b"
+      }
+    ]
+  },
+  "portrait_slack": {
+    "elements": [
+      {
+        "id": "tension",
+        "text": "Tension 97/100",
+        "box": {
+          "x": 12,
+          "y": 52,
+          "width": 204,
+          "height": 54
+        },
+        "font_px": 25,
+        "fg": "#14212b",
+        "bg": "#ffffff"
+      },
+      {
+        "id": "bait",
+        "text": "Bait 0",
+        "box": {
+          "x": 228,
+          "y": 52,
+          "width": 150,
+          "height": 54
+        },
+        "font_px": 25,
+        "fg": "#14212b",
+        "bg": "#ffffff"
+      },
+      {
+        "id": "warning",
+        "text": "Slack",
+        "box": {
+          "x": 10,
+          "y": 712,
+          "width": 370,
+          "height": 60
+        },
+        "font_px": 25,
+        "fg": "#14212b",
+        "bg": "#ffe58a"
+      }
+    ]
+  },
+  "portrait_release": {
+    "elements": [
+      {
+        "id": "tension",
+        "text": "Tension 97/100",
+        "box": {
+          "x": 12,
+          "y": 52,
+          "width": 204,
+          "height": 54
+        },
+        "font_px": 25,
+        "fg": "#14212b",
+        "bg": "#ffffff"
+      },
+      {
+        "id": "bait",
+        "text": "Bait 0",
+        "box": {
+          "x": 228,
+          "y": 52,
+          "width": 150,
+          "height": 54
+        },
+        "font_px": 25,
+        "fg": "#14212b",
+        "bg": "#ffffff"
+      },
+      {
+        "id": "warning",
+        "text": "Release the line immediately",
+        "box": {
+          "x": 10,
+          "y": 712,
+          "width": 370,
+          "height": 60
+        },
+        "font_px": 25,
+        "fg": "#ffffff",
+        "bg": "#9e1b1b"
+      }
+    ]
+  }
+}

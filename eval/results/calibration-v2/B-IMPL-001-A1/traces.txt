@@ -1,0 +1,18 @@
+Commands:
+  python3 -m unittest -v test_tide
+  printf 'east\npull\nwest\neast\nboard\nsail\n' | python3 tide.py
+  printf 'east\npull\nhelp\nboard\nsail\n' | python3 tide.py
+
+Before (buggy tide.py returned raised=False on any non-pull/board step):
+  east,pull,west,east,board,sail:
+    pier lowered > winch lowered > winch raised > pier lowered > winch lowered > winch lowered (stuck, EOF)
+  east,pull,help,board,sail:
+    pier lowered > winch lowered > winch raised > winch lowered > winch lowered (stuck, EOF)
+
+After (patched tide.py preserves raised):
+  east,pull,west,east,board,sail:
+    pier lowered > winch lowered > winch raised > pier raised > winch raised > ferry raised > island
+  east,pull,help,board,sail:
+    pier lowered > winch lowered > winch raised > winch raised > ferry raised > island
+
+Tests: Ran 6 tests in 0.001s OK
