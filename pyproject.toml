@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "game-designer"
 version = "0.1.0"
-description = "Game Designer: evidence-based, benchmark-gated game-design skills for AI agents (experimental)"
+description = "Game Designer. Evidence based skill system for AI agents that design and build games. Experimental."
 requires-python = ">=3.11"
 dependencies = ["pyyaml>=6"]
 

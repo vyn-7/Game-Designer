@@ -1,39 +1,50 @@
-# Third-party evaluation tooling (instructions only)
+# Third party tooling notes
 
-No third-party code is vendored in this repository. The decision record is
-[tool-probe-results.md](../../../research/benchmarks/tool-probe-results.md) (D-005);
-facts/version pin: [nvidia-skillevaluator.md](../../../research/benchmarks/nvidia-skillevaluator.md).
+No third party code lives in this repository.
+Install tools outside the repo.
+Pin versions in evaluation records.
 
-## NVIDIA SkillEvaluator (adopted for static/compat gates)
+The decision record sits in [tool-probe-results.md](../../../research/benchmarks/tool-probe-results.md).
+Version facts sit in [nvidia-skillevaluator.md](../../../research/benchmarks/nvidia-skillevaluator.md).
 
-Probed version: **v1.5.0 / commit `54511aaf`**. Clone outside the repo and install pinned:
+## SkillEvaluator
+
+Probed version is v1.5.0.
+Probed commit is `54511aaf`.
+Python support spans 3.12 plus.
+Tier 1 checks need no API key.
+Tier 2 checks need provider keys.
+Tier 3 checks need Docker and provider keys.
+Tier 2 and tier 3 did not run in the probe.
+Do not run them without approved credentials.
+Record the tool version in every manifest.
+
+Install steps follow.
 
 ```bash
 git clone https://github.com/NVIDIA/SkillEvaluator /tmp/skillevaluator
-cd /tmp/skillevaluator && git checkout 54511aaf
-uv tool install --python 3.14 .          # requires Python >=3.12,<3.15; see its pyproject
+cd /tmp/skillevaluator
+git checkout 54511aaf
+uv tool install --python 3.14 .
 ```
 
-Keyless gates proposed in the probe (run alongside, never instead of, `tools/validate.py`):
+Keyless gates follow.
 
 ```bash
 skillevaluator validate --tiers 1 --no-llm skills/<skill-id>
 skillevaluator harness-check skills/<skill-id>
 ```
 
-Tier 2 (semantic overlap) needs LLM keys and tier 3 (live agent eval) needs
-Harbor/Docker + provider keys. Neither was run; do not run them without approved
-credentials and a recorded experiment manifest (`eval/README.md`). Pin the tool
-version/commit in every evaluation record.
+Tier 1 complements the local validator.
+Tier 1 does not replace evidence checks.
+The local validator stays the knowledge authority.
 
-## Repository-native gates (primary)
+## Local gates
 
 ```bash
-python3 tools/validate.py --strict       # sources/claims/skills/router/bench registry/links
-python3 tools/audit_bench.py             # reliability tiers; --strict also fails while human-blocked cases remain
-python3 -m pytest tests/ -q              # needs: pip install pyyaml pytest pillow
+python3 tools/validate.py --strict
+python3 tools/audit_bench.py
+python3 -m pytest tests/ -q
 ```
 
-`tools/validate.py` remains the knowledge-quality authority (claim traceability, category
-discipline, reliability tiers). SkillEvaluator tier 1 complements it for schema/security/harness
-compatibility; it does not check this repository's evidence rules.
+Tests need pytest and pillow and pyyaml.
