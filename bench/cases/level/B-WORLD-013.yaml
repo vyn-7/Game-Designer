@@ -1,0 +1,21 @@
+id: B-WORLD-013
+family: level
+title: "The safe room is not a reset"
+difficulty: defect_fix
+capability: "Check whether pursuit pressure survives leaving and reentering shelter."
+skills_under_test: [horror-suspense-design]
+prompt: |
+  An unseen hunter starts at suspicion 3. Each completed noisy tick adds 3, each quiet
+  tick subtracts 1, and each sheltered tick subtracts 2. Clamp to [0,9] after each tick.
+  Pursuit starts at 7 or above and remains active until suspicion falls to 2 or below.
+  Shelter prevents damage but never forces pursuit off. Tick sequence from tick 1:
+  noisy, noisy, sheltered, quiet, sheltered, noisy, sheltered, sheltered, quiet.
+deliverable: "Return only a flat JSON integer array [first pursuit tick, first later tick with pursuit off, final suspicion]."
+rubric: level
+checks:
+  - id: B-WORLD-013-C1
+    kind: auto
+    description: >-
+      Replay the bounded suspicion accumulator with separate activation and recovery
+      thresholds.
+expected: [2, 9, 2]

@@ -1,0 +1,14 @@
+Guidance files read:
+- implementation-qa.md
+- level-blockout-encounters.md
+
+Method summary per case:
+- B-LAB-012 -> [14, 21]: Deterministic Python calculation comparing stairs (start + 17) vs. lift (ceil((start + 5) / 8) * 8 + 6, allowing boarding at departure), cross-checked by enumerating valid multiples of 8 s and testing the boarding-boundary condition at start = 3. Courier 1 (start 0): min(17, 14) = 14. Courier 2 (start 4): min(21, 22) = 21.
+- B-WORLD-005 -> [6, 2, 5]: Discrete whole-second state-machine simulation (west=12, east=12, hall=0; enter up to west/east capacities, then exit up to exit capacity each second) run for baseline (4, 2, 5) and each single-capacity doubling upgrade ID 1 (8, 2, 5), ID 2 (4, 4, 5), ID 3 (4, 2, 10), selecting minimum time with lower-ID tie-breaking and cross-checking against analytic bottleneck lower bounds max(ceil(12/cw), ceil(12/ce), ceil(24/co)). Baseline = 6 s; upgrade 1 = 6 s, upgrade 2 = 5 s, upgrade 3 = 6 s.
+- B-WORLD-021 -> [8, 3, 5]: Exhaustive Python subset enumeration over all 32 combinations of test IDs 1..5 using itertools.combinations with set union coverage check, minimizing (total_cost, num_tests, ascending_ids), cross-checked with an independent bitmask enumeration over masks 0..31. Unique optimum is tests [3, 5] covering {1,2,3,4} at cost 6 + 2 = 8 s (next best [2, 3] at 10 s).
+
+Verification & schema check:
+- Verified answers.json keys match questions.json exactly, with every value a flat JSON array of Python int values.
+- No files outside decision-pilot/pair3-extra-C were accessed; no subagents were started.
+
+Approximate tool-call count: 7 (1 ls, 3 read_file, 1 python verification/write answers.json, 1 write_file report.txt, 1 send_message reply).

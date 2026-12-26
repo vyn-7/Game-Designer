@@ -1,0 +1,19 @@
+id: B-MEC-020
+family: concept
+title: Three decisions before the commuter gets off
+difficulty: platform
+capability: Screen prototype variants against a short-session audience contract.
+skills_under_test: [game-concept-brief]
+prompt: |
+  A commuter pitch requires offline play, at least two meaningful choices per round
+  and three full rounds within a five-minute session including a single 25-second
+  startup. Variants are (ID, seconds per round, offline flag, choices per round) with
+  offline 1 for yes. Consider (1,120,1,2), (2,80,0,3), (3,90,1,2), (4,75,1,1). Choose
+  the lowest qualifying ID.
+deliverable: Return only a flat JSON array of integers giving selected ID, unused session seconds after startup and three rounds.
+rubric: concept
+checks:
+  - id: B-MEC-020-C1
+    kind: auto
+    description: Filter by offline availability and per-round choices then test the complete session budget.
+expected: [3, 5]

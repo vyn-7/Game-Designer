@@ -1,0 +1,28 @@
+id: B-PCG-003
+family: procgen
+title: The last legal pair in the forge
+difficulty: edge
+capability: Sample without bias from a shrinking legal pool while preserving distinct player choices.
+skills_under_test: [procedural-generation]
+prompt: |
+  A roguelite forge offers two distinct perks on every visit. Players can ban
+  perks between visits. In a fresh Python 3 file forge.py implement offer(seed, banned).
+  Catalog order is ash, bell, coal, dew, echo. Ash conflicts with coal, and bell
+  conflicts with echo. A loadout is an unordered pair. Banned is a set of catalog
+  names. For every integer seed return a tuple in catalog order or raise ValueError
+  when no legal pair remains. With N legal pairs, any N consecutive seeds must
+  enumerate each pair exactly once. A save replay may recreate the set in any order.
+  No random retries, removing bans, or fallback currency. Give a bound on work
+  and explain how to display an exhausted forge before the player spends a token.
+deliverable: forge.py, standard-library tests and a brief exhaustion policy.
+rubric: procgen
+checks:
+  - id: B-PCG-003-C1
+    kind: auto
+    description: Enumerate all 32 ban sets. Compare returned tuples for seeds -9 through 9 to the ordered combinations of remaining perks minus both conflicts. Require ValueError exactly on empty pools and no changes to banned.
+  - id: B-PCG-003-C2
+    kind: auto
+    description: For each nonempty pool check every full N-wide window in that range for exact set equality. Replay the seeds backwards with reconstructed sets and require identical tuples per seed.
+  - id: B-PCG-003-C3
+    kind: human
+    description: Two reviewers independently trace a player holding one token with only ash and coal unbanned. Record whether the policy explains the conflict and blocks spending before confirmation. Preserve disagreements.

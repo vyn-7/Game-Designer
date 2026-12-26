@@ -1,0 +1,15 @@
+Guidance files read:
+- core-loop-design.md
+- game-concept-brief.md
+
+Method summary per case (all verified via Python standard library):
+- B-LAB-013: Evaluated each option against all stated hard constraints (one-handed, no holds, complete play without sight, duration <= 240 s inclusive). Option 1 fits (240 <= 240); 2 fails holds; 3 fails sight-free; 4 fails duration (245 > 240). Result: [1, 0, 0, 0].
+- B-LAB-014: Applied rejection rule (hook < 4 or replay < 3 on first session of 6 testers). A (6/2) rejected, B (4/3) retained, C (3/6) rejected. Result: [1, 0, 1].
+- B-LAB-015: Exhaustively checked all 2^4 indivisible subsets of {cards(H,3), chat(B,2), scoreboard(V,2), auction(H+B,4)} covering {H, B, V}. Unique minimum is scoreboard + sealed auction (cost 6). Result: [0, 0, 1, 1, 6].
+- B-MEC-005: Simulated 5 ticks from (store=3, kiln=0, pots=0) with kiln capacity 3 using tick-start snapshots: transfer = min(2, store0, 3 - kiln0), ship = min(1, kiln0), incoming = 1; verified clay conservation (store + kiln + pots == 3 + t). After tick 5: [2, 2, 4].
+- B-MEC-018: Checked each of 5 rows for (spotted==1 and explained==1 and elapsed<=60 inclusive). Rows (1,1,52) and (1,1,60) pass (count=2 < 3 -> gate=0); minimum conversions needed = 3 - 2 = 1. Result: [2, 0, 1].
+- B-MEC-019: Summed unique scenes for root + 3 binary splits + 2 shared serial final scenes (1+2+4+8+2=17). Authoring+setup = 17*3 + 8 = 59 h; testing = 2^3 * 2 = 16 h; total = 75 h; over 68 h capacity = 7 h. Result: [17, 59, 75, 7].
+- B-MEC-020: Filtered variants by offline==1, choices>=2, and 25 + 3*sec_per_round <= 300 s. Only ID 3 qualifies (25 + 270 = 295 s, unused = 5 s). Result: [3, 5].
+- B-MEC-021: Computed rival union {1,2,3,4}; filtered candidates 1..5 requiring anchor 2 in set and non-empty difference from rival union. Only pitch 2 ({2,5}) qualifies. Result: [2].
+
+Approximate tool-call count: 9

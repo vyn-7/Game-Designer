@@ -1,0 +1,81 @@
+- id: rep_ferry
+  task:
+    query: "All I've got is 'you run a ferry for retired gods'. Can you turn that into a one-pager with who'd play it, how small to start and how we'd know the idea works?"
+  required: [game-concept-brief]
+  forbidden: [horror-suspense-design, multiplayer-social-design]
+- id: rep_dock
+  task:
+    query: "Fishing, cooking and selling are all in. Every trip plays out exactly the same because there's never a reason to keep a fish. How can we make the decision at the dock matter each time without touching the prices?"
+  required: [core-loop-design]
+  forbidden: [progression-economy, level-blockout-encounters]
+- id: rep_late_jump
+  task:
+    genre: platformer
+    query: "A tap just before landing gets eaten and a tap a hair after leaving the roof does nothing. How forgiving should I make both windows at 60 fps?"
+  required: [game-feel-juice]
+  forbidden: [asset-pipeline-budgets, ui-ux-readability]
+- id: rep_quarry
+  task:
+    query: "We hand-built a 3D quarry for the campaign. Redo the paths so people stop circling back to spawn and sketch where the two ambushes go. The minimap is locked for this build."
+  required: [level-blockout-encounters]
+  forbidden: [procedural-generation, ui-ux-readability]
+- id: rep_lighthouse
+  task:
+    query: "In our solo horror game the keeper bangs on the glass every time you switch floors. By the third floor it's funny. Can we get a slow build of dread out of those same sounds?"
+  required: [horror-suspense-design]
+  forbidden: [level-blockout-encounters, multiplayer-social-design]
+- id: rep_pollen
+  task:
+    query: "Our pollen VFX pass takes the greenhouse from 13 ms to 21 ms on the target phone. Set limits for the artists to hit 60 fps and tell us how to profile the next export. The particles are just scenery."
+  required: [asset-pipeline-budgets]
+  forbidden: [game-feel-juice, art-direction-readability]
+- id: rep_handoff
+  task:
+    query: "I patched the save loader yesterday. Before merging can you run a fixture from the previous build, assert every unlocked costume survives two reloads, and grab an in-engine screenshot of the wardrobe?"
+  required: [implementation-qa]
+  forbidden: [progression-economy, playtest-analytics]
+- id: rep_deadline
+  task:
+    query: "We're two milestones late on the racing game and people are working Sundays. What can we cut for the festival demo, and what needs to work before we call that slice done?"
+  required: [production-iteration]
+  forbidden: [game-concept-brief, game-feel-juice]
+- id: rep_daylight
+  task:
+    query: "We're rolling a fresh set of weapon perks for each daily run. How do we reproduce yesterday's rolls from a bug report and check thousands of seeds for illegal combos and near duplicates?"
+  required: [procedural-generation]
+  forbidden: [level-blockout-encounters, multiplayer-social-design]
+- id: rep_helmets
+  task:
+    query: "At normal camera distance the medics and miners look identical against the snow. Give the character artists silhouette and value targets, then check the squad HUD for color-only status cues and text clipping at double size."
+  required: [art-direction-readability, ui-ux-readability]
+  forbidden: [asset-pipeline-budgets]
+- id: rep_forge
+  task:
+    query: "The first forge upgrade takes forever since we halved quest payouts. Rebalance the early coin sources and costs, then specify the events and measurement window we'd need to see if new players stick around longer."
+  required: [progression-economy, playtest-analytics]
+  forbidden: [implementation-qa, production-iteration]
+- id: rep_convoy
+  task:
+    query: "We're adding online co-op to the truck sim. Work out who owns the trailer physics and what happens on reconnect. I also need a lobby screen layout that works with large text and a controller."
+  required: [multiplayer-social-design, ui-ux-readability]
+  forbidden: [game-feel-juice, asset-pipeline-budgets]
+- id: rep_zipline
+  task:
+    query: "For the new zipline, tune how early I can press grab before I reach the cable. Then plan a session with first-time players to find out whether that forgiveness makes accidental grabs more frequent."
+  required: [game-feel-juice, playtest-analytics]
+  forbidden: [implementation-qa, multiplayer-social-design]
+- id: rep_conference
+  task:
+    query: "The game developers' conference moved our panel to Friday. Draft a short email telling speakers the new time is 3 pm and asking them to meet in the lobby."
+  required: []
+  forbidden: [multiplayer-social-design, production-iteration, ui-ux-readability]
+- id: rep_foundry
+  task:
+    query: "Can you explain how rising interest rates affect inflation in a small open economy for my economics class? Keep it to two paragraphs."
+  required: []
+  forbidden: [progression-economy, core-loop-design, playtest-analytics]
+- id: rep_transcript
+  task:
+    query: "Proofread this sentence for our film club newsletter and keep the movie title intact. 'The horror movie Lost in the HUD have subtitles in four languages.'"
+  required: []
+  forbidden: [horror-suspense-design, ui-ux-readability, art-direction-readability]

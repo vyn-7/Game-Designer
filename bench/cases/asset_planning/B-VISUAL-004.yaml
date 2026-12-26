@@ -1,0 +1,23 @@
+id: B-VISUAL-004
+family: asset_planning
+title: The disappearing tunnel at the streaming seam
+difficulty: defect_fix
+capability: Measure peak unique residency during a crossfade.
+skills_under_test:
+- asset-pipeline-budgets
+prompt: In a mine railway simulation the west zone uses track 18 MiB, ore 23 MiB and fog 7 MiB.
+  East uses the same track and fog plus lift 15 MiB and water 12 MiB. The transition keeps both
+  zones live and allocates an extra 6 MiB scratch buffer. Each distinct resource is stored once.
+  Cap 75 MiB. Only water can be downscaled, in whole MiB. Scratch is freed at transition end.
+deliverable: Return only a JSON integer array [peak MiB before downscale, smallest water reduction
+  in MiB to fit, final east-only MiB after reduction].
+rubric: asset_planning
+checks:
+- id: B-VISUAL-004-C1
+  kind: auto
+  description: Build the union of live resource identifiers before adding scratch, then recompute
+    steady residency.
+expected:
+- 81
+- 6
+- 46

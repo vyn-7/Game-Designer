@@ -1,0 +1,176 @@
+# Source register - LEVEL stream (level design, encounters, spatial cognition)
+# All entries fetched 2026-12-25; read_depth reflects what was actually read.
+
+- id: S-LEVEL-001
+  title: "Wayfinding Strategies and Behaviors in Large Virtual Worlds"
+  authors: ["Darken, R. P.", "Sibert, J. L."]
+  year: 1996
+  venue: "CHI '96 (ACM Conference on Human Factors in Computing Systems)"
+  url: "https://dl.acm.org/doi/fullHtml/10.1145/238386.238459"
+  doi: "10.1145/238386.238459"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Searching-task experiment in large VEs with differing environmental cues (458 citations). ACM page rendered abstract + reference list only; full text paywalled. Abstract: cue-less treatment left subjects often disoriented with extreme task difficulty; wayfinding strategies and behaviors were strongly influenced by environmental cues in line with the design principles."
+
+- id: S-LEVEL-002
+  title: "Design Guidelines for Landmarks to Support Navigation in Virtual Environments"
+  authors: ["Vinson, N. G."]
+  year: 1999
+  venue: "CHI '99 (ACM); NRC Canada report 43578; arXiv cs/0304001 mirror"
+  url: "https://arxiv.org/pdf/cs/0304001"
+  doi: "10.1145/302979.303062"
+  evidence_type: peer_reviewed
+  read_depth: full
+  accessed: 2026-12-25
+  notes: "Landmark design/placement guidelines grounded in the empirical real-world wayfinding literature (not a new experiment). Fetched the NRC accepted manuscript (arXiv mirror) and read it end to end; defines landmarks as reference points tied to navigational actions and derives visibility, distinctiveness, and placement requirements."
+
+- id: S-LEVEL-003
+  title: "The Image of the City - chapter 'The City Image and Its Elements'"
+  authors: ["Lynch, K."]
+  year: 1960
+  venue: "The Image of the City (MIT Press); university course-reader PDF"
+  url: "https://fenix.tecnico.ulisboa.pt/downloadFile/1970943312343820/Lynch_1960.pdf"
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Field observational study (interviews + sketch maps, Boston/Jersey City) behind the five imageability elements: paths, edges, districts, nodes, landmarks. Fetched and read the reprinted chapter only, not the whole book. Key observations: junctions heighten attention; landmarks need singularity, clear form, figure-background contrast, spatial prominence; familiar navigators shift from regions to paths and small landmarks."
+
+- id: S-LEVEL-004
+  title: "The Role of Global and Local Landmarks in Virtual Environment Navigation"
+  authors: ["Steck, S. D.", "Mallot, H. A."]
+  year: 2000
+  venue: "Presence: Teleoperators and Virtual Environments 9(1), 69-83 (MIT Press)"
+  url: "https://dl.acm.org/doi/10.1162/105474600566628"
+  doi: "10.1162/105474600566628"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Hexatown experiments: junctions identified by local landmarks, distant hilltop/tower/skyline as global landmarks; two experiments (cue conflict by transposition; removal of one type). Abstract read via ACM page (full text paywalled). Abstract: both landmark types are used in wayfinding decisions, different participants rely on different strategies, and removing one type leaves most participants able to switch to the other."
+
+- id: S-LEVEL-005
+  title: "The Effects of Navigation Assistance on Spatial Learning and Performance in a 3D Game"
+  authors: ["Johanson, C.", "Gutwin, C.", "Mandryk, R. L."]
+  year: 2017
+  venue: "CHI PLAY '17 (Annual Symposium on Computer-Human Interaction in Play)"
+  url: "https://dl.acm.org/doi/pdf/10.1145/3116595.3116602"
+  doi: "10.1145/3116595.3116602"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Two online studies: training tasks with varying navigation assistance (mini-map, directional markers, glowing trails), then unaided navigation. Abstract page read (PDF download rendered ACM abstract + references; full text not obtained). Abstract: assistance improved training performance and showed no harmful effect on unaided performance afterwards, even vs no assistance."
+
+- id: S-LEVEL-006
+  title: "Rethinking the Mini-map: A Navigational Aid to Support Spatial Learning in Urban Game Environments"
+  authors: ["Khan, N.", "Rahman, A."]
+  year: 2017
+  venue: "International Journal of Human-Computer Interaction (Taylor & Francis)"
+  url: "https://cs.brown.edu/~nkhan6/docs/khan_rahman_ijhci17.pdf"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Randomized comparative study in an open-world urban game: route-highlighting mini-map vs landmark-based verbal directions. Fetched the author-hosted PDF and read abstract, intro, results framing, and design-parameter discussion. Result: the verbal landmark aid won on all three stages of spatial knowledge development; mini-maps won on navigational efficiency; the paper frames aid design as an efficiency-vs-learning tradeoff."
+
+- id: S-LEVEL-007
+  title: "Design Patterns in FPS Levels"
+  authors: ["Hullett, K.", "Whitehead, J."]
+  year: 2010
+  venue: "FDG '10 (Foundations of Digital Games, ACM)"
+  url: "https://users.soe.ucsc.edu/~ejw/papers/hullett-fps-fdg2010.pdf"
+  doi: "10.1145/1822348.1822359"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Taxonomy of single-player FPS level-design patterns with cause-effect descriptions (analysis of commercial levels, not a player experiment). Fetched the UCSC PDF and read the full pattern list: Positional Advantage (Sniper Location, Gallery), Large-scale Combat (Arena, Stronghold), Alternate Gameplay (Turret), Alternate Routes (Split Level, Hidden Area, Flanking Route), each with affordances and consequences."
+
+- id: S-LEVEL-008
+  title: "AI for Dynamic Difficulty Adjustment in Games"
+  authors: ["Hunicke, R.", "Chapman, V."]
+  year: 2004
+  venue: "AAAI-04 Workshop (AIIDE); workshop paper"
+  url: "https://users.cs.northwestern.edu/~hunicke/pubs/Hamlet.pdf"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Design/implementation paper (Hamlet system), not a player experiment. Fetched the author-hosted PDF and read abstract, introduction, and system framing. Core model: treat player resources (health/ammo/power-ups) as an economy, represent uncertainty probabilistically (inventory theory), and adjust resource exchange on the fly because static difficulty mismatches individual players."
+
+- id: S-LEVEL-009
+  title: "The AI Systems of Left 4 Dead"
+  authors: ["Booth, M."]
+  year: 2009
+  venue: "AIIDE 2009 keynote (Valve publication PDF)"
+  url: "https://steamcdn-a.akamaihd.net/apps/valve/2009/ai_systems_of_l4d_mike_booth.pdf"
+  evidence_type: practitioner_talk
+  read_depth: full
+  accessed: 2026-12-25
+  notes: "Valve's primary documentation of the L4D AI Director. Extracted the full slide-deck text. Pacing system: estimate per-Survivor 'intensity' (damage taken, incapacitation, nearby Infected deaths, ledge pulls), decay it when unengaged, then cycle Build Up -> Sustain Peak (3-5 s) -> Peak Fade -> Relax (30-45 s). Population via 'structured unpredictability' (e.g., mob interval randomized 90-180 s, ~75% of mobs spawn behind the team, spawns outside Survivor visibility, flow-distance metric for ahead/behind). Explicit: the algorithm adjusts pacing, not difficulty; constant combat fatigues and long inactivity bores; boss encounters are excluded from adaptive pacing."
+
+- id: S-LEVEL-010
+  title: "Level Design Patterns That Invoke Curiosity-Driven Exploration: An Empirical Study Across Multiple Conditions"
+  authors: ["Gomez-Maureira, M. A.", "Kniestedt, I.", "van Duijn, M.", "Rieffe, C.", "Plaat, A."]
+  year: 2021
+  venue: "Proc. ACM Hum.-Comput. Interact. 5, CHI PLAY, Article 271"
+  url: "https://dl.acm.org/doi/10.1145/3474698"
+  doi: "10.1145/3474698"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Between-subjects factorial study, 254 participants, 3D open-world game: pattern presence/absence x goal/open-ended x aesthetic x compensation. ACM full-text download was blocked (captcha page); abstract read from the ACM landing page. Abstract: design patterns invoke heightened exploration, but the effect is influenced by an explicit goal or monetary compensation; patterns appear to work by raising expectations; trait curiosity did not predict exploration."
+
+- id: S-LEVEL-011
+  title: "On My Mark: Effects of diegetic and non-diegetic waypoint marking on player curiosity and exploratory behavior in games"
+  authors: ["Lankes, M.", "Haunschmied, B.", "Hodlmoser, A.", "Matzka, H."]
+  year: 2026
+  venue: "FDG '26 (21st International Conference on the Foundations of Digital Games, ACM)"
+  url: "https://dl.acm.org/doi/full/10.1145/3815598.3815664"
+  doi: "10.1145/3815598.3815664"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Within-subjects study (n = 21), custom first-person maze prototype, PXI + Melbourne Curiosity Inventory + telemetry. ACM full-text HTML read (intro, related work, method, discussion, conclusion). Finding: diegetic waypoint cues better support discovery/engagement with optional content; non-diegetic markers serve clarity and progression; self-reported state curiosity did not differ between conditions (p = .302); collectible measure hit a ceiling effect in the diegetic condition. Author list confirmed via DBLP (conf/fdg/LankesHHM26)."
+
+- id: S-LEVEL-012
+  title: "The Image of the Open World Game"
+  authors: ["Boakye, K.", "Tsien, K.", "Awosanya, N.", "Mawhorter, P. A."]
+  year: 2025
+  venue: "FDG '25 (20th International Conference on the Foundations of Digital Games, ACM), short paper"
+  url: "https://dl.acm.org/doi/10.1145/3723498.3723837"
+  doi: "10.1145/3723498.3723837"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Thematic analysis of player diaries in two open-world games (Sable, A Short Hike) testing whether Lynch's five categories describe game space. PDF excerpts read via ACM. Finding: mixed results - Lynch's categories are only partially prominent in game worlds; e.g., paths exist but are not explicitly named, so players refer to them via landmarks. Authors call their dataset small and plan a study redesign."
+
+- id: S-LEVEL-013
+  title: "GDC 2001: The Architecture of Level Design"
+  authors: ["Smith, H."]
+  year: 2001
+  venue: "GDC 2001 talk, published as article on GameDeveloper.com"
+  url: "https://www.gamedeveloper.com/design/gdc-2001-the-architecture-of-level-design"
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Harvey Smith (Ion Storm) maps architectural design devices (circulation components, organizing systems, three-dimensional plan principles) onto level design. Article read. Closing caveat quoted verbatim on the page: 'No set of rules or principles will make a boring game design idea a better one' - principles clarify and expose ideas, they do not create them."
+
+- id: S-LEVEL-014
+  title: "Ten Principles for Good Level Design (GDC Vault session page)"
+  authors: ["Taylor, D."]
+  year: 2013
+  venue: "GDC 2013 talk (Square Enix Montreal); GDC Vault free content"
+  url: "https://www.gdcvault.com/play/1019023/Ten-Principles-for-Good-Level"
+  evidence_type: practitioner_talk
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "Vault page metadata + overview only ('A Ramsian-style breakdown ... fundamental principles for innovation, engagement, and immersion'); the video was not watched and the ten principles were not read, so no claim in this stream rests on this source alone. Registered as the canonical pointer for a future full read."
+
+- id: S-LEVEL-015
+  title: "Wayfinding with a GPS-based mobile navigation system: A comparison with maps and direct experience"
+  authors: ["Ishikawa, T.", "Fujiwara, H.", "Imai, O.", "Okabe, A."]
+  year: 2008
+  venue: "Journal of Environmental Psychology (2008)"
+  url: "https://www.sciencedirect.com/science/article/pii/S0272494407000734"
+  doi: "10.1016/j.jenvp.2007.09.002"
+  evidence_type: peer_reviewed
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "Snippet only (search-result records; full text paywalled and never fetched). Known from the fetched reference lists of S-LEVEL-005 and S-LEVEL-006 as the standard real-world finding that turn-by-turn GPS navigation degrades cognitive-map formation relative to maps/direct experience. Used only as qualifying context for navigation-aid claims; supports no claim by itself."

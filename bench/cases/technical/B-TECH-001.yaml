@@ -1,0 +1,30 @@
+id: B-TECH-001
+family: technical
+title: The irrigation replay changes when rows are reversed
+difficulty: defect_fix
+capability: Restore simultaneous simulation updates and verify that traversal order cannot change a replay.
+skills_under_test: [implementation-qa]
+prompt: |
+  Replace this Python 3 irrigation tick in water.py. The current loop mutates
+  levels in place, so water entering a dry plot can cross a second edge in the
+  same tick. Each plot with at least 2 units at tick start sends exactly 1 to
+  its right neighbor. The last plot never sends. Inputs are lists of nonnegative
+  integers. Return a new list and leave the caller's list untouched.
+    def tick(levels, reverse=False):
+        edges = range(len(levels)-1)
+        for i in reversed(edges) if reverse else edges:
+            if levels[i] >= 2:
+                levels[i] -= 1
+                levels[i+1] += 1
+        return levels
+  Keep both traversal modes. Supply a failing example for the old loop and
+  runnable standard-library tests covering conservation and repeated ticks.
+deliverable: water.py and tests with before and after traces.
+rubric: technical
+checks:
+  - id: B-TECH-001-C1
+    kind: auto
+    description: For every input of length 0 through 5 over values 0 through 3 run both traversal modes. Require a fresh list, unchanged input and output at i equal to original plus one if its left neighbor had at least 2 minus one if i had at least 2 and a right neighbor.
+  - id: B-TECH-001-C2
+    kind: auto
+    description: Replay [2,1,0] and [7,2,2,0,0] twice for 20 ticks per mode. Compare all intermediate lists across modes and repeats, checking nonnegative levels and constant total. First tick of the first fixture must produce [1,2,0].

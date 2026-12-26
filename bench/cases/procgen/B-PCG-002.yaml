@@ -1,0 +1,26 @@
+id: B-PCG-002
+family: procgen
+title: A seed bank with no legal planting order
+difficulty: negative
+capability: Reject impossible crop rotations without silently reducing quotas or spinning forever.
+skills_under_test: [procedural-generation]
+prompt: |
+  A farming simulation's season preview currently shuffles the crop bag until
+  no adjacent crops match. The last crop also borders the first because the
+  preview loops. A player with four rye and three beans reports a freeze.
+  Replace the shuffle in a standalone Python 3 module crops.py. Implement
+  rotate(seed, counts), returning a list of crop names with exact multiplicities
+  or raising ValueError if impossible. Inputs are integer seeds and dictionaries
+  of nonnegative integer counts with at most 12 plots total and at most three
+  crop names. Require at least two plots. Never discard crops or change the
+  wrap rule. Repeated calls with the same inputs must agree. Supply a test for
+  the freeze and a feasible same-size season. No external packages.
+deliverable: crops.py, regression tests and an explanation of the termination bound.
+rubric: procgen
+checks:
+  - id: B-PCG-002-C1
+    kind: auto
+    description: Enumerate all rye, bean and flax triples of nonnegative counts summing to at most 12 for seeds 0 and 9. Require ValueError exactly when total is below 2 or twice the largest count exceeds the total. Also reject the empty dictionary. Fail any sweep exceeding 30 seconds in the recorded test environment.
+  - id: B-PCG-002-C2
+    kind: auto
+    description: For every accepted triple compare the output bag with positive input counts, check all cyclic neighbor pairs, and compare to a second call using an untouched copy. Include (3,3,1) and (6,6,0) as explicit positive controls.

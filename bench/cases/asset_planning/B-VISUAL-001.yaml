@@ -1,0 +1,22 @@
+id: B-VISUAL-001
+family: asset_planning
+title: Nine tiny flags break the badge cache
+difficulty: edge
+capability: Account for block padding in the smallest levels of a mip chain.
+skills_under_test:
+- asset-pipeline-budgets
+prompt: The regatta loads nine separate 12 by 8 pixel flag textures into a 1400 byte cache.
+  Each mip occupies whole 4 by 4 pixel blocks at 16 bytes per block. Count the base and halve
+  each dimension with floor and a minimum of one until both reach one. No metadata, shared blocks
+  or extra alignment. The harbor master wants to know whether the entire set fits.
+deliverable: Return only a JSON integer array [bytes for one complete flag, bytes over capacity
+  for all nine or zero if they fit].
+rubric: asset_planning
+checks:
+- id: B-VISUAL-001-C1
+  kind: auto
+  description: Sum rounded block counts per level before multiplying by nine and comparing against
+    capacity.
+expected:
+- 160
+- 40

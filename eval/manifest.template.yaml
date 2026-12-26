@@ -1,0 +1,61 @@
+# Copy to eval/manifests/<experiment-id>.yaml and fill before running.
+experiment_id: "pilot-001"
+date: "YYYY-MM-DD"
+owner: ""
+hypothesis: "Specialist skills improve <capability> relative to baseline on matched tasks."
+
+versions:
+  repository_commit: ""
+  skill_versions: {}          # e.g. level-blockout-encounters: "0.1.0"
+  model: ""
+  harness: ""
+  tools: []
+  prompt_template: ""
+
+controls:
+  same_model: true
+  same_harness: true
+  same_project_state: true
+  same_budget:
+    max_tokens: null
+    max_turns: null
+    max_minutes: null
+  isolated_environments: true
+  randomized_order: true
+
+conditions:
+  A:
+    description: "Baseline; no specialist skill"
+    skills_loaded: []
+  B:
+    description: "Existing/general guidance baseline (optional)"
+    guidance: ""
+  C:
+    description: "New specialist skill"
+    skills_loaded: []
+  D:
+    description: "Specialist skill + router + diagnostics/validation"
+    skills_loaded: []
+
+tasks:
+  - case_id: ""             # must exist in bench/cases/
+    rubric: ""
+    repeats: 1
+    conditions: [A, C, D]
+
+metrics:
+  objective_checks: []
+  rubric_criteria: []
+  process_metrics: [discovery, invocation, tool_calls, token_usage, wall_time, revision_count]
+
+analysis_plan:
+  unit_of_analysis: "task x condition repeat"
+  paired_comparison: "A vs C, A vs D per task"
+  aggregation: "report per-task deltas and aggregate distribution; do not pool incompatible rubrics"
+  uncertainty: "report raw runs and interval/uncertainty estimate; state small-sample limits"
+  significance: null
+
+reporting:
+  results_file: "docs/RESULTS.md"
+  retain_failures: true
+  blinding: "anonymize and randomize condition labels for subjective/visual review"

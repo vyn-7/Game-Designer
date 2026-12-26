@@ -1,0 +1,21 @@
+id: B-WORLD-020
+family: scope_regression
+title: "Festival cart with a hard staffing cap"
+difficulty: conflicting
+capability: "Select a feasible feature subset with coupled engineering and art constraints."
+skills_under_test: [production-iteration]
+prompt: |
+  After mandatory safety work a launch cart has 6 engineer hours and 5 artist hours
+  remaining. Optional tasks are (ID, engineer hours, artist hours, value): (1,2,1,3),
+  (2,3,2,6), (3,2,4,8), (4,1,1,4), (5,2,2,5). Task 2 requires task 1. Tasks 3 and 4 are
+  incompatible. Maximize total value, ties by fewer engineer hours then
+  lexicographically smallest ascending ID list. Each task ships whole or is cut.
+deliverable: "Return only a flat JSON integer array [maximum value, then shipped optional IDs ascending]."
+rubric: scope_regression
+checks:
+  - id: B-WORLD-020-C1
+    kind: auto
+    description: >-
+      Enumerate whole-task subsets and discard conflicts and cap violations before
+      applying tie rules.
+expected: [13, 1, 2, 4]

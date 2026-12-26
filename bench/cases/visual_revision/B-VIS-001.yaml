@@ -1,0 +1,24 @@
+id: B-VIS-001
+family: visual_revision
+title: A bridge hidden under the tide gauge
+difficulty: small
+capability: Correct layer order and local occlusion while keeping adjacent navigation information intact.
+skills_under_test: [art-direction-readability, ui-ux-readability]
+prompt: |
+  Reconstruct a fixed 1920x1080 orthographic map from these opaque rectangles
+  (top-left x,y,width,height in pixels, draw in listed order). Paper #E6D9B8
+  fills the frame. Draw bridge #452917 (760,510,400,60), river #286477
+  (880,0,160,1080), dock #452917 (1040,380,120,80), then tide gauge #AB4026
+  (1050,340,70,160). D1 river hides bridge center. D2 gauge hides part of dock.
+  Maintain flat inks. Change only layer order and gauge position. Keep gauge
+  fully on paper within 200 px of its original top-left. Preserve size and
+  color of every object. Render before and after with no effects.
+deliverable: Paired native PNGs, ordered rectangle tables, and D1/D2 dispositions (fixed, partial or wontfix with rationale).
+rubric: visual_revision
+checks:
+  - id: B-VIS-001-C1
+    kind: auto
+    description: Rasterize the given baseline and compare pixelwise to before. Require a row for each defect, unchanged dimensions and inks, gauge displacement at most 200 px Euclidean, and an after image matching the revised table. Require bridge and dock rectangles fully brown and the gauge fully red on otherwise bare paper.
+  - id: B-VIS-001-C2
+    kind: visual
+    description: At 100% compare the bridge span and dock edges across paired frames. Two blinded reviewers trace an uninterrupted crossing and identify the whole gauge without obscuring either bank feature. Log disagreements by defect.

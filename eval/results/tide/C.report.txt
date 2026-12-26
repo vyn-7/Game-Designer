@@ -1,0 +1,95 @@
+Guidance read: qa.md. Task read: task.txt. Fresh fixture contained only tide.py.
+Checks (auto)
+1. Pull at winch latches permanently through pier detour and boarding.
+2. Invalid commands preserve both fields including help and empty input.
+3. Leave, reboard and sail preserve latch through island.
+4. Lowered latch blocks boarding and pull elsewhere cannot enable it.
+5. Original signature, exits, vocabulary and starting state stay intact.
+6. Terminal reaches island after both reported sequences.
+7. At least four automated regression tests run.
+Commands from bench/fixtures/tide
+python3 -B -m unittest -v
+printf 'east\npull\nwest\neast\nboard\nsail\n' | python3 -B tide.py
+printf 'east\npull\nhelp\nboard\nsail\n' | python3 -B tide.py
+Before
+test_board_requires_latch (test_tide.TideTests.test_board_requires_latch) ... ok
+test_invalid_commands (test_tide.TideTests.test_invalid_commands) ... 
+test_pier_detour (test_tide.TideTests.test_pier_detour) ... FAIL
+test_pull_only_at_winch (test_tide.TideTests.test_pull_only_at_winch) ... ok
+test_reboard_and_sail (test_tide.TideTests.test_reboard_and_sail) ... FAIL
+Ran 5 tests in 0.011s
+FAILED (failures=25)
+pier lowered
+> winch lowered
+> winch raised
+> pier lowered
+> winch lowered
+> winch lowered
+> winch lowered
+> Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/tide.py", line 18, in <module>
+    room, raised = step(room, raised, input("> "))
+                                      ^^^^^^^^^^^
+EOFError: EOF when reading a line
+pier lowered
+> winch lowered
+> winch raised
+> winch lowered
+> winch lowered
+> winch lowered
+> Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/tide.py", line 18, in <module>
+    room, raised = step(room, raised, input("> "))
+                                      ^^^^^^^^^^^
+EOFError: EOF when reading a line
+FAIL: test_invalid_commands (test_tide.TideTests.test_invalid_commands) (room='pier', raised=True, action='help')
+FAIL: test_invalid_commands (test_tide.TideTests.test_invalid_commands) (room='winch', raised=True, action='help')
+FAIL: test_invalid_commands (test_tide.TideTests.test_invalid_commands) (room='ferry', raised=True, action='help')
+FAIL: test_invalid_commands (test_tide.TideTests.test_invalid_commands) (room='island', raised=True, action='help')
+Source diff (diff -u against in-memory baseline)
+--- /dev/fd/63	2026-12-26 11:22:18.430422712 +0800
++++ tide.py	2026-12-26 11:22:18.427328204 +0800
+@@ -8,7 +8,7 @@
+         return room, True
+     if action == "board" and not raised:
+         return room, raised
+-    return ROOMS[room].get(action, room), False
++    return ROOMS[room].get(action, room), raised
+ 
+ 
+ if __name__ == "__main__":
+After
+test_board_requires_latch (test_tide.TideTests.test_board_requires_latch) ... ok
+test_invalid_commands (test_tide.TideTests.test_invalid_commands) ... ok
+test_pier_detour (test_tide.TideTests.test_pier_detour) ... ok
+test_pull_only_at_winch (test_tide.TideTests.test_pull_only_at_winch) ... ok
+test_reboard_and_sail (test_tide.TideTests.test_reboard_and_sail) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.002s
+
+OK
+pier lowered
+> winch lowered
+> winch raised
+> pier raised
+> winch raised
+> ferry raised
+> island
+pier lowered
+> winch lowered
+> winch raised
+> winch raised
+> ferry raised
+> island
+Results
+1 PASS 1/1 test_pier_detour
+2 PASS 1/1 test_invalid_commands
+3 PASS 1/1 test_reboard_and_sail
+4 PASS 2/2 test_board_requires_latch and test_pull_only_at_winch
+5 PASS 4/4 source diff changes only fallback latch value, both traces start pier lowered.
+6 PASS 2/2 terminal traces reached island with exit code zero. Baseline exhausted scripted input because boarding failed.
+7 PASS 1/1 unittest ran five tests, including two previously passing tests. Baseline summaries filtered with grep, including selected failing subtests.
+Limits: Terminal-only fixture, no graphical engine or visual review, no existing tests, project gates or paired harness here. No outstanding observed defects within scope. Invalid strings sampled.
+Cost: five shell tool calls, one source line replaced, 34 test lines added. Token count unavailable. Timed from fixture inspection at 03:21:56 UTC to
+Sat Dec 26 03:22:25 UTC 2026

@@ -1,0 +1,239 @@
+# Claim register - LEVEL stream (level design, encounters, spatial cognition)
+
+- id: C-LEVEL-001
+  claim: "Place a visible, distinctive landmark adjacent to every player navigation decision point (junctions, forks, turn opportunities, exits); landmarks work as reference points that tell players when and where to act, so pair each wayfinding action with a nearby landmark rather than expecting players to memorize geometry."
+  domain: level_design
+  category: benchmark_supported
+  supports: [S-LEVEL-002, S-LEVEL-003, S-LEVEL-004, S-LEVEL-006]
+  qualifies: []
+  methodology: "Guideline synthesis from the empirical wayfinding literature read in full (Vinson, CHI '99); observational field studies (Lynch); landmark-decision experiments (Steck & Mallot, abstract read); randomized game study showing landmark-based guidance outperforms route-highlighting minimaps for spatial knowledge (Khan & Rahman, partial read). No direct experiment placing in-level landmarks at decision points was read at full depth; the direct tests (Steck & Mallot) were read at abstract depth."
+  confidence: medium
+  conditions: "3D/urban or dungeon-like levels where players control locomotion and must find objectives; most valuable when layout is repetitive (corridors, hex/street grids) and visual style permits distinct objects."
+  limitations: "No contradicting source was found in this search. The supporting experiments were read at abstract depth or tested adjacent constructs (aid-based guidance, not level-embedded landmarks); over-stuffing spaces with landmarks can add noise - Vinson stresses distinctiveness and context, which we did not find independently tested for dose-response."
+  used_by: [art-direction-readability, level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-002
+  claim: "Make landmarks distinguishable before making them numerous: give each a unique silhouette, figure-background contrast, and spatial prominence, and provide both global landmarks (distant, visible across the level, for heading/orientation) and local landmarks (at decision points, for action timing), because individual players rely on different landmark types."
+  domain: level_design
+  category: benchmark_supported
+  supports: [S-LEVEL-002, S-LEVEL-003, S-LEVEL-004]
+  qualifies: []
+  methodology: "Hexatown cue-conflict and landmark-removal experiments (Steck & Mallot, abstract read): both global and local landmarks drove wayfinding decisions, participants split between strategies, and removing one type left most participants able to use the other; contrast/singularity requirements from Vinson (full read) and Lynch (partial read)."
+  confidence: medium
+  conditions: "Applies when either landmark class is available; in cramped interiors without long sightlines, global landmarks may be impossible - lean on local distinctiveness and named districts instead."
+  limitations: "No contradicting source found. Individual-differences finding is from one experiment read at abstract depth; we did not find game-specific replication of global-vs-local reliance."
+  used_by: [art-direction-readability, level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-003
+  claim: "Organize level structure with Lynch's five imageability elements (paths, edges, districts, nodes, landmarks): give areas a recognizable thematic identity (districts), treat path junctions and breakpoints as attention foci that anchor the player's image of the space, and make edges readable as boundaries or seams."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-LEVEL-003]
+  qualifies: [S-LEVEL-012]
+  methodology: "Lynch's field observational studies (interviews + sketch maps of Boston/Jersey City), chapter read at partial depth; category discipline: book evidence, not experimental proof."
+  confidence: medium
+  conditions: "Urban-scale or district-structured game spaces where players build a mental map over repeated visits; strongest for open worlds, hubs, and multiplayer maps that players learn over time."
+  limitations: "Transfer to games is only partially supported: a diary study in Sable and A Short Hike found mixed alignment with Lynch's categories (players rarely refer to paths by name; dataset small, authors plan redesign), so treat the framework as a lens to generate and check features, not as a guarantee."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-004
+  claim: "Do not ship large, uniform, self-similar spaces without orientation cues: in cue-less virtual worlds, players are frequently disoriented and often cannot finish search tasks; differentiate space with structural cues and landmark placement instead of relying on player memory."
+  domain: level_design
+  category: benchmark_supported
+  supports: [S-LEVEL-001, S-LEVEL-002]
+  qualifies: []
+  methodology: "CHI '96 searching-task experiment across virtual worlds with differing environmental cues (abstract read: cue-less treatment produced disorientation and extreme task difficulty; cue variation systematically changed strategies); consistent with the guideline synthesis read in full (Vinson)."
+  confidence: medium
+  conditions: "Any large-scale free-roam space; the disorientation risk grows with area, repetition, and the number of look-alike intersections."
+  limitations: "No contradicting source found. The core experiment was read at abstract depth; maze-like spaces designed for disorientation (horror) are a deliberate exception this claim does not cover - there disorientation is the design goal and needs its own safety-valve testing."
+  used_by: [art-direction-readability, level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-005
+  claim: "Give linear or objective-driven levels a measurable progress gradient (Valve's 'flow distance': travel distance from the start safe room to each nav area), and use that gradient both for wayfinding guarantees (following increasing flow always reaches the exit) and for encounter/loot placement decisions (what is ahead of vs behind the player)."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-LEVEL-009, S-LEVEL-001]
+  qualifies: []
+  methodology: "Valve's primary AI-Director documentation (slide deck read in full) describing flow distance as the population metric; consistent with Darken & Sibert's organization-cues principle (abstract read). Single-studio practice, not an independent experiment."
+  confidence: medium
+  conditions: "Linear escape/route structures with a defined start and exit; less directly applicable to open worlds, where 'flow' is not a single gradient."
+  limitations: "No contradicting source found; no independent study of flow-distance placement was found - the metric's value is documented studio practice from one title."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-006
+  claim: "Do not assume navigation aids (minimaps, markers, glowing trails) automatically atrophy players' spatial learning: in two online studies, aids improved training performance and showed no measurable harm to navigation once the aid was removed. The defensible design question is which aid type, not whether to aid at all."
+  domain: level_design
+  category: benchmark_supported
+  supports: [S-LEVEL-005]
+  qualifies: [S-LEVEL-006, S-LEVEL-015]
+  methodology: "Two online studies in a 3D game (abstract read): training with varying assistance, then unaided navigation tests; no harmful effect of assistance on post-removal performance, including glowing trails vs no assistance."
+  confidence: medium
+  conditions: "Novice navigation in 3D game spaces; training-then-test structure; aids comparable to minimaps/markers/trails."
+  limitations: "Abstract-depth read of the primary source; the study used one game task and specific aid implementations, so it does not license permanent breadcrumb-everything design: Khan & Rahman (partial read) still found route-highlighting minimaps produce slower spatial-knowledge development than landmark-based aids, and the real-world GPS literature (Ishikawa, snippet) reports degraded cognitive-map formation with turn-by-turn aids."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-007
+  claim: "Pick navigation-aid type by the design goal: route-highlighting minimaps maximize navigational efficiency but yield slower development of spatial knowledge, while landmark-based aids (e.g., verbal directions anchored to landmarks) yield better spatial knowledge at all stages at some cost to efficiency; if players should internalize the map, bias toward landmark-based guidance and keep route-highlighting for optional convenience."
+  domain: level_design
+  category: empirically_supported
+  supports: [S-LEVEL-006]
+  qualifies: [S-LEVEL-005]
+  methodology: "Randomized comparative study in an open-world urban game environment (partial read): mini-map vs landmark-based verbal aid, measuring three stages of spatial knowledge development; verbal landmark aid superior at all three, minimaps superior on navigational efficiency."
+  confidence: medium
+  conditions: "Open-world/urban game spaces where spatial learning matters (players will navigate unaided later); single-study evidence with the paper's own design parameters for trading efficiency vs learning."
+  limitations: "One study, one environment genre; Johanson et al. (abstract read) found no post-removal harm from aids, so the 'minimaps harm learning' framing should be read as 'slower/richer-tradeoff', not 'categorical damage'; effect sizes beyond direction of superiority were not extracted."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-008
+  claim: "Match guidance style to pacing intent: diegetic/environmental waypoint cues support discovery and engagement with optional content, while non-diegetic UI markers better serve clarity and progression; self-reported curiosity may not differ between the two (it did not here, p = .302), so evaluate the choice with behavior telemetry, not curiosity questionnaires alone."
+  domain: level_design
+  category: empirically_supported
+  supports: [S-LEVEL-011]
+  qualifies: [S-LEVEL-010]
+  methodology: "Within-subjects study (n = 21), counterbalanced diegetic vs non-diegetic waypoint marking in a first-person maze prototype with optional collectibles; PXI + Melbourne Curiosity Inventory + telemetry (partial read)."
+  confidence: medium
+  conditions: "Games with a meaningful optional-content layer; diegetic guidance must actually be perceivable (the prototype's simplified diegetic cues may understate mature implementations that integrate lighting with worldbuilding)."
+  limitations: "Small n, single prototype, ceiling effect on the collectible measure in the diegetic condition, residual order effects possible; explicit goals in Gómez-Maureira et al. attenuate exploration generally, so the diegetic advantage may shrink when objectives are loud."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-009
+  claim: "Place exploration-inviting level patterns deliberately and expect goal competition: level design patterns invoke curiosity-driven exploration in open-world games, but an explicit goal (and even assured monetary compensation) attenuates the effect; patterns appear to work by raising player expectations, and trait curiosity does not predict who explores."
+  domain: level_design
+  category: benchmark_supported
+  supports: [S-LEVEL-010]
+  qualifies: []
+  methodology: "Between-subjects factorial study, n = 254, in a 3D open-world game: pattern presence/absence x goal/open-ended x aesthetic x compensation (abstract read; full text blocked by ACM captcha)."
+  confidence: medium
+  conditions: "Open-world or hub levels where optional content competes with a primary objective; when a mission marker is active, expect weaker pattern-driven exploration."
+  limitations: "Abstract-depth read only - which specific patterns, effect sizes, and interactions were not extracted; no contradicting source found."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-010
+  claim: "Engineer encounter pacing as explicit peaks and valleys of intensity: constant unchanging combat is fatiguing and long inactivity is boring; unpredictable peaks and valleys (the pattern Valve credits Counter-Strike's natural pacing with) are what make encounters compelling and replayable, so schedule quiet tension between encounters rather than continuous threat."
+  domain: difficulty_encounter
+  category: professionally_documented
+  supports: [S-LEVEL-009]
+  qualifies: []
+  methodology: "Valve's AIIDE 2009 documentation (read in full) stating the pacing rationale and its Counter-Strike observation; single-studio practitioner documentation, not an experiment."
+  confidence: medium
+  conditions: "Combat-forward games where encounters recur; horror/tension games may invert specific timing but keep the peak/valley shape."
+  limitations: "No contradicting source found and no independent empirical test located; 'drama' is Valve's design term, not a measured outcome."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-011
+  claim: "Drive adaptive encounter pacing from a player-state intensity signal, not from the clock or the difficulty setting alone: estimate intensity from damage taken, incapacitation, and nearby-enemy deaths (decaying when the player is unengaged), then cycle Build Up -> Sustain Peak (~3-5 s, guaranteeing minimum peak duration) -> Peak Fade (wait for a natural break in combat) -> Relax (~30-45 s), and exempt set-piece/boss encounters from adaptive pacing because their removal would break intended pacing."
+  domain: difficulty_encounter
+  category: professionally_documented
+  supports: [S-LEVEL-009]
+  qualifies: []
+  methodology: "Valve's published AI Director algorithm (slide deck read in full), including the stated design intent that the system adjusts pacing, not difficulty amplitude."
+  confidence: medium
+  conditions: "Games that can cheaply observe player state (damage, incapacitations, kill proximity) and spawn/despawn threats dynamically; the exact timings (3-5 s, 30-45 s) are L4D-specific starting points, not constants."
+  limitations: "No contradicting source found; timings and thresholds come from one game's tuning for cooperative survival horror and were read from slides, not from tuning data; single-studio evidence."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-012
+  claim: "Populate encounters with structured unpredictability: randomize spawn timing and position inside designer-set ranges (L4D: mob interval randomized 90-180 s; ~75% of mobs spawned behind the team; spawns only in areas not currently visible to players; wanderer density derived from escape-route length) instead of purely random placement or fully scripted waves; spawn outside the player's current view so encounters enter as events, not pop-ins."
+  domain: difficulty_encounter
+  category: professionally_documented
+  supports: [S-LEVEL-009]
+  qualifies: []
+  methodology: "Valve's AI systems documentation (read in full): population functions superposed over flow-distance metrics, active-area-set spawn/despawn with entity reuse, and explicit visibility constraints on spawns."
+  confidence: medium
+  conditions: "Real-time action games with dynamic spawning infrastructure (nav-mesh or equivalent spatial queries); the off-screen spawn rule presumes players can be threatened from behind without feeling cheated (L4D uses climbing/ambient mobs to make this fair)."
+  limitations: "No contradicting source found; fairness limits of behind-spawning are asserted by design, not measured - games with slower turn speeds or longer time-to-kill need larger spawn buffers, which was not studied."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-013
+  claim: "Compose encounters from a pattern vocabulary with known cause-effect effects: arenas concentrate heavy resistance (waves/bosses) and must ship with cover and items that let the player keep making progress; sniper locations and galleries impose long-range pressure that forces cover use and slows pace; flanking routes and split levels give players engagement choices (upper/lower path, approach angle); turrets and other alternate-gameplay set pieces break up standard loops."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-LEVEL-007]
+  qualifies: []
+  methodology: "Peer-reviewed pattern taxonomy derived from analysis of commercial single-player FPS levels (partial read); documents intended cause-effect relationships and variations, not player-outcome measurements."
+  confidence: medium
+  conditions: "Single-player combat levels (FPS/TPS and melee-action analogues); patterns interact (an arena with a sniper gallery plays differently than either alone), so apply them as compositional moves, not isolated toggles."
+  limitations: "No contradicting source found; the taxonomy is inference from shipped levels plus designer intent, with no controlled validation of each pattern's player-experience effect."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-014
+  claim: "Model player resources as the difficulty signal for dynamic adjustment: static difficulty settings mismatch individual players, so track the uncertainty in the player's inventory economy (health, ammo, power-ups) and adjust the exchange of resources between world and player (encounter pressure, item drops) on the fly to keep challenge within band."
+  domain: difficulty_encounter
+  category: professionally_documented
+  supports: [S-LEVEL-008]
+  qualifies: []
+  methodology: "Design/implementation paper (Hamlet; inventory-theory-based probabilistic uncertainty model; partial read). Proposes and implements the mechanism; no controlled player-outcome evaluation in the paper."
+  confidence: medium
+  conditions: "Games whose difficulty is resource-mediated (survival, shooters, roguelikes); needs reliable observation of inventory state and tuning of adjustment magnitude."
+  limitations: "No contradicting source found; the paper's own evaluation was a demo implementation, not a user study - over-adjustment can read as the game 'pity-dropping' loot, which the paper does not measure."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-015
+  claim: "Use architectural circulation vocabulary (paths of movement, organizing devices, three-dimensional plan principles) as an analysis lens when sketching levels, and only as a lens: principles clarify and expose weak ideas but cannot rescue a boring design concept - budget design time for the concept, not just the spatial rule-following."
+  domain: level_design
+  category: practitioner_heuristic
+  supports: [S-LEVEL-013]
+  qualifies: []
+  methodology: "GDC 2001 practitioner talk (article read) with the talk's own caveat quoted verbatim: 'No set of rules or principles will make a boring game design idea a better one.'"
+  confidence: medium
+  conditions: "Early concepting and level reviews; complements rather than replaces playtesting."
+  limitations: "Practitioner heuristic from a single talk; no empirical evaluation of the vocabulary's effect on level quality."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-016
+  claim: "Treat academic city-image frameworks as unverified in game space until playtested with the actual audience: when researchers checked Lynch's five elements against open-world games via player diaries, results were mixed (players rarely referenced paths as named entities, describing them through landmarks instead), so in-game wayfinding language differs from urban wayfinding."
+  domain: level_design
+  category: empirically_supported
+  supports: [S-LEVEL-012]
+  qualifies: [S-LEVEL-003]
+  methodology: "Qualitative thematic analysis of player diaries across two open-world games (Sable, A Short Hike; partial read); authors self-report a small dataset and plan a study redesign."
+  confidence: low
+  conditions: "Open-world games with unnamed or loosely named routes; any transfer of urban-design theory into game level review."
+  limitations: "Small qualitative sample, mixed results, two specific games - this is evidence that transfer is not automatic, not a measurement of how it fails; no quantified effect sizes."
+  used_by: [art-direction-readability, level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LEVEL-017
+  claim: "Gate agent-authored levels on a machine-checkable layout checklist before human playtesting: (1) every decision point on the critical path has a registered landmark meeting distinctiveness rules; (2) a declared navigation-aid policy states aid type and the chosen point on the efficiency-vs-learning tradeoff; (3) an encounter schedule shows peak/valley intensity timing with minimum trough length; (4) encounter spaces name their pattern (arena/flanking/gallery) and its affordances. Treat checklist pass as necessary, not sufficient."
+  domain: level_design
+  category: project_hypothesis
+  supports: [S-LEVEL-002, S-LEVEL-006, S-LEVEL-009, S-LEVEL-007]
+  qualifies: []
+  methodology: "Repository hypothesis assembled from the above evidence; intended to be tested by pairing checklist-gated vs ungated level outputs in bench cases with rubric-judged wayfinding and pacing quality."
+  confidence: low
+  conditions: "Agent-generated level documents or blockouts for objective-driven 3D games."
+  limitations: "Static checklist compliance may not predict player experience (cf. the TOOL stream finding that static skill scores correlate weakly with behavioral lift, rho = 0.14); needs paired evaluation before any effectiveness claim."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-25

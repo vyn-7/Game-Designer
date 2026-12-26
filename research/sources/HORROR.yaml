@@ -1,0 +1,245 @@
+# Sources for research stream HORROR (horror, suspense and emotional pacing design).
+# All URLs fetched 2026-12-25. read_depth is honest: full/partial = substantial reading;
+# abstract = abstract page only; snippet = search-result snippets / metadata records only.
+# Film-psychology sources are included deliberately: the empirical literature on interactive
+# fear is small, and horror-game studies themselves lean on this film canon.
+
+- id: S-HORROR-001
+  title: "(Why) Do You Like Scary Movies? A Review of the Empirical Research on Psychological Responses to Horror Films"
+  authors: ["Martin, G. N."]
+  year: 2019
+  venue: "Frontiers in Psychology 10:2298 (review article)"
+  url: "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2019.02298/full"
+  doi: "10.3389/fpsyg.2019.02298"
+  evidence_type: systematic_review
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "published 2019-10-18"
+  license: "CC BY 4.0"
+  notes: "Synthesis of the empirical horror-film literature: enjoyment correlates (low empathy, sensation seeking - inconsistent, sex differences), suspense/excitation-transfer models, startle reflex, sound in horror, priming/warning effects, coping. Sections read in full via open-access HTML (abstract, sound, suspense, individual differences); design/development sections skimmed. Film-based; game evidence cited where the review reports it (Lynch & Martins 2015 n=269; Madsen 2016 play-vs-watch P.T.)."
+
+- id: S-HORROR-002
+  title: "Enjoyment of Mediated Fright and Violence: A Meta-Analysis"
+  authors: ["Hoffner, C. A.", "Levine, K. J."]
+  year: 2005
+  venue: "Media Psychology 7(2):207-237"
+  url: "https://www.tandfonline.com/doi/full/10.1207/S1532785XMEP0702_5"
+  doi: "10.1207/S1532785XMEP0702_5"
+  evidence_type: systematic_review
+  read_depth: abstract
+  accessed: 2026-12-25
+  version: "published 2005 (online 2009-11-17)"
+  notes: "Meta-analysis of viewers enjoyment of fright and violence: male viewers, lower empathy, higher sensation seeking and aggressiveness report more enjoyment; some support for Zillmanns suspense-enjoyment model; appraisals matter. Abstract read on the publisher page; full-text PDF mirror (uky.edu) returned HTTP 403, so effect sizes not verified first-hand."
+
+- id: S-HORROR-003
+  title: "Factors Involved in Generating Suspense"
+  authors: ["Comisky, P.", "Bryant, J."]
+  year: 1982
+  venue: "Human Communication Research 9(1):49-58"
+  url: "https://academic.oup.com/hcr/article-abstract/9/1/49/4587892"
+  doi: "10.1111/j.1468-2958.1982.tb00682.x"
+  evidence_type: peer_reviewed
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "Factorial experiment on a film chase sequence: 5 levels of perceived outcome-uncertainty x 3 levels of disposition toward the protagonist; rated suspense maximal when the heros chances were about 1/100, minimal at certainty of either outcome; suspense rose with positive disposition; no sex differences; audio preambles effective. Abstract seen via publisher search results (OUP page returned HTTP 403; Semantic Scholar record fetched for metadata). Snippet depth: effect sizes and n not verified."
+
+- id: S-HORROR-004
+  title: "Effects of an opposite-gender companions affect to horror on distress, delight, and attraction"
+  authors: ["Zillmann, D.", "Weaver, J. B.", "Mundorf, N.", "Aust, C. F."]
+  year: 1986
+  venue: "Journal of Personality and Social Psychology 51(3):586-594"
+  url: "https://psycnet.apa.org/record/1987-01071-001"
+  doi: "10.1037/0022-3514.51.3.586"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Experiment, n=72 (36 male, 36 female undergraduates) watching a horror film with a scripted-reaction companion; enjoyment depended on gender-role-consistent companion affect (men enjoyed most with a distressed woman, women most with a mastering man). Abstract read on APA PsycNet. Evidence that the social/display context of fear changes enjoyment - relevant to co-play, streaming, and NPC reactions."
+
+- id: S-HORROR-005
+  title: "Fear in virtual reality (VR): Fear elements, coping reactions, immediate and next-day fright responses toward a survival horror zombie virtual reality game"
+  authors: ["Lin, J.-H. T."]
+  year: 2017
+  venue: "Computers in Human Behavior 72:350-361"
+  url: "https://dl.acm.org/doi/10.1016/j.chb.2017.02.057"
+  doi: "10.1016/j.chb.2017.02.057"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Survey-based study, n=145 students playing a VR survival-horror zombie game. Plausibility-illusion (PSI) fear elements (threat behaviors/events) induced more fear than place-illusion (PI) elements; approach coping most common, then avoidance/denial; few next-day fright effects. Abstract read via the ACM mirror of the article page."
+
+- id: S-HORROR-006
+  title: "Fear and loathing in VR: the emotional and physiological effects of immersive games"
+  authors: ["Lemmens, J. S.", "Simon, M.", "Sumter, S. R."]
+  year: 2021
+  venue: "Virtual Reality (Springer)"
+  url: "https://link.springer.com/article/10.1007/s10055-021-00555-w"
+  doi: "10.1007/s10055-021-00555-w"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  version: "published 2021; open access (CC BY)"
+  notes: "Two experiments, n=128 students: survival-horror (n=59) and FPS (n=69) played on TV vs in VR. VR produced stronger presence, lower heart-rate variability and stronger subjective fear; presence mediated the VR effect on fear. Springer page unreachable (HTTP 502); abstract read via the ACM-listed copy and the Semantic Scholar record. Abstract depth: exact statistics not verified first-hand."
+
+- id: S-HORROR-007
+  title: "Dreadful Virtualities: A Comparative Case Study of Player Responses to a Horror Game in Virtual Reality and Flat Screen"
+  authors: ["Jimenez, M. C.", "James, A. M.", "Gomez Maureira, M. A.", "Kniestedt, I."]
+  year: 2017
+  venue: "HCI International 2017 (Springer LNCS chapter)"
+  url: "https://link.springer.com/chapter/10.1007/978-3-319-76270-8_17"
+  doi: "10.1007/978-3-319-76270-8_17"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Same horror game played room-scale VR vs conventional monitor; interviews + questionnaires + psychophysiology. Fright similar on first playthrough; elevated fear in VR on a second playthrough; VR intensity less impacted by pre-existing knowledge of the content. Single test game (based on a commercial title); abstract read on SpringerLink."
+
+- id: S-HORROR-008
+  title: "Realism and Field of View Affect Presence in VR but Not the Way You Think"
+  authors: ["Jicol, C.", "Clarke, C.", "Tor, E.", "Dakin, R. M.", "Lancaster, T.", "Chang, S. T.", "Petrini, K.", "ONeill, E.", "Proulx, M.", "Lutteroth, C."]
+  year: 2023
+  venue: "CHI 2023 (ACM)"
+  url: "https://dl.acm.org/doi/10.1145/3544548.3581448"
+  doi: "10.1145/3544548.3581448"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "User study n=360; structural equation model (TAP-Fear) of presence formation. Technical factors (visual realism, FoV) did not affect presence directly - their effects ran through human factors (fear intensity, perceived agency); fear-inducing VEs produced substantially more presence than happiness VEs; fear intensity positively predicted presence. Method, results and discussion sections read on the ACM page; appendices skimmed."
+
+- id: S-HORROR-009
+  title: "Towards the Design of Affective Survival Horror Games: An Investigation on Player Affect"
+  authors: ["Vachiratamporn, V.", "Legaspi, R.", "Moriyama, K.", "Numao, M."]
+  year: 2013
+  venue: "ACII 2013 (Humaine Association Conference on Affective Computing and Intelligent Interaction), pp. 576-581"
+  url: "https://ieeexplore.ieee.org/document/6681492"
+  doi: "10.1109/ACII.2013.101"
+  evidence_type: peer_reviewed
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "Players annotated affect states (Neutral/Anxiety/Suspense before scary events; Low/Mid/High-Fear after) while playing a survival horror game with brainwave, heart-rate and input logging. Players were more likely to feel fear from a scary event when in suspense than when neutral; in suspense, fear occurred only after surprise; heart rate classified affect up to ~90% accuracy. Abstract seen via IEEE Xplore search result (page not fetched); metadata corroborated via Semantic Scholar. Snippet depth."
+
+- id: S-HORROR-010
+  title: "Its Like I Would Die as Well: Gratifications of Fearful Game Experience"
+  authors: ["Endress, S. I.", "Opwis, K.", "Mekler, E. D."]
+  year: 2016
+  venue: "CHI PLAY 16 Extended Abstracts (ACM)"
+  url: "https://dl.acm.org/doi/pdf/10.1145/2968120.2987716"
+  doi: "10.1145/2968120.2987716"
+  evidence_type: peer_reviewed
+  read_depth: full
+  accessed: 2026-12-25
+  notes: "Semi-structured interviews, n=8 players, thematic analysis (exploratory). Gratifications of frightening game experiences: non-mundane negative emotions, overcoming an emotional challenge, avatar identification; anticipated scares still frightened and prolonged the experience (you try and prepare yourself, but I still got frightened); players valued being able to stop at any time. Full PDF read. Extended Abstracts = short preliminary study."
+
+- id: S-HORROR-011
+  title: "Uncanny behaviour in survival horror games"
+  authors: ["Tinwell, A.", "Grimshaw, M. N.", "Williams, A."]
+  year: 2010
+  venue: "Journal of Gaming & Virtual Worlds 2(1):3-25"
+  url: "https://vbn.aau.dk/en/publications/uncanny-behaviour-in-survival-horror-games/"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Rating study, n=100 participants x 13 video clips (12 virtual characters + 1 human). Motion and sound attributes exaggerate the uncanny and perceived frighteningness; perceived strangeness correlated strongly with human-like voice, human-like facial expression, and lip-sync; the least lip-synchronized characters were perceived as the most frightening. Abstract read on the Aalborg University research portal."
+
+- id: S-HORROR-012
+  title: "Facial expression of emotion and perception of the Uncanny Valley in virtual characters"
+  authors: ["Tinwell, A.", "Grimshaw, M.", "Abdel Nabi, D.", "Williams, A."]
+  year: 2011
+  venue: "Computers in Human Behavior 27(2):741-749"
+  url: "https://dl.acm.org/doi/10.1016/j.chb.2010.10.018"
+  doi: "10.1016/j.chb.2010.10.018"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Controlled experiment (FACS-based 3D character, six emotions + neutral, upper-face animation full vs lacking). Even expertly animated near-human characters were rated more uncanny than a human; lack of upper-face expression during speech exaggerated uncanniness significantly for fear, sadness, disgust and surprise (not anger/happiness). Abstract plus introduction and method sections read on the ACM page."
+
+- id: S-HORROR-013
+  title: "Decoding Fear: Exploring User Experiences in Virtual Reality Horror Games"
+  authors: ["Zhang, H.", "Li, X.", "Qiu, C.", "Fu, X."]
+  year: 2023
+  venue: "arXiv:2312.15582 (preprint; comments field says accepted at CHCHI 2023)"
+  url: "https://arxiv.org/abs/2312.15582"
+  doi: "10.48550/arXiv.2312.15582"
+  evidence_type: benchmark
+  read_depth: abstract
+  accessed: 2026-12-25
+  version: "v1, submitted 2023-12-25"
+  notes: "Preliminary questionnaire study, n=23, three commercial VR horror games (Richies Plank Experience, Phasmophobia, Emily Wants to Play). Visual restrictions and ambient sound-enhanced realism were reported as most fear-intensifying; female participants reported higher fear sensitivity; horror-game preference varied with game pace, objectives and nature of the fear stimulus. Preprint (not peer-reviewed); abstract read on arXiv. Used only as small-n corroboration, never as sole support."
+
+- id: S-HORROR-014
+  title: "Silent Hill: The Terror Engine"
+  authors: ["Perron, B."]
+  year: 2012
+  venue: "University of Michigan Press (Landmark Video Games series; open access / JSTOR)"
+  url: "https://www.jstor.org/stable/10.2307/j.ctv65swb6"
+  doi: "10.2307/j.ctv65swb6"
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "2012 edition, 162 pp."
+  notes: "Scholarly close analysis of the first three Silent Hill games and the survival horror genre: history, narrative structure, imagery/sound/music techniques, mechanics, and the fiction-artifact-gameplay emotion triad. Open-access introduction PDF fetched (press.umich.edu); text extraction fragmentary, so only genre-framing material (Grodals experiential routes, procedural-authorship limits, chapter-1 genre characteristics) is used from it. Body chapters not read."
+
+- id: S-HORROR-015
+  title: "9 Years, 9 Lessons on Horror (Frictional Games design retrospective on Amnesia: The Dark Descent, Penumbra and SOMA)"
+  authors: ["Grip, T."]
+  year: 2019
+  venue: "Frictional Games studio blog In The Games Of Madness"
+  url: "https://frictionalgames.blogspot.com/"
+  evidence_type: postmortem
+  read_depth: full
+  accessed: 2026-12-25
+  version: "post served on the blog front page at fetch time (Amnesia 9-year retrospective; permalink not exposed on the fetched page)"
+  notes: "First-party postmortem-style retrospective by Frictionals co-founder. Lessons: horror itself is not enjoyable (rollercoaster framing); players probe systems and defuse scares (Penumbra dogs-on-box); scares alone fail and spacing them apart made players much more scared; engaging gameplay (Dead Space combat mastery) starves fear of attention; narrative primes self-scaring; the world must feel real (glitches break immersion); keep systems vague (RE 3-state health, Amnesia sanity); give players a defined role; agency over uncertain choices increases anxiety (voluntary dark tunnel; Amnesia hub maps vs SOMA streamlined maps). Full text read."
+
+- id: S-HORROR-016
+  title: "Building Fear in Alien: Isolation (GDC 2015 talk)"
+  authors: ["Hope, A."]
+  year: 2015
+  venue: "GDC 2015 talk, GDC Vault (Creative Assembly)"
+  url: "https://gdcvault.com/play/1021852/Building-Fear-in-Alien"
+  evidence_type: practitioner_talk
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Talk overview read on the GDC Vault page (talk itself not watched): one alien as a meaningful encounter for an underpowered player; using the creatures senses; a visually and aurally immersive world as critical to the experience. Substantive quotes from the same project (audio mix attention tricks, save-station relief) are taken from S-HORROR-019 and attributed there."
+
+- id: S-HORROR-017
+  title: "SOMA - Crafting Existential Dread (GDC 2016 talk)"
+  authors: ["Grip, T."]
+  year: 2016
+  venue: "GDC 2016 Independent Games Summit talk, GDC Vault (Frictional Games)"
+  url: "https://gdcvault.com/play/1023399/SOMA-Crafting-Existential"
+  evidence_type: practitioner_talk
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Talk overview read on the GDC Vault page (talk itself not watched): design approaches for communicating thematic/existential dread through play. Substantive SOMA design detail used in claims comes from S-HORROR-015 and S-HORROR-019."
+
+- id: S-HORROR-018
+  title: "The Mechanics of Tension"
+  authors: ["Pruett, C."]
+  year: 2016
+  venue: "GameDeveloper.com (originally Game Dev Daily; written around Dead Secrets Oct 2016 launch - date not printed on the fetched page)"
+  url: "https://www.gamedeveloper.com/design/the-mechanics-of-tension"
+  evidence_type: practitioner_talk
+  read_depth: full
+  accessed: 2026-12-25
+  notes: "Practitioner design essay from an experienced horror-game developer (Dead Secret). Best horror games slowly tighten the coil of tension and then release it in short, incomplete bursts; rule obfuscation (no safe room); heart-rate elevation as a possible source of false emotion; every mechanic should keep the player focused and feeling disempowered. Full article read."
+
+- id: S-HORROR-019
+  title: "Four developers of scary games explain how to make scary games very scary indeed (interviews: Alistair Hope, Ian Milham, Jon McKellan, Thomas Grip)"
+  authors: ["Rock Paper Shotgun (byline not shown on the fetched page)"]
+  year: 2018
+  venue: "Rock Paper Shotgun interview feature (image assets dated June 2018)"
+  url: "https://www.rockpapershotgun.com/four-developers-of-scary-games-explain-how-to-make-scary-games-very-scary-indeed"
+  evidence_type: practitioner_talk
+  read_depth: full
+  accessed: 2026-12-25
+  notes: "Interviews with the creative leads of Alien: Isolation, Dead Space, No Code (Stories Untold) and Frictional. Key content: imagination does the heavy lifting (Shattered Memories door-open mechanic; Dead Space removed enemies/objects from empty hallways); Grips unpredictably-predictable sweet spot and anticipatory-fright argument; small pools of light, moving shadows, low dynamic range and saturation; glitchy unreliable diegetic UI (motion tracker); sound at least as important as visuals (low tones, contextual timing, volume-mixing to direct attention); languid pace and slowly dealt micro-reveals; jump scares as needle pricks; downtime and save-station relief between scares. Full article read."
+
+- id: S-HORROR-020
+  title: "10 design lessons learned from 30 years of horror games (roundup quoting GDC talks and studio interviews)"
+  authors: ["Green, H."]
+  year: 2023
+  venue: "GameDeveloper.com, 2023-10-31"
+  url: "https://www.gamedeveloper.com/design/10-horror-game-design-tips"
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Editorial roundup quoting primary practitioner material: Mason Smith GDC 2021 MORTIS 101: FAITHs Horror Design Toolkit (earn trust, then invade spaces the player considers safe); Sabbagh 2015 on disempowerment/resource limits; Frictional 2008 interview (cutscenes break immersion); Bagwell (Dead Space 2) on sounds suggesting unseen creatures; Levine on not locking players (the thing out of the corner of your eye is way scarier); Howells Amnesia: A Machine for Pigs postmortem on environmental storytelling. Most of the article read; tail sections (Swery, subversion, community links) skimmed."

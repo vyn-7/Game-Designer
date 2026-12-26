@@ -1,0 +1,283 @@
+# Claims for research stream HORROR (horror, suspense and emotional pacing design).
+# Category discipline per docs/CONVENTIONS.md. All claims verified 2026-12-25.
+# Film-psychology findings are marked as film-based extrapolations in conditions/limitations.
+
+- id: C-HORROR-001
+  claim: "Design horror for a self-selected audience: enjoyment of mediated fright is consistently higher in male players, players lower in empathy, and players higher in sensation seeking and aggressiveness, so do not assume fear intensity that delights one player will delight another - make intensity tunable and never gate core progression on optional maximum-fear content."
+  domain: horror
+  category: empirically_supported
+  supports: [S-HORROR-001, S-HORROR-002]
+  qualifies: [S-HORROR-013]
+  methodology: "Meta-analysis of published studies on enjoyment of fright/violence (Hoffner & Levine 2005) plus a systematic review of the empirical horror-film literature (Martin 2019); corroborated in games by Lynch & Martins 2015 (n=269) as reported in the review."
+  confidence: high
+  conditions: "Applies to audience modeling, content warnings, and difficulty/accessibility options for fear. The sex difference is partly mediated by disgust sensitivity and anxiety; the sensation-seeking correlation is positive but inconsistent across studies."
+  limitations: "Correlational evidence about enjoyment, not a law about individuals; samples are mostly WEIRD student/film audiences, small and heterogeneous; VR-horror survey data (S-HORROR-013) qualifies it: preference for horror-game types varied with pace, objectives and fear-stimulus type rather than being dominated by one demographic."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-002
+  claim: "Script threat encounters so the player estimates a small but nonzero chance of survival: rated suspense peaks around 1-in-100 odds and collapses at certainty of either outcome, and suspense rises with positive disposition toward the threatened protagonist - build attachment before you threaten."
+  domain: horror
+  category: empirically_supported
+  supports: [S-HORROR-001, S-HORROR-003]
+  qualifies: []
+  methodology: "Factorial film experiment varying perceived outcome-uncertainty (5 levels) and protagonist disposition (3 levels) with viewer suspense ratings (Comisky & Bryant 1982, abstract via snippet); consistent with the suspense definitions and enjoyment models synthesized in Martin 2019 (read partial)."
+  confidence: medium
+  conditions: "Chase/threat set-pieces where the player can estimate danger. The 1/100 optimum was measured in linear film; in interactive play, keep the player's odds visibly uncertain rather than literally tuning a probability."
+  limitations: "Primary odds-curve source is snippet-depth (publisher page 403); film study with scripted materials, not a game study; suspense was self-reported. No contradicting source found during this search; treat the exact optimum as an ordering heuristic (some hope > none > certainty), not a number."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-003
+  claim: "Sequence fear with a build-release arc: arousal from unresolved threat carries over and intensifies the next emotional beat (excitation transfer), so tighten tension before payoffs and let resolutions convert built-up negative affect into relief/euphoria; if nothing ever resolves, residual negative affect turns into dysphoria players will not seek out."
+  domain: horror
+  category: empirically_supported
+  supports: [S-HORROR-001, S-HORROR-018]
+  qualifies: []
+  methodology: "Excitation-transfer model of horror enjoyment synthesized in Martin 2019 (review, partial read); matching practitioner statement that horror games slowly tighten tension and release it in short, incomplete bursts (Pruett, full read)."
+  confidence: medium
+  conditions: "Pacing of scare placement, chases, and quiet valleys across a level or campaign; also justifies emotionally rewarding beats after escaped encounters."
+  limitations: "Review states very few studies directly test excitation transfer in horror and support is limited; practitioner essay is single-author opinion; unresolved endings can still be enjoyed (review reports unresolved horror rated as enjoyable), so do not force a happy resolution - force a resolution of tension (release), not of the plot."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-004
+  claim: "Time jump scares as punctuation on silence: the startle reflex is highly replicable and is potentiated when a person anticipates danger, so a loud sound or sting lands hardest after a prolonged quiet build-up, not as random noise; use them sparingly because each one works by surprise and the trick decays."
+  domain: horror
+  category: empirically_supported
+  supports: [S-HORROR-001, S-HORROR-018, S-HORROR-019]
+  qualifies: []
+  methodology: "Review of startle-reflex studies: fear-potentiated startle under threat anticipation, jump scare defined as loud sound after prolonged silence (Martin 2019, partial); practitioner framing of jump scares as deliberately placed needle pricks (RPS interviews with Milham/Hope, full read; Pruett, full read)."
+  confidence: medium
+  conditions: "Sting design, timing of sound stingers vs reveals; works best once ambient tension is already established."
+  limitations: "Startle is a reflex, not enjoyment - overuse produces stress without the gratification players seek; habituation with repetition is expected but was not directly measured in the sources read; film-lab paradigm (50 ms/95 dB white noise) differs from game audio in details."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-005
+  claim: "Budget scares like a spice, not a meal: cut planned scares rather than stacking them, space them far apart, and give players quiet downtime - Frictional removed most jumpscares from Amnesia's study section and players became more scared, and Grip warns that too many scares in one area make each one less impactful."
+  domain: horror
+  category: practitioner_heuristic
+  supports: [S-HORROR-015, S-HORROR-019, S-HORROR-020]
+  qualifies: [S-HORROR-010]
+  methodology: "First-party postmortem retrospective (Frictional, full read) plus practitioner interviews (RPS, full read; GameDeveloper roundup, partial read)."
+  confidence: medium
+  conditions: "Level/encounter pacing for horror campaigns; applies doubly in replayable or long games."
+  limitations: "Studio self-reports without controls or player metrics; the qualifying source documents that sudden in-game events were still the foremost trigger of players' strongest fright reactions - spacing is about placement and density, not about avoiding sudden scares entirely."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-006
+  claim: "Assume fear decays with knowledge: replaying known content erodes fright, so vary scare placement/timing between runs (randomized events, changing safe-seeming spaces); in VR specifically, expect the drop-off to be slower because VR intensity is less impacted by pre-existing knowledge of the content."
+  domain: horror
+  category: benchmark_supported
+  supports: [S-HORROR-007]
+  qualifies: []
+  methodology: "Comparative case study of the same game in room-scale VR vs monitor with interviews, questionnaires and psychophysiology (n reported only as a case study; fright similar on first play, elevated in VR on second play)."
+  confidence: medium
+  conditions: "New Game+, speedruns, streaming audiences, and VR ports; also anything procedurally or socially shared where players compare notes."
+  limitations: "Single test game (built from a commercial title), small sample, one lab; no study found on scare randomization as a countermeasure - that design response is this repository's hypothesis, not a tested rule."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-007
+  claim: "Treat audio as the primary fear channel, not decoration: long low ambient tones create unease; detailed threat sounds frighten where detailed monster visuals often do not; and mix volumes to direct attention (drop ambient, raise threat and player sounds when the danger is near but unseen) - sound suggests creatures that are not there and lets imagination do the scaring."
+  domain: horror
+  category: practitioner_heuristic
+  supports: [S-HORROR-019, S-HORROR-020, S-HORROR-001, S-HORROR-013]
+  qualifies: []
+  methodology: "Practitioner interviews (Grip, Hope, Bagwell, McKellan; full/partial reads); review confirms horror is largely sound-driven (music changes perception regardless of content) (Martin 2019, partial); small-n VR survey reports ambient sound-enhanced realism as most fear-intensifying (arXiv preprint, abstract)."
+  confidence: medium
+  conditions: "Sound design and audio mixing for horror; especially effective when the threat must stay off-screen; safe default is ambience + foley first, music reserved for punctuation."
+  limitations: "Mostly practitioner consensus (single interviews, one roundup); the VR survey is n=23 and preprint; the review's specific music studies have small samples (e.g., n=16, n=10). No source read quantifies a fear delta for specific mixes - we cannot rank techniques, only order priorities."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-008
+  claim: "Light and frame for dread, not legibility: small pools of light with dark crossings between them, lights moving over irregular surfaces to make shadows crawl, low dynamic range and desaturated palettes for a decayed look, constrained views (blurred motion-tracker backgrounds, narrow fields) - uncertainty about what you just saw is the goal."
+  domain: horror
+  category: practitioner_heuristic
+  supports: [S-HORROR-019, S-HORROR-013, S-HORROR-020]
+  qualifies: []
+  methodology: "Practitioner interviews (Milham lighting recipes; Hope on obscuring views, full read); VR survey reporting visual restrictions as fear-intensifying (small-n preprint, abstract); roundup corroboration (partial read)."
+  confidence: medium
+  conditions: "Environmental art and camera/FoV decisions in horror; keep safety-critical UI readable - obscure the world, not the interaction affordances."
+  limitations: "Practitioner recipes without controlled comparisons; the visual-restriction finding comes from a 23-person preprint; no source read tests these techniques against each other, so treat them as a palette to try, not ranked effects."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-009
+  claim: "Exploit or avoid the uncanny valley deliberately: near-human characters with aberrant nonverbal behavior read as eerie - least lip-synchronized characters were rated most frightening, and missing upper-face expressiveness amplified uncanniness for fear, sadness, disgust and surprise; conversely, for sympathetic NPCs err stylized, because even expertly animated near-humans were rated more uncanny than a real human."
+  domain: horror
+  category: empirically_supported
+  supports: [S-HORROR-011, S-HORROR-012]
+  qualifies: []
+  methodology: "Rating study n=100 x 13 clips (uncanny behaviour in survival horror games, abstract) and controlled FACS-based experiment on upper-face animation across six emotions (Computers in Human Behavior, partial read)."
+  confidence: medium
+  conditions: "Monster design (target uncanny), friendly/mortal NPC design (avoid uncanny); applies at the near-human band of human-likeness, not to obviously stylized or fully monstrous designs."
+  limitations: "Both studies use short video clips of one or few characters, not playable games; ratings of strangeness/fright, not measured gameplay behavior; the fear-direction (using uncanny as a tool) is our design inference from eeriness data, not something the studies tested as a game change."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-010
+  claim: "For VR horror, presence is the multiplier: VR yields stronger presence and stronger subjective fear than screens (presence mediates the effect), and fear itself raises presence - so prioritize the human factors (felt emotion, perceived agency, threat behaviors) over raw technical realism, and expect plausibility-illusion elements (events/threats that react to you) to scare more than place-illusion dressing."
+  domain: horror
+  category: empirically_supported
+  supports: [S-HORROR-005, S-HORROR-006, S-HORROR-008]
+  qualifies: [S-HORROR-007]
+  methodology: "Two-experiment TV-vs-VR study n=128 (mediation of fear by presence); n=360 SEM study showing technical factors act through human factors and fear predicts presence; n=145 VR horror survey (PSI > PI fear elements)."
+  confidence: medium
+  conditions: "VR horror or any embodied threat simulation; budget realism where it feeds felt fear or agency, not for its own sake."
+  limitations: "Student samples, lab conditions; the qualifying source found first-play fright comparable between VR and flat screen - VR is not automatically scarier, it holds intensity better across repeated exposure; PSI/PI comparison is from one survey study (abstract only)."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-011
+  claim: "Protect the player's attention budget for fear: engaging systems (combat mastery, loot, dense puzzles) crowd out dread - once players learn to kill the monster, it becomes a resource; strip or deliberately weaken fun systems so scarce attention stays on the threat, and watch playtests for players optimizing the fear away."
+  domain: horror
+  category: practitioner_heuristic
+  supports: [S-HORROR-015, S-HORROR-019, S-HORROR-020]
+  qualifies: []
+  methodology: "Frictional postmortem (Dead Space example; Amnesia cut guns and elaborate puzzles after the same effect, full read) plus interviews (full/partial reads)."
+  confidence: medium
+  conditions: "Scope and system design for horror; tension between genre mashups (horror+action) must be decided consciously, not accreted."
+  limitations: "Single-studio experience and interviews, no controlled comparison of fun vs fear trade-offs; some horror games do combine combat and fear successfully, which these sources attribute to careful pacing rather than refuting the attention argument."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-012
+  claim: "Keep the player underpowered: limit resources and give tools explicit limitations (fragile health, unreliable gear, no combat), because vulnerability is the carrier of fear - one monster can terrify if the player cannot fight it; note that agency still raises physiological arousal (playing vs watching P.T. raised heart rate and skin conductance even though self-reported fear did not differ), so disempowerment targets mastery, not participation."
+  domain: horror
+  category: practitioner_heuristic
+  supports: [S-HORROR-016, S-HORROR-018, S-HORROR-020, S-HORROR-015]
+  qualifies: [S-HORROR-001]
+  methodology: "Practitioner consensus across Alien: Isolation (GDC overview), Dead Secret essay, Sabbagh argument and Frictional retrospective (full/partial reads); the qualifying physiological nuance comes from Madsen 2016 as described in the Martin 2019 review."
+  confidence: medium
+  conditions: "Player power curve, enemy design (few, strong, readable), tool design (limited, noisy, breakable)."
+  limitations: "No controlled test that lower power causes more fear - it is convergent studio experience; the arousal-vs-fear dissociation is from one study described secondhand in a review; over-disempowerment risks frustration, which none of these sources bounds."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-013
+  claim: "Combine agency with vagueness: let players choose to enter danger voluntarily (a dark tunnel you may enter, not must), keep core threat systems deliberately under-specified (three-state health, opaque sanity rules), and let players act on uncertain decisions - Frictional found unclear systems sparked imagination and enjoyment where transparent ones got gamed or frustrated players, and hub-based open ordering raised anxiety versus linear maps."
+  domain: horror
+  category: practitioner_heuristic
+  supports: [S-HORROR-015, S-HORROR-019, S-HORROR-020]
+  qualifies: []
+  methodology: "Frictional postmortem with before/after design anecdotes (sanity system, hub vs linear SOMA maps, full read); Grip sweet-spot and Levine corner-of-the-eye quotes (interviews, full/partial reads)."
+  confidence: medium
+  conditions: "Threat-system UX, level topology, objective framing; do not apply vagueness to basic controls or diegetic UI affordances the player must operate."
+  limitations: "Studio anecdote level with no player metrics; too much vagueness can read as broken (their own early transparent design failed in the other direction); no source read defines where the clarity line sits - requires playtesting."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-014
+  claim: "Make the world feel real and keep it exploit-proof: a single glitch lets players knock on the dream and stop being afraid (Penumbra dogs unreachable on a box); keep monster behavior consistent (if the alien enters a vent it must traverse it), keep environments immediately readable (cabins, forests, grounded sci-fi), and give equipment deliberately unreliable feel - then audit your systems the way a streamer would break them."
+  domain: horror
+  category: practitioner_heuristic
+  supports: [S-HORROR-015, S-HORROR-019, S-HORROR-020]
+  qualifies: []
+  methodology: "Frictional postmortem (dogs-on-box case study; enough interaction to feel real, not enough to break the illusion, full read); interviews on consistency and readable settings (full read); roundup (partial read)."
+  confidence: medium
+  conditions: "AI behavior design, physics/interaction sandboxing, QA priorities for horror titles; release-blocking severity for illusion-breaking exploits."
+  limitations: "Postmortem logic without measurement of how many exploits break fear for how many players; no threshold given; some sandbox affordances are also what make encounters feel fair - the balance is asserted, not demonstrated."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-015
+  claim: "Give the player a defined role, not a blank avatar: a defined character constrains what actions feel rational (a physics teacher hides from humanoids), makes narrative situations parseable, and lets NPCs voice fear on the player's behalf - Frictional found SOMA's speaking Simon made events feel personal where a silent cipher distanced players."
+  domain: horror
+  category: professionally_documented
+  supports: [S-HORROR-015]
+  qualifies: []
+  methodology: "First-party design retrospective with before/after comparison within SOMA (silent Simon vs characterized Simon), full read."
+  confidence: medium
+  conditions: "Narrative design and casting of the player character in story-led horror; less binding for systemic/roguelike horror where role emerges from play."
+  limitations: "Single studio, single title comparison, self-reported in hindsight; no player data; conflicts with the common assumption that silent protagonists maximize self-insertion - unresolved by the sources read."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-016
+  claim: "Deliver fear as a safe, winnable challenge: players report gratification from non-mundane negative emotions, from overcoming an emotional challenge (proud it was over, safe to stop at any time), and from avatar identification that amplifies emotional intensity - so frame the threat as survivable, let players opt in and out, and treat the after-scare relief as part of the reward."
+  domain: horror
+  category: empirically_supported
+  supports: [S-HORROR-010]
+  qualifies: []
+  methodology: "Interview study, n=8 experienced players, thematic analysis of their most frightening game experiences (CHI PLAY 16 Extended Abstracts, full PDF read)."
+  confidence: low
+  conditions: "Difficulty framing, pause/quit ergonomics, post-scare valleys, marketing that promises a challenge rather than suffering."
+  limitations: "Exploratory qualitative study with 8 participants recruited from the first author's environment (2 female, 5 male, ages 23-35); Extended Abstracts (not a full archival paper); gratification taxonomies may not generalize to reluctant or young players."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-017
+  claim: "Place scripted scares after suspense, and expect fear to arrive via surprise: players in a suspense state were more likely to feel fear from a scary event than players in a neutral state, and in the suspense condition fear emerged only after a surprise - so scare placement should follow a tension ramp and a surprise trigger, not a timer."
+  domain: horror
+  category: benchmark_supported
+  supports: [S-HORROR-009]
+  qualifies: []
+  methodology: "Within-player affect annotation with physiological logging (brainwave, heart rate, input) around scary events in a survival horror game (ACII 2013); abstract seen via IEEE search result (snippet depth)."
+  confidence: low
+  conditions: "Scripted scare scheduling and adaptive scare systems; supports sequencing (suspense ramp -> surprise -> fear) over random placement."
+  limitations: "Snippet-depth: full methodology, sample size and statistics not verified; single lab study on one game build; the follow-up work implementing affective adaptation was not read at all."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-018
+  claim: "Use save/repair stations as pacing valves: spaced save points create loss-aversion tension and a relief rhythm (making it to a save station and breathing a sigh of relief), and slow save interactions themselves build tension - place them so the run between them is a complete tension arc, not so long that tension converts to anger at lost progress."
+  domain: horror
+  category: practitioner_heuristic
+  supports: [S-HORROR-019, S-HORROR-018]
+  qualifies: []
+  methodology: "Practitioner interviews (Hope on Alien: Isolation save stations, full read) and essay on meaningful failure and save spacing (Pruett, full read)."
+  confidence: medium
+  conditions: "Checkpoint/save design in horror; modulate distance by segment difficulty; pair with the C-HORROR-005 downtime rule."
+  limitations: "No data on optimal spacing; death-with-progress-loss also produces rage-quit and review risk that these sources do not quantify; newer horror designs omit save loss entirely, so this is one validated pattern, not a requirement."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-019
+  claim: "Design the coping layer on purpose: players predominantly adopt approach coping toward game fear (with avoidance/denial second) and value being able to stop at any time; for adults, content information can increase rather than reduce fright while spoilers barely dent enjoyment, but for children, priming with information about the feared object reduces fear and increases enjoyment - so ship intensity options and honest content notes, tuned by audience."
+  domain: horror
+  category: empirically_supported
+  supports: [S-HORROR-001, S-HORROR-010, S-HORROR-005]
+  qualifies: []
+  methodology: "Review of coping and priming studies (Cantor 1984; Neuendorf & Sparks 1988; Johnson 2019 spoilers) in Martin 2019 (partial); coping-strategy findings in Lin 2017 (n=145, abstract); stop-anytime value in Endress 2016 (full)."
+  confidence: medium
+  conditions: "Accessibility/comfort options (intensity toggles, arachnophobia-style filters), content warnings, parental guidance for younger players."
+  limitations: "Film-based priming studies extrapolated to games; child findings are developmental, adult findings show warning effects depend on prior fear of the specific content; one survey (n=145) for game coping; no source read tests in-game intensity toggles."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-HORROR-020
+  claim: "Evaluate horror builds against stated core principles (atmosphere, theme, dread delivered through play), not against generic fun - horror cannot be iterated with find-the-fun because players will not tell you fear is fun mid-playtest; survivor-horror scholarship likewise models the genre as a designed emotion system (fiction, artifact and gameplay emotions), which is the object to verify."
+  domain: horror
+  category: professionally_documented
+  supports: [S-HORROR-015, S-HORROR-017, S-HORROR-014]
+  qualifies: []
+  methodology: "Frictional closing argument from the 9-lessons retrospective (full read: evaluate on how well the build fulfills its core principles); GDC talk overview for SOMA existential dread (abstract); Perron 2012 genre framework (partial)."
+  confidence: medium
+  conditions: "Playtest rubrics and acceptance criteria for horror projects; pair with observable proxies (startle events, player audio/voice, hide frequency) since self-reports of fun mislead."
+  limitations: "Practitioner doctrine, not a validated rubric; no source read validates specific observables for dread; risk of the doctrine excusing unfun design - balance with C-HORROR-016 (players must ultimately feel challenged, not just stressed)."
+  used_by: [horror-suspense-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25

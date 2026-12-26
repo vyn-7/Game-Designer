@@ -1,0 +1,21 @@
+id: B-LAB-014
+family: concept
+title: Which pitch survives the test
+difficulty: negative
+capability: Apply precommitted rejection criteria despite a strong secondary metric.
+skills_under_test:
+- game-concept-brief
+prompt: Reject a concept if fewer than 4 of 6 testers explain its hook or fewer than 3 voluntarily
+  replay. Hook/replay counts for A, B, C are 6/2, 4/3 and 3/6. Only the first session of each player
+  counts.
+deliverable: JSON integer array. Rejection flags A B C (1 reject, 0 retain).
+rubric: concept
+checks:
+- id: B-LAB-014-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Rejection
+    flags A B C (1 reject, 0 retain).
+expected:
+- 1
+- 0
+- 1

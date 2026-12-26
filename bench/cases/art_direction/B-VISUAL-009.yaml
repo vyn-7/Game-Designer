@@ -1,0 +1,21 @@
+id: B-VISUAL-009
+family: art_direction
+title: Lantern values in fog and sun
+difficulty: negative
+capability: Reject an accent swatch that works in only one lighting state.
+skills_under_test:
+- art-direction-readability
+prompt: A courier lantern uses a single grayscale swatch across two scenes. In sun the background
+  value is 180 and the lantern shows its raw value. In fog the background is 90 and the lantern
+  shows floor((raw + 100)/2). Candidate raw values are 20, 80, 150 and 240. The guide requires
+  absolute separation of at least 40 in both scenes. Among passing swatches pick the one closest
+  to raw 160, ties toward lower raw. Return zero for the chosen value if none pass.
+deliverable: Return only a JSON integer array [number of passing swatches, chosen raw value].
+rubric: art_direction
+checks:
+- id: B-VISUAL-009-C1
+  kind: auto
+  description: Filter candidates by both scene-specific value gaps before applying the preference.
+expected:
+- 1
+- 240

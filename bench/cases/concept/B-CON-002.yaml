@@ -1,0 +1,30 @@
+id: B-CON-002
+family: concept
+title: A detective RPG with one train stop
+difficulty: negative
+capability: Preserve a consequential role choice when a pitch demands more authored branches than the slice can support.
+skills_under_test: [game-concept-brief, production-iteration]
+prompt: |
+  Existing text RPG shell supports choices, one persistent boolean and a final callback.
+  Riders play a conductor deciding whether to expose a fare dodger carrying medicine.
+  Our target is commuters replaying a five-minute story to see whom their decision hurt.
+  Our fictional rival Ticket Punch scores correct tickets and forgets every passenger.
+  A publisher wants six character classes with separate openings and "infinite replayability."
+  One writer has 12 hours total. Each distinct scene costs two hours including integration,
+  each complete route needs an hour of QA, and a replay study reserves two hours. A callback
+  with different prose per outcome costs one scene per variant. No new engine features.
+  Return a revised concept with a costed scene graph, what you would decline and why,
+  two explicit non-goals, differentiation and a falsifiable replay pillar. Explain how
+  the second ride could contradict your pitch.
+deliverable: Revised pitch, route and flag table, hours by line item and replay test.
+rubric: concept
+checks:
+  - id: B-CON-002-C1
+    kind: auto
+    description: Count distinct scene texts S, including callback variants, and complete routes R. Require R >= 2 and 2*S + R + 2 <= 12, with at most two flag states.
+  - id: B-CON-002-C2
+    kind: human
+    description: Two reviewers independently trace both values of the flag to consequences for a named passenger and compare with Ticket Punch. Flag cosmetic rewrites that leave the same person bearing the same cost. Record disagreements.
+  - id: B-CON-002-C3
+    kind: human
+    description: Reviewers independently locate the decision on six openings and unlimited replay, two justified exclusions and an observable replay outcome that would refute the retained promise. Record disputed exclusions.

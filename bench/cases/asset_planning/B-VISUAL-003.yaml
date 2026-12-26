@@ -1,0 +1,23 @@
+id: B-VISUAL-003
+family: asset_planning
+title: A second pass over the orchard
+difficulty: multi_system
+capability: Budget instanced rendering without incorrectly combining materials or passes.
+skills_under_test:
+- asset-pipeline-budgets
+prompt: The orchard renders 65 trees with bark and leaf materials on every tree. Camera batches
+  at most 32 instances of one material per draw. Shadow pass draws only bark for 33 of the trees
+  with a separate limit of 16 per draw. Unrelated scenery uses four camera draws and one shadow
+  draw. The total draw cap is 13. Ignore all other passes.
+deliverable: Return only a JSON integer array [camera draws including scenery, shadow draws
+  including scenery, excess draws over cap or zero].
+rubric: asset_planning
+checks:
+- id: B-VISUAL-003-C1
+  kind: auto
+  description: Count separate bark and leaf camera batches and bark shadow batches, including
+    partially filled final batches.
+expected:
+- 10
+- 4
+- 1

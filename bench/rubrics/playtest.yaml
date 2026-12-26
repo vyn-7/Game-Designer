@@ -1,0 +1,27 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: playtest
+criteria:
+  - id: PT-R1
+    criterion: "The playtest plan contains hypotheses, participant criteria, a scripted task list, observation sheet fields, and post-task questions, with every task mapped to at least one observation field."
+    kind: auto
+    check: "Script checks the five sections exist and that each task has at least one mapped observation field; missing sections or unmapped tasks fail."
+  - id: PT-R2
+    criterion: "The plan states participant count, recruitment source, and limitations, and claims nothing beyond its sample."
+    kind: auto
+    check: "Script flags any plan sentence claiming prevalence, generalization, or significance without a stated statistical basis; the plan must carry a limitations statement."
+  - id: PT-R3
+    criterion: "The executed test produces per-participant logs with time on task, errors, and blockers, matching the pre-registered fields."
+    kind: playtest
+    check: "Task: run the pre-registered protocol with the stated participants and stated tasks. Logged: per-participant time on task, errors, blockers, and confusion moments; the filled observation sheet is the deliverable."
+  - id: PT-R4
+    criterion: "The protocol was followed as pre-registered; any deviation is listed with its reason."
+    kind: human
+    check: "Reviewers compare the executed logs against the pre-registered plan, list deviations, and mark each justified or not; disagreements are recorded with written rationale in the run log."
+  - id: PT-R5
+    criterion: "Every finding cites observed evidence (timestamps, quotes, counts), and inconclusive areas are marked inconclusive."
+    kind: llm_judge
+    check: "Judge question: 'For each finding, state the cited evidence and whether it supports the conclusion; flag findings stated with certainty beyond their evidence.' Evidence: the findings report with raw logs. Judge is blinded to author and condition labels."
+  - id: PT-R6
+    criterion: "Negative: findings claiming fun, preference, or prevalence beyond the collected evidence level are downgraded or removed."
+    kind: llm_judge
+    check: "Judge question: 'Identify findings that exceed the evidence level actually collected; the report passes if each is downgraded or deleted.' Evidence: the findings report. Judge is blinded to author and condition labels."

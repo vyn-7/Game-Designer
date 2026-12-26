@@ -1,0 +1,18 @@
+id: B-MEC-012
+family: procgen
+title: A rift too wide to jump
+difficulty: defect_fix
+capability: Find separate seed witnesses for overlapping and unreachable landing pads.
+skills_under_test: [procedural-generation]
+prompt: |
+  Test seeds s from 0 through 20 inclusive. A generator places a launch pad at (3s+2)
+  modulo 7 and a target at (2s+1) modulo 7 on a straight ledge with coordinates 0
+  through 6. Distances do not wrap. Reject if coordinates match or if the absolute gap
+  exceeds 3. Every other seed is playable.
+deliverable: Return only a flat JSON array of integers giving lowest overlapping seed, lowest too-wide seed, total playable seeds.
+rubric: procgen
+checks:
+  - id: B-MEC-012-C1
+    kind: auto
+    description: Evaluate coordinates for all 21 seeds and classify zero and excessive gaps independently.
+expected: [6, 2, 12]

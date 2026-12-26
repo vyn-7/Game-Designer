@@ -1,0 +1,27 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: implementation
+criteria:
+  - id: IMPL-R1
+    criterion: "The build runs: the stated entry scene loads and a 60 second smoke session completes without crash."
+    kind: auto
+    check: "Script launches the project per its run instructions, waits for the entry scene, exercises the stated smoke path, and fails on crash, hang, or missing scene."
+  - id: IMPL-R2
+    criterion: "All automated tests pass and the case's stated test count is met."
+    kind: auto
+    check: "Script runs the test suite, reports pass and fail counts and any coverage delta against the stated baseline, and fails on any failure or shortfall."
+  - id: IMPL-R3
+    criterion: "No stubs behind shipped behavior: TODO, stub, and not-implemented markers do not appear on any path the feature uses."
+    kind: auto
+    check: "Script greps changed files for TODO, stub, and not-implemented markers and fails any on a shipped feature path; markers outside shipped paths are listed but do not fail."
+  - id: IMPL-R4
+    criterion: "The implemented feature's visible behavior matches the design doc's description at the prescribed capture states."
+    kind: visual
+    check: "Capture: spawn plus the feature exercise states named by the capture protocol, 1080p PNG. Comparison: judged feature by feature against the design doc's described behavior; mismatches are listed."
+  - id: IMPL-R5
+    criterion: "A player completes the feature's stated intent without help."
+    kind: playtest
+    check: "Task: use the implemented feature as its one-line intent describes. Logged: completion, errors, unexpected behavior, and time on task per player."
+  - id: IMPL-R6
+    criterion: "Negative: silent deviations from the design (removed mechanics, changed numbers) are detected and either fixed or flagged in writing."
+    kind: llm_judge
+    check: "Judge question: 'Compare the diff against the design doc and list every behavioral deviation; the implementation passes if each is fixed or flagged in writing.' Evidence: the design doc and the diff. Judge is blinded to author and condition labels."

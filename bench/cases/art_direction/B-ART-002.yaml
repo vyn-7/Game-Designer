@@ -1,0 +1,23 @@
+id: B-ART-002
+family: art_direction
+title: The false lantern in the print shop
+difficulty: negative
+capability: Reject an attractive prop treatment that falsely promises a usable checkpoint.
+skills_under_test: [art-direction-readability]
+prompt: |
+  Existing side-view puzzle style guide: paper #FFF1CC, woodcut #242232, vermilion
+  #C73A25 reserved for a lit checkpoint's flame. Cut edges are hard, shadows solid.
+  Each room contains a checkpoint lantern and a decorative lamp. A proposed lamp pack
+  uses photographic brass and an animated vermilion flame on every lamp. A producer
+  wants it installed unchanged. Decide what ships and illustrate the result at spawn
+  (checkpoint unlit), the press (lit) and the bindery (lit). Keep a distinctive checkpoint
+  silhouette even when unlit. Use locked side elevation, HUD off, both fixtures 64 px tall.
+deliverable: Prop disposition sheet with ink assignments, shape rules and three 1920x1080 PNG room studies.
+rubric: art_direction
+checks:
+  - id: B-ART-002-C1
+    kind: human
+    description: Two independent reviewers check the disposition against the guide. Fail if either photographic brass or a decorative flame using the reserved ink ships. Record disagreements and cite the offending row.
+  - id: B-ART-002-C2
+    kind: visual
+    description: Present the shuffled room PNGs in grayscale at native size first. Ask two blinded reviewers to locate each checkpoint, then restore color and ask which are lit. Compare all choices to the room states and report any false lamp selections.

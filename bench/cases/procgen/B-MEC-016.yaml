@@ -1,0 +1,18 @@
+id: B-MEC-016
+family: procgen
+title: When the reroll cap bites
+difficulty: edge
+capability: Measure fallback pressure from correlated generator retries.
+skills_under_test: [procedural-generation]
+prompt: |
+  For each integer seed 0 through 15 start state at that seed. Before each attempt
+  update state to (5 times state plus 3) modulo 16. Accept a room only when the new
+  state is at most 3. Stop on first acceptance. After three rejected attempts use a
+  fallback. Never reset the state between attempts.
+deliverable: Return only a flat JSON array of integers giving seed counts accepted on attempt 1, attempt 2, attempt 3, then fallback count.
+rubric: procgen
+checks:
+  - id: B-MEC-016-C1
+    kind: auto
+    description: Replay each seed for up to three state updates, separating the first success from exhaustion.
+expected: [4, 2, 2, 8]

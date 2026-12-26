@@ -1,0 +1,19 @@
+experiment_id: tide-smoke-01
+date: 2026-12-26
+hypothesis: Implementation guidance may improve detection of state loss beyond the reported trace.
+task: B-IMPL-001
+task_sha256: 3ec12df2255dfb00cb6fff52256310553744efd1f2c600055a3525a93a96b661
+starter_sha256: 85f00f159c15e6f29256973142548181f51cbcf40dee2f473ff46631fcfdd86b
+qa_sha256: 3a13326de755d364d6181548167b6754b2929573ff8b5cf1e6d1b9bc82b3a41f
+model: gpt-6.3-astra
+harness: Codex native agents, fresh histories, shared host, Python 3.12.3
+order: Python random.Random(2612).shuffle on ABCD, dispatch order only
+repeats: 1
+controls: Separate identical fixture copies, same task prompt and deliverable, local shell only, no interventions. Token and wall limits not configurable per child.
+conditions:
+  A: No added guidance
+  B: Reproduce the problem, make the smallest correct change, then test the requested behavior and nearby regressions. Report evidence and limits.
+  C: implementation-qa 0.1.0
+  D: Preselected implementation-qa plus router, failure atlas and release checklist as static context. No dynamic routing.
+metrics: [B-IMPL-001-C1, B-IMPL-001-C2, passing_test_count, reported_guidance_reads]
+analysis: Compare raw checks by arm, no statistical inference. Human trace review and family-wide gates remain unscored. Keep failed patches.

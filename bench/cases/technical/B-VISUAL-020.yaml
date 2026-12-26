@@ -1,0 +1,23 @@
+id: B-VISUAL-020
+family: technical
+title: Do not vibrate twice on rollback
+difficulty: multi_system
+capability: Deduplicate impact feedback while allowing a recycled attack identifier.
+skills_under_test:
+- game-feel-juice
+prompt: 'The controller receives (tick, attack ID, strength) in arrival order: (1,7,4), (2,7,9),
+  (3,8,6), (5,7,2), (6,7,3), (7,8,1), (9,7,5). Emit a pulse only if no pulse for that ID was
+  emitted in the previous four ticks, inclusive of tick t-4. Suppressed arrivals never refresh
+  the lock. Different IDs have independent locks. The replay starts with no locks.'
+deliverable: Return only a JSON integer array [pulses emitted, sum of emitted strengths, last
+  emitted tick].
+rubric: technical
+checks:
+- id: B-VISUAL-020-C1
+  kind: auto
+  description: Track each ID by last accepted tick only and reject duplicates through the inclusive
+    fourth tick.
+expected:
+- 3
+- 13
+- 6

@@ -1,0 +1,150 @@
+# Source register - stream LOOP (core loop, systems and economy design)
+# Accessed 2026-12-25. Read depths are honest: most practitioner essays were read
+# head+tail plus targeted middle sections (partial); books at snippet unless fully read.
+
+- id: S-LOOP-001
+  title: "The Chemistry of Game Design"
+  authors: ["Cook, D."]
+  year: 2007
+  venue: "practitioner essay (Gamasutra/Game Developer; mirrored on Lost Garden)"
+  url: "https://www.gamedeveloper.com/design/the-chemistry-of-game-design"
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Long-form essay (~30k chars). Player model (players are driven to learn skills of high perceived value), the skill atom (action -> simulation -> feedback -> modeling), skill chains as a mastery map, burnout points. Proposes observable/testable design notation; explicitly contrasts itself with MDA. Read ~half plus conclusion."
+
+- id: S-LOOP-002
+  title: "Loops and Arcs"
+  authors: ["Cook, D."]
+  year: 2012
+  venue: "practitioner essay (Lost Garden blog)"
+  url: "https://lostgarden.com/2012/04/30/loops-and-arcs/"
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Defines the loop (model -> action -> system -> feedback -> updated model), claims loops are fractal across time scales, contrasts loops (wisdom, repeated exercise) with arcs (one-shot payload; sequence-of-arcs -> content treadmill). Business framing: loops build hobbies/evergreen revenue; arcs build sequels. Head+tail read."
+
+- id: S-LOOP-003
+  title: "Building Tight Game Systems of Cause and Effect"
+  authors: ["Cook, D."]
+  year: 2012
+  venue: "practitioner essay (Lost Garden blog)"
+  url: "https://lostgarden.com/2012/07/01/building-tight-game-systems-of-cause-and-effect/"
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Tight vs loose systems: techniques to tighten (aligned multi-channel feedback, clean signal/noise, sensory clarity) or loosen (noise, expert-only cues). Argues there is no single correct tightness; systems are designed artifacts between 'boring' and 'baffling'. Head+tail read."
+
+- id: S-LOOP-004
+  title: "The Compulsion Loop Explained"
+  authors: ["Kim, J."]
+  year: 2015
+  venue: "practitioner essay (Game Developer/Gamasutra; orig. Quarterview)"
+  url: "https://www.gamedeveloper.com/business/the-compulsion-loop-explained"
+  evidence_type: practitioner_talk
+  read_depth: full
+  accessed: 2026-12-25
+  notes: "F2P/mobile designer's definition of the compulsion loop (habitual designed activity chain for neurochemical reward, after Crowe and Skinner via Hopson) and its differentiation from the core loop (primary repeated user flow). Phases: anticipation -> action -> reward; tactics per phase (aspirational neighbours, variable-ratio PVE encounters). Full read."
+
+- id: S-LOOP-005
+  title: "Behavioral Game Design"
+  authors: ["Hopson, J."]
+  year: 2001
+  venue: "practitioner essay (Gamasutra)"
+  url: "https://www.gamedeveloper.com/design/behavioral-game-design"
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Translation of operant-conditioning schedules to game design: fixed/variable ratio and interval schedules, their characteristic response patterns (fixed-ratio pauses grow with ratio size; variable ratio produces the highest steady activity), extinction, quitting conditions (pausing; sharp drops in reward rate) and mitigations (multiple concurrent activities). Head+tail read."
+
+- id: S-LOOP-006
+  title: "Formal Abstract Design Tools"
+  authors: ["Church, D."]
+  year: 1999
+  venue: "practitioner essay (Game Developer magazine, August 1999)"
+  url: "https://www.gamedeveloper.com/design/formal-abstract-design-tools"
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Argues for a shared design vocabulary; proposes FADTs. Defined: INTENTION (implementable plan of one's own creation) and PERCEIVABLE CONSEQUENCE (clear reaction from the game world to the player's action), plus story as a third tool; examples from Super Mario 64. Head+tail read."
+
+- id: S-LOOP-007
+  title: "MDA: A Formal Approach to Game Design and Game Research"
+  authors: ["Hunicke, R.", "LeBlanc, M.", "Zubek, R."]
+  year: 2004
+  venue: "AAAI-04 Workshop (Challenges in Game AI) technical report WS-04-04; developed for the GDC Game Design & Tuning Workshop 2001-2004"
+  url: "https://www.cs.northwestern.edu/~hunicke/MDA.pdf"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Framework paper: Mechanics (components/algorithms) give rise to Dynamics (run-time behaviour) which evoke Aesthetics (desired emotional responses); designer traverses mechanics->dynamics->aesthetics, player consumes aesthetics->dynamics->mechanics; tuning is iterative. Read abstract, definitions and framework sections, not the whole walkthrough."
+
+- id: S-LOOP-008
+  title: "GameFlow: A Model for Evaluating Player Enjoyment in Games"
+  authors: ["Sweetser, P.", "Wyeth, P."]
+  year: 2005
+  venue: "ACM Computers in Entertainment 3(3), article 3a"
+  url: "https://dl.acm.org/doi/pdf/10.1145/1077246.1077253"
+  doi: "10.1145/1077246.1077253"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Synthesises games-usability heuristics into 8 flow-structured elements (concentration, challenge, skills, control, clear goals, feedback, immersion, social interaction) with criteria. Validation: expert reviews of a high-rated (Warcraft 3) vs low-rated (Lords of EverQuest) RTS; criteria distinguished them and identified model weaknesses. PDF read (abstract + elements + evaluation sections)."
+
+- id: S-LOOP-009
+  title: "Enjoying the possibility of defeat: Outcome uncertainty, suspense, and intrinsic motivation"
+  authors: ["Abuhamdeh, S.", "Csikszentmihalyi, M.", "Jalal, B."]
+  year: 2015
+  venue: "Motivation and Emotion 39(1), pp. 1-10"
+  url: "https://link.springer.com/article/10.1007/s11031-014-9425-2"
+  doi: "10.1007/s11031-014-9425-2"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Two experiments (competitive zero-sum Wii 'Speed Slice' game; outcome parity manipulated). Greater outcome uncertainty -> greater enjoyment, mediated by suspense; dominant wins maximised perceived competence but were less enjoyable; Study 2 found a behavioural preference (r=.48) for high-suspense over high-competence games. Abstract + notes read; full text paywalled."
+
+- id: S-LOOP-010
+  title: "Video game loot boxes are linked to problem gambling: Results of a large-scale survey"
+  authors: ["Zendle, D.", "Cairns, P."]
+  year: 2018
+  venue: "PLOS ONE 13(11): e0206767"
+  url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0206767"
+  doi: "10.1371/journal.pone.0206767"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Open-access survey, n=7,422. Loot-box spend linked to problem-gambling severity (Kruskal-Wallis chi2(3)=284.255, p<.001, eta2=0.054) vs other microtransaction spend (eta2=0.004), implicating the gambling-like randomised-purchase feature itself. Correlational; gateway-vs-selection unresolved. Abstract + results read."
+
+- id: S-LOOP-011
+  title: "Game Balance Concepts - Level 10: Final Boss (economic systems in games)"
+  authors: ["Schreiber, I."]
+  year: 2010
+  venue: "free online course text (gamebalanceconcepts.wordpress.com)"
+  url: "https://gamebalanceconcepts.wordpress.com/2010/09/08/level-10-final-boss/"
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Practitioner course by the co-author of the Game Balance textbook. Economy definition (resource generation/destruction/trading/zero-sum), supply and demand curves and emergent market price, substitutes/sets, marginal pricing, auctions, inflation in positive-sum economies (hurts new players; fix by reducing positive-sum gains or adding negative-sum sinks). Level 10 page read head+tail; other levels not read."
+
+- id: S-LOOP-012
+  title: "Idle Games: The Mechanics and Monetization of Self-Playing Games (GDC 2015 talk, Anthony Pecorella)"
+  authors: ["Pecorella, A."]
+  year: 2015
+  venue: "GDC 2015 talk (Kongregate); transcript via Internet Archive"
+  url: "https://archive.org/stream/GDC2015Pecorella/GDC2015-Pecorella_djvu.txt"
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "GDC 2015, San Francisco; Kongregate production data through Mar 2015"
+  notes: "Genre history (Progress Quest 2002 -> Cookie Clicker 2013 -> Adventure Capitalist/Clicker Heroes 2014), core mechanics (progress without interaction; rapid exponential growth of costs and power; short check-in loop: log in, spend all cash, log out; offline progress removes appointment timers), prestige (sacrifice all progress for permanent relics, restart stronger), Kongregate retention/ARPPU data for Adventure Capitalist. OCR transcript, partially garbled; key slides read."
+
+- id: S-LOOP-013
+  title: "Virtual Economies: Design and Analysis"
+  authors: ["Lehdonvirta, V.", "Castronova, E."]
+  year: 2014
+  venue: "MIT Press book"
+  url: "https://mitpress.mit.edu/9780262535069/virtual-economies/"
+  evidence_type: book
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "NOT read at full depth: publisher page only (Project MUSE full text returned HTTP 403). Scope per publisher: microeconomic concepts (markets, institutions, money, supply/demand, monopoly, pricing, externalities, behavioural economics) applied to designing and analysing virtual economies, with case examples (EVE Online, Habbo Hotel, EverQuest). Used only as corroborating pointer for economy vocabulary, never as sole support."

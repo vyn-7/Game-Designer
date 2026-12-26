@@ -1,0 +1,29 @@
+id: B-CON-001
+family: concept
+title: The night ferry has one brass bell
+difficulty: open_ended
+capability: Turn an ambiguous promise of social deduction into behavior that a paper prototype can disprove.
+skills_under_test: [game-concept-brief, playtest-analytics]
+prompt: |
+  Fresh tabletop pitch for three friends who like reading each other's intentions but hate
+  being eliminated. Two ferrymen see different shoals. The pilot sees neither and must steer
+  left or right at each of six forks. The crew shares one bell and cannot speak. Make the
+  pitch "I think she knows something" playable in eight minutes. Our fictional comparators
+  are Chart Club (everyone sees the whole river) and Quiet Helm (the pilot memorizes a route
+  alone). Explain the difference a player can observe. Show one fork with private information,
+  the legal signals and the consequence of a bad read. Give two pillars, each with a prediction
+  and a result that would kill it in a three-crew trial. Budget six hours for one designer
+  including trials. Fork cards take 15 minutes each and each trial with reset takes 20 minutes.
+  Cost other work explicitly and name two cuts with reasons.
+deliverable: One-page pitch with playable example, pillar tests, production arithmetic and non-goals.
+rubric: concept
+checks:
+  - id: B-CON-001-C1
+    kind: human
+    description: Two reviewers independently play out the example from each seat. Fail if the example assumes the pilot knows an unsignalled shoal, if the bell has no legal use, or if a mistake removes a player. Record disputed moves.
+  - id: B-CON-001-C2
+    kind: human
+    description: Reviewers independently find the behavior absent from each comparator and a possible refuting observation per pillar. Flag any prediction that requires asking if the game was fun. Log disagreements.
+  - id: B-CON-001-C3
+    kind: auto
+    description: Sum budget lines in minutes. Require 90 for six cards, 60 for trials, positive preparation time and a total at most 360.

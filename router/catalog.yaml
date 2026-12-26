@@ -1,0 +1,225 @@
+# Machine-readable routing catalog for game-design skills.
+# The selector (tools/select_skills.py) returns a minimal sufficient set; it never loads the
+# whole library by default. Skills must still be discoverable via their SKILL.md description.
+version: 6
+entry_skill: game-design-router
+max_skills_default: 3
+min_score: 2.5
+# task_types are primary intents. A strong phrase can qualify by itself.
+# Ordinary query_triggers need corroboration. Genre any adds no evidence.
+
+skills:
+  - id: game-concept-brief
+    path: skills/game-concept-brief/SKILL.md
+    summary: Turn a vague brief into goals, constraints, audience, scope, and testable pillars.
+    stages: [concept, preproduction]
+    task_types: [concept, genre]
+    genres: [any]
+    platforms: [any]
+    domains: [production, motivation_progression]
+    defect_triggers: [vague_brief, misaligned_scope, unclear_audience, feature_wishlist]
+    query_triggers: [brief, concept, pitch, audience, scope, constraints, one-page, one pager]
+    strong_triggers: [concept brief, pillars, target audience, game pitch, one-pager]
+    requires: []
+    context_tokens_est: 2358
+    status: experimental
+
+  - id: core-loop-design
+    path: skills/core-loop-design/SKILL.md
+    summary: Specify a testable core loop, meaningful choice, state machine, state machiness, and system interactions.
+    stages: [concept, preproduction, production, iteration]
+    task_types: [core_loop, systems, genre]
+    genres: [any]
+    platforms: [any]
+    domains: [core_loop, systems]
+    defect_triggers: [unclear_goal, weak_core_loop, meaningless_choice, flat_systems]
+    query_triggers: [verb, choice, decision, each time, every turn, system, mechanic, loop]
+    strong_triggers: [core loop, gameplay loop, tradeoff, trade-off, dominant strategy, meaningful choice, state machine, state machines]
+    requires: []
+    context_tokens_est: 2518
+    status: candidate
+
+  - id: progression-economy
+    path: skills/progression-economy/SKILL.md
+    summary: Design and audit progression pacing, reward loops, and currency faucets/sinks.
+    stages: [preproduction, production, iteration, live_ops]
+    task_types: [economy]
+    genres: [simulation, tycoon, rpg, mmorpg, roguelite, idle]
+    platforms: [any]
+    domains: [economy, motivation_progression, systems]
+    defect_triggers: [economy_inflation, flat_progression, grind, dark_patterns, reward_imbalance]
+    query_triggers: [faucet, sink, reward, xp, upgrade, payouts, coin, unlocks, leveling, level curve, battle pass, wallet, ledger, credits, debits]
+    strong_triggers: [xp curve, skill tree, upgrade costs, economy, currency, currencies, pricing, monetization, inflation, progression, sinks, loot, rewards, inventory credit, shop, payout, gold sink]
+    requires: [core-loop-design]
+    context_tokens_est: 2654
+    status: candidate
+
+  - id: level-blockout-encounters
+    path: skills/level-blockout-encounters/SKILL.md
+    summary: Blockout levels with metrics, navigation cues, encounter pacing, and difficulty checks.
+    stages: [preproduction, production, iteration]
+    task_types: [level]
+    genres: [horror, action, fps, adventure, platformer, puzzle]
+    platforms: [any]
+    domains: [level_design, difficulty_encounter, visual_perception]
+    defect_triggers: [player_lost, hard_to_navigate, confusing_layout, unfair_encounter, empty_level]
+    query_triggers: [level, layout, paths, spawn, ambushes, flanking, routes, encounter, pacing, cover, jump]
+    strong_triggers: [blockout, greybox, graybox, wayfinding, navigation, sightlines, softlock, route lengths, level layout, level design, encounter design]
+    requires: []
+    context_tokens_est: 3553
+    status: candidate
+
+  - id: game-feel-juice
+    path: skills/game-feel-juice/SKILL.md
+    summary: Tune input responsiveness, feedback/juice, camera, animation, and frame timing.
+    stages: [preproduction, production, testing, iteration]
+    task_types: [game_feel]
+    genres: [action, platformer, fps, horror, roguelite]
+    platforms: [any]
+    domains: [game_feel, technical_art]
+    defect_triggers: [sluggish_controls, weak_feedback, input_latency, over_juiced, floaty_movement]
+    query_triggers: [feel, juice, latency, frame rate, camera, animation, feedback, coyote]
+    intent_groups:
+      - [[jump, jumping, tap, press, pressed, grab], [ledge, landing, landed, leaving, platform, midair], [early, late, before, after, forgiving, forgiveness, misses]]
+      - [[attack], [pulse]]
+    strong_triggers: [hitstop, hit pause, screen shake, camera shake, rumble, input buffering, input buffer, input forgiveness, jump forgiveness, coyote time, game feel, input lag, input window, input windows, early input, late input, recoil, parry, follow camera, wall jump, jump press, jump taps, windup, feint, telegraph, telegraphs, input pulse]
+    requires: []
+    context_tokens_est: 2819
+    status: candidate
+
+  - id: horror-suspense-design
+    path: skills/horror-suspense-design/SKILL.md
+    summary: Design and diagnose tension/scare pacing, threat behavior, audio, and horror ethics.
+    stages: [concept, preproduction, production, iteration]
+    task_types: [horror]
+    genres: [horror]
+    platforms: [any]
+    domains: [horror, game_feel]
+    defect_triggers: [not_scary, jump_scare_spam, predictable_threat, tension_flat, monster_unreadable]
+    query_triggers: [horror, scare, scares, fear, tension, monster, threat, stealth, chase]
+    strong_triggers: [horror game, horror level, survival horror, suspense, dread, jumpscare, jump scare, haunted, stinger, stingers, pursuer, stalker, suspicion]
+    requires: []
+    context_tokens_est: 3767
+    status: candidate
+
+  - id: ui-ux-readability
+    path: skills/ui-ux-readability/SKILL.md
+    summary: Audit HUD/UI legibility, contrast, onboarding, and accessibility with measurable checks.
+    stages: [preproduction, production, testing, iteration]
+    task_types: [ui_ux, visual_revision]
+    genres: [any]
+    platforms: [any]
+    domains: [ux_hci, visual_perception]
+    defect_triggers: [unreadable_text, low_contrast, confusing_hud, bad_onboarding, inaccessible_ui]
+    query_triggers: [tutorial, contrast, font, text, clipping, controller, safe area]
+    strong_triggers: [hud, ui, ux, subtitle, subtitles, captions, text size, accessibility, onboarding, menu, menus, readability, screen states, muted, focus, modal, font size, colorblind]
+    requires: []
+    context_tokens_est: 3827
+    status: candidate
+
+  - id: art-direction-readability
+    path: skills/art-direction-readability/SKILL.md
+    summary: Define and audit visual direction, silhouette/value readability, and asset consistency.
+    stages: [concept, preproduction, production, iteration]
+    task_types: [art_direction, character_npc, visual_revision]
+    genres: [any]
+    platforms: [any]
+    domains: [visual_perception, technical_art]
+    defect_triggers: [inconsistent_art, unreadable_silhouette, muddy_values, style_clash, weak_visual_identity]
+    query_triggers: [character, readability, style, contrast, asset consistency, value]
+    strong_triggers: [art direction, silhouette, silhouettes, palette, visual identity, landmarks, sightlines, signpost]
+    requires: []
+    context_tokens_est: 3090
+    status: experimental
+
+  - id: asset-pipeline-budgets
+    path: skills/asset-pipeline-budgets/SKILL.md
+    summary: Plan mesh/texture/animation assets with performance budgets and reproducible pipelines.
+    stages: [preproduction, production, technical]
+    task_types: [asset_planning]
+    genres: [any]
+    platforms: [roblox, web, unity, godot, unreal, blender, mobile, pc]
+    domains: [technical_art, production]
+    defect_triggers: [over_budget, unoptimized_assets, draw_calls, texture_bloat, missing_lod]
+    query_triggers: [asset, vfx, particles, profiling, pbr, pipeline, blender, budget, performance, modular kit, low detail, high detail, mip, mips, atlas, residency, gutter]
+    strong_triggers: [mesh, meshes, textures, texture, lod, draw calls, triangle budget, uv, polycount, texel, triangles, level of detail]
+    requires: []
+    context_tokens_est: 2129
+    status: experimental
+
+  - id: multiplayer-social-design
+    path: skills/multiplayer-social-design/SKILL.md
+    summary: Design multiplayer roles, matchmaking, social safety, network authority, and session flow.
+    stages: [concept, preproduction, production, iteration, live_ops]
+    task_types: [multiplayer]
+    genres: [multiplayer, co-op, pvp, mmorpg, party]
+    platforms: [any]
+    domains: [multiplayer_social, systems]
+    defect_triggers: [griefing, toxicity, bad_matchmaking, network_exploits, coop_confusion, empty_lobby, online co-op]
+    query_triggers: [networking, server, client, authority, social]
+    strong_triggers: [multiplayer, co-op, coop, matchmaking, griefing, pvp, latency compensation, disconnect, disconnects, reconnect, player trading, online multiplayer, lobby, online co-op]
+    requires: []
+    context_tokens_est: 2943
+    status: candidate
+
+  - id: playtest-analytics
+    path: skills/playtest-analytics/SKILL.md
+    summary: Plan playtests, choose defensible sample/metrics, instrument analytics, avoid overclaiming.
+    stages: [testing, iteration, live_ops]
+    task_types: [playtest]
+    genres: [any]
+    platforms: [any]
+    domains: [analytics_playtest, evaluation]
+    defect_triggers: [no_playtest, unmeasured_fun, bad_survey, analytics_gaps, overclaiming_results]
+    query_triggers: [test plan, sample size, session, first-time players, instrument, metric, experiment]
+    strong_triggers: [telemetry events, retention rate, event logging, playtest, playtesting, playtests, external playtest, telemetry, analytics, test script, playtesters, think aloud, survey, trials, usability study, user testing, measurement window]
+    requires: []
+    context_tokens_est: 2563
+    status: candidate
+
+  - id: production-iteration
+    path: skills/production-iteration/SKILL.md
+    summary: Scope work, plan vertical slices/milestones, control scope creep, and run iterations.
+    stages: [concept, preproduction, production, testing, iteration, live_ops]
+    task_types: [scope_regression, orchestration]
+    genres: [any]
+    platforms: [any]
+    domains: [production, evaluation]
+    defect_triggers: [scope_creep, missed_milestones, vertical_slice_missing, crunch, unclear_done]
+    query_triggers: [production, scope, milestones, demo, roadmap, iteration, postmortem, timeline, risk]
+    strong_triggers: [scope creep, vertical slice, milestone, backlog, cuts, non-goals, cut list, production plan, release plan]
+    requires: []
+    context_tokens_est: 2781
+    status: candidate
+
+  - id: procedural-generation
+    path: skills/procedural-generation/SKILL.md
+    summary: Choose PCG methods, constrain generation, verify output, and evaluate variety/fairness.
+    stages: [preproduction, production, testing, iteration]
+    task_types: [procgen]
+    genres: [roguelite, survival, sandbox, adventure]
+    platforms: [any]
+    domains: [systems, level_design, evaluation]
+    defect_triggers: [boring_generation, seed_bugs, unreachable_content, pcg_unverifiable, unfair_layouts]
+    query_triggers: [generate, generation, seed, seeds, noise, dungeon, wave function, pcg, rolls, variety, replayability]
+    strong_triggers: [procgen, procedural, procedural generation, seeded, generator, random generation, randomize, randomise]
+    requires: []
+    requires_when:
+      level-blockout-encounters: [dungeon, dungeons, level, levels, map, maps, terrain, floor, floors, spawn, walkable, rooms, maze, mazes, paths, reachability]
+    context_tokens_est: 3119
+    status: candidate
+
+  - id: implementation-qa
+    path: skills/implementation-qa/SKILL.md
+    summary: Implement game features with executable checks, artifact/visual inspection, and regression review.
+    stages: [production, testing, iteration]
+    task_types: [implementation, technical, scope_regression]
+    genres: [any]
+    platforms: [roblox, web, unity, godot, unreal, blender]
+    domains: [evaluation, technical_art, production]
+    defect_triggers: [bugs, regression, missing_tests, visual_mismatch, unverified_change, untested_claim]
+    query_triggers: [implement, fix, test, verify, build, screenshot, recording, qa, engine, roblox]
+    strong_triggers: [regression, tests, failing test, bug, bug fix, reproduce, debugging, smoke test, patch, tick, event traces, save transaction, regression test, regression checks]
+    requires: []
+    context_tokens_est: 2616
+    status: candidate

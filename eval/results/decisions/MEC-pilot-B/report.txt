@@ -1,0 +1,10 @@
+Benchmark Batch: MEC-pilot-B
+Guidance files read: general.md
+
+Method summaries:
+- B-MEC-001: Exhaustive DFS over all action sequences of Drill (3s, +2 heat, +1 cargo, heat <= 4) and Vent (2s, heat = 0, including venting at heat 0) ending with exactly one Bank (2s) at total time <= 19s (163 valid strings). Simulated optimal paths explicitly to verify constraints. Cargo 5 is unreachable within 19s; max cargo is 4, minimum elapsed time including bank is 16s, achieved solely by DDVDDB (count 1). Result: [4, 16, 1].
+- B-MEC-002: Pairwise strict-dominance check across cloaks 1-4 with payoffs rain=[6,3,1,2], sun=[2,5,2,1]. A cloak is cut iff another single cloak strictly exceeds it in both weather states. Cloak 3 (1,2) is strictly dominated by cloak 2 (3,5); cloak 4 (2,1) is strictly dominated by cloaks 1 (6,2) and 2 (3,5). Cloaks 1 and 2 are undominated. Result: [3, 4].
+- B-MEC-003: Enumerated all 4 serial route combinations: 8 + {3,9} + {28,42} + 4 = {43, 49, 57, 63} seconds. Checked strict boundary (< 60s): only 63s violates (>= 60s). Fastest 43, slowest 63, violating count 1. Result: [43, 63, 1].
+- B-MEC-004: Enumerated all unordered subsets of size k in {1,2,3} from the 3 lamp positions for signatures {001, 010, 100, 110} and tested whether projected tuples are all distinct (4 unique). Successes: k=1 -> 0; k=2 -> 1 (positions {0,1}; {0,2} and {1,2} collide); k=3 -> 1. Result: [0, 1, 1].
+
+Approximate tool-call count: 8 (2 read_file, 2 write_file, 3 run_command, 1 send_message).

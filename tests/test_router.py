@@ -1,0 +1,111 @@
+"""Regression tests for the skill selector. Run: python3 -m pytest tests/ -q"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import select_skills as ss  # noqa: E402
+
+
+def ids(result):
+    return [s["id"] for s in result["selected"]]
+
+
+def test_level_navigation_selects_level_skill_only_for_narrow_task():
+    r = ss.select_skills({"task_type": "level", "stage": "production", "genre": "horror",
+                          "defects": ["hard_to_navigate"], "query": "blockout a chase sequence"})
+    assert "level-blockout-encounters" in ids(r)
+    assert "game-design-router" == r["entry_skill"]
+    assert len(ids(r)) <= r["max_skills"]
+
+
+def test_horror_multiplayer_selects_both_genre_skills():
+    r = ss.select_skills({"task_type": "genre", "stage": "concept", "genre": "horror",
+                          "query": "multiplayer co-op horror lobby and monster tension"})
+    assert "horror-suspense-design" in ids(r)
+    assert "multiplayer-social-design" in ids(r)
+    assert len(ids(r)) <= 3
+
+
+def test_unknown_task_with_clear_defect_still_routes():
+    r = ss.select_skills({"task_type": "review", "defects": ["unreadable_text", "low_contrast"]})
+    assert "ui-ux-readability" in ids(r)
+
+
+def test_prerequisite_is_added():
+    r = ss.select_skills({"task_type": "economy", "genres": "tycoon", "query": "currency sink"})
+    assert "progression-economy" in ids(r)
+    assert "core-loop-design" in ids(r)
+
+
+def test_never_loads_everything_by_default():
+    r = ss.select_skills({"task_type": "implementation", "query": "implement and verify feature"})
+    assert len(ids(r)) <= 3
+
+
+def test_empty_input_returns_no_skills():
+    r = ss.select_skills({})
+    assert ids(r) == []
+    assert r["estimated_skill_context_tokens"] == 0
+
+
+def test_level_alone_does_not_imply_horror():
+    assert ids(ss.select_skills({"task_type": "level"})) == ["level-blockout-encounters"]
+
+
+def test_genre_compatibility_is_not_a_request_for_a_specialist():
+    assert ids(ss.select_skills({"genre": "rpg", "task_type": "ui_ux"})) == ["ui-ux-readability"]
+
+
+def test_short_terms_phrases_and_exclusions():
+    assert ids(ss.select_skills({"query": "UI"})) == ["ui-ux-readability"]
+    assert ids(ss.select_skills({"query": "screen-shake"})) == ["game-feel-juice"]
+    assert ids(ss.select_skills({"query": "shake the toolbox on the screen"})) == []
+    assert ids(ss.select_skills({"query": "without HUD"})) == []
+    assert ids(ss.select_skills({"query": "no HUD here, enable HUD elsewhere"})) == ["ui-ux-readability"]
+
+
+def test_probe_counts_both_errors_and_includes_prerequisites():
+    from eval_routing import evaluate
+    probe = dict(id="mixed", task={"task_type": "economy"},
+                 required=["game-feel-juice"], forbidden=["core-loop-design"])
+    result = evaluate([probe], ss.load_catalog())
+    assert result["with_misses"] == result["with_forbidden"] == 1
+    assert result["clean"] == 0
+    assert result["tokens_est"] > 0
+
+
+def test_genre_design_can_infer_topic_while_incidental_mentions_abstain():
+    assert "horror-suspense-design" in ids(ss.select_skills(
+        {"task_type": "genre", "query": "Design a horror slice"}))
+    assert not ids(ss.select_skills({"query": "Sort the horror book titles"}))
+
+
+def test_spatial_prerequisite_does_not_leak_between_requests():
+    catalog = ss.load_catalog()
+    for query, spatial in [("Generate dungeon rooms", True), ("Roll item perks", False),
+                           ("Generate a walkable maze", True), ("Rotate crops", False)]:
+        result = ss.select_skills({"task_type": "procgen", "query": query}, catalog, max_skills=1)
+        assert "procedural-generation" in ids(result)
+        assert ("level-blockout-encounters" in ids(result)) == spatial
+        assert result["overflow_prerequisites"] == spatial
+
+
+def test_timing_requires_a_control_and_movement_context():
+    task = {"query": "I tap before landing but nothing happens"}
+    assert "game-feel-juice" in ids(ss.select_skills(task))
+    assert "game-feel-juice" not in ids(ss.select_skills({"query": "Landing before dawn"}))
+
+
+def test_action_and_progression_phrases():
+    assert "level-blockout-encounters" in ids(ss.select_skills({"query": "Greybox a refinery"}))
+    route = ss.select_skills({"query": "Track telemetry events for the new XP curve"})
+    assert set(ids(route)) == {"progression-economy", "core-loop-design", "playtest-analytics"}
+
+
+def test_intake_bypass_still_counts_a_missed_game_task():
+    from eval_routing import evaluate
+    probe = dict(id="level", task={"task_type": "level"},
+                 required=["level-blockout-encounters"], forbidden=[])
+    result = evaluate([probe], ss.load_catalog(), {"level": "outside"})
+    assert result["with_misses"] == 1
+    assert result["clean"] == result["tokens_est"] == 0

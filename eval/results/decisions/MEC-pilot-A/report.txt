@@ -1,0 +1,10 @@
+Batch: MEC-pilot-A
+Guidance files read: none (only questions.json was present in decision-pilot/MEC-pilot-A)
+
+Method summary per case:
+- B-MEC-001: Exhaustive DFS and unpruned stack BFS over Drill (3s, +2 heat, +1 cargo), Vent (2s, heat=0), and final single Bank (2s, finish <= 19s) with heat <= 4 constraint (checked both allowing and disallowing Vent at heat=0). Maximum cargo is 4, minimum elapsed time including bank is 16s, achieved uniquely by action string DDVDDB (count 1). Answer: [4, 16, 1].
+- B-MEC-002: Pairwise strict dominance check across rain [6, 3, 1, 2] and sun [2, 5, 2, 1] for cloaks 1-4 (also cross-checked weak dominance, pure-state winners, and convex-combination winners). Cloak 2 (3, 5) strictly dominates Cloak 3 (1, 2); Cloaks 1 (6, 2) and 2 (3, 5) strictly dominate Cloak 4 (2, 1); Cloaks 1 and 2 are undominated. Answer: [3, 4].
+- B-MEC-003: Enumerated all 4 serial route combinations: 8 + {3, 9} + {28, 42} + 4 = [43, 57, 49, 63]. Fastest is 43s, slowest is 63s, and 1 combination (63s) violates strictly under 60s. Answer: [43, 63, 1].
+- B-MEC-004: Enumerated all unordered subsets of lamp positions {0, 1, 2} of sizes 1, 2, and 3 using itertools.combinations and checked whether projections of [001, 010, 100, 110] are all 4 distinct. Successful subsets: 0 of size 1, 1 of size 2 ((0, 1)), 1 of size 3 ((0, 1, 2)). Answer: [0, 1, 1].
+
+Approximate tool-call count: 7 (ls, read questions.json, python3 verification, write answers.json, write report.txt, python3 schema check, send_message).

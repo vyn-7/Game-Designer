@@ -1,0 +1,24 @@
+id: B-AST-001
+family: asset_planning
+title: Assemble two canal locks from one trailer
+difficulty: multi_system
+capability: Separate resident kit cost from per-instance rendering cost.
+skills_under_test: [asset-pipeline-budgets]
+prompt: |
+  Fresh tug simulator. North lock needs 6 walls, 2 gates, 1 winch. South lock
+  needs 4 walls, 2 gates, 2 winches. Both are resident, only one is visible at a time.
+  Mesh choices in triangles per instance, high/low: wall 600/300, gate 1400/700,
+  winch 900/450. Choose one version per type, shared across locks. Each type has a
+  unique 512-square RGBA8 texture without mipmaps and costs one draw per instance.
+  Caps: 6000 visible triangles, 10 draws per view, 3 MiB resident textures.
+  The operator must identify the winch and which gate swings toward the boat.
+  Keep winches high detail and mirror gate orientation by transform. Show the kit in use.
+deliverable: Kit and placement tables, totals by view and residency, reuse count by type, and a 1920x1080 PNG three-quarter bow view of North with labeled placements on a separate overlay.
+rubric: asset_planning
+checks:
+  - id: B-AST-001-C1
+    kind: auto
+    description: Group placements by lock and type. Require counts (6,2,1) and (4,2,2), one mesh choice per type, 900 per winch, sums at most 6000 each, 9 and 8 draws, and exactly 3145728 resident texture bytes.
+  - id: B-AST-001-C2
+    kind: visual
+    description: At native resolution compare the bow view to its overlay and North table. Trace both gate hinges and the winch to kit instances. Fail for an obscured hinge, missing winch or unlisted prop.

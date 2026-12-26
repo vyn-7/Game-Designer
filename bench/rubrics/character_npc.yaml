@@ -1,0 +1,27 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: character_npc
+criteria:
+  - id: CNPC-R1
+    criterion: "Every NPC has a behavior state machine with enumerated states and transitions, and every state has at least one incoming and one outgoing transition except terminal states."
+    kind: auto
+    check: "Script parses each NPC state list, builds the transition graph, and fails any non-terminal state with zero incoming or zero outgoing transitions."
+  - id: CNPC-R2
+    criterion: "All NPC interaction ranges, cooldowns, and reaction timings are numeric."
+    kind: auto
+    check: "Script scans NPC specs for timing and range fields and fails any expressed with unquantified words such as fast, slow, or close."
+  - id: CNPC-R3
+    criterion: "Each NPC state is readable from silhouette and animation alone at the player's typical camera distance."
+    kind: visual
+    check: "Capture: idle, aware, and engaged states per NPC, from the player's typical camera position, 1080p PNG. Comparison: reviewers identify the state from each capture without labels; misidentification fails."
+  - id: CNPC-R4
+    criterion: "Players can predict NPC behavior before it happens: intents are telegraphed clearly enough to act on."
+    kind: playtest
+    check: "Task: interact with the NPC toward its stated purpose (trade, quest, or threat). Logged: whether the player states the expected behavior before it occurs, errors, confusion moments with timestamps, and completion of the NPC's purpose."
+  - id: CNPC-R5
+    criterion: "Each NPC has a distinct role tied to a system need, with no duplicated roles."
+    kind: llm_judge
+    check: "Judge question: 'For each NPC, name the system need it serves and the role no other NPC duplicates; flag duplicates and orphans.' Evidence: the NPC roster table. Judge is blinded to author and condition labels."
+  - id: CNPC-R6
+    criterion: "Negative: behavior the player cannot reason about (hidden rules, random hostility) is detected and replaced with readable rules."
+    kind: llm_judge
+    check: "Judge question: 'Find NPC behaviors whose rules the player cannot infer; the spec passes if each is fixed with a stated readable rule or removed.' Evidence: the NPC specs. Judge is blinded to author and condition labels."

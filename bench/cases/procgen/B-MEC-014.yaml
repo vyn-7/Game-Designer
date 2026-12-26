@@ -1,0 +1,18 @@
+id: B-MEC-014
+family: procgen
+title: What the third chest really promises
+difficulty: small
+capability: Condition roguelite reward odds on prior draws from a finite bag.
+skills_under_test: [procedural-generation]
+prompt: |
+  A roguelite shuffles one rare and four common tokens uniformly without replacement.
+  Open three chests in order, each drawing one token. Report the chance of any rare
+  among the three and the chance that chest three is rare given the first two were
+  common. Do not replenish the bag.
+deliverable: Return only a flat JSON array of integers giving first probability in whole percent, conditional probability in parts per thousand rounded down.
+rubric: procgen
+checks:
+  - id: B-MEC-014-C1
+    kind: auto
+    description: Enumerate ordered draws of distinct physical tokens and filter by first-two outcomes for the second denominator.
+expected: [60, 333]

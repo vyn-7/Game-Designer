@@ -1,0 +1,19 @@
+id: B-MEC-011
+family: procgen
+title: Mirrored runes cast different spells
+difficulty: edge
+capability: Count rotationally distinct generated puzzle rings with a wraparound constraint.
+skills_under_test: [procedural-generation]
+prompt: |
+  A puzzle generator places exactly the five runes A,A,B,B,C on a clockwise ring.
+  Equal letters may never touch, including across the seam. Copies of the same letter
+  are indistinguishable. A fixed pointer first distinguishes every position. When
+  removed, cyclic rotations count as one spell but reflections are never merged unless
+  already rotations.
+deliverable: Return only a flat JSON array of integers giving valid sequences with pointer, spell classes without pointer.
+rubric: procgen
+checks:
+  - id: B-MEC-011-C1
+    kind: auto
+    description: Enumerate unique permutations with cyclic adjacency and group by minimum cyclic rotation.
+expected: [10, 2]

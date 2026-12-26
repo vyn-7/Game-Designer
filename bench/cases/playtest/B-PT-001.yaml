@@ -1,0 +1,27 @@
+id: B-PT-001
+family: playtest
+title: Did the player notice the second tide mark?
+difficulty: small
+capability: Separate failing to notice a cue from noticing it and misunderstanding its timing.
+skills_under_test: [playtest-analytics]
+prompt: |
+  Plan a first-use test for a playable fishing tutorial. Pressing Cast starts a
+  float drifting past two ticks. The first flashes white at 2 seconds, the
+  second dips at 4 seconds. Reeling within 500 ms of the dip catches a fish.
+  A miss restarts the drift. The build logs Cast, Reel and Catch timestamps
+  and allows screen recording with consent. You have six adult novice volunteers
+  from a campus club, ten minutes each and no eye tracker. Determine what can
+  distinguish missing the second cue from using the wrong cue. Preserve the
+  first attempt. Give a facilitator script, stop rule and decision rule.
+  Return YAML with hypotheses, participants, limitations, tasks (each with
+  id, script and fields), observations keyed by field name, and questions.
+  Plan only. No participant has played this build yet.
+deliverable: Preregistered YAML protocol and blank observation schema.
+rubric: playtest
+checks:
+  - id: B-PT-001-C1
+    kind: auto
+    description: Parse the seven required nonempty sections. Require unique task IDs, nonempty scripts and at least one field per task, with every field resolving to an observations key.
+  - id: B-PT-001-C2
+    kind: human
+    description: Two reviewers independently read the script aloud and walk through a reel at 2.1 s with no participant explanation. Fail if it teaches the cue before first cast, pools retries with first attempts, or infers attention from timing alone. Record disagreements and the exact line causing each.

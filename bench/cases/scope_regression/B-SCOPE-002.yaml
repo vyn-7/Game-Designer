@@ -1,0 +1,23 @@
+id: B-SCOPE-002
+family: scope_regression
+rubric: scope_regression
+title: Which exhibit survives the overnight cut?
+difficulty: conflicting
+capability: Preserve a complete playable exhibit through a dependency-aware cut.
+skills_under_test: [production-iteration]
+prompt: |
+  Fresh planning sheet for a two-person exhibit. Builder has 5 hours, tester 3.
+  Work is serial, doors open in 8 hours. Existing boat game runs but has no reset.
+  Venue requires unattended reset (2 builder hours), an accessible control label
+  (1 builder hour) and final soak (2 tester hours after every change). Sponsor wants
+  a second island (2 builder hours plus 2 tester hours before soak) and a logo
+  (1 builder hour). No overtime. Maximize feasible sponsor requests. Identify what
+  to drop if reset takes two extra hours and how to decide whether to open.
+deliverable: plan.csv with scenario,owner,start,end,item and a separate decision note. Only these two deliverables are allowed.
+checks:
+  - id: B-SCOPE-002-C1
+    kind: auto
+    description: Parse base and overrun schedules. Check nonoverlap, durations, owner caps, soak last, end by hour 8, reset and label present, logo only in base and no island in either.
+  - id: B-SCOPE-002-C2
+    kind: human
+    description: Two reviewers independently identify the open or hold rule in the note and whether it blocks opening on reset failure even if sponsor work is complete. Record conflicting readings.

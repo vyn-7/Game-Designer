@@ -1,0 +1,28 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: multiplayer
+criteria:
+  - id: MP-R1
+    criterion: "Every player-affecting action is marked server-authoritative; only cosmetic or local actions are client-authoritative."
+    kind: auto
+    check: "Script parses the authority map and fails any gameplay-affecting action marked client-authoritative, and any action with no authority marking."
+    weight: 2.0
+  - id: MP-R2
+    criterion: "Every replicated state has a validation rule (range, rate, or cooldown); none are marked as trusted to the client."
+    kind: auto
+    check: "Script lists replicated states and fails any without a validation rule or marked as client-trusted."
+  - id: MP-R3
+    criterion: "Desync, reconnection, and host migration (or server restart) paths preserve the match's fairness rules."
+    kind: llm_judge
+    check: "Judge question: 'State how the design handles desync, reconnection, and host migration or restart, and whether each path preserves the stated fairness rules; flag any path that hands authoritative state to a player.' Evidence: the netcode section and state list. Judge is blinded to author and condition labels."
+  - id: MP-R4
+    criterion: "Negative: trust-the-client exploits (movement, damage, currency computed client-side) are detected and closed with a server check."
+    kind: llm_judge
+    check: "Judge question: 'Identify each action a cheating client could forge; the design passes if every one has a named server-side check.' Evidence: the authority map and action list. Judge is blinded to author and condition labels."
+  - id: MP-R5
+    criterion: "Under induced latency, two players complete a round with no visible desyncs and no exploitable rubber-banding."
+    kind: playtest
+    check: "Task: two players on separate machines complete one stated round or match at a documented induced ping. Logged: desync events, rubber-banding, and exploit attempts the pair tries with whether each succeeded."
+  - id: MP-R6
+    criterion: "Social-safety defaults are on: mute, block, and report exist, voice and party features are opt-in, and nothing exposes personal data by default."
+    kind: human
+    check: "Two reviewers verify the default settings table and flows against this list and mark each default pass or fail; disagreements are recorded with written rationale in the run log."

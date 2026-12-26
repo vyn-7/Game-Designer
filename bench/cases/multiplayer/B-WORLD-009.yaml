@@ -1,0 +1,21 @@
+id: B-WORLD-009
+family: multiplayer
+title: "Pair the racing crews"
+difficulty: multi_system
+capability: "Balance two teams without splitting parties or ignoring latency."
+skills_under_test: [multiplayer-social-design]
+prompt: |
+  Assign intact crews 1 to 5 to two four-seat teams. Crew sizes are [2,2,2,1,1], total
+  crew skill ratings [16,13,11,9,7] and pings [40,65,80,48,32] ms. Team A must contain
+  crew 1. Minimize
+  the absolute difference in team rating sums, ties by lowest maximum ping on A then
+  lexicographically smallest sorted A IDs.
+deliverable: "Return only a flat JSON integer array [rating difference, then A IDs ascending]."
+rubric: multiplayer
+checks:
+  - id: B-WORLD-009-C1
+    kind: auto
+    description: >-
+      Enumerate exact four-seat partitions satisfying the fixed placement. Compare
+      team totals and secondary criteria.
+expected: [2, 1, 2]

@@ -1,0 +1,22 @@
+id: B-WORLD-011
+family: level
+title: "The cellar bell must precede pursuit"
+difficulty: edge
+capability: "Preserve a reaction window when an audio warning is disabled."
+skills_under_test: [horror-suspense-design]
+prompt: |
+  In a horror cellar the only guaranteed warning in muted mode is light flicker starting
+  600 ms after the bell. The player then needs 450 ms to react, 1200 ms to cross to the
+  hatch and 350 ms to latch it. A successful latch must finish at least 100 ms before
+  the monster strikes. Strike currently lands 2400 ms after the bell. Keep the warning
+  and actions unchanged and delay the strike by the smallest multiple of 200 ms that
+  works.
+deliverable: "Return only a flat JSON integer array [minimum delay in ms, resulting margin from latch completion to strike in ms]."
+rubric: level
+checks:
+  - id: B-WORLD-011-C1
+    kind: auto
+    description: >-
+      Find the first discrete strike delay meeting the muted warning budget and compute
+      actual slack.
+expected: [400, 200]

@@ -1,0 +1,18 @@
+{
+  "transfer_pottery": "concept",
+  "transfer_trawler": "core_loop",
+  "transfer_wall_jump": "game_feel",
+  "transfer_lighthouse": "horror",
+  "transfer_caves": "procgen",
+  "transfer_coin_pile": "economy",
+  "transfer_party": "multiplayer",
+  "transfer_smoke": "technical",
+  "transfer_save": "scope_regression",
+  "transfer_demo": "scope_regression",
+  "transfer_archers": "art_direction",
+  "transfer_depot": "level",
+  "transfer_season": "multiplayer",
+  "transfer_film": "outside",
+  "transfer_checkout": "outside",
+  "transfer_hiring": "outside"
+}

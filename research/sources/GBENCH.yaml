@@ -1,0 +1,292 @@
+# Sources for research stream GBENCH (game-development / game-agent benchmarks).
+# Initial register fetched 2026-12-25. See accessed for additions. read_depth is honest: full/partial = substantial reading;
+# abstract = abstract page only; snippet = search snippets / secondary quotes only.
+
+- id: S-GBENCH-001
+  title: "GameDevBench: Evaluating Agentic Capabilities Through Game Development"
+  authors: ["Chi, W.", "Fang, Y.", "Yayavaram, A.", "Yayavaram, S.", "Karten, S.", "Wei, Q. A.", "Chen, R.", "Wang, A.", "Chen, V.", "Talwalkar, A.", "Donahue, C."]
+  year: 2026
+  venue: "ICML 2026 (PMLR v306) / arXiv:2602.11103v2"
+  url: "https://proceedings.mlr.press/v306/chi26a.html"
+  doi: "10.48550/arXiv.2602.11103"
+  evidence_type: peer_reviewed
+  read_depth: full
+  accessed: 2026-12-25
+  version: "arXiv v2 / ICML camera-ready; 333 tasks (v1 had 132)"
+  license: "Apache-2.0 (code+tasks); engine Godot 4.4.1 (MIT)"
+  notes: "333 tutorial-derived Godot 4 tasks; deterministic GDScript unit-test verification; best agent+method 53.8% pass@1; gameplay tasks 51.4% vs 2D-graphics 33.0%; editor-screenshot MCP and runtime-video feedback lift GPT-5.4 41.1%->52.0%. Main text read in full; appendices skimmed."
+
+- id: S-GBENCH-002
+  title: "waynchi/gamedevbench (official code, tasks and results repository)"
+  authors: ["Chi, W.", "et al."]
+  year: 2026
+  venue: "GitHub repository"
+  url: "https://github.com/waynchi/gamedevbench"
+  evidence_type: open_source
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "main @ 2026-12; 3 tags, no formal releases; tasks shipped as zips"
+  license: "Apache-2.0"
+  notes: "Exact Godot 4.4.1 enforced; validate_tasks.py re-validates all 333 ground truths; bubblewrap strict confinement runs; post-paper leaderboard: Claude Opus 5.5 70.6% (xhigh), GPT-6.1 Sol 70.0%. README abstract still cites 63.7% best in-paper score."
+
+- id: S-GBENCH-003
+  title: "GameCraft-Bench: Can Agents Build Playable Games End-to-End in a Real Game Engine?"
+  authors: ["Luo, T.", "Wang, R.", "Bi, J.", "Xu, C.", "Tang, Z.", "et al."]
+  year: 2026
+  venue: "arXiv:2606.17861 (preprint)"
+  url: "https://arxiv.org/html/2606.17861"
+  evidence_type: benchmark
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "v1, 16 Jun 2026"
+  license: "CC BY 4.0"
+  notes: "140 greenfield Godot tasks across 15 game families; verifier checks launchability, replays submitted interaction traces (30fps replay, ffmpeg capture) and scores with rubric-guided multimodal judging (GPT-5.5); rubric weights Core Mechanics .15 / Content Depth .35 / Functional Visuals .15 / Art & Presentation .35; best agent 41.46%; mechanics >> content/visuals."
+
+- id: S-GBENCH-004
+  title: "From Code to Playable Systems: CEGame-Bench for Long-Horizon Game Creation Agents"
+  authors: ["Dong, Z.", "Wang, Y.", "Bian, H.", "et al."]
+  year: 2026
+  venue: "arXiv:2610.26098v2 (preprint)"
+  url: "https://arxiv.org/abs/2610.26098"
+  evidence_type: benchmark
+  read_depth: abstract
+  accessed: 2026-12-25
+  version: "v2, 20 Nov 2026"
+  notes: "50 complete-game tasks on 5 production engines (Defold, Godot, Roblox Studio, Unity 6.0 LTS, Unreal); design doc as contract; hidden evaluator accepts only via real-input play; agents reach the ending in 16% of runs (references near max) = 'artifact-to-play gap'; engine rankings barely correlate (Kendall tau 0.14-0.62)."
+
+- id: S-GBENCH-005
+  title: "A2Z GameSpec-Bench: How Faithfully Can Coding Agents Generate Games from Game Design Specifications?"
+  authors: ["Lee, S.", "Jeong, W.", "Cereser, A.", "et al."]
+  year: 2026
+  venue: "arXiv:2609.39564 (preprint)"
+  url: "https://arxiv.org/abs/2609.39564"
+  evidence_type: benchmark
+  read_depth: abstract
+  accessed: 2026-12-25
+  version: "v1, 30 Sep 2026"
+  notes: "100 long-form GDDs converted to dependency-aware contracts (rules, constraints, prerequisite relations); measures GDD Fidelity via source inspection + scenario replay + adaptive playtesting; requirement-specific feedback +10.9% GDD Fidelity vs self-revision after two rounds."
+
+- id: S-GBENCH-006
+  title: "GRACE-Bench: Can Coding Agents Make Game Systems Work Together?"
+  authors: ["(authors per arXiv listing)", "et al."]
+  year: 2026
+  venue: "arXiv:2612.34164v1 (preprint)"
+  url: "https://arxiv.org/html/2612.34164v1"
+  evidence_type: benchmark
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "v1, 21 Dec 2026"
+  license: "CC BY-NC-SA 4.0"
+  notes: "Feature/repair tasks on existing game projects where one requirement spans input, physics, rules, lifecycles and visual feedback; layered checks; difficulty screening by model-tier solve counts; information isolation (references written by Claude family, graders by GPT-5.6 Sol). HTML extraction fragmentary; abstract + protocol sections read."
+
+- id: S-GBENCH-007
+  title: "3DGameAgentBench: Evaluating Coding Agents under Changing Game Requirements"
+  authors: ["YuanHang, X.", "et al."]
+  year: 2026
+  venue: "arXiv:2612.41291v1 (preprint)"
+  url: "https://arxiv.org/abs/2612.41291"
+  evidence_type: benchmark
+  read_depth: abstract
+  accessed: 2026-12-25
+  version: "v1, 24 Dec 2026"
+  license: "CC BY 4.0 (paper)"
+  notes: "65 browser-based 3D games followed through 529 user requests; request history determines which behaviors to test per saved build and what each test should expect; replays tests across builds to find first-failure and whether requested changes persist; authors note cases too narrow for benchmark-wide regression rates."
+
+- id: S-GBENCH-008
+  title: "OpenGameEval: Benchmarking Agentic Programming and Exploration in a Stateful Game Engine"
+  authors: ["Turkel et al. (per survey citation)", "Roblox Engineering blog"]
+  year: 2026
+  venue: "arXiv:2610.02563 (preprint); Roblox newsroom post Dec 2025"
+  url: "https://ar5iv.labs.arxiv.org/html/2610.02563"
+  evidence_type: benchmark
+  read_depth: snippet
+  accessed: 2026-12-25
+  version: "arXiv:2610.02563 (version of record not checked; Roblox newsroom post Dec 2025)"
+  notes: "Agents run inside reproducible stateful Roblox Studio sessions; scoring via executable checks on the edited scene and in a simulated play session; 13 frontier models on 84 human-curated core tasks, 16 attempts each; best 51.7% one-attempt, 6 tasks never solved. Snippet-level: figures seen via ar5iv snippet and survey quotes only; full text NOT read."
+
+- id: S-GBENCH-009
+  title: "UnityBench-Mini3D: Evaluating LLM Agents for 3D Game Development in Unity"
+  authors: ["Zhou, et al."]
+  year: 2026
+  venue: "arXiv:2610.35980 (preprint)"
+  url: "https://arxiv.org/html/2609.16679"
+  evidence_type: benchmark
+  read_depth: snippet
+  accessed: 2026-12-25
+  version: "arXiv:2610.35980 per survey citation (primary not fetched)"
+  notes: "77 project-level Unity tasks scored by 1,178 in-engine milestone tests with no LLM judge; best configuration 72.49%; average pass falls 80.9% (easy) to 35.2% (hard). Only seen via quotes in the 'AI for Games in the Foundation Model Era' survey (S-GBENCH-020); primary paper not fetched."
+
+- id: S-GBENCH-010
+  title: "The Procedural Content Generation Benchmark: An Open-source Testbed for Generative Challenges in Games"
+  authors: ["Khalifa, A.", "Gallotta, R.", "Barthet, M.", "Liapis, A.", "Togelius, J.", "Yannakakis, G. N."]
+  year: 2025
+  venue: "FDG 2025 / arXiv:2503.21474"
+  url: "https://arxiv.org/abs/2503.21474"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  version: "v2, 28 Mar 2025"
+  notes: "12 game-content problems (levels, rule sets) each with its own representation, control parameters, and quality/diversity/controllability metrics; appendix experiments with few-shot LLM generators (Llama 3.2, DeepSeek-r1) find very few feasible solutions on Zelda; standardizes PCG comparison."
+
+- id: S-GBENCH-011
+  title: "Level Generation Through Large Language Models"
+  authors: ["Todd, G.", "et al."]
+  year: 2023
+  venue: "FDG 2023 / arXiv:2302.05817"
+  url: "https://arxiv.org/html/2302.05817v2"
+  evidence_type: peer_reviewed
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "Trains/fine-tunes LLMs to generate Sokoban levels; playability measured as solvability via an ASTAR search agent plus validity and diversity metrics; finds ~0.55 average score and data-scaling behavior. Abstract-level snippets only."
+
+- id: S-GBENCH-012
+  title: "GameLogicBench: Evaluating Coding Agents on Runtime Game Logic with Tick-Level State Assertions"
+  authors: ["(authors per arXiv listing)"]
+  year: 2026
+  venue: "arXiv:2609.21562v3 (preprint)"
+  url: "https://arxiv.org/html/2609.21562v3"
+  evidence_type: benchmark
+  read_depth: snippet
+  accessed: 2026-12-25
+  version: "arXiv:2609.21562v3"
+  notes: "72 gameplay-logic tasks in Godot projects graded with tick-level state assertions of runtime state. Snippet-level only."
+
+- id: S-GBENCH-013
+  title: "UniGameBench: Unified Benchmark for Diverse Game Generation with Fine-Grained Vision-Grounded Verification"
+  authors: ["Yin, Q.", "Yao, H.", "et al."]
+  year: 2026
+  venue: "arXiv:2612.10323v1 (preprint)"
+  url: "https://arxiv.org/pdf/2612.10323"
+  evidence_type: benchmark
+  read_depth: snippet
+  accessed: 2026-12-25
+  version: "arXiv:2612.10323v1, 7 Dec 2026"
+  notes: "100 tasks across 18 game genres and 7 implementation technologies (2D/2.5D/3D); skill-guided, vision-grounded functional verification of generated games. Snippet-level only."
+
+- id: S-GBENCH-014
+  title: "JAMER: Project-level code framework dataset and benchmark on professional game engines"
+  authors: ["Sun, J.", "Li, C.", "Li, Z.", "et al."]
+  year: 2026
+  venue: "arXiv:2606.19830v2 (preprint)"
+  url: "https://arxiv.org/abs/2606.19830"
+  evidence_type: benchmark
+  read_depth: snippet
+  accessed: 2026-12-25
+  version: "arXiv:2606.19830v2"
+  notes: "Project-level code-framework tasks on professional engines; cited by CEGame-Bench with the finding that on Godot, code agents raise compilation rates without improving runtime behavior. Not read directly; existence and headline finding verified via two independent secondary sources."
+
+- id: S-GBENCH-015
+  title: "BALROG: Benchmarking Agentic LLM and VLM Reasoning On Games"
+  authors: ["Paglieri, D.", "Cupiał, B.", "Coward, S.", "et al."]
+  year: 2025
+  venue: "ICLR 2025 / arXiv:2411.13543"
+  url: "https://arxiv.org/pdf/2411.13543"
+  evidence_type: peer_reviewed
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "Game-PLAYING benchmark aggregating six RL environments (BabyAI, Crafter, TextWorld, Baba Is AI, MiniHack, NetHack) with fine-grained progress metrics; VLM performance drops when given raw images. Measures playing/reasoning, not game design. Snippet-level."
+
+- id: S-GBENCH-016
+  title: "VideoGameBench: Can Vision-Language Models complete popular video games?"
+  authors: ["Zhang, A. L.", "Griffiths, T. L.", "Narasimhan, K. R.", "Press, O."]
+  year: 2025
+  venue: "arXiv:2505.18134 (v3 2026); project vgbench.com"
+  url: "https://arxiv.org/pdf/2505.18134"
+  evidence_type: benchmark
+  read_depth: snippet
+  accessed: 2026-12-25
+  version: "v3 (23 games) after v1 (10 games)"
+  notes: "VLM agents play 10-23 retro games (Game Boy/DOS) in real time from raw pixels + objective/controls description; best completion scores near zero (0.48% v1). Measures play capability, not design. Snippet-level."
+
+- id: S-GBENCH-017
+  title: "MineDojo: Building Open-Ended Embodied Agents with Internet-Scale Knowledge"
+  authors: ["Fan, L.", "Wang, G.", "Jiang, A.", "et al."]
+  year: 2022
+  venue: "NeurIPS 2022 Datasets & Benchmarks / arXiv:2206.08853"
+  url: "https://arxiv.org/html/2206.08853v2"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Minecraft simulation suite with thousands of natural-language-prompted open-ended tasks + internet-scale multimodal knowledge base (YouTube, wiki, Reddit); agent learning evaluated on 8 programmatic + 4 creative tasks. Game-playing/embodied, pre-LLM-agent era; outside 2023-2026 window but named by mandate as a candidate."
+
+- id: S-GBENCH-018
+  title: "Craftax: A Lightning-Fast Benchmark for Open-Ended Reinforcement Learning"
+  authors: ["Matthews, M.", "Beukman, M.", "Ellis, B.", "et al."]
+  year: 2024
+  venue: "ICML 2024 / arXiv:2402.16801"
+  url: "https://arxiv.org/abs/2402.16801"
+  evidence_type: peer_reviewed
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "JAX reimplementation of Crafter with NetHack-style mechanics; supports large-throughput RL experiments; used as an environment inside BALROG and follow-ups. Game-playing environment, not design evaluation. Snippet-level."
+
+- id: S-GBENCH-019
+  title: "MineRL: A Large-Scale Dataset of Minecraft Demonstrations"
+  authors: ["Guss, W. H.", "Houghton, B.", "Topin, N.", "Wang, P.", "Codel, C.", "Veloso, M.", "Salakhutdinov, R."]
+  year: 2019
+  venue: "IJCAI 2019, pp. 2442-2448"
+  url: "https://ijcai.org/proceedings/2019/339"
+  doi: "10.24963/ijcai.2019/339"
+  evidence_type: peer_reviewed
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "60M+ annotated state-action pairs of human Minecraft demonstrations, simulator-paired; basis for MineRL competitions and later MineDojo. Dataset for game-PLAYING agents. Existence/venue verified via IJCAI proceedings page; content read at snippet level only."
+
+- id: S-GBENCH-020
+  title: "AI for Games in the Foundation Model Era"
+  authors: ["(survey authors per arXiv listing)"]
+  year: 2026
+  venue: "arXiv:2609.16679 (preprint survey)"
+  url: "https://arxiv.org/html/2609.16679"
+  evidence_type: systematic_review
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "Survey with a benchmark index table (GameDevBench, GameCraft-Bench, CEGame-Bench, JAMER, OpenGameEval, UnityBench-Mini3D, WebGameBench/GameXpert-Bench, GameRecreationBench, GameEngineBench, Orak etc.) including comparison limits. Used to cross-verify existence and headline numbers of benchmarks not fetched directly."
+
+- id: S-GBENCH-021
+  title: "PlayCompass: Recursive Self-Improvement for Game Generation with Visually Grounded Evolving Rubrics"
+  authors: ["Zhai, F.", "Chen, S.", "Huang, T.", "Zhu, L."]
+  year: 2026
+  venue: "arXiv:2611.36378v1 (preprint)"
+  url: "https://arxiv.org/pdf/2611.36378"
+  evidence_type: benchmark
+  read_depth: snippet
+  accessed: 2026-12-25
+  version: "arXiv:2611.36378v1, 26 Nov 2026"
+  notes: "Visually grounded evolving rubrics drive a revise loop on 55 GameCraft-Bench tasks: +14.0 points average over initial Codex submissions, beats fixed rubrics by 5.4 points with 32% fewer tokens, human raters prefer its games on 25/30 tasks. Evidence that rubric-guided visual iteration measurably improves generated games."
+
+- id: S-GBENCH-022
+  title: "BG-100: Beyond Code Generation — Evaluating LLM Agents' Software Engineering Capabilities via Board Game Digitization"
+  authors: ["(authors per arXiv/paper listing)"]
+  year: 2026
+  venue: "arXiv:2612.34655 (preprint)"
+  url: "https://www.benchmarkalmanac.com/benchmarks/bg-100/"
+  evidence_type: benchmark
+  read_depth: snippet
+  accessed: 2026-12-25
+  version: "arXiv:2612.34655 (version of record not checked)"
+  notes: "Agents turn written rules of 100 board games into non-visual Python engines; BG-DIVER generates rule-directed replayable tests; 9,624 hidden tests; best mean Rule Fidelity 31.45/100, 16.0% full-suite pass; interface violations most common first failure. Measures rule-system correctness (design-adjacent), not experience. Snippet via Benchmark Almanac quote of the paper abstract."
+
+- id: S-GBENCH-023
+  title: "gg-bench: Measuring General Intelligence with Generated Games"
+  authors: ["(authors per arXiv listing; code vivek3141/gg-bench)"]
+  year: 2025
+  venue: "arXiv:2505.07215 (preprint)"
+  url: "https://arxiv.org/html/2505.07215"
+  evidence_type: benchmark
+  read_depth: snippet
+  accessed: 2026-12-25
+  version: "arXiv:2505.07215 (version of record not checked)"
+  notes: "LLM generates novel two-player turn-based games as Gym environments; RL agents trained by self-play serve as the evaluation of whether a generated game is learnable/winnable. A machine-checkable proxy for one sliver of design quality (learnability), with obvious blind spots. Snippet-level."
+
+- id: S-GBENCH-024
+  title: "MarioGPT: Open-Ended Text2Level Generation through Large Language Models"
+  authors: ["Sudhakaran, S.", "González-Duque, M.", "Freiberger, M.", "Glanois, C.", "Najarro, E.", "Risi, S."]
+  year: 2023
+  venue: "arXiv:2302.05981"
+  url: "https://arxiv.org/pdf/2302.05981"
+  evidence_type: benchmark
+  read_depth: partial
+  accessed: 2026-12-26
+  version: "v3, 8 Nov 2023"
+  notes: "Section 4.2 benchmarks generated level completion using one A* agent on 250 levels. The reported 88.4% measures this controller's success under the test conditions. It does not prove the remainder unsolvable."

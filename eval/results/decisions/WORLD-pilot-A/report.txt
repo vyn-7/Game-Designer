@@ -1,0 +1,9 @@
+Guidance files read: none (only questions.json was present in decision-pilot/WORLD-pilot-A).
+
+Method summaries:
+- B-WORLD-001: Used exact Fraction line-of-sight inequalities h0 + (H - h0)*(x/30) > y across roofs (6, 3) and (18, 6) for h0=1 (crouching: H > 11 and H > 9+1/3 -> 12) and h0=2 (standing: H > 7 and H > 8+2/3 -> 9); verified H-1 fails each bound. Result: [12, 9].
+- B-WORLD-002: Computed worst-case center range from landing x0+9 in [7, 9] through +3 m slide to [7, 12], then expanded by +/-1 m for the 2 m footprint to required support [6, 13]. Union with current platform [7, 13] yields [6, 13] and 1 m added width. Verified over sampled (x0, d) grid. Result: [6, 13, 1].
+- B-WORLD-003: Evaluated stair arrival t0+29 versus tram arrival dep+8+3 for earliest departure d in {10, 30, 50, ...} satisfying t0+7 <= d-2. Spawn 1 -> platform at 8 catches dep 10 -> 21 (tram vs 30 stairs); spawn 2 -> platform at 9 misses dep 10, next dep 30 -> 41 (loses to 31 stairs); spawn 15 -> platform at 22 catches dep 30 -> 41 (tram vs 44 stairs). One takes stairs. Result: [21, 31, 41, 1].
+- B-WORLD-004: Exhaustively enumerated all non-empty subsets of allowed panels {1,2,3,4,5} (excluding forbidden panel 6) covering north {1,2,4,5} and east {3,4}. Tie at cost 5 between [2, 3] and [3, 5]; lexicographically smallest sorted list is [2, 3]. Result: [5, 2, 3].
+
+Approximate tool-call count: 7 (ls, read questions.json, python3 verify, write answers.json, write report.txt, validate JSON, send_message).

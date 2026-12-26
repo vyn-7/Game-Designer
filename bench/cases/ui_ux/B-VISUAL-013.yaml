@@ -1,0 +1,24 @@
+id: B-VISUAL-013
+family: ui_ux
+title: Recover focus after the rigging tab locks
+difficulty: legacy
+capability: Repair directional focus links without creating an unreachable control.
+skills_under_test:
+- ui-ux-readability
+prompt: "The pause menu has buttons 1 sail, 2 rigging, 3 cargo, 4 journal, 5 leave. Rigging\
+  \ becomes locked. From each remaining button, pressing right follows 1\u21922\u21923\u2192\
+  4\u21925\u21921 and left goes backwards. The legacy handler stops at a locked target and stays\
+  \ put. Patch only links to the locked target, skipping it to the next unlocked button in that\
+  \ direction. From button 1 replay right, right, left, left, left. Count patched directed links\
+  \ only from active buttons."
+deliverable: Return only a JSON integer array [patched link count, legacy final button ID, repaired
+  final button ID].
+rubric: ui_ux
+checks:
+- id: B-VISUAL-013-C1
+  kind: auto
+  description: Simulate both traversals over the ring, checking the locked index before moving.
+expected:
+- 2
+- 3
+- 5

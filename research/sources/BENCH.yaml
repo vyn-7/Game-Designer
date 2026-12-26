@@ -1,0 +1,184 @@
+# Stream BENCH — agent-skill evaluation benchmarks.
+# See accessed for the date of each source review.
+
+- id: S-BENCH-001
+  title: "SkillsBench: Benchmarking How Well Agent Skills Work Across Diverse Tasks"
+  authors: ["Li, X.", "Liu, Y.", "Chen, W.", "You, B.", "Di, Z.", "et al."]
+  year: 2026
+  venue: "arXiv 2602.12670 (cs.AI); evaluation harness: BenchFlow"
+  url: "https://arxiv.org/abs/2602.12670"
+  evidence_type: benchmark
+  read_depth: full
+  accessed: 2026-12-25
+  version: "v4, 2026-06-14 (v1 2026-02-13); HTML full text read"
+  license: "CC BY 4.0"
+  notes: "Paired no-Skills vs curated-Skills evaluation of 87 tasks across 8 domains, 18 model-harness configurations, deterministic pytest verifiers, 3 trials/cell. Main text read in full (abstract, sections 1-8); appendices not read. Mean pass rate 33.9% -> 50.5% (+16.6 pp); 13/87 tasks negative deltas; focused/compact skills beat exhaustive bundles. Repo commit not recorded (paper links repo but hash not fetched)."
+
+- id: S-BENCH-002
+  title: "SWE-Skills-Bench: Do Agent Skills Actually Help in Real-World Software Engineering?"
+  authors: ["Han, T.", "Zhang, Y.", "Song, W.", "Fang, C.", "Chen, Z.", "Sun, Y.", "Hu, L."]
+  year: 2026
+  venue: "arXiv 2603.15401 (cs.SE)"
+  url: "https://arxiv.org/abs/2603.15401"
+  evidence_type: benchmark
+  read_depth: full
+  accessed: 2026-12-25
+  version: "v2, 2026-10-27 (v1 2026-03-16); HTML full text read"
+  license: "MIT (code repo ControllableModel/SWE-Skills-Bench, GitHub API checked 2026-12-25)"
+  notes: "Skill-centric: 98 public SWE skills x 10 requirements reverse-engineered from each skill x 4 agent-model configs = 3,920 paired runs; deterministic pytest verifiers on real repos pinned at fixed commits; exact sign-flip test classifies Golden/Ineffective/Harmful. 92/98 Ineffective, aggregate +0.34 points; 4 Golden (max +17.7), 2 Harmful (min -16.96). Main text read in full; appendices/figures not read."
+
+- id: S-BENCH-003
+  title: "SWE-bench Verified — 500-instance human-validated subset (official page)"
+  authors: ["SWE-bench team (Princeton NLP)"]
+  year: 2024
+  venue: "official docs (swebench.com/verified)"
+  url: "https://www.swebench.com/verified"
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-25
+  version: "page as of 2026-12-25; subset released Aug 2024; dataset SWE-bench/SWE-bench_Verified"
+  notes: "Human-filtered 500-instance subset of SWE-bench built with OpenAI Preparedness. Page also documents the bash-only mini-SWE-agent LM leaderboard: version numbers = mini-SWE-agent releases, 1.x vs 2.x results not comparable (tool-calling change). Full page read."
+
+- id: S-BENCH-004
+  title: "Introducing SWE-bench Verified (OpenAI Preparedness report)"
+  authors: ["Chowdhury, N.", "Aung, J.", "Jun Shern, C.", "Jaffe, O.", "Sherburn, D.", "et al."]
+  year: 2024
+  venue: "OpenAI blog / technical report (updated 2025-02-24)"
+  url: "https://openai.com/index/introducing-swe-bench-verified/"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "2024-08-13 release, updated 2025-02-24"
+  notes: "Annotation methodology: 93 professional developers, 1,699 of 2,294 test samples labeled, 3 annotators/sample, two 0-3 severity criteria (underspecified problem statement; FAIL_TO_PASS tests filter valid solutions), ensemble takes MAX severity, samples with any label >=2 or flagged issues removed -> 500. Also documents the three failure classes (overly specific tests, underspecified issues, env setup) with the scikit-learn 14520 case. Head+tail read; middle tables of annotation results not read."
+
+- id: S-BENCH-005
+  title: "SWE-bench — evaluation harness code and data (GitHub organization repo)"
+  authors: ["SWE-bench (organisation: Jimenez, C. E.; Yang, J.; et al.)"]
+  year: 2023
+  venue: "GitHub repository (SWE-bench/SWE-bench)"
+  url: "https://github.com/SWE-bench/SWE-bench"
+  evidence_type: open_source
+  read_depth: full
+  accessed: 2026-12-25
+  version: "main branch as of 2026-12-25 (v5 CLI, task-repo based image builds); 44 tags"
+  license: "MIT"
+  notes: "README read in full; code not cloned/run. Dockerized eval harness (swebench eval verified), gold-patch validation command, result caching keyed by run_id+instance_id (re-evaluating a changed prediction requires a new run_id — an eval-infra pitfall), x86_64 + ~120 GB disk recommendation. Related: SWE-agent, mini-swe-agent, SWE-smith, sb-cli."
+
+- id: S-BENCH-006
+  title: "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?"
+  authors: ["Jimenez, C. E.", "Yang, J.", "Wettig, A.", "Yao, S.", "Pei, K.", "Press, O.", "Narasimhan, K."]
+  year: 2024
+  venue: "ICLR 2024 (oral); arXiv 2310.06770"
+  url: "https://arxiv.org/abs/2310.06770"
+  doi: "10.48550/arXiv.2310.06770"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  version: "v3, 2024-11-11"
+  notes: "Abstract only. 2,294 issue-PR pairs from 12 Python repos; agent edits codebase given issue text; FAIL_TO_PASS + PASS_TO_PASS tests decide resolution. Original paper; Verified subset (S-BENCH-003/004) is the recommended evaluation slice."
+
+- id: S-BENCH-007
+  title: "PRISMA extension for scoping reviews (PRISMA-ScR) — official page and checklist"
+  authors: ["PRISMA statement group (Tricco, A. C., et al.)"]
+  year: 2018
+  venue: "official docs (prisma-statement.org/scoping); statement: Ann Intern Med 169(7):467-473, doi 10.7326/M18-0850"
+  url: "https://www.prisma-statement.org/scoping"
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-25
+  version: "2018 PRISMA-ScR; fillable checklist 2019-09-11 edition (PDF not downloaded)"
+  notes: "Reporting guideline: 20 essential + 2 optional items covering rationale, eligibility, information sources, search, selection, data charting, critical appraisal, synthesis, limitations. Page read in full; the Tricco 2018 explanatory paper itself not read. It is a reporting standard, not a validity guarantee (see research/benchmarks/prisma-scr.md)."
+
+- id: S-BENCH-008
+  title: "Equipping agents for the real world with Agent Skills (Anthropic engineering blog)"
+  authors: ["Anthropic"]
+  year: 2025
+  venue: "anthropic.com engineering blog; Agent Skills now an open standard (agentskills.io)"
+  url: "https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills"
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-25
+  version: "post as fetched 2026-12-25"
+  notes: "Defines SKILL.md + progressive disclosure (level 1: name/description always in context; level 2: body on trigger; level 3+: linked files on demand), skills-with-scripts pattern, 'start with evaluation' authoring guidance, third-party skill security audit advice. Full post read."
+
+- id: S-BENCH-009
+  title: "Skill authoring best practices (Claude docs)"
+  authors: ["Anthropic (docs team)"]
+  year: 2025
+  venue: "official docs (docs.claude.com / platform.claude.com, agent-skills/best-practices)"
+  url: "https://docs.claude.com/en/docs/agents-and-tools/agent-skills/best-practices"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "docs as fetched 2026-12-25"
+  notes: "Conciseness ('context window is a public good'), degrees-of-freedom matching (exact scripts only for fragile ops), SKILL.md body < 500 lines, description = discovery (what + when, third person, <= 1024 chars), test with every target model, >= 3 evaluations, pre-release checklist. Head+tail read; middle examples partially skipped."
+
+- id: S-BENCH-010
+  title: "Agent Skills Can Be Harmful: An Empirical Study of Skill-Induced Failures in LLM Agents"
+  authors: ["Dong, G.", "Gao, Y.", "Li, L.", "Xu, T.", "Hua, Y.", "Yang, F."]
+  year: 2026
+  venue: "arXiv 2608.11888 (cs.AI)"
+  url: "https://arxiv.org/abs/2608.11888"
+  evidence_type: benchmark
+  read_depth: abstract
+  accessed: 2026-12-25
+  version: "v1, 2026-08-12"
+  notes: "Abstract only. Differential analysis attributing failures/cost regressions to loaded skills on SkillsBench + SWE-Skills-Bench; SkillTriage attribution tool. 307 skill-induced failures: 125 functional, 182 efficiency regressions. Seemingly relevant skills cause incorrect/omitted implementation elements; efficiency regressions not explained by prompt length alone; largest 'Excessive Procedure' sources: excessive verification (67) and heavy implementation pipelines (30)."
+
+- id: S-BENCH-011
+  title: "The Regression Tax: Decomposing Why Skills Help and Hurt LLM Agents"
+  authors: ["Tank, D.", "Nama, B."]
+  year: 2026
+  venue: "arXiv 2607.22520"
+  url: "https://arxiv.org/abs/2607.22520"
+  evidence_type: benchmark
+  read_depth: abstract
+  accessed: 2026-12-25
+  version: "v1, 2026-07-24"
+  notes: "Abstract only. ~6,000 paired runs, two office-automation benchmarks, three model-harness stacks. Best skills win mainly by regressing less, not gaining more. Regression causes: skill-description osmosis (presence alone changes behavior), grounding displacement (skill procedure overrides input interpretation), verification displacement (skill suppresses the agent's own output checks). Skills over-supply procedure and under-supply grounding/verification support."
+
+- id: S-BENCH-012
+  title: "Signal or Noise? A Benchmark Study of Agent Skills in Web Development (WebDev-Skills-Bench)"
+  authors: ["Yang, Z.", "Ding, F."]
+  year: 2026
+  venue: "arXiv 2608.23067"
+  url: "https://arxiv.org/abs/2608.23067"
+  evidence_type: benchmark
+  read_depth: abstract
+  accessed: 2026-12-25
+  version: "v1, 2026-08-24"
+  notes: "Abstract only. 31 public WebDev skills x 50 Web-Bench projects x 1,000 ordered tasks, 4 models, Pass@2; conditions include length-matched irrelevant control and leave-one-out component ablations. Target injection: -1.3 to -4.2 pp mean Pass@2, token cost +72-394%, gains in only 17-36% of skill-project pairs; losses concentrate on easy early tasks; skill rankings transfer weakly across models; anti-pattern rules outperform example-heavy content."
+
+- id: S-BENCH-013
+  title: "Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in Command Line Interfaces (Terminal-Bench 2.0)"
+  authors: ["Merrill, M. A.", "Shaw, A. G.", "Carlini, N.", "et al."]
+  year: 2026
+  venue: "ICLR 2026; arXiv 2601.11868"
+  url: "https://arxiv.org/abs/2601.11868"
+  evidence_type: peer_reviewed
+  read_depth: snippet
+  accessed: 2026-12-25
+  version: "v1, 2026-01-17 (Terminal-Bench 2.0)"
+  notes: "SNIPPET ONLY: arXiv abstract as rendered in search results; abs page and paper not fetched. 89 hard CLI tasks, unique environments, human-written solutions, comprehensive verification tests; frontier models/agents < 65%. Used by SkillsBench as the scoring-metric precedent (task-macro pass rate)."
+
+- id: S-BENCH-014
+  title: "Demystifying evals for AI agents"
+  authors: ["Anthropic"]
+  year: 2026
+  venue: "Anthropic Engineering, January 9"
+  url: "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-26
+  notes: "Engineering guidance on grader composition, repeated trials and consistency metrics. No estimate of how much run variance accounts for SWE-Skills-Bench sign changes."
+
+- id: S-BENCH-015
+  title: "Why SWE-bench Verified no longer measures frontier coding capabilities"
+  authors: ["OpenAI"]
+  year: 2026
+  venue: "OpenAI Research, February 23"
+  url: "https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-26
+  notes: "Follow-up audit of 138 SWE-bench Verified tasks chosen for inconsistent o3 performance across 64 runs. At least six engineers independently reviewed each. The selected subset cannot estimate dataset-wide defect prevalence."

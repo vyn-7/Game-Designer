@@ -1,0 +1,21 @@
+id: B-VISUAL-012
+family: ui_ux
+title: One subtitle plate for a lightning storm
+difficulty: edge
+capability: Compute the least opaque backdrop meeting a contrast floor over a changing scene.
+skills_under_test:
+- ui-ux-readability
+prompt: White subtitle text has relative luminance 1. A black plate at integer opacity p percent
+  changes scene luminance L to L times (100-p)/100. The three lightning frames behind a subtitle
+  have luminances 0.10, 0.50, 0.80. The subtitle must meet contrast 1.05/(plate-adjusted luminance
+  + 0.05) of at least 4.5 in every frame. Do not round contrast before checking.
+deliverable: Return only a JSON integer array [minimum whole opacity percent for all frames,
+  number of failing frames one percentage point below that].
+rubric: ui_ux
+checks:
+- id: B-VISUAL-012-C1
+  kind: auto
+  description: Sweep opacity from zero to one hundred using exact fractions for every frame.
+expected:
+- 78
+- 1

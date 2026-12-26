@@ -1,0 +1,109 @@
+{
+  "prompts": 12,
+  "with_misses": 0,
+  "with_forbidden": 1,
+  "clean": 11,
+  "tokens_est": 48047,
+  "rows": {
+    "ledge_jump": {
+      "selected": [
+        "game-feel-juice"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2813
+    },
+    "flooded_mine": {
+      "selected": [
+        "level-blockout-encounters"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 4181
+    },
+    "bakery_pitch": {
+      "selected": [
+        "game-concept-brief"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2352
+    },
+    "seed_lockout": {
+      "selected": [
+        "procedural-generation",
+        "level-blockout-encounters"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 7300
+    },
+    "empty_stairwell": {
+      "selected": [
+        "horror-suspense-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 4335
+    },
+    "reconnect_party": {
+      "selected": [
+        "multiplayer-social-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2936
+    },
+    "particle_cost": {
+      "selected": [
+        "asset-pipeline-budgets"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2122
+    },
+    "festival_demo": {
+      "selected": [
+        "production-iteration"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2781
+    },
+    "distant_targets": {
+      "selected": [
+        "art-direction-readability",
+        "ui-ux-readability"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 7296
+    },
+    "unlock_instrumentation": {
+      "selected": [
+        "playtest-analytics",
+        "progression-economy",
+        "core-loop-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 7717
+    },
+    "hotel_queue": {
+      "selected": [],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 0
+    },
+    "documentary_captions": {
+      "selected": [
+        "ui-ux-readability"
+      ],
+      "missing": [],
+      "forbidden": [
+        "ui-ux-readability"
+      ],
+      "tokens_est": 4214
+    }
+  }
+}

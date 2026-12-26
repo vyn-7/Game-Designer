@@ -1,0 +1,25 @@
+id: B-IMPL-001
+family: implementation
+rubric: implementation
+title: The winch forgets the tide
+difficulty: defect_fix
+capability: Repair an irreversible world state without granting early boarding.
+skills_under_test: [implementation-qa]
+prompt: |
+  Start with a fresh copy of bench/fixtures/tide. In this Python terminal puzzle the
+  winch latches forever after pull at winch. A tester pulls, walks west to check the
+  pier, returns east and can't board. Another tester types help after pulling and gets
+  stuck. Repair step without changing its signature, exits, vocabulary or starting
+  state. Invalid commands are no-ops. Boarding requires the latch. Keep the terminal
+  game playable and add at least four automated regression tests.
+deliverable: Patched tide.py, test_tide.py, commands and observed before/after traces.
+checks:
+  - id: B-IMPL-001-C1
+    kind: auto
+    description: Compare every room x latch bit x (east,west,pull,board,leave,sail,help) against ROOMS with board gated and next bit equal to old bit OR pull at winch.
+  - id: B-IMPL-001-C2
+    kind: auto
+    description: Run unittest discovery in the copy, require at least four passing tests with no failures or skips. Pipe east,pull,west,east,help,board,sail as lines to tide.py and require final island within two seconds.
+  - id: B-IMPL-001-C3
+    kind: human
+    description: Two reviewers independently compare the submitted traces with a fresh replay on both versions and log discrepancies by command.

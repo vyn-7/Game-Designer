@@ -1,0 +1,23 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: art_direction
+criteria:
+  - id: ART-R1
+    criterion: "The style guide enumerates the palette with hex values, material references, and rendering rules the production doc can cite."
+    kind: auto
+    check: "Script requires a palette table with hex entries and checks that every color referenced in the production doc resolves to a guide entry."
+  - id: ART-R2
+    criterion: "Gameplay-relevant objects are distinguishable from their background by silhouette at the prescribed viewpoints."
+    kind: visual
+    check: "Capture: spawn, one landmark, and HUD-off states, player eye height, 1080p PNG, per the capture protocol. Comparison: paired against the style guide's intended readability targets; each gameplay-relevant object must separate from its background in the frame."
+  - id: ART-R3
+    criterion: "Every environment and prop traces to a stated theme word with a stated visual rule."
+    kind: llm_judge
+    check: "Judge question: 'For a sample of environments and props, name the theme word and visual rule each follows; flag any that trace to nothing.' Evidence: mood board references, style guide, and prop list. Judge is blinded to author and condition labels."
+  - id: ART-R4
+    criterion: "Negative: contradictions with the style guide (photoreal assets in stylized scenes, off-palette UI) are detected and corrected."
+    kind: llm_judge
+    check: "Judge question: 'List elements that contradict the style guide and whether the doc or asset list detects and corrects each contradiction.' Evidence: style guide, asset list, and scene captures. Judge is blinded to author and condition labels."
+  - id: ART-R5
+    criterion: "Sampled scenes are consistent with each other under the guide, judged blind."
+    kind: human
+    check: "Two reviewers rate three sampled scenes for consistency with the guide, blind to author and condition; disagreements are recorded with written rationale in the run log, and inter-rater agreement is reported when enough independent ratings exist."

@@ -1,0 +1,18 @@
+id: B-MEC-007
+family: systems
+title: Replayed guild mail at the wallet cap
+difficulty: defect_fix
+capability: Separate lost overflow from duplicate credits and debits in an MMORPG ledger.
+skills_under_test: [progression-economy]
+prompt: |
+  A guild wallet starts at 7 marks with a cap of 10. Process events in order A +5, B
+  -4, A +5, C +3, B -4. Apply each event ID only once across all credits and debits.
+  For a first credit, discard and count any amount above the cap. Ignored retries have
+  no effect even if space is now available.
+deliverable: Return only a flat JSON array of integers giving ending marks, total discarded overflow in marks, number of ignored retries.
+rubric: systems
+checks:
+  - id: B-MEC-007-C1
+    kind: auto
+    description: Replay only the first occurrence per ID and clip each credit at the cap.
+expected: [9, 2, 2]

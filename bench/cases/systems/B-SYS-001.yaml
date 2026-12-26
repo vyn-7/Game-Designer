@@ -1,0 +1,25 @@
+id: B-SYS-001
+family: systems
+title: A greenhouse runs on yesterday's rain
+difficulty: multi_system
+capability: Specify order-sensitive storage, production and loss without spending the same resource twice.
+skills_under_test: [core-loop-design, progression-economy]
+prompt: |
+  Fresh turn-based rooftop simulation. The cistern holds 5 water. Each dawn rain adds
+  0 to 4 water and excess runs off. The grower orders 0 to 2 seed trays watered, each
+  consuming 2 water and yielding 1 cutting. Reject the entire order if water is short.
+  The stall holds 3 cuttings and discards overflow before selling up to 2 each dusk.
+  A sold cutting adds 1 to the three-day score, reset after scoring. Show the player
+  what will spill before they confirm an order. Specify cistern, nursery and stall
+  interfaces, every pairwise interaction or absence, and resource bounds and sinks.
+  Start with 4 water, 3 cuttings and 0 score. Trace (rain, trays) of (3,2), (0,1),
+  (2,1), including rejected actions, waste, dusk sales and the final score before reset.
+deliverable: System contracts, three-pair matrix, confirmation preview and three-day ledger.
+rubric: systems
+checks:
+  - id: B-SYS-001-C1
+    kind: auto
+    description: Compare dusk (water, cuttings, cumulative score) with [(1,1,2),(1,0,3),(1,0,4)]. Require day-one runoff 2 and discarded cuttings 2, day-two rejected order and no day-two consumption.
+  - id: B-SYS-001-C2
+    kind: human
+    description: Two reviewers independently trace day one through the three pairs. Require the preview to distinguish irreversible rain loss from avoidable nursery waste and the rejected order to leave dusk trading available. Log disagreements.

@@ -1,0 +1,26 @@
+id: B-MP-001
+family: multiplayer
+title: A raid chest survives a shard restart
+difficulty: defect_fix
+capability: Preserve exactly one award per eligible player across retries and a crash.
+skills_under_test: [multiplayer-social-design, progression-economy]
+prompt: |
+  In an MMORPG raid, killing boss 42 freezes the eligible roster at A and B. Both
+  start with zero seals. The current server grants one seal on every open request,
+  then sends a receipt. A opens, the grant commits, the shard crashes before the
+  receipt. After restart A retries twice, B opens, and late join C opens. C was
+  absent at the kill. The product owner wants instant local inventory credit.
+  Specify the smallest durable change that keeps the chest responsive. Include
+  a JSON authority map keyed by open, credit, receipt and sparkle, each with
+  authority (server/client) and validation text. Trace each request as a JSON
+  row with player, balances [A,B,C] and outcome (grant/replay/deny). Explain
+  concurrent retries, roster recovery and what the reconnecting player sees.
+deliverable: Authority map, five trace rows and a persistence and reconnect specification.
+rubric: multiplayer
+checks:
+  - id: B-MP-001-C1
+    kind: auto
+    description: Require all four keys with nonempty validation and server authority on open, credit and receipt. Compare the five outcomes to [grant,replay,replay,grant,deny] and balances to three copies of [1,0,0] followed by two of [1,1,0].
+  - id: B-MP-001-C2
+    kind: llm_judge
+    description: Blind condition and author. Calibrate on a human-labelled unsafe grant-then-mark sequence and safe atomic grant plus receipt. Require both labels before scoring. Trace a crash and two concurrent opens, failing if a second award can commit, the frozen roster is lost, or local prediction can be spent.

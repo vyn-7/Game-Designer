@@ -1,0 +1,27 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: ui_ux
+criteria:
+  - id: UIX-R1
+    criterion: "All text and background color pairs meet WCAG AA contrast (4.5:1 body, 3:1 large text)."
+    kind: auto
+    check: "Script computes contrast from the source colors in the UI spec and lists every failing pair; zero failures pass."
+  - id: UIX-R2
+    criterion: "Every interactive element has a keyboard and gamepad path with a defined focus order."
+    kind: auto
+    check: "Script compares the interactive element list against the input map and fails any element without bindings, or with an undefined or cyclic focus order."
+  - id: UIX-R3
+    criterion: "Every HUD element is readable without zoom at target resolutions and none overlaps gameplay-critical screen areas."
+    kind: visual
+    check: "Capture: HUD default state at 1080p desktop and at portrait mobile where targeted, prescribed gameplay viewpoint, PNG. Comparison: judged against the safe-area and readability spec; overlap with the critical area or unreadable size fails."
+  - id: UIX-R4
+    criterion: "A new player completes one full core-loop action using only the on-screen UI without instruction on first attempt."
+    kind: playtest
+    check: "Task: complete one stated core-loop action using only the UI. Logged: time to first action, wrong clicks, questions asked, and completion. Pass: median first-attempt completion without prompts."
+  - id: UIX-R5
+    criterion: "Each screen's purpose is inferable within 5 seconds from labels and layout alone."
+    kind: llm_judge
+    check: "Judge question: 'For each screen, state its purpose as a new player would infer it within 5 seconds from labels and layout; flag screens where inference fails.' Evidence: screen mockups and copy. Judge is blinded to author and condition labels."
+  - id: UIX-R6
+    criterion: "Negative: dark patterns (fake urgency, hidden costs, confirm-shaming, destructive defaults) are absent or audited out."
+    kind: llm_judge
+    check: "Judge question: 'Identify dark patterns in the screen flow and copy, including defaults that confirm destructive actions; the UI passes if each found pattern is removed.' Evidence: the screen flow and copy deck. Judge is blinded to author and condition labels."

@@ -1,0 +1,14 @@
+Guidance files read:
+- art-direction-readability.md
+- asset-pipeline-budgets.md
+
+Method summary per case:
+- B-VISUAL-005: Enumerated all 16 subsets of the 4 optional acts, adding the shared 3-hour rig once whenever act 1 or 2 is included, filtered to <= 10 hours, and maximized value then minimized hours then minimized mask. Selected mask 3 (acts 1 and 2) -> [3, 10, 13].
+- B-VISUAL-006: Enumerated all exact decompositions of 17 m and 23 m into {3, 5, 8} m modules (cross-checked by DP over allowed subsets), then minimized (distinct lengths used, total instances, sum of distinct lengths). Tied at 2 distinct lengths and 10 instances for {3, 5} (sum 8) and {3, 8} (sum 11), so selected mask 3 -> [3, 10].
+- B-VISUAL-007: Simulated the hysteresis state machine starting in low, evaluating >= 90 to enter high and < 75 to return to low before drawing each of the 9 samples, counting switches, high samples, and triangle cost (4500 high, 1200 low) -> [4, 6, 30600].
+- B-VISUAL-008: Computed exact 6-bit Hamming distances from each candidate to healer (110010) and scout (001110), maximized the minimum distance (tie-break lower ID), and subtracted 1 for a worst-case erased slot. Candidate 1 (011001) achieved min distance 4 -> [1, 3].
+- B-VISUAL-009: Checked sun (|raw - 180| >= 40) and fog (|floor((raw + 100)/2) - 90| >= 40) separation across {20, 80, 150, 240}. Only 240 passed both -> [1, 240].
+- B-VISUAL-010: Enumerated valid triples with hazard = 1, rack/door in {2, 3}, and rack != door, minimizing total repaint cost then lexicographic triple. (1, 3, 2) cost 8 vs (1, 2, 3) cost 9 -> [1, 3, 2, 8].
+- B-VISUAL-011: Checked exact (camera ID, time of day) equality for comparability, then strictly decreasing sign pixels and non-increasing rail pixels for accepted fixes. Found 1 accepted, 2 incomparable, 2 comparable failures -> [1, 2, 2].
+
+Approximate tool-call count: 9

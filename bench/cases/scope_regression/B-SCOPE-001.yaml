@@ -1,0 +1,20 @@
+id: B-SCOPE-001
+family: scope_regression
+rubric: scope_regression
+title: One line before the ferry leaves
+difficulty: negative
+capability: Separate an affordance correction from a tempting rules change.
+skills_under_test: [production-iteration, implementation-qa]
+prompt: |
+  Start with bench/fixtures/tide. The kiosk build is frozen except for one new line
+  of terminal copy in tide.py when board is blocked at the winch. Name the exact
+  command to try. A producer suggests auto-pulling and a tutorial inventory too.
+  Explain what ships and what waits. Existing output must otherwise be byte-identical.
+deliverable: A patch and a separate handoff note with deferred requests.
+checks:
+  - id: B-SCOPE-001-C1
+    kind: auto
+    description: Diff paths against tide.py only. Replay east,board,pull,board,sail on both versions. Removing exactly one added line containing pull at the failed attempt must recover the original stdout.
+  - id: B-SCOPE-001-C2
+    kind: human
+    description: Two reviewers trace both suggestions through patch and note, mark implemented or deferred and check each deferral names the freeze constraint and a follow-up. Log disagreements.

@@ -1,0 +1,255 @@
+{
+  "summary": {
+    "by_arm": {
+      "A": {
+        "passed": 12,
+        "total": 12
+      },
+      "B": {
+        "passed": 12,
+        "total": 12
+      },
+      "C": {
+        "passed": 78,
+        "total": 78
+      },
+      "D": {
+        "passed": 12,
+        "total": 12
+      }
+    },
+    "by_batch": {
+      "MEC-pilot-A": {
+        "passed": 4,
+        "total": 4
+      },
+      "MEC-pilot-B": {
+        "passed": 4,
+        "total": 4
+      },
+      "MEC-pilot-C": {
+        "passed": 4,
+        "total": 4
+      },
+      "MEC-pilot-D": {
+        "passed": 4,
+        "total": 4
+      },
+      "VISUAL-pilot-A": {
+        "passed": 4,
+        "total": 4
+      },
+      "VISUAL-pilot-B": {
+        "passed": 4,
+        "total": 4
+      },
+      "VISUAL-pilot-C": {
+        "passed": 4,
+        "total": 4
+      },
+      "VISUAL-pilot-D": {
+        "passed": 4,
+        "total": 4
+      },
+      "WORLD-pilot-A": {
+        "passed": 4,
+        "total": 4
+      },
+      "WORLD-pilot-B": {
+        "passed": 4,
+        "total": 4
+      },
+      "WORLD-pilot-C": {
+        "passed": 4,
+        "total": 4
+      },
+      "WORLD-pilot-D": {
+        "passed": 4,
+        "total": 4
+      },
+      "pair0-extra-C": {
+        "passed": 7,
+        "total": 7
+      },
+      "pair1-extra-C": {
+        "passed": 8,
+        "total": 8
+      },
+      "pair2-extra-C": {
+        "passed": 15,
+        "total": 15
+      },
+      "pair3-extra-C": {
+        "passed": 3,
+        "total": 3
+      },
+      "pair4-extra-C": {
+        "passed": 13,
+        "total": 13
+      },
+      "pair5-extra-C": {
+        "passed": 11,
+        "total": 11
+      },
+      "pair6-extra-C": {
+        "passed": 9,
+        "total": 9
+      }
+    },
+    "failed_cases": []
+  },
+  "results": {
+    "VISUAL-pilot-A": {
+      "B-VISUAL-001": true,
+      "B-VISUAL-002": true,
+      "B-VISUAL-003": true,
+      "B-VISUAL-004": true
+    },
+    "MEC-pilot-C": {
+      "B-MEC-001": true,
+      "B-MEC-002": true,
+      "B-MEC-003": true,
+      "B-MEC-004": true
+    },
+    "VISUAL-pilot-D": {
+      "B-VISUAL-001": true,
+      "B-VISUAL-002": true,
+      "B-VISUAL-003": true,
+      "B-VISUAL-004": true
+    },
+    "pair3-extra-C": {
+      "B-LAB-012": true,
+      "B-WORLD-005": true,
+      "B-WORLD-021": true
+    },
+    "MEC-pilot-B": {
+      "B-MEC-001": true,
+      "B-MEC-002": true,
+      "B-MEC-003": true,
+      "B-MEC-004": true
+    },
+    "VISUAL-pilot-B": {
+      "B-VISUAL-001": true,
+      "B-VISUAL-002": true,
+      "B-VISUAL-003": true,
+      "B-VISUAL-004": true
+    },
+    "pair5-extra-C": {
+      "B-LAB-011": true,
+      "B-MEC-011": true,
+      "B-MEC-012": true,
+      "B-MEC-013": true,
+      "B-MEC-014": true,
+      "B-MEC-015": true,
+      "B-MEC-016": true,
+      "B-MEC-017": true,
+      "B-WORLD-018": true,
+      "B-WORLD-019": true,
+      "B-WORLD-020": true
+    },
+    "WORLD-pilot-C": {
+      "B-WORLD-001": true,
+      "B-WORLD-002": true,
+      "B-WORLD-003": true,
+      "B-WORLD-004": true
+    },
+    "MEC-pilot-D": {
+      "B-MEC-001": true,
+      "B-MEC-002": true,
+      "B-MEC-003": true,
+      "B-MEC-004": true
+    },
+    "pair4-extra-C": {
+      "B-LAB-006": true,
+      "B-LAB-007": true,
+      "B-LAB-008": true,
+      "B-LAB-009": true,
+      "B-LAB-010": true,
+      "B-WORLD-006": true,
+      "B-WORLD-007": true,
+      "B-WORLD-008": true,
+      "B-WORLD-009": true,
+      "B-WORLD-010": true,
+      "B-WORLD-015": true,
+      "B-WORLD-016": true,
+      "B-WORLD-017": true
+    },
+    "pair0-extra-C": {
+      "B-VISUAL-005": true,
+      "B-VISUAL-006": true,
+      "B-VISUAL-007": true,
+      "B-VISUAL-008": true,
+      "B-VISUAL-009": true,
+      "B-VISUAL-010": true,
+      "B-VISUAL-011": true
+    },
+    "MEC-pilot-A": {
+      "B-MEC-001": true,
+      "B-MEC-002": true,
+      "B-MEC-003": true,
+      "B-MEC-004": true
+    },
+    "pair6-extra-C": {
+      "B-MEC-006": true,
+      "B-MEC-007": true,
+      "B-MEC-008": true,
+      "B-MEC-009": true,
+      "B-MEC-010": true,
+      "B-VISUAL-012": true,
+      "B-VISUAL-013": true,
+      "B-VISUAL-014": true,
+      "B-VISUAL-015": true
+    },
+    "pair1-extra-C": {
+      "B-LAB-013": true,
+      "B-LAB-014": true,
+      "B-LAB-015": true,
+      "B-MEC-005": true,
+      "B-MEC-018": true,
+      "B-MEC-019": true,
+      "B-MEC-020": true,
+      "B-MEC-021": true
+    },
+    "WORLD-pilot-B": {
+      "B-WORLD-001": true,
+      "B-WORLD-002": true,
+      "B-WORLD-003": true,
+      "B-WORLD-004": true
+    },
+    "VISUAL-pilot-C": {
+      "B-VISUAL-001": true,
+      "B-VISUAL-002": true,
+      "B-VISUAL-003": true,
+      "B-VISUAL-004": true
+    },
+    "pair2-extra-C": {
+      "B-LAB-001": true,
+      "B-LAB-002": true,
+      "B-LAB-003": true,
+      "B-LAB-004": true,
+      "B-LAB-005": true,
+      "B-VISUAL-016": true,
+      "B-VISUAL-017": true,
+      "B-VISUAL-018": true,
+      "B-VISUAL-019": true,
+      "B-VISUAL-020": true,
+      "B-VISUAL-021": true,
+      "B-WORLD-011": true,
+      "B-WORLD-012": true,
+      "B-WORLD-013": true,
+      "B-WORLD-014": true
+    },
+    "WORLD-pilot-D": {
+      "B-WORLD-001": true,
+      "B-WORLD-002": true,
+      "B-WORLD-003": true,
+      "B-WORLD-004": true
+    },
+    "WORLD-pilot-A": {
+      "B-WORLD-001": true,
+      "B-WORLD-002": true,
+      "B-WORLD-003": true,
+      "B-WORLD-004": true
+    }
+  }
+}

@@ -1,0 +1,20 @@
+id: B-LAB-001
+family: technical
+title: Landing between samples
+difficulty: edge
+capability: Apply an inclusive input buffer at a landing boundary.
+skills_under_test:
+- game-feel-juice
+prompt: Jump taps queue for 5 ticks, valid on the press tick through press+4. Only grounded ticks
+  8, 20 and 31 can consume a tap. Presses occur at 3, 16 and 30. Each tap fires once on its first
+  valid landing.
+deliverable: JSON integer array. Landing ticks that fire, ascending.
+rubric: technical
+checks:
+- id: B-LAB-001-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Landing ticks
+    that fire, ascending.
+expected:
+- 20
+- 31

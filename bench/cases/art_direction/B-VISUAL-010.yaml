@@ -1,0 +1,23 @@
+id: B-VISUAL-010
+family: art_direction
+title: Reserve the alarm color for danger
+difficulty: multi_system
+capability: Repair a palette assignment under a hue budget and semantic constraints.
+skills_under_test:
+- art-direction-readability
+prompt: Three props in a refinery share paint. In order they are a steam hazard, a tool rack
+  and a door. Colors 1 red, 2 amber, 3 blue. Hazard must use red and red is forbidden elsewhere.
+  Rack and door must differ. Costs to repaint each prop to colors 1,2,3 respectively are hazard
+  [5,0,3], rack [0,4,1], door [1,2,0]. Minimize total cost, breaking ties by lexicographically
+  smallest color triple.
+deliverable: Return only a JSON integer array [hazard color, rack color, door color, total cost].
+rubric: art_direction
+checks:
+- id: B-VISUAL-010-C1
+  kind: auto
+  description: Enumerate valid assignments and minimize the sum of row-specific costs.
+expected:
+- 1
+- 3
+- 2
+- 8

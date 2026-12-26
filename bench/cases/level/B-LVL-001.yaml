@@ -1,0 +1,26 @@
+id: B-LVL-001
+family: level
+title: Find the bell across the fish market
+difficulty: multi_skill
+capability: Balance a readable objective sightline against a meaningful choice of approach.
+skills_under_test: [level-blockout-encounters, art-direction-readability]
+prompt: |
+  Build a fresh first-person walkable greybox. From quay spawn a 12 m approach
+  reaches a fork. Offer an exposed 24 m lane and a sheltered 36 m arcade to
+  the same bell. A sweeping searchlight crosses only the exposed lane. Neither
+  route may be blocked. Keep bell or signpost in view on approach to the fork
+  and at each further junction, without HUD, map or prompts. Speed 3 m/s,
+  no jumping, eye height 1.6 m, horizontal FOV 80 degrees. Allow 20 s to arrive.
+  Mark the route lesson and sightlines on an overhead plan.
+deliverable: Playable blockout, measured path graph in meters, overhead plan and 1920x1080 PNGs at spawn, each junction facing along arrival and the bell.
+rubric: level
+checks:
+  - id: B-LVL-001-C1
+    kind: auto
+    description: Sum graph distances on both routes from spawn. Require 36 m and 48 m, no shorter bypass, all nodes reachable, and travel times of 12 and 16 s at 3 m/s.
+  - id: B-LVL-001-C2
+    kind: visual
+    description: Compare each junction PNG with the overhead plan. At native size trace the visible bell or signpost toward the correct destination and flag occlusion by stalls or the arcade roof.
+  - id: B-LVL-001-C3
+    kind: playtest
+    description: Tell five new players only to reach the bell. Log route, first wrong turn, backtracks, questions and elapsed time. Require at least four unaided arrivals within 20 s.

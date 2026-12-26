@@ -1,0 +1,18 @@
+id: B-MEC-017
+family: procgen
+title: Pair coverage in the encounter deck
+difficulty: multi_system
+capability: Find the smallest generated encounter sample that exercises every two-hazard interaction.
+skills_under_test: [procedural-generation]
+prompt: |
+  A generator can emit six encounter rooms. Their hazard sets are ABC, AD, BD, CD,
+  ABD, BCD. The QA deck needs every unordered pair of distinct hazards from A through
+  D present together in some selected room. Select without replacement. Rooms may
+  cover multiple pairs. Ignore order of selection.
+deliverable: Return only a flat JSON array of integers giving minimum room count, number of distinct subsets at that minimum.
+rubric: procgen
+checks:
+  - id: B-MEC-017-C1
+    kind: auto
+    description: Enumerate subsets of six rooms and require all six hazard pairs to be represented.
+expected: [3, 3]

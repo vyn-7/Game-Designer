@@ -1,0 +1,22 @@
+id: B-LAB-011
+family: scope_regression
+title: A lock on the build farm
+difficulty: multi_system
+capability: Schedule parallel production around a shared machine.
+skills_under_test:
+- production-iteration
+prompt: One artist bakes a scene in 4 hours. One coder builds traversal in 6 hours concurrently.
+  A single build machine then imports the baked scene for 3 hours and packages traversal for 2 hours.
+  Each machine job can start as soon as its own input is ready. Final integration takes 1 hour after
+  both machine jobs.
+deliverable: JSON integer array. Earliest finish hour from hour zero and idle machine hours before
+  integration.
+rubric: scope_regression
+checks:
+- id: B-LAB-011-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Earliest
+    finish hour from hour zero and idle machine hours before integration.
+expected:
+- 10
+- 4

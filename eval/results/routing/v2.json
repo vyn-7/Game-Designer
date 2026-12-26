@@ -1,0 +1,135 @@
+{
+  "prompts": 14,
+  "with_misses": 4,
+  "with_forbidden": 2,
+  "clean": 9,
+  "tokens_est": 51068,
+  "rows": {
+    "ferry-pitch": {
+      "selected": [
+        "game-concept-brief"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2352
+    },
+    "beekeeper-choices": {
+      "selected": [
+        "core-loop-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2513
+    },
+    "station-wayfinding": {
+      "selected": [
+        "art-direction-readability",
+        "level-blockout-encounters"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 7263
+    },
+    "caption-reflow": {
+      "selected": [
+        "implementation-qa",
+        "level-blockout-encounters"
+      ],
+      "missing": [
+        "ui-ux-readability"
+      ],
+      "forbidden": [
+        "level-blockout-encounters"
+      ],
+      "tokens_est": 6791
+    },
+    "refinery-stutter": {
+      "selected": [
+        "asset-pipeline-budgets"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2122
+    },
+    "roof-jump": {
+      "selected": [
+        "implementation-qa"
+      ],
+      "missing": [
+        "game-feel-juice"
+      ],
+      "forbidden": [],
+      "tokens_est": 2610
+    },
+    "winter-trade": {
+      "selected": [
+        "progression-economy",
+        "core-loop-design"
+      ],
+      "missing": [
+        "multiplayer-social-design"
+      ],
+      "forbidden": [],
+      "tokens_est": 5160
+    },
+    "orchard-rollback": {
+      "selected": [
+        "production-iteration"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2781
+    },
+    "island-seeds": {
+      "selected": [
+        "implementation-qa"
+      ],
+      "missing": [
+        "procedural-generation"
+      ],
+      "forbidden": [],
+      "tokens_est": 2610
+    },
+    "night-watch": {
+      "selected": [
+        "horror-suspense-design",
+        "playtest-analytics"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 6892
+    },
+    "desert-factions": {
+      "selected": [
+        "art-direction-readability"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 3082
+    },
+    "retry-cohort": {
+      "selected": [
+        "playtest-analytics"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2557
+    },
+    "payroll-reconciliation": {
+      "selected": [],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 0
+    },
+    "archive-index": {
+      "selected": [
+        "horror-suspense-design"
+      ],
+      "missing": [],
+      "forbidden": [
+        "horror-suspense-design"
+      ],
+      "tokens_est": 4335
+    }
+  }
+}

@@ -1,0 +1,19 @@
+id: B-MEC-006
+family: economy
+title: The press that only breaks even
+difficulty: negative
+capability: Compare a tycoon upgrade with doing nothing over a finite earning horizon.
+skills_under_test: [progression-economy]
+prompt: |
+  Start a six-day cider tycoon fair with 4 coins. At the start of any one day numbered
+  1 through 6 you may buy a permanent press for 9 coins if affordable. Collect 2 coins
+  at day end without the press or 5 with it, including purchase day. No resale, debt
+  or other costs. Maximize final cash. In a tie prefer no upgrade, otherwise earliest
+  purchase.
+deliverable: Return only a flat JSON array of integers giving purchase day or 0 if skipped, final coins, advantage in coins over skipping.
+rubric: economy
+checks:
+  - id: B-MEC-006-C1
+    kind: auto
+    description: Simulate all purchase days and the no-purchase ledger. Reject negative cash before sales.
+expected: [0, 16, 0]

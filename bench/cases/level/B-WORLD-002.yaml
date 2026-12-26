@@ -1,0 +1,20 @@
+id: B-WORLD-002
+family: level
+title: "The salt-crust landing"
+difficulty: edge
+capability: "Include both launch variation and braking room when sizing a landing."
+skills_under_test: [level-blockout-encounters]
+prompt: |
+  A platformer runner takes off with center x anywhere in [-2,0] and lands exactly 9 m
+  farther right. After touchdown the center travels another 3 m before stopping. The
+  entire 2 m wide footprint must stay supported from landing to rest. Contact with an
+  edge counts as supported. The current platform spans [7,13] m. Expand only as needed.
+deliverable: "Return only a flat JSON integer array [new left edge, new right edge, minimum added width], all in meters."
+rubric: level
+checks:
+  - id: B-WORLD-002-C1
+    kind: auto
+    description: >-
+      Sweep both extreme launches through braking and take the union of required support
+      and existing floor.
+expected: [6, 13, 1]

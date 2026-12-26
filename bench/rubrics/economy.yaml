@@ -1,0 +1,28 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: economy
+criteria:
+  - id: ECO-R1
+    criterion: "The faucet and sink table balances: net currency drift per session stays within the stated target over the stated horizon."
+    kind: auto
+    check: "Script computes currency earned and spent per session from the stated rates and activity mix, then projects drift over the stated horizon (for example 10 sessions); drift beyond the stated tolerance fails."
+    weight: 2.0
+  - id: ECO-R2
+    criterion: "Every sink states the player value it provides (power, time, cosmetics) and every faucet states its condition."
+    kind: auto
+    check: "Script fails any faucet or sink row in the economy table with an empty value or condition field."
+  - id: ECO-R3
+    criterion: "The economy creates meaningful allocation choices: scarcity is real (not everything is affordable) and later sinks cost visibly more than earlier ones."
+    kind: llm_judge
+    check: "Judge question: 'State where the economy forces an allocation choice, whether prices order later sinks visibly above earlier ones, and whether any price pair is ambiguous.' Evidence: the price table and progression curve. Judge is blinded to author and condition labels."
+  - id: ECO-R4
+    criterion: "Negative: dark-pattern defaults (pre-selected purchases, obscured prices, loss-framed FOMO timers, default-on subscriptions) are audited out."
+    kind: llm_judge
+    check: "Judge question: 'Audit the purchase flow and defaults for dark patterns; the spec passes if each found pattern is removed or justified as intentional with a stated reason.' Evidence: the purchase flow and defaults config. Judge is blinded to author and condition labels."
+  - id: ECO-R5
+    criterion: "Live play drift matches the model, and players can always name what they are saving for."
+    kind: playtest
+    check: "Task: play the stated number of sessions with the economy live. Logged: earned and spent per session, and moments where the player cannot name a saving goal; observed drift is compared against the model's projection."
+  - id: ECO-R6
+    criterion: "The model survives stress: at double and half faucet rates, stated sinks absorb the surplus or the doc states the response."
+    kind: auto
+    check: "Script simulates the stated model at 2x and 0.5x faucet rates and fails if surplus accumulates with no sink absorbing it and no stated response in the doc."

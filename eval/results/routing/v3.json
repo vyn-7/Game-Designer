@@ -1,0 +1,124 @@
+{
+  "prompts": 14,
+  "with_misses": 0,
+  "with_forbidden": 0,
+  "clean": 14,
+  "tokens_est": 57150,
+  "rows": {
+    "ferry-pitch": {
+      "selected": [
+        "game-concept-brief"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2352
+    },
+    "beekeeper-choices": {
+      "selected": [
+        "core-loop-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2513
+    },
+    "station-wayfinding": {
+      "selected": [
+        "art-direction-readability",
+        "level-blockout-encounters"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 7263
+    },
+    "caption-reflow": {
+      "selected": [
+        "ui-ux-readability"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 4214
+    },
+    "refinery-stutter": {
+      "selected": [
+        "asset-pipeline-budgets"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2122
+    },
+    "roof-jump": {
+      "selected": [
+        "game-feel-juice",
+        "implementation-qa"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 5423
+    },
+    "winter-trade": {
+      "selected": [
+        "multiplayer-social-design",
+        "progression-economy",
+        "core-loop-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 8096
+    },
+    "orchard-rollback": {
+      "selected": [
+        "production-iteration"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2781
+    },
+    "island-seeds": {
+      "selected": [
+        "implementation-qa",
+        "procedural-generation",
+        "level-blockout-encounters"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 9855
+    },
+    "night-watch": {
+      "selected": [
+        "horror-suspense-design",
+        "playtest-analytics"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 6892
+    },
+    "desert-factions": {
+      "selected": [
+        "art-direction-readability"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 3082
+    },
+    "retry-cohort": {
+      "selected": [
+        "playtest-analytics"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2557
+    },
+    "payroll-reconciliation": {
+      "selected": [],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 0
+    },
+    "archive-index": {
+      "selected": [],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 0
+    }
+  }
+}

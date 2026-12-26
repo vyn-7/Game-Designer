@@ -1,0 +1,18 @@
+id: B-MEC-015
+family: procgen
+title: The exit tile appears twice
+difficulty: negative
+capability: Distinguish locally valid procedural chains from globally valid puzzle routes.
+skills_under_test: [procedural-generation]
+prompt: |
+  A generator lays a five-tile strip starting at A and ending at D. Legal directed
+  successors are A to B or C, B to A or D, C to B or D, D to C. Repeats are allowed by
+  local rules. The global puzzle contract permits D only at the last position. Count
+  distinct letter strings.
+deliverable: Return only a flat JSON array of integers giving number satisfying local rules and endpoints, number also satisfying the global contract.
+rubric: procgen
+checks:
+  - id: B-MEC-015-C1
+    kind: auto
+    description: Enumerate five-position strings and reject any premature exit only in the global pass.
+expected: [4, 2]

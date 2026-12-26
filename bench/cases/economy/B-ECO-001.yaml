@@ -1,0 +1,28 @@
+id: B-ECO-001
+family: economy
+title: Steam laundry on a six-shift lease
+difficulty: multi_system
+capability: Distinguish positive closing cash from the ability to pay operating costs when they fall due.
+skills_under_test: [progression-economy]
+prompt: |
+  Fresh laundry tycoon model. Start with 12 coins. Each of six shifts requires 6 coins
+  of coal up front and pays 10 coins at close. After a shift you may buy a single
+  press for 12 coins that adds 2 coins to every later close. A single drying rail costs
+  18 and lets the player accept delicate fabrics next lease, with no current income.
+  No borrowing or resale. The owner wants the earliest safe press purchase, both
+  upgrades by the lease end and closing cash within 3 coins of the starting balance.
+  Show the tempting earlier purchase and why it fails. Compare a rail-first policy.
+  Repeat the press-first model at half and double gross receipts including the bonus,
+  flagging insolvency or surplus and proposing a response without changing the baseline.
+deliverable: Faucet and sink table with conditions and value, six-shift cash ledgers, stress outcomes and buying advice.
+rubric: economy
+checks:
+  - id: B-ECO-001-C1
+    kind: auto
+    description: Replay baseline transactions. Require press after shift 2, rail after shift 5 or 6 and closing cash 14. Buying the press after shift 1 must leave 4 against the next 6 due. Reject any ledger allowing a negative interim balance.
+  - id: B-ECO-001-C2
+    kind: auto
+    description: Recompute half and double ledgers using gross receipts of 5 or 20 before the press and 6 or 24 after it. Require purchase checks before bonuses, no retroactive bonus and a stop on unpaid coal.
+  - id: B-ECO-001-C3
+    kind: human
+    description: Two reviewers independently identify what the rail unlocks, the cost of delaying the press and what each stress response would change. Record disagreements and flag any response silently used to make the baseline pass.

@@ -1,0 +1,22 @@
+id: B-WORLD-004
+family: level
+title: "Break the crossfire"
+difficulty: negative
+capability: "Reject cover placements that protect only one approach."
+skills_under_test: [level-blockout-encounters]
+prompt: |
+  At a fixed revive point two turrets independently have sight. Six possible cover
+  panels have installation costs [4,2,3,6,2,1] in panel ID order 1 through 6. Panels
+  1,2,4 or 5 block north. Panels 3,4 or 6 block east. Any installed panel suffices for
+  its listed directions. Panel 6 also seals the only retreat and is forbidden. Install
+  the cheapest subset blocking both directions. Break ties by lexicographically smallest
+  sorted ID list.
+deliverable: "Return only a flat JSON integer array [total cost, then selected IDs ascending]."
+rubric: level
+checks:
+  - id: B-WORLD-004-C1
+    kind: auto
+    description: >-
+      Enumerate legal subsets, require both sightlines blocked and the retreat open,
+      then minimize cost and sorted IDs.
+expected: [5, 2, 3]

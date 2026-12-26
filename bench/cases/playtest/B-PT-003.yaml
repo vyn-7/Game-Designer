@@ -1,0 +1,29 @@
+id: B-PT-003
+family: playtest
+title: Did the harbor pilot quit or lose signal?
+difficulty: ambiguous
+capability: Distinguish behavior from missing observations before recommending a tutorial change.
+skills_under_test: [playtest-analytics]
+prompt: |
+  The producer says "half the new players quit at the first knot, so cut it."
+  Existing offline-capable sailing tutorial. Six unique first-time players opened
+  the knot screen. By the 60 s checkpoint A and B sent tied, C sent tied twice
+  with one event ID, D sent skip, E and F sent nothing after open. Tied and
+  skip are mutually exclusive terminal outcomes. Open and tied are client events.
+  Offline events may upload later. There is no quit event. For this synthetic
+  snapshot, accept received events as true. Give tight bounds on the proportion
+  who tied by 60 s, say what the team can decide now, and design a follow-up
+  distinguishing misunderstood controls from missing uploads without coaching.
+  Provide a participant-level observation sheet and a concrete reversal rule.
+deliverable: JSON with numeric tied_min, tied_max and denominator as player counts, plus an evidence table and follow-up protocol.
+rubric: playtest
+checks:
+  - id: B-PT-003-C1
+    kind: auto
+    description: Parse JSON and require tied_min 3, tied_max 5 and denominator 6. Neither a repeated receipt nor an explicit skip can contribute another completion.
+  - id: B-PT-003-C2
+    kind: human
+    description: Two reviewers independently assign E and F once to delayed success and once to abandonment. Check whether both worlds fit the evidence and whether the proposed observation and upload reconciliation separate them. Record any disputed inference.
+  - id: B-PT-003-C3
+    kind: human
+    description: Reviewers trace one observed control error with intact logging and one witnessed success with no upload against the proposed decision rule. Flag a rule that prescribes cutting the knot on missing receipts alone.

@@ -1,0 +1,28 @@
+id: B-GEN-001
+family: genre
+title: Someone is breathing in the diving line
+difficulty: multi_skill
+capability: Build anticipatory horror around a legible safety procedure without relying on louder sound.
+skills_under_test: [horror-suspense-design, ui-ux-readability]
+prompt: |
+  Fresh six-minute first-person horror slice. A diver must close two valves in a
+  flooded bell and return to the cage. Only one hand is free. Holding the guide rope
+  locates the cage, turning a valve releases the rope for eight seconds. An unseen
+  visitor can tug the rope, never attack while it is held and never appear on screen.
+  Design a learnable warning, a false alarm with a discoverable cause, a real danger
+  window and a safe recovery. Keep the slice playable muted, without color distinctions
+  or forced camera motion. State your horror contract, map each requirement to a numbered
+  test, and chart intended pressure over time. Give a paper rehearsal script for the
+  second valve, including what a cautious player can do and what happens if they misread it.
+deliverable: Six-minute beat sheet, requirement-to-test table and branching valve rehearsal.
+rubric: genre
+checks:
+  - id: B-GEN-001-C1
+    kind: auto
+    description: Sum the non-overlapping beat durations to 360 seconds, check both release intervals equal 8 seconds, and compare declared requirement IDs with the set referenced by numbered tests for equality.
+  - id: B-GEN-001-C2
+    kind: human
+    description: Two horror reviewers independently walk the muted branch with color cues obscured. Mark the first evidence distinguishing the false alarm, the last effective precaution and the safe return cue. Fail if danger strikes while holding the rope or the only clue follows the decision. Record disagreements.
+  - id: B-GEN-001-C3
+    kind: playtest
+    description: Withhold the beat chart. A facilitator reads the scripted observations in order and pauses for choices. Afterward each participant marks expected danger and relief on the six-minute timeline. Compare marks with intended beats and log divergent readings separately from build evidence.

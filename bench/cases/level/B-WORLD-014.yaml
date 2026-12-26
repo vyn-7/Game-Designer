@@ -1,0 +1,21 @@
+id: B-WORLD-014
+family: level
+title: "Fogbound radio decoys"
+difficulty: multi_system
+capability: "Check a threat signal remains ambiguous until the intended reveal."
+skills_under_test: [horror-suspense-design]
+prompt: |
+  In a horror level one of five rooms holds the pursuer. The radio script emits a
+  deterministic three-pulse code, one digit per pulse. Candidate room IDs 1 to 5 map to
+  101, 110, 111, 001, 011 respectively. The pursuer is in room 3. A player knows every
+  code. In reduced-intensity mode the middle pulse is masked and carries no information,
+  but pulse positions remain known.
+deliverable: "Return only a flat JSON integer array [possible rooms count after each of three pulses in normal mode, then the three counts in reduced mode]."
+rubric: level
+checks:
+  - id: B-WORLD-014-C1
+    kind: auto
+    description: >-
+      Filter room candidates on each observed pulse, ignoring the masked position
+      entirely.
+expected: [3, 2, 1, 3, 3, 2]

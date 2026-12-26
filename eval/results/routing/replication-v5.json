@@ -1,0 +1,148 @@
+{
+  "prompts": 16,
+  "with_misses": 1,
+  "with_forbidden": 2,
+  "clean": 13,
+  "tokens_est": 63530,
+  "rows": {
+    "rep_ferry": {
+      "selected": [
+        "game-concept-brief"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2352
+    },
+    "rep_dock": {
+      "selected": [
+        "core-loop-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2513
+    },
+    "rep_late_jump": {
+      "selected": [
+        "game-feel-juice"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2813
+    },
+    "rep_quarry": {
+      "selected": [
+        "level-blockout-encounters"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 4181
+    },
+    "rep_lighthouse": {
+      "selected": [
+        "horror-suspense-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 4335
+    },
+    "rep_pollen": {
+      "selected": [
+        "asset-pipeline-budgets"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2122
+    },
+    "rep_handoff": {
+      "selected": [
+        "implementation-qa"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2610
+    },
+    "rep_deadline": {
+      "selected": [
+        "production-iteration"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2781
+    },
+    "rep_daylight": {
+      "selected": [
+        "implementation-qa",
+        "procedural-generation"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 5729
+    },
+    "rep_helmets": {
+      "selected": [
+        "art-direction-readability",
+        "ui-ux-readability"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 7296
+    },
+    "rep_forge": {
+      "selected": [
+        "progression-economy",
+        "playtest-analytics",
+        "core-loop-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 7717
+    },
+    "rep_convoy": {
+      "selected": [
+        "multiplayer-social-design",
+        "ui-ux-readability"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 7150
+    },
+    "rep_zipline": {
+      "selected": [
+        "playtest-analytics"
+      ],
+      "missing": [
+        "game-feel-juice"
+      ],
+      "forbidden": [],
+      "tokens_est": 2557
+    },
+    "rep_conference": {
+      "selected": [],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 0
+    },
+    "rep_foundry": {
+      "selected": [
+        "progression-economy",
+        "core-loop-design"
+      ],
+      "missing": [],
+      "forbidden": [
+        "core-loop-design",
+        "progression-economy"
+      ],
+      "tokens_est": 5160
+    },
+    "rep_transcript": {
+      "selected": [
+        "ui-ux-readability"
+      ],
+      "missing": [],
+      "forbidden": [
+        "ui-ux-readability"
+      ],
+      "tokens_est": 4214
+    }
+  }
+}

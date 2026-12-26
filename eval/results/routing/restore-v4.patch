@@ -1,0 +1,146 @@
+--- a/tools/select_skills.py
++++ b/tools/select_skills.py
+@@ -63,15 +63,8 @@
+             for match in re.finditer(f" {phrase}(?= )", normalized)
+         )
+ 
+-    # Resolve per request. Never mutate the shared catalog between tasks.
+-    requirements = {}
+     scored = []
+     for s in catalog.get("skills", []):
+-        required = list(s.get("requires") or [])
+-        for dep, cues in s.get("requires_when", {}).items():
+-            if dep not in required and any(map(matches, cues)):
+-                required.append(dep)
+-        requirements[s["id"]] = required
+         score = 0.0
+         reasons = []
+         if task_type and task_type in {t.lower() for t in s.get("task_types", [])}:
+@@ -100,13 +93,6 @@
+         if dmatches:
+             score += 3.0 + 0.5 * (len(dmatches) - 1)
+             reasons.append("defects=" + ",".join(sorted(dmatches)))
+-        for groups in s.get("intent_groups", []):
+-            # Require one cue from each group so timing alone cannot imply input feel.
+-            hits = [next(filter(matches, group), None) for group in groups]
+-            if hits and all(hits):
+-                score += 3.0
+-                reasons.append("intent=" + "+".join(hits))
+-                break
+         strong = {t for t in s.get("strong_triggers", []) if matches(t)}
+         weak = {t for t in s.get("query_triggers", []) if matches(t)} - strong
+         # An isolated topic in free prose can be incidental. Require a phrase,
+@@ -114,7 +100,6 @@
+         if not (task_type or genre or defects) and len(normalized.split()) > 1:
+             single = {
+                 t for t in strong if t.isalnum()
+-                and not normalized.startswith(f" {t} ")
+                 and not any(matches(f"{verb} {t}") for verb in ("enable", "disable", "add", "tune"))
+             }
+             strong -= single
+@@ -124,7 +109,7 @@
+             reasons.append("query=" + ",".join(sorted(strong | weak)))
+         if score >= min_score:
+             scored.append({"id": s["id"], "score": round(score, 2), "reasons": reasons,
+-                           "requires": required,
++                           "requires": s.get("requires", []) or [],
+                            "context_tokens_est": s.get("context_tokens_est")})
+ 
+     scored.sort(key=lambda x: (-x["score"], x["id"]))
+@@ -136,14 +121,14 @@
+     while changed:
+         changed = False
+         for sid in list(selected_ids):
+-            for req in requirements[sid]:
++            for req in selected_ids and (by_id.get(sid, {}).get("requires") or []):
+                 if req not in selected_ids:
+                     selected_ids.append(req)
+                     changed = True
+     overflow = len(selected_ids) > max_skills
+     selected = [next(x for x in scored if x["id"] == sid) if any(x["id"] == sid for x in scored)
+                 else {"id": sid, "score": 0.0, "reasons": ["prerequisite"],
+-                      "requires": requirements[sid],
++                      "requires": by_id.get(sid, {}).get("requires") or [],
+                       "context_tokens_est": by_id.get(sid, {}).get("context_tokens_est")}
+                 for sid in selected_ids]
+     total_tokens = sum(int(s.get("context_tokens_est") or 0) for s in selected)
+--- a/router/catalog.yaml
++++ b/router/catalog.yaml
+@@ -1,7 +1,7 @@
+ # Machine-readable routing catalog for game-design skills.
+ # The selector (tools/select_skills.py) returns a minimal sufficient set; it never loads the
+ # whole library by default. Skills must still be discoverable via their SKILL.md description.
+-version: 5
++version: 4
+ entry_skill: game-design-router
+ max_skills_default: 3
+ min_score: 2.5
+@@ -18,7 +18,7 @@
+     platforms: [any]
+     domains: [production, motivation_progression]
+     defect_triggers: [vague_brief, misaligned_scope, unclear_audience, feature_wishlist]
+-    query_triggers: [brief, concept, pitch, audience, scope, constraints, one-page, one pager]
++    query_triggers: [brief, concept, pitch, audience, scope, constraints, one-page]
+     strong_triggers: [concept brief, pillars, target audience, game pitch, one-pager]
+     requires: []
+     context_tokens_est: 2352
+@@ -33,7 +33,7 @@
+     platforms: [any]
+     domains: [core_loop, systems]
+     defect_triggers: [unclear_goal, weak_core_loop, meaningless_choice, flat_systems]
+-    query_triggers: [verb, choice, decision, each time, every turn, system, mechanic, loop]
++    query_triggers: [verb, choice, decision, system, mechanic, loop]
+     strong_triggers: [core loop, gameplay loop, tradeoff, trade-off, dominant strategy, meaningful choice, state machine, state machines]
+     requires: []
+     context_tokens_est: 2513
+@@ -48,8 +48,8 @@
+     platforms: [any]
+     domains: [economy, motivation_progression, systems]
+     defect_triggers: [economy_inflation, flat_progression, grind, dark_patterns, reward_imbalance]
+-    query_triggers: [faucet, sink, reward, xp, upgrade, payouts, coin, unlocks, leveling, level curve, battle pass]
+-    strong_triggers: [xp curve, skill tree, upgrade costs, economy, currency, currencies, pricing, monetization, inflation, progression, sinks, loot, rewards, inventory credit, shop, payout, gold sink]
++    query_triggers: [faucet, sink, reward, xp, upgrade, payouts, coin, level curve, battle pass]
++    strong_triggers: [economy, currency, currencies, pricing, monetization, inflation, progression, sinks, loot, rewards, inventory credit, shop, payout, gold sink]
+     requires: [core-loop-design]
+     context_tokens_est: 2647
+     status: candidate
+@@ -63,7 +63,7 @@
+     platforms: [any]
+     domains: [level_design, difficulty_encounter, visual_perception]
+     defect_triggers: [player_lost, hard_to_navigate, confusing_layout, unfair_encounter, empty_level]
+-    query_triggers: [level, layout, paths, spawn, ambushes, flanking, routes, encounter, pacing, cover, jump]
++    query_triggers: [level, layout, paths, spawn, ambushes, encounter, pacing, cover, jump]
+     strong_triggers: [blockout, greybox, graybox, wayfinding, navigation, sightlines, softlock, route lengths, level layout, level design, encounter design]
+     requires: []
+     context_tokens_est: 4181
+@@ -79,8 +79,6 @@
+     domains: [game_feel, technical_art]
+     defect_triggers: [sluggish_controls, weak_feedback, input_latency, over_juiced, floaty_movement]
+     query_triggers: [feel, juice, latency, frame rate, camera, animation, feedback, coyote]
+-    intent_groups:
+-      - [[jump, jumping, tap, press, pressed, grab], [ledge, landing, landed, leaving, platform, midair], [early, late, before, after, forgiving, forgiveness, misses]]
+     strong_triggers: [hitstop, hit pause, screen shake, camera shake, rumble, input buffering, input buffer, input forgiveness, jump forgiveness, coyote time, game feel, input lag, input window, input windows, early input, late input, recoil, parry]
+     requires: []
+     context_tokens_est: 2813
+@@ -171,7 +169,7 @@
+     domains: [analytics_playtest, evaluation]
+     defect_triggers: [no_playtest, unmeasured_fun, bad_survey, analytics_gaps, overclaiming_results]
+     query_triggers: [test plan, sample size, session, first-time players, instrument, metric, experiment]
+-    strong_triggers: [telemetry events, retention rate, event logging, playtest, playtesting, playtests, external playtest, telemetry, analytics, test script, playtesters, think aloud, survey, trials, usability study, user testing, measurement window]
++    strong_triggers: [playtest, playtesting, playtests, external playtest, telemetry, analytics, test script, playtesters, think aloud, survey, trials, usability study, user testing, measurement window]
+     requires: []
+     context_tokens_est: 2557
+     status: candidate
+@@ -202,10 +200,8 @@
+     defect_triggers: [boring_generation, seed_bugs, unreachable_content, pcg_unverifiable, unfair_layouts]
+     query_triggers: [generate, generation, seed, seeds, noise, dungeon, wave function, pcg, rolls, variety, replayability]
+     strong_triggers: [procgen, procedural, procedural generation, seeded, generator, random generation, randomize, randomise]
+-    requires: []
+-    requires_when:
+-      level-blockout-encounters: [dungeon, dungeons, level, levels, map, maps, terrain, floor, floors, spawn, walkable, rooms, maze, mazes, paths, reachability]
+-    context_tokens_est: 3119
++    requires: [level-blockout-encounters]
++    context_tokens_est: 3064
+     status: candidate
+ 
+   - id: implementation-qa

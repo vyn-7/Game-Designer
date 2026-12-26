@@ -1,0 +1,23 @@
+id: B-VISUAL-002
+family: asset_planning
+title: The unrotatable station placards
+difficulty: platform
+capability: Compare atlas orientations under per-sprite bleed protection.
+skills_under_test:
+- asset-pipeline-budgets
+prompt: Pack 17 arrow placards into square 64 pixel atlas pages. Each is 18 pixels wide and
+  10 high with a 2 pixel gutter on each of its four sides, included in the footprint and never
+  shared. Use one uniform rectangular grid per page, no rotation, no margins. A previous estimate
+  used only the inner art. Compare both capacity estimates.
+deliverable: Return only a JSON integer array [actual placards per page, minimum pages for 17,
+  pages underestimated by ignoring gutters].
+rubric: asset_planning
+checks:
+- id: B-VISUAL-002-C1
+  kind: auto
+  description: Floor each axis separately for both footprints, then divide the batch size by
+    each capacity rounding up.
+expected:
+- 8
+- 3
+- 2

@@ -1,0 +1,282 @@
+# Claims for research stream GBENCH. Domain mostly 'evaluation'; rules for how THIS repo
+# builds and interprets its benchmark suite. Categories per CONVENTIONS.md.
+
+- id: C-GBENCH-001
+  claim: "Verify implementation-category bench cases with tests that run inside the game engine and assert runtime state (scene contents, collider interactions, animation states, objects in camera view), not just code diffs or build success."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-001, S-GBENCH-002]
+  qualifies: [S-GBENCH-014]
+  methodology: "333 Godot tasks graded by GDScript unit tests; deterministic, repeatable, each task has a human-verified reference solution"
+  confidence: high
+  conditions: "When the task has a checkable target state. Tests must only assert features explicitly requested in the instruction (GameDevBench rule)."
+  limitations: "Deterministic tests verify feature presence, not quality or feel; the authors chose this to avoid LLM-judge bias, which means aesthetic dimensions are outside the score."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-002
+  claim: "Provide screenshot and runtime capture for visual game tasks and test their effect against matched runs. GameDevBench measured gains for several model and harness combinations, with exceptions."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-001]
+  qualifies: [S-GBENCH-003]
+  methodology: "Within-benchmark ablations across 8 model/harness pairs: GPT-5.4 41.1%->52.0% with MCP screenshot + runtime-video; Claude Sonnet 4.5 28.8%->34.8%; Claude Haiku 4.5 13.8%->16.5-18.6%; gains positive for nearly all models, with isolated exceptions (Gemini 3 Flash ~flat, GPT-5.4 Mini in non-native harness)"
+  confidence: high
+  conditions: "Tasks with a visual or temporal component; feedback via editor-screenshot MCP server or Godot built-in runtime recording (models convert video to frames in Python)."
+  limitations: "Feedback cost rose up to 3.3x for GPT-5.4. GameCraft-Bench §5.1 found large differences in screenshot use between agents given access. Log actual inspections separately from tool availability. Observed use alone cannot establish that extra captures caused better results."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-003
+  claim: "Stratify our benchmark results by modality demand (code-only vs asset/scene-dependent) and never report an aggregate that hides the visual-task deficit."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-001]
+  qualifies: [S-GBENCH-003]
+  methodology: "Averaged across 8 agents with feedback: gameplay logic 51.4% vs 3D graphics 38.4%, 2D graphics 33.0%, UI 32.0%; weak models drop sharply on scene/contextual-editor tasks (Qwen3.5-397B 5.4% overall)"
+  confidence: high
+  conditions: "When comparing agents or skills on game tasks with mixed modality."
+  limitations: "The GameDevBench task labels simplify mixed tasks. In GameCraft-Bench §5.3, functional visuals and art/presentation correlate only weakly for Kimi-K2.6 (r=0.11). A single visual stratum can still conceal distinct failures of state communication and art direction."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-004
+  claim: "Report tutorial-derived feature checks as evidence of the specified behavior. They cannot by themselves establish open-ended design judgment."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-001]
+  qualifies: [S-GBENCH-005]
+  methodology: "Task-construction analysis: unit tests 'must only test for features explicitly requested in the instructions'; impact statement: none of the tasks involve creating assets; the paper measures agentic capability, not design quality"
+  confidence: high
+  conditions: "Applies to GameDevBench-style completion scores; they are valid evidence for implementation capability."
+  limitations: "The boundary concerns what the grader observes. A2Z GameSpec-Bench uses an explicit brief yet measures relationships among requirements through scenario replay. Such tests can establish integration and fidelity without measuring the quality of the original design decision."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-005
+  claim: "Score greenfield design cases with a multi-rubric over real gameplay evidence (mechanics, content depth, functional visuals, art/presentation), and report category breakdowns, because agents score far lower on content and art than on mechanics (a single 'it runs' score hides this)."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-003, S-GBENCH-021]
+  qualifies: []
+  methodology: "GameCraft-Bench: replay submitted interaction traces, record gameplay, rubric-guided multimodal judging; weights .15/.35/.15/.35; best agent 41.46% overall with Core Mechanics ~55% vs Content Depth ~39% for the same agents; PlayCompass shows rubric-guided loops add +14.0 points and humans prefer the results 25/30"
+  confidence: medium
+  conditions: "Open-ended generation tasks; rubric fixed before scoring (hidden rubric pattern); replayability of traces required."
+  limitations: "Rubric judging was performed by GPT-5.5 (a non-deterministic multimodal judge); paper does not report inter-rater reliability of rubric vs human scores beyond PlayCompass's 25/30 preference count."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-006
+  claim: "Gate implementation bench cases on a playable-through acceptance path: launch the game and require the core journey to complete via real input, not merely compile or pass component tests."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-004, S-GBENCH-014]
+  qualifies: []
+  methodology: "CEGame-Bench: 50 tasks, 5 engines; agents earn most integration points but reach the ending in only 16% of runs while engineer-built references score near max (artifact-to-play gap); Roblox Studio doc-compliance 91.3% vs play 35.7%; JAMER similarly finds compilation rates rise without runtime improvement"
+  confidence: medium
+  conditions: "Complete-game tasks; for scoped feature tasks, apply to the feature's play path."
+  limitations: "CEGame-Bench read at abstract depth; JAMER finding seen only through secondary citations."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-007
+  claim: "Do not assume results transfer across engines: run and report each engine's bench cases separately and never claim a Roblox skill improvement from Godot scores or vice versa."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-004]
+  qualifies: []
+  methodology: "No two of five engines rank agent configurations alike (Kendall's tau 0.14-0.62); same game usually scores higher on Unity/Unreal, which check more before play"
+  confidence: medium
+  conditions: "Cross-engine claims; also applies cross-version of the same engine."
+  limitations: "One benchmark (abstract read); tau range from 50 tasks may be noisy."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-008
+  claim: "For design-brief cases, encode the GDD as a dependency-aware contract (rules, constraints, prerequisite relations) and score GDD Fidelity with scenario replay plus adaptive playtesting; use requirement-specific feedback rather than generic self-revision."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-005]
+  qualifies: []
+  methodology: "100 long-form GDDs; fixed contract across agents and rounds; requirement-specific feedback improved GDD Fidelity +10.9% vs self-revision after two rounds"
+  confidence: medium
+  conditions: "When a written design document exists; contract fixed before evaluation to allow fair comparison."
+  limitations: "Preprint; judging chain partially automated; fidelity to the GDD is not the same as the GDD being well-designed."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-009
+  claim: "Include multi-turn requirement-change cases where the test set per build is derived from the request history (test what should hold now, including previously requested changes that persist), and track when regressions first appear."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-007, S-GBENCH-006]
+  qualifies: []
+  methodology: "3DGameAgentBench: 65 browser 3D games, 529 requests, replayed tests across saved builds; GRACE-Bench: single requirements spanning input/physics/rules/lifecycle/visual feedback with layered checks"
+  confidence: medium
+  conditions: "Existing-project repair/feature cases; 3DGameAgentBench authors note their cases are too narrow for benchmark-wide regression rates."
+  limitations: "3DGameAgentBench read at abstract depth only."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-010
+  claim: "Pin the agent harness and model (and reasoning effort) for every comparative run, and repeat key cells across a second harness before trusting harness-specific numbers."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-001]
+  qualifies: [S-GBENCH-004]
+  methodology: "Gemini 3 Flash fell 45.4% (native CLI) to 30.3% (OpenHands); GPT-5.4 Mini improved 36.9%->38.4% under the same harness swap; effort flag and confinement recorded in result metadata"
+  confidence: high
+  conditions: "Any with-skill vs without-skill comparison."
+  limitations: "CEGame-Bench reports different configuration rankings across five engines. Repeating a harness comparison on one engine does not isolate transfer to another. Keep engine and task fixed for the harness contrast, then report other engines separately."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-011
+  claim: "Do not infer engine-native game development ability from a frontend reconstruction score alone. Measure the target interaction and runtime directly."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-001]
+  qualifies: [S-GBENCH-003]
+  methodology: "Kimi K2.5 solves 91.3% of Design2Code but 18.9% of GameDevBench baseline"
+  confidence: high
+  conditions: "Choosing baselines or claiming generalization from non-game benchmarks."
+  limitations: "One model contrast cannot establish zero transfer. GameCraft-Bench §6 distinguishes browser-native games verified through interaction from static web output. Browser play can test game behavior in that environment without establishing engine-native competence."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-012
+  claim: "For level-generation bench cases, verify solvability with an automated solver and score quality, diversity, and controllability separately; do not accept 'plausible-looking' levels."
+  domain: level_design
+  category: benchmark_supported
+  supports: [S-GBENCH-010, S-GBENCH-011]
+  qualifies: [S-GBENCH-024]
+  methodology: "PCG Benchmark: 12 problems with per-problem quality/diversity/controllability metrics; LLM few-shot generators found very few feasible solutions on Zelda; Todd et al.: playability = ASTAR-verified solvability of Sokoban levels"
+  confidence: high
+  conditions: "Tile-based/puzzle level generation with formal representations; needs a solver or validity checker per problem."
+  limitations: "MarioGPT §4.2 operationalizes playability as completion by a particular A* controller on 250 generated levels. Failure by a bounded controller is inconclusive unless the search is complete for the rules. Report timeouts separately from proved impossibility. This does not measure player comprehension or enjoyment."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-013
+  claim: "Human-review every agent-authored benchmark task and test before inclusion (checklist-driven audit plus at least one experienced reviewer); do not trust agent-generated graders unreviewed."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-001]
+  qualifies: [S-BENCH-004]
+  methodology: "GameDevBench preliminary study of 41 agent-created tasks: 43% issue-free, 50% minor issues (off-camera scenes, tests asserting non-existent instructions), 7% major; hybrid agent-refinement + 8 human annotators (5 with game-dev experience) fixed the rest, <10 min per task"
+  confidence: high
+  conditions: "Any pipeline that auto-generates tasks or graders."
+  limitations: "The 7% figure concerns the preliminary sample, not the residual defect rate after review. SWE-bench Verified used three independent annotations and filtered by the highest severity. A single expert review is a local minimum, with no evidence here that it achieves equivalent detection or agreement."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-014
+  claim: "For Roblox Studio bench cases, use reproducible stateful editor sessions with both edit-mode scene checks and scripted play-mode checks, mirroring OpenGameEval's protocol."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-008, S-GBENCH-020]
+  qualifies: []
+  methodology: "84 human-curated core tasks, 13 models, 16 attempts each, executable checks on edited scene and simulated play; best 51.7% one-attempt; 6 tasks never solved"
+  confidence: low
+  conditions: "Roblox Studio tasks where scene state and play behavior can be scripted."
+  limitations: "Snippet-level reading only (ar5iv snippet + survey quotes + Roblox blog citation); numbers not independently confirmed from the primary PDF."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-015
+  claim: "Game-playing benchmark scores (BALROG, VideoGameBench, MineDojo, MineRL, Craftax, GVGAI-LLM, lmgame-Bench, Orak) are not evidence of game-design competence; use these environments only to playtest artifacts, not to score design quality."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-015, S-GBENCH-016, S-GBENCH-017, S-GBENCH-018, S-GBENCH-019]
+  qualifies: [S-GBENCH-023]
+  methodology: "Scope analysis of what each benchmark measures: long-horizon playing/reasoning (BALROG), real-time VLM play (VideoGameBench, best 0.48% completion v1), embodied task completion (MineDojo/MineRL/Craftax); none evaluates artifacts a designer produces"
+  confidence: high
+  conditions: "When citing agent capability numbers as design evidence."
+  limitations: "Playing and designing are related (a playable artifact must be completable); gg-bench's self-play learnability check is one machine-checkable bridge, but it covers learnability only."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-016
+  claim: "Budget and report the cost of visual feedback in evaluations: multimodal tooling raises cost (up to 3.3x for GPT-5.4 in GameDevBench), so record tokens/cost per condition alongside success rates."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-001, S-GBENCH-002]
+  qualifies: []
+  methodology: "Cost-vs-performance analysis across models/harnesses; Gemini 3 Flash most cost-efficient; GPT feedback cost 3.3x"
+  confidence: medium
+  conditions: "Any evaluation where feedback tools are enabled."
+  limitations: "Prices change; findings tied to specific 2026 model pricing."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-017
+  claim: "Use deterministic engine tests for implementation cases and structured rubrics over replayed gameplay for design cases; do not force either method to cover the other's territory."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-001, S-GBENCH-003]
+  qualifies: [S-GBENCH-006]
+  methodology: "GameDevBench rejects CLIP/LLM-judge proxies for feature correctness; GameCraft-Bench argues static inspection cannot verify interactive quality and adds replay + rubric judging; each paper documents the other approach's blind spot"
+  confidence: high
+  conditions: "Design dimension is formally checkable -> deterministic test; dimension is experiential -> rubric with recorded evidence (and human review where feasible)."
+  limitations: "GRACE-Bench found measured integration failures in 103 of 325 submissions that passed all gates and isolated behavior checks. A deterministic interaction test can check cross-system behavior even on a design task. Replay rubrics still need calibration for qualities that lack a deterministic oracle."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-018
+  claim: "Avoid comparing raw leaderboard scores across changed task sets. Record task count, benchmark version and exact engine build, then rerun matched cases before attributing a change to the agent."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-GBENCH-001, S-GBENCH-002, S-GBENCH-016]
+  qualifies: [S-GBENCH-003]
+  methodology: "GameDevBench v1 had 132 tasks (115 base + 17 variants), v2 has 333 (154 + 179 variants); in-paper best moved 53.8%->63.7%->70.6% (post-paper leaderboard) with the same name; VideoGameBench grew 10->23 games between versions; GameDevBench enforces exact Godot 4.4.1 for comparability"
+  confidence: high
+  conditions: "Any longitudinal comparison or citation of leaderboard numbers."
+  limitations: "Matching engine and task versions is insufficient for replay scores. GameCraft-Bench §5.2 repeated judgments on identical evidence and its Limitations section discusses judge API drift. Record the judge version and rubric too. Separate regrading archived evidence from rerunning the agent."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-019
+  claim: "Dimensions that require judgment - fun, genre coherence, art-direction consistency, player experience, level pacing - need this repository's own rubrics and human or player evidence; no existing game-dev benchmark scores them directly."
+  domain: evaluation
+  category: project_hypothesis
+  supports: [S-GBENCH-003, S-GBENCH-004, S-GBENCH-005]
+  qualifies: [S-GBENCH-001]
+  methodology: "Gap analysis across surveyed benchmarks: GameCraft-Bench scores presentation and content depth via rubric over replay evidence (closest attempt), CEGame-Bench gates on play completion, GameSpec-Bench on spec fidelity; none measures player enjoyment, genre fit beyond spec, or aesthetic quality of assets (GameDevBench excludes asset creation entirely)"
+  confidence: medium
+  conditions: "Applies to our mandatory rubric design for design-artifact categories in MANDATE 7.1."
+  limitations: "Hypothesis to be validated by our own pilot rubric studies; GameCraft's 4-category rubric is a reusable starting template."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-GBENCH-020
+  claim: "When auto-deriving bench tasks from tutorials or docs, require the pipeline to (1) ground tasks in an existing reference solution, (2) restrict tests to explicitly requested behavior, (3) run a checklist-based refinement pass, and (4) cap task ambiguity by human audit - the GameDevBench four-stage recipe."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-GBENCH-001, S-GBENCH-013]
+  qualifies: [S-BENCH-004]
+  methodology: "Four-stage pipeline (data prep, agent task construction with reference repo, checklist-driven agent refinement, human annotation incl. variants and easy/hard labels); produced 333 validated tasks with per-task verified solutions"
+  confidence: high
+  conditions: "Scaling our suite beyond hand-written cases; also applies to deriving tasks from our own skills documentation."
+  limitations: "SWE-bench Verified documents tests tied to a particular patch even when other valid fixes exist. A passing reference demonstrates feasibility only. Include alternate correct implementations in grader review and retain ambiguous design decisions as separate judgment tasks."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25

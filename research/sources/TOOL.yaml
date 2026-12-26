@@ -1,0 +1,87 @@
+- id: S-TOOL-001
+  title: "NVIDIA SkillEvaluator — multi-tier framework for evaluating AI agent skills and plugins"
+  authors: ["NVIDIA CORPORATION"]
+  year: 2026
+  venue: "GitHub repository (NVIDIA/SkillEvaluator)"
+  url: "https://github.com/NVIDIA/SkillEvaluator"
+  evidence_type: open_source
+  read_depth: full
+  accessed: 2026-12-25
+  version: "v1.5.0 / commit 54511aaf (2026-12-21); cloned and probed directly"
+  license: "Apache-2.0"
+  notes: "Keyless CLI: tier1 static validation (500+ rules; schema, version, PII, license, Unicode, script lint, harness-check over 7 agent profiles; security via SkillSpector/Gitleaks/Bandit/Semgrep), tier2 embedding dedup, tier3 live paired agent evaluation (Harbor+Docker). Probed: cloned at 54511aaf, installed from the clone with uv, ran quality-check, harness-check and validate --tiers 1 --no-llm on a minimal sample skill in /tmp."
+
+- id: S-TOOL-002
+  title: "Evaluating Skills, Not Just Agents: Agentic Continuous Evaluation of Skills (ACES)"
+  authors: ["NVIDIA (organisational; individual author list not verified — arXiv submitter 'Christopher Kevin')"]
+  year: 2026
+  venue: "arXiv 2608.20614 (accepted: Agent Skills '26 @ ACM CAIS 2026; KDD 2026 Workshop on Enterprise AI Agents, oral)"
+  url: "https://arxiv.org/abs/2608.20614"
+  evidence_type: benchmark
+  read_depth: abstract
+  accessed: 2026-12-25
+  version: "v1, submitted 2026-08-20"
+  notes: "Abstract only. 145 real skills (NVIDIA internal enterprise + public catalogs); scan-only vs LLM-judge Spearman rho = 0.14 (complementary facets); 947 scored paired cases across 58/64 production skills and 4 harnesses; mean composite Skill Lift 0.2134 (95% CI [0.1967, 0.2301]); outcome-only lift 0.1799; composite lift positive in 72.8% of paired cases."
+
+- id: S-TOOL-003
+  title: "SWE-Skills-Bench: Do Agent Skills Actually Help in Real-World Software Engineering?"
+  authors: ["Han, T., et al. (author list corroborated only via a citing paper, arXiv 2610.28069; arXiv submitter Tingxu Han)"]
+  year: 2026
+  venue: "arXiv 2603.15401"
+  url: "https://arxiv.org/abs/2603.15401"
+  evidence_type: benchmark
+  read_depth: abstract
+  accessed: 2026-12-25
+  version: "v2, 2026-10-27 (v1 2026-03-16 had 49 skills; v2 has 98)"
+  notes: "Abstract only. 98 public SWE skills x 10 requirements x 4 agent-model configurations = 3,920 paired with/without evaluations; per-skill classification Golden / Ineffective / Harmful; 92/98 skills no significant effect; average pass ratio 76.6% -> 76.9%; best gains +17.7 points (procedures agent would omit); harmful skills anchor the agent on their own templates and override task instructions, losses up to -17.0 points."
+
+- id: S-TOOL-004
+  title: "SWE-Skills-Bench — code and data repository"
+  authors: ["ControllableModel (organisation)"]
+  year: 2026
+  venue: "GitHub repository (ControllableModel/SWE-Skills-Bench)"
+  url: "https://github.com/ControllableModel/SWE-Skills-Bench"
+  evidence_type: open_source
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "main branch, README as of 2026-12-25; not cloned"
+  license: "MIT"
+  notes: "README read; not run. Harness: main.py CLI (run / list-skills / validate / show-report), eval.py scoring, 98-skill config YAML (repo, commit, image, setup, eval params), orchestrator with enroot (used for reported results) and Docker backends, agent drivers for Claude Code and Codex, hidden test suites per requirement. Reported results ran on an HPC cluster with enroot."
+
+- id: S-TOOL-005
+  title: "anthropics/skills — skill-creator (skill for creating, evaluating and improving skills)"
+  authors: ["Anthropic"]
+  year: 2026
+  venue: "GitHub repository (anthropics/skills, path skills/skill-creator)"
+  url: "https://github.com/anthropics/skills/tree/main/skills/skill-creator"
+  evidence_type: open_source
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "main branch as of 2026-12-25; directory listing + secondary descriptions only"
+  license: "Apache-2.0"
+  notes: "Directory contains SKILL.md, agents/, eval-viewer/, references/, scripts/, LICENSE.txt. Per secondary writeups (treq.dev, aicraftbook.com — corroboration only): includes quick_validate.py / package_skill.py scripts, an eval loop that grades test runs with and without the skill using a grader subagent, and description tuning via `claude -p` (requires Claude Code). The anthropics/skills repo itself has no repo-wide CI/lint for skills; validators live inside the skills."
+
+- id: S-TOOL-006
+  title: "skills-ref — Agent Skills reference library and CLI"
+  authors: ["agentskills (organisation; Agent Skills specification project)"]
+  year: 2026
+  venue: "GitHub repository (agentskills/agentskills, path skills-ref)"
+  url: "https://github.com/agentskills/agentskills/blob/main/skills-ref/README.md"
+  evidence_type: open_source
+  read_depth: full
+  accessed: 2026-12-25
+  version: "README at commit 83021e2 as of 2026-12-25"
+  license: "Apache-2.0"
+  notes: "`skills-ref validate` checks SKILL.md frontmatter validity and naming conventions; also read-properties and to-prompt (XML <available_skills> block). README states verbatim: 'This library is intended for demonstration purposes only. It is not meant to be used in production.' Not installed or run by us."
+
+- id: S-TOOL-007
+  title: "Agent Skills Specification (agentskills.io)"
+  authors: ["Agent Skills specification project"]
+  year: 2026
+  venue: "official docs (agentskills.io/specification)"
+  url: "https://agentskills.io/specification"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "specification as of 2026-12-25"
+  notes: "Skill = directory with SKILL.md (YAML frontmatter + markdown) plus optional scripts/, references/, assets/. Frontmatter: name required (<=64 chars, lowercase/numbers/hyphens, no leading/trailing hyphen, must match directory per validator behaviour we observed), description required (<=1024 chars), optional license/compatibility/metadata/allowed-tools. Recommends skills-ref validate."

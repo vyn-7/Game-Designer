@@ -1,0 +1,254 @@
+# Stream BENCH — claims about how to design and evaluate agent skills,
+# derived from agent-skill evaluation benchmarks (2024-2026).
+
+- id: C-BENCH-001
+  claim: "Evaluate every skill as a paired with-skill vs without-skill comparison on identical tasks, environments, model and harness; only the paired delta isolates the skill's contribution."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-BENCH-001, S-BENCH-002]
+  qualifies: [S-BENCH-012]
+  methodology: "SkillsBench: 87 tasks x 18 model-harness configs, 3 trials/cell, paired deltas; SWE-Skills-Bench: 3,920 paired skill-free/skill-assisted runs. WebDev-Skills-Bench shows paired deltas alone still confound content effects with prompt-length effects."
+  confidence: high
+  conditions: "Any claim that a skill 'helps'; applies to our eval/ comparative runs (release gates 6-7)."
+  limitations: "A paired design does not by itself separate 'more context' from 'better procedure'; add length-matched controls [C-BENCH-002]. Single-run pairs are noisy; SWE-Skills-Bench ran each arm once, SkillsBench used 3 trials."
+  used_by: [game-concept-brief, implementation-qa]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-BENCH-002
+  claim: "Add a length-matched irrelevant-content control condition when measuring skill gains, so content effects can be separated from the effect of simply adding context tokens."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-BENCH-012]
+  qualifies: [S-BENCH-001]
+  methodology: "WebDev-Skills-Bench: four matched conditions incl. length-matched irrelevant skill; found some models are 'length-distracted' (irrelevant skill reproduces most of the loss) and others 'content-misled'. SkillsBench itself flags the missing length-matched baseline as an open limitation."
+  confidence: medium
+  conditions: "Whenever a skill adds >~1k tokens to context and the comparison is meant to justify the skill's content."
+  limitations: "Single web-development study at abstract read depth; control design (what text counts as 'irrelevant') is not standardized."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-BENCH-003
+  claim: "Score code- and artifact-producing tasks with deterministic executable verifiers (tests that run the deliverable and check concrete outputs), not LLM-as-judge."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-BENCH-001, S-BENCH-002, S-BENCH-005]
+  qualifies: [S-BENCH-004]
+  methodology: "SkillsBench and SWE-Skills-Bench both use deterministic pytest batteries and reject LLM judging; SWE-bench runs FAIL_TO_PASS/PASS_TO_PASS tests. OpenAI's Verified report documents how auto-extracted tests can be overly specific, test requirements absent from the issue text, or unrelated to the issue."
+  confidence: high
+  conditions: "When the deliverable is code, data, or a structured artifact with checkable properties."
+  limitations: "Deterministic tests verify only what they encode; they can reject valid solutions that meet the human requirement but not the test (Verified's scikit-learn case), or favor one implementation. Verifiers themselves need human review [C-BENCH-016]."
+  used_by: [implementation-qa]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-BENCH-004
+  claim: "Score with a graded battery (fraction of independent checks passed / pass ratio per requirement) rather than a single binary pass flag, so partial gains and partial regressions are visible."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-BENCH-001, S-BENCH-002]
+  qualifies: [S-BENCH-014]
+  methodology: "SkillsBench reports the fraction of pytest checks passed. SWE-Skills-Bench found identical verifier outcomes in 2,711 of 3,920 paired requirements and pass-ratio differences of at least 0.5 in 240 pairs."
+  confidence: high
+  conditions: "Any benchmark case whose deliverable decomposes into >=5 checkable behaviors."
+  limitations: "S-BENCH-014 describes binary, weighted and hybrid scoring. Report partial credit for diagnosis. A critical failure such as losing a save must still block release regardless of the mean. Five checks is a local convention, not a measured threshold."
+  used_by: [implementation-qa]
+  tested_in_repo: false
+  last_verified: 2026-12-26
+
+- id: C-BENCH-005
+  claim: "Keep a skill focused: at most ~3 modules and compact/standard length. SkillsBench ablations: 1 skill +18.0 pp, 2-3 skills +19.0 pp, >=4 skills only +10.1 pp; compact +19.0 and standard +21.5 pp vs detailed +14.5 and comprehensive documentation +0.7 pp."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-BENCH-001]
+  qualifies: [S-BENCH-012]
+  methodology: "SkillsBench design-factor ablations (Appendix F, reported in section 5.1.3) over the 87-task paired benchmark."
+  confidence: high
+  conditions: "Task-facing SKILL.md bodies; matches Anthropic's <500-line body guidance and the repo's context budget (<=500 lines / ~5000 tokens)."
+  limitations: "Ablation cell sizes and per-task variance are not reported in the main text; WebDev results show that even small focused injections can net-hurt on some model-project pairs, so focus is necessary but not sufficient."
+  used_by: [game-concept-brief, implementation-qa, procedural-generation, production-iteration]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-BENCH-006
+  claim: "A skill helps only when it supplies a concrete procedure the agent would otherwise omit; measure the marginal delta against the configuration's default behavior rather than assuming content relevance implies utility."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-BENCH-002]
+  qualifies: [S-BENCH-001]
+  methodology: "SWE-Skills-Bench case studies: viper-configuration (+17.7 pts) because 20/40 unassisted runs never used the expected library; vitest-unit-testing Golden only in the one configuration that failed to install the toolchain otherwise. SkillsBench: domains with strong pretraining coverage (math, SWE) gain least."
+  confidence: high
+  conditions: "Deciding what to put in a skill: capture procedures observed missing in baseline trajectories, not knowledge the model already applies."
+  limitations: "Baseline behavior shifts with model/harness updates, so the marginal value must be re-measured over time; a skill tied to one model's known gaps may become dead weight."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-BENCH-007
+  claim: "Test a skill under every model-harness configuration it will ship to; measured utility barely transfers across configurations (cross-config delta correlations -0.11 to 0.21; 40/98 skills change sign between two harnesses on the same model)."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-BENCH-002, S-BENCH-001, S-BENCH-012, S-BENCH-009]
+  qualifies: [S-BENCH-014]
+  methodology: "SWE-Skills-Bench Finding 4 (sign-flips, near-zero cross-config correlation); SkillsBench Finding 3 (same model differs up to ~8 pp across harnesses); WebDev: skill rankings transfer weakly across models. Anthropic docs independently instruct testing with all target models."
+  confidence: high
+  conditions: "Before declaring a skill 'released' or reusing a third-party skill; also after any model or harness upgrade."
+  limitations: "SWE-Skills-Bench ran each requirement once per arm and configuration. Six skills were positive in all four configurations and five negative in all four. S-BENCH-014 explains trial variability. Repeat paired runs before attributing an individual sign change to the harness. Restrict conclusions to tested configurations."
+  used_by: [implementation-qa]
+  tested_in_repo: false
+  last_verified: 2026-12-26
+
+- id: C-BENCH-008
+  claim: "Treat 'skill added' as a hypothesis to falsify: compute per-skill paired deltas, classify (helpful / no effect / harmful), and remove, scope-limit or rewrite skills with consistent negative deltas instead of shipping them because the content looks right."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-BENCH-002, S-BENCH-010, S-BENCH-011]
+  qualifies: [S-BENCH-001]
+  methodology: "SWE-Skills-Bench: 92/98 Ineffective, 2 Harmful (asyncio-patterns -16.96 pts in every configuration); sign-flip test. Harmful-paper: 307 attributed failures incl. 182 efficiency regressions. Regression Tax: best skills win by regressing less. SkillsBench limits: only 13/87 tasks show negative deltas at bundle level, so harm is skill-task-specific, not universal."
+  confidence: high
+  conditions: "Release gate 6/7 decisions and any periodic re-evaluation; especially for skills providing templates or procedures rather than missing APIs."
+  limitations: "Statistical power: 10 requirements per skill (SWE-Skills-Bench) detects only large effects; 'Ineffective' means undetected effect, not zero effect."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-BENCH-009
+  claim: "Never hard-code deliverable paths, filenames, or boilerplate in skill templates, and state explicitly in every skill that explicit task/project instructions take precedence over the skill's defaults; template anchoring that overrides task instructions is the dominant documented harm (33% of <=-50-point regressions were misplaced deliverables, always in the skill-assisted run)."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-BENCH-002, S-BENCH-011]
+  qualifies: [S-BENCH-009]
+  methodology: "SWE-Skills-Bench github-actions-templates case study: skill template's path (.github/workflows/) overrode the task's explicit ci/ path, 16-check score fell 100 -> 12.5; 39/118 large regressions had missing/misplaced deliverables in the assisted arm only. Regression Tax names this 'grounding displacement'."
+  confidence: high
+  conditions: "All skill authoring; templates allowed only as abstract shapes with placeholders, never copy-paste-ready with concrete paths."
+  limitations: "Anthropic's own guidance prescribes exact low-freedom scripts for genuinely fragile operations (e.g. DB migrations); the resolution is: exact steps where the domain is brittle and paths are intrinsic, abstract guidance wherever the task may legitimately vary."
+  used_by: [asset-pipeline-budgets, game-concept-brief, game-feel-juice, implementation-qa, procedural-generation, production-iteration]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-BENCH-010
+  claim: "Give heavyweight procedures an applicability boundary and a lightweight fallback. Within the Excessive Procedure category, one study attributed 67 cases to excessive verification and 30 to heavy implementation pipelines."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-BENCH-010, S-BENCH-001]
+  qualifies: [S-BENCH-011, S-BENCH-009]
+  methodology: "Harmful-paper taxonomy over SkillsBench + SWE-Skills-Bench failures; SkillsBench trajectory audit found the three negative-delta patterns (heavyweight pipeline, displaces stronger default, undebuggable solver) share one root cause — a single 'correct' pipeline without applicability boundaries or fallbacks — and proposes a complexity contract in frontmatter."
+  confidence: high
+  conditions: "Skill sections 'Procedure' and 'Verification': mark optional/paid steps, and write the fallback into the skill body, not a separate doc."
+  limitations: "S-BENCH-010 reports 307 total failures across categories. Its abstract ranks these causes only within Excessive Procedure. S-BENCH-011 reports regressions when skills suppressed verification in office automation. S-BENCH-009 recommends tightly constrained steps for fragile operations. Keep required safety and correctness checks on both paths. A complexity contract remains a proposal."
+  used_by: [asset-pipeline-budgets, game-feel-juice, implementation-qa, procedural-generation, production-iteration]
+  tested_in_repo: false
+  last_verified: 2026-12-26
+
+- id: C-BENCH-011
+  claim: "Measure and budget skill cost (added tokens, wall-clock, tool calls) alongside success in every evaluation; efficiency regressions outnumber functional failures (182 vs 125) and token overhead reached +72-394% in web-dev paired runs."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-BENCH-010, S-BENCH-012]
+  qualifies: [S-BENCH-010]
+  methodology: "Harmful-paper failure counts and cost-regression analysis; WebDev-Skills-Bench paired token measurements. Qualifier: efficiency regressions were NOT explained by prompt length alone — skills also inflate execution behavior (excessive verification loops, heavy pipelines), so token budgets must be enforced behaviorally, not just by prompt size."
+  confidence: high
+  conditions: "Release gate 7; keep a per-skill measured cost record next to its pass deltas."
+  limitations: "Cost figures are model- and harness-specific; absolute numbers will drift. No accepted cost-effectiveness threshold exists yet — set repo-specific budgets (context <=500 lines per skill) before evaluating."
+  used_by: [implementation-qa]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-BENCH-012
+  claim: "Audit skills at two levels: a skill present in context can change behavior (osmosis) and even suppress the agent's own verification even when its procedure is never invoked — so evaluate both description-triggering behavior and full-load behavior, and compare against a no-skill reference run when triaging failures."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-BENCH-011, S-BENCH-010]
+  qualifies: []
+  methodology: "Regression Tax: description osmosis and verification displacement as regression causes over ~6,000 runs; Harmful-paper differential analysis uses no-skill or semantically matched skill reference runs for attribution."
+  confidence: medium
+  conditions: "Router design (descriptions must be accurate and non-inflationary) and failure triage for our benchmark suite."
+  limitations: "Both sources at abstract depth; osmosis magnitude for our domain unmeasured — flagged as a repo test [see syntheses/BENCH.md]."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-BENCH-013
+  claim: "Default to compact anti-pattern rules (do/don't with conditions) over example-heavy content; in a decomposition of helpful skills, cheap anti-pattern rules carried the most reliable benefit, while example code helped weaker models but hurt the strongest."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-BENCH-012]
+  qualifies: []
+  methodology: "WebDev-Skills-Bench leave-one-out component ablations (C3) of helpful skills across four models."
+  confidence: medium
+  conditions: "Skill authoring when choosing between worked examples and rule lists; keep large examples in load-on-demand reference files."
+  limitations: "Single study, abstract depth; 'weaker models benefit from examples' means examples are not banned, they are conditional — decide per supported model matrix."
+  used_by: [asset-pipeline-budgets, game-feel-juice, procedural-generation, production-iteration]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-BENCH-014
+  claim: "Do not assume agents can author adequate skills for themselves: model self-generated skill packs did not reproduce the curated-skill gain in SkillsBench's self-generated condition (deficit mixes content quality with discovery/creator-solver interference)."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-BENCH-001]
+  qualifies: []
+  methodology: "SkillsBench third arm (agent authors skills with Anthropic skill-creator, then solves) evaluated on dedicated-harness configurations (Appendix D.6, summarized in sections 4 and 6.1)."
+  confidence: medium
+  conditions: "Scope of our project: human/agent-curated skills with review; agent-authored skills are a research direction, not a substitute for the library."
+  limitations: "Evaluated on 3 harness configurations only; per-arm numbers live in an appendix this stream did not read; effect conflates creation quality with loading behavior."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-BENCH-015
+  claim: "Expect the largest skill gains where model pretraining coverage is thin (SkillsBench: Natural Science +28.8 pp, Media/Content +24.1 pp vs Math +9.7 pp, SWE +11.6 pp) — and measure, don't presume, gains for a niche domain like game design."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-BENCH-001]
+  qualifies: [S-BENCH-012]
+  methodology: "SkillsBench domain-level analysis across 8 domains; WebDev-Skills-Bench as the limiting case: a domain with many public skills and strong model priors showed net-negative mean injection effects."
+  confidence: medium
+  conditions: "Prioritizing which of our domains get skills first; game-design knowledge is plausibly 'thin-coverage' but this is an analogy, not a measurement."
+  limitations: "Domain deltas are confounded with which curated skills happened to exist per domain; transfer to game design is extrapolation."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-BENCH-016
+  claim: "Before trusting any benchmark score, human-validate the tasks themselves: clear problem statements, tests that accept all valid solutions, reproducible environments (SWE-bench Verified method: 3 annotators, 0-3 severity, ensemble takes max, drop any sample flagged >=2)."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-BENCH-004, S-BENCH-003, S-BENCH-006]
+  qualifies: [S-BENCH-015]
+  methodology: "OpenAI/SWE-bench Verified annotation campaign: 1,699 samples screened by 93 developers; the three documented defect classes (overly specific or unrelated tests, underspecified statements, environment setup failures) each cause valid solutions to be scored as failures."
+  confidence: high
+  conditions: "Authoring and annually re-auditing bench/cases for this repo; also when adopting any external benchmark slice."
+  limitations: "S-BENCH-015 found material test or specification issues in 59.4% of 138 previously screened problems selected for inconsistent o3 success. This is a failure-enriched subset, not a corpus prevalence estimate. Re-audit repeatedly failing cases against plausible alternative solutions even after independent human review."
+  used_by: [implementation-qa]
+  tested_in_repo: false
+  last_verified: 2026-12-26
+
+- id: C-BENCH-017
+  claim: "Make discovery work: the name/description frontmatter is what the router sees, so write specific third-person descriptions carrying both what the skill does and when to use it, keep SKILL.md bodies under ~500 lines, and push detail into load-on-demand reference files (progressive disclosure)."
+  domain: agent_skills
+  category: technically_verified
+  supports: [S-BENCH-008, S-BENCH-009]
+  qualifies: [S-BENCH-011]
+  methodology: "Anthropic engineering blog (mechanism of progressive disclosure, description-driven triggering) + official authoring best practices (500-line budget, description checklist, >=3 test evaluations). Qualifier: description osmosis means an over-broad description alone changes behavior — keep descriptions narrow so uninvoked skills do not steer the agent."
+  confidence: high
+  conditions: "All SKILL.md frontmatter and router/catalog entries in this repo; matches our required sections and context budget."
+  limitations: "Vendor documentation, not an independent experiment; the 500-line figure is a recommendation without a published ablation."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-BENCH-018
+  claim: "Control leakage when building skill evaluations: author tasks independently of the skills under test, never name the required skill in the task text, and reject tasks whose solution is encoded in a skill (task-specific paths, magic numbers, verbatim commands)."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-BENCH-001]
+  qualifies: [S-BENCH-002]
+  methodology: "SkillsBench construction gates: contributors author skills independently of tasks; automated leakage gate + human review; tasks never name skills (progressive-disclosure discovery only). Qualifier: SWE-Skills-Bench deliberately does the opposite (requirements derived from the skill) to test claimed capabilities — valid for per-skill profiling but it measures the skill's claims, not the natural task distribution."
+  confidence: high
+  conditions: "Authoring bench/cases for skills_under_test; review gate for new cases."
+  limitations: "Leakage detection is heuristic (filenames, magic numbers, AI-text detection for instructions); subtle leakage can pass the gate. The two benchmarks' opposite designs imply our suite needs both leak-free task cases and skill-claims-profiling cases."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25

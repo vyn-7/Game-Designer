@@ -1,0 +1,27 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: asset_planning
+criteria:
+  - id: AST-R1
+    criterion: "The asset list covers every object the level and system docs reference, with no missing and no unused assets."
+    kind: auto
+    check: "Script cross-references asset names against doc references and reports missing assets and assets that nothing references."
+  - id: AST-R2
+    criterion: "Every asset entry carries budget numbers (polycount, texture size, draw calls) within the stated platform budgets."
+    kind: auto
+    check: "Script checks each entry's numbers against the platform budget table and sums per-scene budgets, flagging any scene that overruns."
+  - id: AST-R3
+    criterion: "The plan maximizes reuse through kits, modular sets, and variants, with a stated reuse ratio."
+    kind: llm_judge
+    check: "Judge question: 'Quote the stated reuse ratio and how the plan achieves it; flag one-off assets that a kit or variant should cover.' Evidence: the asset list with kit groupings. Judge is blinded to author and condition labels."
+  - id: AST-R4
+    criterion: "A representative space assembles from planned kit pieces alone, without custom one-offs."
+    kind: visual
+    check: "Capture: one full space built only from kit pieces, prescribed three-quarter viewpoint, 1080p PNG. Comparison: judged against the kit list; any object outside the kit list fails the criterion."
+  - id: AST-R5
+    criterion: "Negative: scope threats (assets no doc references, budgets exceeding the platform) are cut or downgraded explicitly."
+    kind: llm_judge
+    check: "Judge question: 'Identify assets or budgets that exceed scope and state whether the plan cuts or downgrades each explicitly.' Evidence: the cross-reference table and budget sums. Judge is blinded to author and condition labels."
+  - id: AST-R6
+    criterion: "The priority order (must, should, cut) matches what the core loop needs first."
+    kind: human
+    check: "Reviewers check each must-tier asset against the core loop's dependencies and flag assets prioritized above loop-critical ones; disagreements are recorded with written rationale in the run log."

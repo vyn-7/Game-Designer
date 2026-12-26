@@ -1,0 +1,191 @@
+- id: S-UX-001
+  title: "Xbox Accessibility Guideline 101: Text display (XAG v3.2)"
+  authors: ["Microsoft (Xbox game accessibility team)"]
+  year: 2026
+  venue: "official docs (learn.microsoft.com Xbox Accessibility Guidelines; docs.xbox.com is the current home, this page an archive copy)"
+  url: "https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/101"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "XAG v3.2 per docs.xbox.com index; page itself marked 'kept as an archive and is no longer being updated'; no explicit publication date shown"
+  notes: "Minimum default text size measured as body height (ascender+x-height+descender): console 26px@1080p / 52px@4K; PC/VR 18px@1080p / 36px@4K; mobile/Xbox Game Streaming 18/36/72px at 100/200/400 DPI, scaling linearly with DPI. Text scaling up to 200% of minimum without loss of content, functionality or meaning; no two-axis scrolling; at least one sans-serif and one non-stylized font option. Spacing defaults for >2-line blocks: line width <=80 chars (40 CJK), line spacing >=1.5x, paragraph spacing >=2x line spacing, letter spacing >=0.12x, word spacing >=0.16x font size. Platform screen magnification is explicitly NOT an appropriate mitigation for small text. Pixel-inclusion rule for outlines: count only pixels with >2:1 contrast to background."
+
+- id: S-UX-002
+  title: "Xbox Accessibility Guideline 102: Contrast (XAG v3.2)"
+  authors: ["Microsoft (Xbox game accessibility team)"]
+  year: 2026
+  venue: "official docs (learn.microsoft.com Xbox Accessibility Guidelines)"
+  url: "https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/102"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "XAG v3.2; archive copy"
+  notes: "Contrast summary chart: standard-size text and important visual elements 4.5:1; large-scale text/elements 3:1 (large = 52px@1080p console, 36px@1080p PC/VR); inactive-element text 3:1; high-contrast mode 7:1 for all UI; placeholder/input text 4.5:1 (3:1 large). Measure text over non-solid backgrounds against the LOWEST-contrasting area. General approaches: solid/opacity-adjustable backgrounds behind text, player color options, high-contrast mode support, borders/outlines. Caveat stated in-source: some players with cognitive disabilities find very high-contrast UI harder to read, so contrast should be configurable, not just maxed."
+
+- id: S-UX-003
+  title: "Xbox Accessibility Guideline 104: Subtitles and captions (XAG v3.2)"
+  authors: ["Microsoft (Xbox game accessibility team)"]
+  year: 2026
+  venue: "official docs (learn.microsoft.com Xbox Accessibility Guidelines)"
+  url: "https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/104"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "XAG v3.2; archive copy"
+  notes: "Subtitles = speech text equivalents; captions = all-audio text equivalents incl. sound effects/music with direction. Guidelines: subtitles for all spoken content; speaker identified on speaker change; spatial indicators (arrows) for offscreen speakers/sounds; subtitles enabled by default or settable before first cutscene; caption types independently toggleable; platform-level caption settings used as defaults. Text standards: size >= XAG 101 minimum (larger defaults encouraged because subtitle text is ephemeral); scalable to >=200% of minimum; avoid >40 chars/line and >2 lines (3 exceptional); manual line breaks; mixed case (not ALL CAPS); at least one sans-serif option; solid configurable background; background opacity 0-100%; placement must survive 200% scaling without covering important UI; live preview of settings; FMV transcripts; sign-language interpretation for cutscenes."
+
+- id: S-UX-004
+  title: "Xbox Accessibility Guideline 117: Visual distractions and motion settings (XAG v3.2)"
+  authors: ["Microsoft (Xbox game accessibility team)"]
+  year: 2026
+  venue: "official docs (learn.microsoft.com Xbox Accessibility Guidelines)"
+  url: "https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/117"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "XAG v3.2; archive copy"
+  notes: "Covers (a) moving/blinking/scrolling/auto-updating content on UI screens containing text: provide control of update frequency and a mechanism to pause/stop/hide; (b) motion-sickness triggers: visual-vestibular mismatch explanation (head bob 'tricks' the brain while the body is still). Guidelines: avoid camera shake, camera bobbing, motion blur, mouse blur, weapon sway or provide per-effect off/intensity options (examples: Halo Infinite 0-100% sliders for screen shake/blur/speed lines; Cyberpunk 2077 additive camera motions); provide adjustable FOV; disable automatic camera movement; choose 1st/3rd person view. In-gameplay background motion around text is exempted but opaque text backgrounds are recommended."
+
+- id: S-UX-005
+  title: "Accessible Games Initiative — Clear Text tag (one of 24 player-facing accessibility tags)"
+  authors: ["Entertainment Software Association (Accessible Games Initiative)"]
+  year: 2025
+  venue: "official docs (accessiblegames.com tag pages; launched at GDC 2025)"
+  url: "https://accessiblegames.com/accessibility-tags/clear-text/"
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-25
+  version: "tag set of 24 launched 2025 (ESA announcement)"
+  notes: "Clear Text tag criteria: text in menus/control panels/settings is a reasonable size relative to screen resolution and typical viewing distance; font is less stylized or can be changed to one (e.g., sans serif); text has, or can be adjusted to, reasonable contrast against all backgrounds; subtitle text options live in the separate 'Large & Clear Subtitles' tag. Full 24-tag list includes clear text, large and clear subtitles, narrated menus, stick inversion, save anytime, difficulty levels, playable without button holds."
+
+- id: S-UX-006
+  title: "Accessibility Feature Tags v2.0.1 — Microsoft's test requirements for AGI tags"
+  authors: ["Microsoft"]
+  year: 2026
+  venue: "official docs (learn.microsoft.com/en-gb/gaming/accessibility/accessibility-feature-tags)"
+  url: "https://learn.microsoft.com/en-gb/gaming/accessibility/accessibility-feature-tags"
+  evidence_type: official_docs
+  read_depth: snippet
+  accessed: 2026-12-25
+  version: "v2.0.1"
+  notes: "Page NOT fetched directly; read only via search-result extract. Microsoft's published test requirements for Clear Text: minimum default text height in PC/console games 26px@1080p, 52px@4K, 17px@720p; sans-serif font or option; text contrast minimum 4.5:1 against all backgrounds (page writes '4:5:1' — typo for 4.5:1), with an opaque background container achieving that ratio as a sufficient alternative; applies to front-end menu text etc. Numbers mirror XAG 101; 17px@720p is unique to this page (snippet-level only)."
+
+- id: S-UX-007
+  title: "Game Accessibility Guidelines (GAG) — Basic level list and 'present subtitles in a clear, easy to read way' page"
+  authors: ["Game Accessibility Guidelines collaborators (studios, accessibility specialists, academics)"]
+  year: 2017
+  venue: "community-maintained accessibility guideline site (gameaccessibilityguidelines.com)"
+  url: "https://gameaccessibilityguidelines.com/if-any-subtitles-captions-are-used-present-them-in-a-clear-easy-to-read-way/"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "checklist copyright line 'Last updated Sept 20th 2017'"
+  notes: "Two pages fetched fully (basic list; subtitle presentation), contrast page read via excerpt. Subtitle page: ensure text >=46px@1080p by default or via options; solid/semi-opaque background (letterboxing) plus outline/shadow; max 40 chars/line and 2 lines per subtitle; mixed case not full caps; art direction must not take precedence over readability; common complaints = size, contrast, amount of text on screen. Basic list: the four most complained-about accessibility issues are remapping, text size, colorblindness, subtitle presentation (tracked via social media mentions + publisher feedback routes, with the caveat that most-complained-about is not most-needed). Contrast page: adopt the web's testable 4.5:1 foreground/background ratio; outline/shadow or plain backgrounds; contrast aids situational impairments (sunlight, small screen)."
+
+- id: S-UX-008
+  title: "WCAG 2.2 (W3C Recommendation) — Understanding pages for SC 1.4.3, 1.4.4, 1.4.11, 1.4.12, 2.2.2, 2.5.8"
+  authors: ["W3C (WAI)"]
+  year: 2023
+  venue: "official spec (w3.org/TR/WCAG22) with WAI Understanding pages"
+  url: "https://www.w3.org/TR/WCAG22/"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-26
+  version: "WCAG 2.2, W3C Recommendation"
+  notes: "Read six Understanding pages, not the full spec: SC 1.4.3 Contrast (Minimum) 4.5:1 text, 3:1 large text; SC 1.4.11 Non-text Contrast 3:1 for UI components and meaningful graphical objects, threshold not rounded (2.999:1 fails); SC 1.4.4 Resize Text — content usable at 200% via at least one scaling mechanism; SC 1.4.12 Text Spacing — no loss of content/functionality when user sets line height >=1.5x font size, paragraph spacing >=2x, letter spacing >=0.12x, word spacing >=0.16x; SC 2.5.8 Target Size (Minimum) — pointer targets >=24x24 CSS px or 24px-diameter circles centered on each target must not intersect (exceptions: spacing/equivalent/inline/user-agent/essential). SC 2.2.2 distinguishes motion lasting over five seconds from auto-updating content, which has no such duration threshold. WCAG is web-scoped; transfer to games is an analogy that XAG/Apple themselves make."
+
+- id: S-UX-009
+  title: "Apple Human Interface Guidelines — Accessibility"
+  authors: ["Apple"]
+  year: 2025
+  venue: "official docs (developer.apple.com/design/human-interface-guidelines/accessibility)"
+  url: "https://developer.apple.com/design/human-interface-guidelines/accessibility"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "change log June 9, 2025 (Assistive Access, Switch Control, Accessibility Nutrition Labels)"
+  notes: "Support larger text, ideally >=200% enlargement (140% watchOS); platform default/minimum type sizes (iOS/iPadOS 17/11pt, macOS 13/10pt, tvOS 29/23pt, visionOS 17/12pt, watchOS 16/12pt); thin fonts need larger sizes. Contrast table used by Accessibility Inspector (WCAG AA): 4.5:1 up to 17pt, 3:1 at 18pt or bold; check contrast in BOTH light and dark appearances; provide a higher-contrast scheme when Increase Contrast is on; APCA named as an alternative standard. Convey information with more than color alone (red-green and blue-orange pairings problematic; offer shapes/icons; allow color customization of game characters). Control sizes: iOS 44x44pt default, 28x28pt minimum; tvOS 66/56pt; ~12pt padding with bezel, 24pt without. Hearing: captions/subtitles/audio description/transcripts for games; pair audio cues with haptics; add visual indicators for offscreen audio direction. Cognitive: minimize time-boxed/auto-dismissing UI; offer difficulty accommodations (reaction time, control assistance); no autoplaying AV without controls."
+
+- id: S-UX-010
+  title: "BBC Subtitle Guidelines"
+  authors: ["BBC"]
+  year: 2026
+  venue: "official docs (bbc.co.uk/accessibility/forproducts/guides/subtitles; moved from bbc.github.io/subtitle-guidelines)"
+  url: "https://www.bbc.co.uk/accessibility/forproducts/guides/subtitles/"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "current version read 2026-12-25; changes-since-2016 list live (v1 released September 2016)"
+  notes: "Editorial + presentation guidelines for closed subtitles. Line length: broadcast Teletext max 37 fixed-width characters (reduced if coloured text); online constrained by region width (68% of 16:9 landscape width; ~37 chars in a 75%-width 16:9 region; ~25 chars in a 90%-width 9:16 vertical region). Max two lines per subtitle for landscape/square video. Live-subtitle word rate changed to 160-180 wpm (from 130-150). Usage stat cited from BBC R&D WHP323: ~10% of broadcast viewers use subtitles regularly, 35% for some online content, majority not hard of hearing. Editing philosophy: prefer verbatim, don't simplify for deaf viewers, keep names, edit evenly; subtitle illegible on-screen text (speaker identity etc.)."
+
+- id: S-UX-011
+  title: "Game accessibility: a survey"
+  authors: ["Yuan, B.", "Folmer, E.", "Harris, F. C. Jr."]
+  year: 2011
+  venue: "Universal Access in the Information Society 10(1):81-100 (Springer); PDF mirror fetched from csd.uoc.gr"
+  url: "https://doi.org/10.1007/s10209-010-0189-5"
+  doi: "10.1007/s10209-010-0189-5"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Peer-reviewed review paper (published online 25 June 2010). Generalized game interaction model: disability affects play through (1) not being able to receive feedback, (2) not being able to determine in-game responses, (3) not being able to provide input with conventional devices. Surveys accessible games across impairment types and genres and distills low- and high-level strategies (e.g., subtitles with speaker name/color, sound radar, signing, visual cues for audio). Documents early guidelines lineage: IGDA GASIG 2004 white paper (19 guidelines from 20 accessible games) and Norwegian Medialt (34 guidelines). Provides estimates of US population whose ability to play is affected by disability. Read ~half the PDF (intro, model, hearing/vision strategy sections)."
+
+- id: S-UX-012
+  title: "Accessible Gaming Through Better Captions: A Study on Captions Preferences and Inclusivity of Deaf and Hard-of-Hearing Players"
+  authors: ["Aljedaani, W.", "Eler, M. M.", "Keeland, L. E.", "Jalali, H.", "Al-Raddah, K.", "Mkaouer, M. W."]
+  year: 2024
+  venue: "W4A '24: 21st International Web for All Conference (ACM), Singapore, May 2024"
+  url: "https://doi.org/10.1145/3677846.3677858"
+  doi: "10.1145/3677846.3677858"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Survey-based study, n=73 d/Deaf participants, on caption practices/preferences in video games; full HTML read (abstract, intro, results around line length). Findings read directly: lack of text contrast is a major complaint making captions unreadable; font selection driven by aesthetics over practicality compromises readability; caption colors can help but must be chosen carefully; number of caption lines changes perceived text load — majority preferred single-line captions, with two-line preferring participants citing less eye movement (both sides argue distraction in opposite directions); reading speed and caption length affect distraction from game content; calls for standardized caption practices. Read ~half the full text."
+
+- id: S-UX-013
+  title: "Processing Written Language in Video Games: An Eye-Tracking Study on Subtitled Instructions"
+  authors: ["Lan, H.", "Liao, S.", "Kruger, J.-L.", "Richardson, M. J."]
+  year: 2025
+  venue: "Journal of Eye Movement Research 18(5):44 (open access via PubMed Central PMC12452717)"
+  url: "https://doi.org/10.3390/jemr18050044"
+  doi: "10.3390/jemr18050044"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Exploratory eye-tracking study, n=64, custom game: subtitled instructions in three modalities (visual-only, auditory-only, visual-auditory), addressed to the player (relevant) or AI teammate (irrelevant). Read abstract + intro + discussion sections. Results: participants primarily fixated relevant subtitles (more fixations, higher dwell time); words carrying immediate action information had lower skipping rates, more fixations and higher dwell time, especially with audio absent; no significant differences in game performance across modalities; in-game subtitle skipping ~73-87% depending on modality/relevancy/necessity (article cites Kruger et al.: 29/35/43% skipping at 12/20/28 cps in non-interactive video). Exploratory, single custom game, no performance deltas."
+
+- id: S-UX-014
+  title: "Influence of head-up displays' characteristics on user experience in video games"
+  authors: ["Caroux, L.", "Isbister, K."]
+  year: 2016
+  venue: "International Journal of Human-Computer Studies 87:65-79 (Elsevier)"
+  url: "https://doi.org/10.1016/j.ijhcs.2015.11.001"
+  doi: "10.1016/j.ijhcs.2015.11.001"
+  evidence_type: peer_reviewed
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "Authors, title, venue, year verified via Semantic Scholar API (DBLP journals/ijmms/CarouxI16); direct pages (ACM DL, ScienceDirect) returned HTTP 403 and the green-OA HAL preprint PDF failed to extract, so the abstract was read only via an ACM DL search-result extract. Two experiments: (1) eye-tracking + interviews on HUD use/experience in FPS and RTS commercial games — a permanent HUD may improve environment understanding; (2) manipulation of HUD composition and spatial organization — effects on player experience differ by player expertise and game genre. Abstract-level only; full text not read."
+
+- id: S-UX-015
+  title: "XBOX Accessibility Guideline 103: Additional channels for visual and audio cues"
+  authors: ["Microsoft"]
+  year: 2026
+  venue: Microsoft Learn
+  url: "https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/103"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-26
+  version: "Updated 2026-11-13"
+  notes: "The color vision deficiency section distinguishes simulated screening from player tests. The guidance allows presets for colors carrying primary information and prefers free selection."
+
+- id: S-UX-016
+  title: "XBOX Accessibility Guideline 116: Time limits"
+  authors: ["Microsoft"]
+  year: 2026
+  venue: Microsoft Learn
+  url: "https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/116"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-26
+  version: "Updated 2026-11-13"
+  notes: "Time limits on interactions outside core gameplay are in scope. The guideline contrasts a sign-out warning with the countdown in a race."

@@ -1,0 +1,25 @@
+id: B-IMPL-002
+family: implementation
+rubric: implementation
+title: Undo the crossing without spending history on typos
+difficulty: legacy
+capability: Integrate bounded player undo while preserving the old transition function.
+skills_under_test: [implementation-qa]
+prompt: |
+  Copy bench/fixtures/tide as shipped. A museum kiosk has one rewind button and a
+  keyboard. Add the command undo to the terminal loop. Restore the full state before
+  the last state-changing move, then clear that memory. A no-op never overwrites
+  memory. An empty undo leaves state alone. Island ends the game immediately.
+  Leave step and all its existing semantics intact, including latch resets. Print
+  "rewound" or "empty" on a separate line for every undo. Add three transcript tests.
+deliverable: tide.py and terminal tests runnable with python3 -m unittest.
+checks:
+  - id: B-IMPL-002-C1
+    kind: auto
+    description: Pipe east,pull,board,undo,undo,board,sail as lines. Require rewound then winch raised then empty then winch raised and final island.
+  - id: B-IMPL-002-C2
+    kind: auto
+    description: Pipe east,board,help,undo,east,pull,board,sail. Require pier lowered immediately after rewound. Compare step outputs to the original for every room, both bits and each command including undo.
+  - id: B-IMPL-002-C3
+    kind: playtest
+    description: Ask three first-time kiosk users to reverse boarding and try a second rewind. Record what state they predict before each press and compare with the screen, keeping each account separate.

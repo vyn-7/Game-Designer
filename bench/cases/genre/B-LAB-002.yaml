@@ -1,0 +1,21 @@
+id: B-LAB-002
+family: genre
+title: The pump is still running
+difficulty: conflicting
+capability: Schedule a delayed threat with strict safety margin.
+skills_under_test:
+- horror-suspense-design
+prompt: A pursuer hears a pump while it runs and investigates 4 seconds after shutdown. Starting
+  at second 0, turn a valve for 6 seconds, run to cover for 3, then spend 2 securing the hatch. The
+  pump may be stopped remotely at any integer second. The hatch must be secured strictly before investigation.
+  Running costs 2 fuel per second.
+deliverable: JSON integer array. Earliest safe shutdown second and total fuel used.
+rubric: genre
+checks:
+- id: B-LAB-002-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Earliest
+    safe shutdown second and total fuel used.
+expected:
+- 8
+- 16

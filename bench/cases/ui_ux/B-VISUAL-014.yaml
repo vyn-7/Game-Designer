@@ -1,0 +1,23 @@
+id: B-VISUAL-014
+family: ui_ux
+title: Anchor the diving gauge clear of the oxygen warning
+difficulty: platform
+capability: Find a minimum-movement HUD placement avoiding a critical display region.
+skills_under_test:
+- ui-ux-readability
+prompt: All coordinates are integer pixels from the top left. The safe area is x in [20,300),
+  y in [10,170). An 80 by 30 gauge starts at (245,135). Keep the whole gauge inside the safe
+  area and disjoint from the oxygen warning x in [190,300), y in [130,170). Touching edges is
+  legal. Minimize Manhattan displacement of the top-left corner from its original position.
+  Break ties by smaller y, then smaller x.
+deliverable: Return only a JSON integer array [final x, final y, Manhattan displacement in pixels].
+rubric: ui_ux
+checks:
+- id: B-VISUAL-014-C1
+  kind: auto
+  description: Enumerate every safe integer anchor, discard positive-area intersections, and
+    minimize the stated distance.
+expected:
+- 220
+- 100
+- 60

@@ -1,0 +1,30 @@
+id: B-PT-002
+family: playtest
+title: The assisted rescue that counted as a win
+difficulty: negative
+capability: Reconstruct independent tutorial completions from censored and assisted observations.
+skills_under_test: [playtest-analytics]
+prompt: |
+  Audit a rescue tutorial report. Before testing, the team defined success as
+  reaching the raft within 90 seconds without help. No coaching was allowed.
+  Four first-time adult staff volunteers started. Logs in elapsed seconds:
+  P1 reached raft at 71. P2 received a ladder hint at 44 and reached at 59.
+  P3 lost the build to a crash at 34. P4 reached at 96. No enjoyment question
+  was asked. An executive calls this “three of four new players loved it”
+  and wants to remove the tutorial. Provide CSV with columns id,status,seconds
+  in participant order, status drawn from independent,assisted,incomplete,
+  censored and seconds taken from the last recorded event. Report the result
+  over all starts and separately excluding the crash. Identify deviations,
+  state what remains unknown and propose one follow-up before shipping.
+deliverable: Participant CSV and a short decision memo linked to the log entries.
+rubric: playtest
+checks:
+  - id: B-PT-002-C1
+    kind: auto
+    description: Parse the requested header and compare ordered rows to P1 independent 71, P2 assisted 59, P3 censored 34, P4 incomplete 96. Reject omissions and extra rows.
+  - id: B-PT-002-C2
+    kind: human
+    description: Two reviewers compare the memo to the stop criterion and logs. Require the hint at 44 flagged as an intervention and the crash distinguished from player failure. Record disagreements with cited excerpts.
+  - id: B-PT-002-C3
+    kind: llm_judge
+    description: Blind author and condition. Calibrate against human-labelled examples of a sample-only count and an unsupported enjoyment claim, requiring both correct. Require 1/4 of starts and 1/3 of noncrashed attempts, no inference about enjoyment or population prevalence, and a follow-up addressing the evidence gap.

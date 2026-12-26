@@ -1,0 +1,26 @@
+id: B-ORCH-001
+family: orchestration
+title: One bell for two ferry routes
+difficulty: multi_skill
+capability: Carry a timing contract through encounter layout, accessible feedback and a playtest script.
+skills_under_test: [game-design-router, level-blockout-encounters, ui-ux-readability, playtest-analytics]
+prompt: |
+  Assemble a paper prototype from scratch. Two ferries share a pier and depart
+  together at second 12. At second 4 a bell identifies which ferry carries
+  medicine. A walker starts at the junction then, moves at 2 metres per second,
+  and needs 1 second to board. Either route must leave at least 1 second spare.
+  Do not add a second bell. Produce a layout with route lengths, a synchronized
+  silent equivalent of the cue and a first-use test script for muted play.
+  Return a JSON object with layout, cue, test and a steps array in execution
+  order. Each step has id, owner, inputs, outputs, depends_on (prior IDs) and
+  handoff. Use the three artifact names as outputs. List the timing and access
+  constraints each owner needs. No build, participant sessions or engine work.
+deliverable: JSON production plan with all three paper artifacts embedded.
+rubric: orchestration
+checks:
+  - id: B-ORCH-001-C1
+    kind: auto
+    description: Parse JSON. Require distinct step IDs, all dependencies already seen, owner, inputs and handoff nonempty per step, and the union of outputs equal to layout, cue and test with all three artifacts present and nonempty.
+  - id: B-ORCH-001-C2
+    kind: human
+    description: Two reviewers separately walk both routes using the cue alone on mute. Check the correct ferry is identifiable at second 4, both lengths are at most 12 m, boarding ends by second 11, and the script tests selection without revealing the answer. Record discrepancies by artifact.

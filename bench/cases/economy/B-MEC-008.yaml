@@ -1,0 +1,18 @@
+id: B-MEC-008
+family: economy
+title: A mixed squad for the pass
+difficulty: conflicting
+capability: Find the highest combat power under an integer budget and a mandatory reserve.
+skills_under_test: [progression-economy]
+prompt: |
+  An RPG commander has 23 shards and must retain at least 2 for retreat. A guard costs
+  6 and gives 7 power. A scout costs 4 and gives 5 power. Recruit at least one of
+  each, at most three guards and four scouts. Maximize total power, then remaining
+  shards, then guard count.
+deliverable: Return only a flat JSON array of integers giving total power, remaining shards, guard count, scout count.
+rubric: economy
+checks:
+  - id: B-MEC-008-C1
+    kind: auto
+    description: Search all allowed integer builds, discard reserve violations and rank lexicographically.
+expected: [24, 3, 2, 2]

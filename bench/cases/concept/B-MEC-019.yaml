@@ -1,0 +1,19 @@
+id: B-MEC-019
+family: concept
+title: The shared ending still needs route QA
+difficulty: conflicting
+capability: Cost a branching narrative concept with merged production and per-path verification.
+skills_under_test: [game-concept-brief]
+prompt: |
+  A story pitch starts with one root scene. Three successive binary choices each lead
+  to two unique child scenes per parent, with no merges until after the third choice.
+  Every leaf then leads to the same two final scenes in series. Authoring costs 3
+  hours per unique scene plus 8 hours of fixed setup. Testing costs 2 additional hours
+  for each complete choice sequence. Capacity is 68 hours.
+deliverable: Return only a flat JSON array of integers giving unique scene count, hours including setup before testing, hours including tests, hours over capacity or zero.
+rubric: concept
+checks:
+  - id: B-MEC-019-C1
+    kind: auto
+    description: Count all unique choice prefixes, add shared scenes once and charge QA per leaf.
+expected: [17, 59, 75, 7]

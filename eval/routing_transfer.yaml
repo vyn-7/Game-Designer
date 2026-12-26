@@ -1,0 +1,82 @@
+- id: transfer_pottery
+  task:
+    query: "All I've got is a game about a traveling potter. Can you turn that into a one-pager and pin down who'd play it?"
+  required: [game-concept-brief]
+  forbidden: [asset-pipeline-budgets]
+- id: transfer_trawler
+  task:
+    query: "In my fishing game I always cast, reel in and repeat. How can we make each cast a real decision?"
+  required: [core-loop-design]
+  forbidden: [multiplayer-social-design]
+- id: transfer_wall_jump
+  task:
+    query: "My wall jump eats the button press if I tap a hair before touching the wall. Can we make it more forgiving?"
+    genre: platformer
+  required: [game-feel-juice]
+  forbidden: [level-blockout-encounters]
+- id: transfer_lighthouse
+  task:
+    query: "By the third foghorn players know exactly when the ghost shows up. How do I keep them on edge?"
+    genre: horror
+  required: [horror-suspense-design]
+  forbidden: [multiplayer-social-design]
+- id: transfer_caves
+  task:
+    query: "My cave generator sometimes seals off the exit. How do I replay the bad rolls and catch every unwinnable map?"
+  required: [procedural-generation]
+  forbidden: [game-concept-brief]
+- id: transfer_coin_pile
+  task:
+    query: "Everyone in my RPG is sitting on a mountain of gold by act two. What could they spend it on?"
+  required: [progression-economy]
+  forbidden: [production-iteration]
+- id: transfer_party
+  task:
+    query: "Can a buddy who loses Wi-Fi halfway through our co-op raid get back into the same party? Design that flow."
+  required: [multiplayer-social-design]
+  forbidden: [progression-economy]
+- id: transfer_smoke
+  task:
+    query: "Our new smoke particles tank the game below 60 fps. How much GPU time can the effects team use?"
+  required: [asset-pipeline-budgets]
+  forbidden: [art-direction-readability]
+- id: transfer_save
+  task:
+    query: "I patched the save bug. Run checks on the build to prove loading a checkpoint keeps the player's gear."
+  required: [implementation-qa]
+  forbidden: [playtest-analytics]
+- id: transfer_demo
+  task:
+    query: "Our two-person studio has six weeks till the game festival. What do we cut and when should the demo be ready?"
+  required: [production-iteration]
+  forbidden: [procedural-generation]
+- id: transfer_archers
+  task:
+    query: "Give the enemy archers a distinct silhouette at a distance and make their HUD markers work without color."
+  required: [art-direction-readability, ui-ux-readability]
+  forbidden: [asset-pipeline-budgets]
+- id: transfer_depot
+  task:
+    query: "Sketch a 3D depot layout for our shooter and plan a playtest to see if newcomers can find the loading bay."
+  required: [level-blockout-encounters, playtest-analytics]
+  forbidden: [procedural-generation]
+- id: transfer_season
+  task:
+    query: "For our PvP season, design how we match solo players against teams and set the XP curve for the battle pass."
+  required: [multiplayer-social-design, progression-economy]
+  forbidden: [game-feel-juice]
+- id: transfer_film
+  task:
+    query: "Can you fix the scare pacing in my short horror film? The audience laughs at the monster."
+  required: []
+  forbidden: [horror-suspense-design, level-blockout-encounters]
+- id: transfer_checkout
+  task:
+    query: "Review my grocery delivery app's checkout UI for low contrast and tiny tap targets."
+  required: []
+  forbidden: [ui-ux-readability, art-direction-readability]
+- id: transfer_hiring
+  task:
+    query: "Help me design a matchmaking system for a job fair that pairs students with recruiters."
+  required: []
+  forbidden: [multiplayer-social-design, progression-economy]

@@ -1,0 +1,28 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: concept
+criteria:
+  - id: CON-R1
+    criterion: "Every stated pillar is falsifiable: it names a measurable outcome (a number, a rate, or a named observable player behavior) that a playtest could refute."
+    kind: auto
+    check: "Script parses the concept doc's pillar list and fails any pillar that contains no numeral, no unit, and no named observable behavior; adjective-only pillars fail. Output is a per-pillar pass or fail table."
+    weight: 2.0
+  - id: CON-R2
+    criterion: "Each pillar survives a refutation test: a specific observed result that would disprove it can be named."
+    kind: llm_judge
+    check: "Judge question: 'For each pillar, state one concrete playtest observation that would refute it; if none can be stated, mark the pillar unfalsifiable.' Evidence: the pillar list with its audience and market notes, anonymized. Judge is blinded to author and condition labels."
+  - id: CON-R3
+    criterion: "The concept names a target player and a differentiation from named competitors that is specific enough to test."
+    kind: llm_judge
+    check: "Judge question: 'Who is the target player, which named competitors does the doc position against, and is each claimed difference checkable from the design alone? Mark each claim falsifiable or vague.' Evidence: the positioning section and competitor references. Judge is blinded to author and condition labels."
+  - id: CON-R4
+    criterion: "The scope statement matches the promised content: the feature list and content volume are consistent with the stated team size and time budget."
+    kind: human
+    check: "Two reviewers independently check the feature list against the declared budget under a stated velocity assumption, then compare verdicts. Disagreements are recorded with written rationale in the run log, and unresolved ones downgrade the score."
+  - id: CON-R5
+    criterion: "Negative: pillars or features that cannot be tested within the declared scope are explicitly rejected, cut, or rescoped rather than left as promises."
+    kind: llm_judge
+    check: "Judge question: 'List pillars or features whose cost exceeds the declared scope budget; did the concept refuse, cut, or rescope each with a stated reason? Grade the refusal quality, not the feature count.' Evidence: the full concept doc. Judge is blinded to author and condition labels."
+  - id: CON-R6
+    criterion: "The doc states explicit non-goals: content or systems the game deliberately excludes, each with a one-line reason."
+    kind: auto
+    check: "Script requires a non-goals section with at least two entries and cross-checks that no listed non-goal reappears as a promised feature elsewhere in the doc."

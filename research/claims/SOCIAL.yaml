@@ -1,0 +1,293 @@
+- id: C-SOCIAL-001
+  claim: "Build fast-paced multiplayer netcode on an authoritative server, with client-side prediction of the local player's movement, server reconciliation (sequence-numbered inputs, re-apply unacknowledged inputs on each server update), entity interpolation for remote players, and server-side lag compensation that rewinds targets to the shooter's view time before hit tracing."
+  domain: multiplayer_social
+  category: technically_verified
+  supports: [S-SOCIAL-002, S-SOCIAL-003, S-SOCIAL-004]
+  qualifies: [S-SOCIAL-025]
+  methodology: "Two official Valve docs read in depth (Half-Life/Source protocol design; Source multiplayer networking with a worked 100 ms + interpolation rewind example) plus a detailed practitioner walkthrough with live demo code (Gambetta). Same stack independently described by all three."
+  confidence: high
+  conditions: "Action games with continuous avatar movement and hitscan weapons, playable over Internet latencies. Valve's own doc flags autonomous projectiles as the hard case for lag compensation; spectators see a different picture than players."
+  limitations: "Riot limits rewind to avoid awarding very late hits after a defender reaches cover. The appropriate history window depends on network conditions and the fairness tradeoff. No universal cap is established. For deterministic RTS simulations see C-SOCIAL-002. No local implementation test."
+  used_by: [multiplayer-social-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-002
+  claim: "For RTS-style multiplayer with huge unit counts on constrained bandwidth, use deterministic lockstep and transmit only player commands (not unit state), scheduling commands a fixed number of communications turns ahead of execution; instrument deterministic divergence with state checksums per subsystem from day one."
+  domain: multiplayer_social
+  category: professionally_documented
+  supports: [S-SOCIAL-001]
+  qualifies: [S-SOCIAL-026]
+  methodology: "GDC 2001 paper by AoE's network programmers, read in full: deterministic simultaneous simulation on every peer, commands executed two comm-turns in the future, 28.8 kbps target, checksum-based sync debugging; authors report sync debugging was their largest cost and drove a dedicated RTS3 sync-tracking system."
+  confidence: high
+  conditions: "Turn-based-tick simulations with identical deterministic engines on all peers; acceptable input latency equals the command-scheduling horizon."
+  limitations: "The command horizon comes from one studio. In Fiedler's physics example, solver ordering changes trajectories. Even identical inputs and seeds on one machine cannot establish cross-platform determinism. Compare state checksums on the actual target builds before committing to command-only replication. No local test."
+  used_by: [multiplayer-social-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-003
+  claim: "Treat network latency as a design variable with per-action tolerance budgets: player performance degrades as latency rises, most sharply in avatar-model first-person games, so classify player actions by precision and deadline requirements and protect precision actions (e.g. aiming) with prediction/compensation before spending budget elsewhere."
+  domain: multiplayer_social
+  category: benchmark_supported
+  supports: [S-SOCIAL-005]
+  qualifies: []
+  methodology: "Peer-reviewed CACM 2006 analysis by Claypool & Claypool (abstract and opening/closing excerpts read): latency determines how games must be designed; degradation most pronounced for avatar-model first-person games; precision/deadline framing of actions. Experimental specifics not verified (full text unavailable at the mirrored link)."
+  confidence: medium
+  conditions: "Real-time networked games; relevant when prioritizing which inputs get prediction/compensation."
+  limitations: "Abstract-depth read of a peer-reviewed paper; exact effect sizes and thresholds not recorded first-hand, so no numeric budget is claimed here."
+  used_by: [multiplayer-social-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-004
+  claim: "Design skill-based matchmaking, ranking, and matchmaking as three related but distinct systems, and tune the fairness-vs-wait-time tradeoff for your specific audience rather than copying defaults."
+  domain: multiplayer_social
+  category: practitioner_heuristic
+  supports: [S-SOCIAL-008]
+  qualifies: []
+  methodology: "GDC 2016 talk by Activision's Josh Menke, seen only via Game Developer's one-paragraph coverage (snippet depth)."
+  confidence: low
+  conditions: "Competitive multiplayer with a queue; must be re-derived from the talk itself before deeper application."
+  limitations: "Snippet-depth sole support (mandated low confidence); no quantitative matchmaking outcome data recorded."
+  used_by: [multiplayer-social-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-005
+  claim: "Implement pacing in co-op/encounter games as a controller loop: track a continuous player-intensity signal and drive threat/content population through explicit states (build up -> sustain peak ~3-5 s -> peak fade -> relax ~30-45 s), releasing the relax state only at a natural break in action."
+  domain: multiplayer_social
+  category: professionally_documented
+  supports: [S-SOCIAL-024]
+  qualifies: []
+  methodology: "Valve's AIIDE 2009 L4D slide deck read in full: the AI Director modulates a procedurally generated Infected population from Survivor emotional intensity, with the exact state names, sustain windows (3-5 s) and relax window (30-45 s) on the slides."
+  confidence: medium
+  conditions: "Co-op horde/survival pacing; the intensity signal and state timings are L4D-specific starting points, not universal constants."
+  limitations: "Single-title practitioner evidence; transferring requires re-tuning intensity measurement and state durations per game. Not tested in this repo."
+  used_by: [multiplayer-social-design, procedural-generation]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-006
+  claim: "Before any playtest, write down the playtest's purpose (the design question and player experience goals) and let that purpose determine the playtest method, data collected, and iteration decision; unfocused 'watch people play' tests are the documented novice misstep."
+  domain: analytics_playtest
+  category: benchmark_supported
+  supports: [S-SOCIAL-009]
+  qualifies: []
+  methodology: "CHI PLAY 2016 case study (abstract read) of designing, deploying, and iterating on playtesting workshops for novice game designers; introduces 'purposefulness' and experience-goal-driven playtest design; showed workshop participants applied purposeful playtest methods."
+  confidence: medium
+  conditions: "Any playtest; strongest for teams without dedicated user research."
+  limitations: "Abstract-depth read; workshop population (novice designers), so transfer to experienced teams is unverified. Sole-support claim from an abstract."
+  used_by: [game-concept-brief, playtest-analytics, production-iteration]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-007
+  claim: "Do not treat internal/studio playtesters as evidence of player experience: documented indie practice shows internal feedback is judged unrepresentative and non-objective (personal relationships, developer knowledge of the game) and triggers reactive changes; schedule external players for any playtest whose result will drive a design decision."
+  domain: analytics_playtest
+  category: empirically_supported
+  supports: [S-SOCIAL-010]
+  qualifies: []
+  methodology: "CHI PLAY 2024 interview study of indie developers (partial read of OA version): ~58,000 words of transcripts, 52 initial codes; participants quote internal testers' bias and reactive studio sessions; peer-reviewed qualitative evidence about playtesting practice."
+  confidence: medium
+  conditions: "Small teams without user-research staff; applies to playtests used for design decisions, not smoke tests."
+  limitations: "Interview study of indie developers (self-reported practice, not a controlled outcome study); head/tail of PDF read, full findings list not extracted. Corroborating quantitative evidence not sought in this pass."
+  used_by: [playtest-analytics, production-iteration]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-008
+  claim: "Run a heuristic inspection (ten game-usability heuristics derived from twelve documented problem classes found across 108 reviewed games) on early and functional prototypes to catch usability problems before/alongside user playtests."
+  domain: analytics_playtest
+  category: benchmark_supported
+  supports: [S-SOCIAL-011]
+  qualifies: []
+  methodology: "CHI 2008 paper (abstract read): heuristics induced from 108 PC games across 6 genres (18 reviews each); ten usability heuristics for inspecting games at early and functional stages."
+  confidence: medium
+  conditions: "Usability-layer problems (visibility, feedback, control); gameplay-experience questions still need real players."
+  limitations: "Abstract-depth read; heuristic sets derived from 2008-era PC game reviews may miss modern platforms (touch, live service). No measured defect-detection rate recorded here."
+  used_by: [playtest-analytics]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-009
+  claim: "Adapt playability heuristics to the genre under test rather than reusing one universal list: the PLAY line of work shows four stable evaluation areas (game play, game usability, game mechanics, game story) and compiles genre-specific questionnaires for Action Adventure, FPS, and RTS validated against existing games."
+  domain: analytics_playtest
+  category: empirically_supported
+  supports: [S-SOCIAL-012]
+  qualifies: []
+  methodology: "Peer-reviewed HCI International 2009 paper read in full from a course mirror: heuristic lineage (Malone 1982, Federoff 2002, HEP CHI 2004) and genre-specific questionnaire construction with validity testing against existing games."
+  confidence: medium
+  conditions: "Structured pre-playtest inspection; questionnaires target three genres - other genres need their own adaptation."
+  limitations: "Validity testing was questionnaire/inspection-based, not a controlled experiment linking heuristics to shipped-game outcomes; 2009-era genre set."
+  used_by: [playtest-analytics]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-010
+  claim: "When playtesting is a production pillar, budget for it as infrastructure: Overwatch's team reports that a playtesting-first approach shaped the data pipeline, build system, and server stack, not just the test schedule."
+  domain: production
+  category: practitioner_heuristic
+  supports: [S-SOCIAL-007]
+  qualifies: []
+  methodology: "GDC 2018 Blizzard talk seen only via Game Developer's one-paragraph coverage (snippet depth)."
+  confidence: low
+  conditions: "Teams planning regular playtests on live multiplayer products."
+  limitations: "Snippet-depth sole support (mandated low confidence); no details of the pipeline changes recorded."
+  used_by: [playtest-analytics, production-iteration]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-011
+  claim: "Instrument gameplay telemetry so player behavior can be segmented and compared to design intent: in Tomb Raider: Underworld, emergent self-organizing maps over six behavior features from 1,365 players who finished the game produced four design-usable player types, partially automating playtesting by revealing whether players played as intended."
+  domain: analytics_playtest
+  category: empirically_supported
+  supports: [S-SOCIAL-014]
+  qualifies: []
+  methodology: "IEEE CIG 2009 study (abstract + method excerpts read): ESOM over high-level behavior telemetry of 1,365 completing players; k-means/Ward for initial structure; four clusters labeled in design terms."
+  confidence: medium
+  conditions: "Games with enough telemetry volume (thousands of players); requires choosing behavior features that map to design questions."
+  limitations: "Single title; only players who completed the game were modeled (survivorship bias); cluster count/stability depends on feature choice. Repo has no comparable dataset yet."
+  used_by: [playtest-analytics]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-012
+  claim: "Stand up game analytics around explicit design questions (telemetry design, metric terminology, reporting) and treat analytics outputs as evidence to interrogate, not truth: industry guidance compiles telemetry best practices for iterative production, while practitioner practice warns A/B testing and predictive modeling can mislead and narrow design thinking."
+  domain: analytics_playtest
+  category: professionally_documented
+  supports: [S-SOCIAL-013, S-SOCIAL-015]
+  qualifies: [S-SOCIAL-015]
+  methodology: "Springer Game Analytics handbook (overview + TOC read; 35 chapters incl. telemetry best practices, metrics terminology, analytics for iterative production) paired with GDC 2018 talk by Kongregate's CEO on uses and abuses of analytics (overview read)."
+  confidence: medium
+  conditions: "Any project adding telemetry; strongest during iterative production."
+  limitations: "Book chapters not read; talk not watched - individual techniques cited by these sources are unverified here. The warning-side source is snippet-depth."
+  used_by: [playtest-analytics]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-013
+  claim: "Bench playtest cases in this repository should emit a structured event log (positions, deaths with causes, durations, help/on-demand actions) so telemetry-derived claims - behavior segmentation, pacing analysis, design-intent checks - become testable here without new instrumentation."
+  domain: analytics_playtest
+  category: project_hypothesis
+  supports: [S-SOCIAL-014, S-SOCIAL-013]
+  qualifies: []
+  methodology: "Repo plan derived from the TRU feature set (six behavior features) and Game Analytics' telemetry-design framing; untested until the bench suite runs a playtest case."
+  confidence: low
+  conditions: "Applies when bench cases execute playable builds; log schema must be fixed before first run to keep results comparable."
+  limitations: "Hypothesis, not evidence; no repository playtest run exists yet."
+  used_by: [playtest-analytics]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-014
+  claim: "For live games, adopt continuous delivery as the production loop: automated tests to keep the build releasable, frequent retail releases to learn from player feedback, and a small manual test team - Rare reports 100+ releases, very low bug counts, minimized crunch, and reduced cost on 'Sea of Thieves', after multi-year investment."
+  domain: production
+  category: practitioner_heuristic
+  supports: [S-SOCIAL-016]
+  qualifies: []
+  methodology: "GDC 2018 talk overview (snippet depth): concrete reported outcomes (100+ retail releases, low bug count, heavy automated-test investment, small manual QA, minimized crunch) and the caveat that adoption takes years."
+  confidence: low
+  conditions: "Studios with engineering capacity to automate build/test/deploy; the source itself says adoption is not trivial and takes years."
+  limitations: "Snippet-depth sole support (mandated low confidence); single studio; no release cadence numbers beyond 'over 100'. Corroborating postmortems not yet collected."
+  used_by: [production-iteration]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-015
+  claim: "Track overtime/crunch as a measured production risk with a review trigger, not as a planned phase: the IGDA's 2021 industry survey recorded a near-doubling of developers reporting recent crunch during COVID-19, reversing a year-over-year decreasing trend, and frames anti-crunch policies as necessary."
+  domain: production
+  category: professionally_documented
+  supports: [S-SOCIAL-017]
+  qualifies: []
+  methodology: "IGDA Developer Satisfaction Survey 2021 summary report (partial read): industry self-report survey with Western University; crunch trend statement and attribution to work-from-home inefficiencies/delays and mental health; sample dominated by small companies (30% <=10 people)."
+  confidence: medium
+  conditions: "Production planning and retrospectives; use as a warning metric, not as a precise prevalence estimate."
+  limitations: "Self-report survey (selection bias possible); detailed percentage tables not read in this pass; single year, pre-2022 workforce conditions."
+  used_by: [production-iteration]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-016
+  claim: "Use an agile/Scrum production process adapted to games (short sprints producing shippable builds, prioritized backlog) as the default structure for iterative game production - the standard practitioner reference is Keith (2010) - while accepting that content-heavy pipelines need adjusted cadences."
+  domain: production
+  category: practitioner_heuristic
+  supports: [S-SOCIAL-018, S-SOCIAL-016]
+  qualifies: []
+  methodology: "Book registered at snippet depth (publisher page only); direction corroborated by Rare's continuous-delivery talk overview (iterative releases, culture change). The book's specific methods were not read."
+  confidence: low
+  conditions: "Default starting point for production planning; adjust per team size."
+  limitations: "Book not read (snippet-depth); the specific Scrum adaptations and their failure modes are unverified here."
+  used_by: [production-iteration]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-017
+  claim: "Choose a PCG approach with the PCG taxonomy, not by fashion: decide online (during play: replayability, player-adapted content) vs offline (during development: complex content like maps/terrain, shareable content), necessary vs optional content, degree of control, and generic vs adaptive; reserve search-based PCG for content whose quality you can score with an explicit evaluation function (direct, simulation-based, or interactive)."
+  domain: systems
+  category: empirically_supported
+  supports: [S-SOCIAL-019, S-SOCIAL-020]
+  qualifies: []
+  methodology: "Peer-reviewed IEEE TCIAIG 2011 taxonomy/survey (abstract + taxonomy sections read) defining search-based PCG and evaluation-function classes; corroborated by the open PCG textbook Chapter 1 (online/offline framing)."
+  confidence: medium
+  conditions: "Any system that generates level/terrain/item content; the evaluation-function requirement gates whether search (GA/etc.) is even applicable."
+  limitations: "Survey covers the 2011 literature; newer learned/ML approaches are out of its scope. Textbook chapters beyond Ch.1 unread."
+  used_by: [procedural-generation]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-018
+  claim: "Write a generator spec against four flags - quality, variety, creativity, believability - and prefer offline generation for expensive complex content (environments, maps) and online generation for endless variation and player-adapted content; generated content should not look generated."
+  domain: systems
+  category: professionally_documented
+  supports: [S-SOCIAL-020]
+  qualifies: []
+  methodology: "PCG textbook Chapter 1 read (open PDF): definition of PCG, online/offline tradeoffs with examples (LittleBigPlanet shareability; maps/environments offline), and the quality/variety/creativity + believability discussion."
+  confidence: medium
+  conditions: "Designing or reviewing any generator; use the flags as acceptance criteria."
+  limitations: "Textbook guidance, not an empirical comparison; believability is defined but not operationalized with measures in Chapter 1."
+  used_by: [procedural-generation]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-019
+  claim: "For tile/bitmap content whose local adjacency must match an example, use WaveFunctionCollapse (constraint propagation over N=3 example patterns; reference implementation C# at mxgmn/WaveFunctionCollapse, master @ de7d22e) rather than hand-writing an ad-hoc generator; do not expect it to satisfy global structure constraints."
+  domain: systems
+  category: technically_verified
+  supports: [S-SOCIAL-021]
+  qualifies: []
+  methodology: "Repository README read (version verified via GitHub API): algorithm description, shipped uses (Bad North, Caves of Qud, Townscaper, Matrix Awakens), port ecosystem. Not executed by us; license reports as 'Other'."
+  confidence: medium
+  conditions: "Local-structure tasks (tilemaps, textures, dungeon-ish layouts); needs a representative example tileset."
+  limitations: "Not run in this repo; GitHub license field 'Other' means the license must be checked before redistribution; global constraints (reachability, quest flow) are outside the algorithm's guarantee."
+  used_by: [procedural-generation]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-020
+  claim: "Fully procedural worlds are viable for small teams only when art is also procedural: No Man's Sky generated realistic and alien terrains 'without artistic input, using mathematics', and the talk's stated challenge was creating and testing an infinite environment with a small team."
+  domain: systems
+  category: practitioner_heuristic
+  supports: [S-SOCIAL-023]
+  qualifies: []
+  methodology: "GDC 2017 talk overview (snippet depth): scope claims about math-only terrain generation and small-team testing of an infinite world."
+  confidence: low
+  conditions: "Exploration-scale games with strong art-direction tolerance; not a recipe for authored, art-led games."
+  limitations: "Snippet-depth sole support (mandated low confidence); no technical details (noise stacks, LOD, precision handling) verified first-hand; the companion talk 'Continuous World Generation in No Man's Sky' (McKendrick, GDC 2017) was not fetched."
+  used_by: [procedural-generation]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-SOCIAL-021
+  claim: "When introducing PCG anywhere in a game, treat it as a change to every system it touches (variation affects progression, economy, encounters, QA) rather than as an isolated content feature."
+  domain: production
+  category: practitioner_heuristic
+  supports: [S-SOCIAL-022]
+  qualifies: []
+  methodology: "GDC 2016 panel talk (Short & Adams) registered at snippet depth; the system-level framing comes from the GDC upload description verified via the Dwarf Fortress wiki interview list."
+  confidence: low
+  conditions: "Any adoption of procedural generation in production planning."
+  limitations: "Snippet-depth sole support (mandated low confidence); talk content not directly read."
+  used_by: [procedural-generation]
+  tested_in_repo: false
+  last_verified: 2026-12-25

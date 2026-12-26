@@ -1,0 +1,19 @@
+id: B-MEC-005
+family: systems
+title: Backpressure in the pottery shed
+difficulty: multi_system
+capability: Trace a simulation pipeline when capacity and production update simultaneously.
+skills_under_test: [core-loop-design]
+prompt: |
+  Start with 3 clay in an unlimited store, an empty kiln of capacity 3, zero shipped
+  pots. Every tick transfer as much as possible up to 2 clay from store to kiln, fire
+  and ship up to 1 clay from the kiln as one pot, and add 1 new clay to the store.
+  Every decision reads the tick-start snapshot. Neither newly freed capacity nor
+  incoming clay is available until next tick.
+deliverable: Return only a flat JSON array of integers giving store clay, kiln clay, total pots shipped immediately after tick 5.
+rubric: systems
+checks:
+  - id: B-MEC-005-C1
+    kind: auto
+    description: Apply five simultaneous inventory transitions and check clay conservation.
+expected: [2, 2, 4]

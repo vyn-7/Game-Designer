@@ -1,0 +1,21 @@
+id: B-WORLD-001
+family: level
+title: "Beacon above the smokehouse"
+difficulty: small
+capability: "Preserve a landmark sightline at two camera heights."
+skills_under_test: [level-blockout-encounters]
+prompt: |
+  In a harbor greybox, the camera is at horizontal coordinate 0. Its eye height is 1 m
+  crouching or 2 m standing. Only the point light on a mast 30 m away must be visible.
+  Opaque roofs at 6 m and 18 m from the camera rise to 3 m and 6 m respectively. All
+  heights share one datum. The straight ray to the light must pass strictly above each
+  roof. Choose the minimum whole-meter light height for each posture.
+deliverable: "Return only a flat JSON integer array [crouching height in m, standing height in m]."
+rubric: level
+checks:
+  - id: B-WORLD-001-C1
+    kind: auto
+    description: >-
+      Enumerate integer heights until both ray heights strictly clear the roofs for each
+      eye.
+expected: [12, 9]

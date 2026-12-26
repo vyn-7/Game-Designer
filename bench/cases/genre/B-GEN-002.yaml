@@ -1,0 +1,26 @@
+id: B-GEN-002
+family: genre
+title: A chess clock in the seed vault
+difficulty: negative
+capability: Diagnose a borrowed urgency mechanic that invalidates a deduction puzzle's information contract.
+skills_under_test: [core-loop-design, game-concept-brief]
+prompt: |
+  Existing untimed solo logic puzzle for players who annotate possibilities. Three
+  sealed drawers A, B, C each hold one distinct seed, mint, dill or sage. Clues are
+  "Mint is left of dill" and "Sage is not in C." The build accepts only A mint,
+  B sage, C dill. A producer wants a ten-second countdown and a random reshuffle
+  after mistakes to make the final reveal tense. Keep the authored answer, require
+  deduction before submission and forbid guessing from feedback. Audit the puzzle,
+  change at most one clue or add one relational clue without naming a seed's exact
+  drawer, and decide what to do with both requests. Chart pressure by reasoning
+  step and link each puzzle requirement to a numbered verification. Show what
+  a player can infer before the last commitment and after a wrong submission.
+deliverable: Original and repaired solution sets, clue text, pressure curve, feedback policy and test matrix.
+rubric: genre
+checks:
+  - id: B-GEN-002-C1
+    kind: auto
+    description: Enumerate all six permutations in A to C order. Require original solutions mint/sage/dill and sage/mint/dill only, and exactly mint/sage/dill under the repaired clues.
+  - id: B-GEN-002-C2
+    kind: human
+    description: Two puzzle reviewers independently solve without submitting, then simulate a mistake. Flag a clue giving a drawer outright, time pressure that locks out annotation, changed givens or feedback exposing individual correct positions. Record disagreements and the reasoning step each pressure peak depends on.

@@ -1,0 +1,21 @@
+id: B-WORLD-012
+family: level
+title: "Night watch without repeated stingers"
+difficulty: negative
+capability: "Schedule finite pressure beats while respecting a protected recovery interval."
+skills_under_test: [horror-suspense-design]
+prompt: |
+  A 90 s horror corridor has optional instantaneous stingers at seconds 8, 21, 33, 45,
+  55, 66, 81. Their scripted priorities are 3, 5, 4, 8, 3, 6, 7 respectively. Protect
+  seconds 40 through 50 inclusive for recovery. Chosen stingers must be at least 20 s
+  apart. Maximize total priority, breaking ties by earliest lexicographic list of
+  ascending times. Priority is a production score only.
+deliverable: "Return only a flat JSON integer array [maximum priority, then selected times in seconds ascending]."
+rubric: level
+checks:
+  - id: B-WORLD-012-C1
+    kind: auto
+    description: >-
+      Search allowed subsets for the maximum score under the recovery and spacing
+      constraints.
+expected: [17, 8, 33, 55, 81]

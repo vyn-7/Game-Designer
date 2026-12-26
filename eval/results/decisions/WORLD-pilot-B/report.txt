@@ -1,0 +1,10 @@
+Batch: WORLD-pilot-B
+Guidance files read: general.md
+
+Method summaries:
+- B-WORLD-001: Computed exact straight-ray heights using Python fractions.Fraction from (0, eye_h) to (30, H) at roofs (6, 3) and (18, 6), enforcing strict inequality ray_y > roof_h for integer H. Verified H and H-1 for both crouching (eye_h=1 -> H=12; H=11 hits exactly 3.0 at x=6) and standing (eye_h=2 -> H=9; H=8 gives 5.6 at x=18).
+- B-WORLD-002: Computed union of 2 m footprint [x-1, x+1] across takeoff center x0 in [-2, 0], landing center x0+9, and travel s in [0, 3] after touchdown (dense grid verification over x0 and s in Python), yielding required span [6, 13]. Compared against current platform [7, 13] to get [6, 13, 1].
+- B-WORLD-003: Simulated both stair (29 s) and tram (7 s walk, earliest departure in 10, 30, 50, ... with lock time dep-2 >= arrival at platform, 8 s ride, 3 s walk) routes for spawn times 1, 2, and 15 s, preferring stairs on ties. Spawn 1 arrives at platform at 8 == lock 8 (catches 10 -> roof 21); spawn 2 arrives at 9 > 8 (misses 10, catches 30 -> 41 vs stairs 31 -> stairs); spawn 15 arrives at 22 <= 28 (catches 30 -> 41 vs stairs 44 -> tram). Result: [21, 31, 41, 1].
+- B-WORLD-004: Enumerated all subsets of allowed panels {1, 2, 3, 4, 5} (excluding forbidden panel 6) covering both north {1, 2, 4, 5} and east {3, 4, 6}, sorting by (total_cost, sorted_ids). Tied cheapest subsets are [2, 3] and [3, 5] at cost 5; lexicographically smallest is [2, 3]. Result: [5, 2, 3].
+
+Approximate tool-call count: 8

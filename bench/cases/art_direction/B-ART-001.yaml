@@ -1,0 +1,27 @@
+id: B-ART-001
+family: art_direction
+title: Read a tow line in the salt fog
+difficulty: open_ended
+capability: Carry an interaction silhouette through changes of setting and value.
+skills_under_test: [art-direction-readability]
+prompt: |
+  Start with a blank first-person salvage game. The deckhand has one throw to hook a
+  towing cleat before drifting past. Each bank has a cleat, a pipe vent and a mooring
+  post of comparable height, in a different order. Paint three playable-view studies
+  facing the bank at 12 m, eye height 1.6 m, horizontal FOV 70 degrees, HUD off.
+  At spawn the bank is white salt, at the kiln black slag, at the sluice broken
+  reflections. Use the theme "bent sheet metal" and at most four flat inks. No labels,
+  outlines or glow. Provide a production guide with hex inks, material and edge rules,
+  an object-to-ink table and a tracing of the feature that catches the hook.
+deliverable: Three 1920x1080 PNG studies, guide, tracing, and keyed object locations kept separate.
+rubric: art_direction
+checks:
+  - id: B-ART-001-C1
+    kind: auto
+    description: Count unique six-digit hex inks in the guide (1–4) and require every object ink to resolve to one.
+  - id: B-ART-001-C2
+    kind: visual
+    description: Show shuffled full-size frames without the key to two reviewers. Each must point to the hookable cleat on every bank and trace the catching feature against its background. Record individual misses by bank.
+  - id: B-ART-001-C3
+    kind: human
+    description: Two blinded reviewers compare the bends and edges of all three props across the banks with the guide. Record conflicting rules or unmotivated material changes and disagreements per prop.

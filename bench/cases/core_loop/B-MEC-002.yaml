@@ -1,0 +1,18 @@
+id: B-MEC-002
+family: core_loop
+title: The rain cloak is not a free upgrade
+difficulty: negative
+capability: Distinguish strict dominance from a payoff tie when selecting equipment.
+skills_under_test: [core-loop-design]
+prompt: |
+  A courier must pick one cloak before weather is revealed. Cloaks 1 through 4 pay
+  [6,3,1,2] deliveries in rain and [2,5,2,1] in sun. More deliveries are better. Cut a
+  cloak only if another single cloak beats it strictly in both weather states. The
+  designer wants to remove all cloaks that never win outright.
+deliverable: Return only a flat JSON array of integers giving IDs to cut in ascending order, empty array if none.
+rubric: core_loop
+checks:
+  - id: B-MEC-002-C1
+    kind: auto
+    description: Compare both payoff coordinates against each alternative, retaining ties unless a different alternative strictly wins both.
+expected: [3, 4]

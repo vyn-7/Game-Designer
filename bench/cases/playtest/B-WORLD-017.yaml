@@ -1,0 +1,20 @@
+id: B-WORLD-017
+family: playtest
+title: "Arcade and expert cohorts reverse the headline"
+difficulty: negative
+capability: "Detect a misleading pooled completion comparison under imbalanced cohorts."
+skills_under_test: [playtest-analytics]
+prompt: |
+  Synthetic boss clear data in clears/attempts. Build A: newcomers 8/40, experts 36/40.
+  Build B: newcomers 24/80, experts 19/20. Compare pooled clear percentages, then
+  standardize each build to equal newcomer and expert weights. Express all rates in
+  basis points where 100 percent is 10000. Do not infer player preference.
+deliverable: "Return only a flat JSON integer array [pooled A, pooled B, standardized A, standardized B], all in basis points."
+rubric: playtest
+checks:
+  - id: B-WORLD-017-C1
+    kind: auto
+    description: >-
+      Aggregate raw counts for pooled rates and average within-cohort rates for
+      standardized rates.
+expected: [5500, 4300, 5500, 6250]

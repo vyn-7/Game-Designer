@@ -1,0 +1,24 @@
+id: B-VISUAL-019
+family: technical
+title: Make the mine-cart camera settle
+difficulty: small
+capability: Find the first stable camera frame under integer easing across a reversal.
+skills_under_test:
+- game-feel-juice
+prompt: A one-dimensional follow camera starts at pixel 0 before frame 1. Target is pixel 80
+  on frames 1 through 3, then pixel 16 forever. On each frame move halfway toward the current
+  target, rounding the magnitude of movement up to an integer and keeping its direction. Zero
+  distance means no movement. Settle means the post-move gap is at most 3 pixels on two consecutive
+  frames after the reversal. Return the second frame of the earliest such pair.
+deliverable: Return only a JSON integer array [camera pixel after frame 3, settlement frame
+  number, camera pixel at settlement].
+rubric: technical
+checks:
+- id: B-VISUAL-019-C1
+  kind: auto
+  description: Replay integer camera positions until two qualifying post-reversal frames occur
+    consecutively.
+expected:
+- 70
+- 8
+- 17

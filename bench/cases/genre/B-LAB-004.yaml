@@ -1,0 +1,22 @@
+id: B-LAB-004
+family: genre
+title: False alarms in the shaft
+difficulty: negative
+capability: Select a response using conditional loss.
+skills_under_test:
+- horror-suspense-design
+prompt: In a horror prototype each sound is followed by exactly one outcome. Chain rattle precedes
+  3 attacks and 9 safe passes. A lift bell precedes 4 attacks and 1 safe pass. Hiding costs 2 stamina
+  per cue, staying exposed costs 6 only on attack. For each cue choose the lower observed cost policy.
+deliverable: JSON integer array. Hide flags for chain then bell (1 hide, 0 exposed), then combined
+  stamina lost over the log.
+rubric: genre
+checks:
+- id: B-LAB-004-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Hide flags
+    for chain then bell (1 hide, 0 exposed), then combined stamina lost over the log.
+expected:
+- 0
+- 1
+- 28

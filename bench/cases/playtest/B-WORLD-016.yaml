@@ -1,0 +1,19 @@
+id: B-WORLD-016
+family: playtest
+title: "Did the tutorial shorten retries?"
+difficulty: small
+capability: "Compute within-player differences without pooling unmatched observations."
+skills_under_test: [playtest-analytics]
+prompt: |
+  Time to first successful dodge in seconds under old and new tutorials, by player: A
+  (12,10), B (80,20), C (9,12), D (30,missing), E (missing,4), F (15,9). Use complete
+  pairs only. Improvement means old minus new is strictly positive. For an even sample
+  median use the arithmetic mean of the two middle sorted changes.
+deliverable: "Return only a flat JSON integer array [complete pair count, improved count, median change in seconds]."
+rubric: playtest
+checks:
+  - id: B-WORLD-016-C1
+    kind: auto
+    description: >-
+      Pair within players, discard incomplete pairs and compute the signed median.
+expected: [4, 3, 4]

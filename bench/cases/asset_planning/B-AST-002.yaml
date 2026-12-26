@@ -1,0 +1,24 @@
+id: B-AST-002
+family: asset_planning
+title: Cut the souvenir cart before the last train
+difficulty: negative
+capability: Trim a pitch list while preserving the functional variants of a dispatch puzzle.
+skills_under_test: [asset-pipeline-budgets, production-iteration]
+prompt: |
+  Existing station scene has a remaining allowance of 5 artist-hours, 3200 triangles,
+  4 draws and two 256-square texture pages. Players stamp one ticket, set the points
+  and wave a train through. Pitch list (hours, triangles, draws, page):
+  punch (2,1000,1,A), lever (2,1200,1,B), reversible signal (1,600,1,B),
+  souvenir cart (2,900,1,C), animated pigeons (1,300,1,A). All commissioned items
+  appear once together. The signal shows stop or go by rotation, the lever left or
+  right. Marketing requests the cart first. Produce the build order, state coverage,
+  explicit cuts with reasons and totals. No outsourcing or new meshes.
+deliverable: Prioritized build sheet with per-item metrics, page references and interaction dependencies.
+rubric: asset_planning
+checks:
+  - id: B-AST-002-C1
+    kind: auto
+    description: Join shipped rows to the pitch list. Require punch, lever and signal exactly once, totals of 5 hours, 2800 triangles, 3 draws and pages A and B only.
+  - id: B-AST-002-C2
+    kind: human
+    description: Two reviewers walk the punch, route and dispatch steps against the sheet. Require both lever positions and both signal faces without duplicate meshes, plus explicit deferral of cart and pigeons. Record disagreements by step.

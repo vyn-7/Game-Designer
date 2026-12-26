@@ -1,0 +1,18 @@
+id: B-MEC-004
+family: genre
+title: Silent safecracker
+difficulty: small
+capability: Determine whether puzzle feedback distinguishes every hidden state before commitment.
+skills_under_test: [core-loop-design]
+prompt: |
+  In a deduction puzzle four safe codes emit three-lamp signatures 001, 010, 100 and
+  110. A player sees a fixed subset of lamp positions before a single guess. The
+  chosen subset is the same for every safe. Two positions in reverse order are the
+  same subset. Count subsets that always identify the code uniquely.
+deliverable: Return only a flat JSON array of integers giving successful one-lamp subsets, successful two-lamp subsets, successful three-lamp subsets.
+rubric: genre
+checks:
+  - id: B-MEC-004-C1
+    kind: auto
+    description: Project all four signatures onto each subset and count distinct projections.
+expected: [0, 1, 1]

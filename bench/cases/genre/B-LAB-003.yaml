@@ -1,0 +1,19 @@
+id: B-LAB-003
+family: genre
+title: Blackout at the landing
+difficulty: edge
+capability: Intersect visibility with danger intervals.
+skills_under_test:
+- horror-suspense-design
+prompt: A silent monster crosses a stair at seconds [4,7) and [12,15). The lamp reveals it only during
+  [5,9) and [11,13). Count distinct seconds of visible danger and hidden danger across both crossings.
+deliverable: JSON integer array. Visible seconds then hidden seconds.
+rubric: genre
+checks:
+- id: B-LAB-003-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Visible seconds
+    then hidden seconds.
+expected:
+- 3
+- 3

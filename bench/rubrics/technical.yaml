@@ -1,0 +1,27 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: technical
+criteria:
+  - id: TECH-R1
+    criterion: "The repo validator and configured linters pass with zero errors on the changed code."
+    kind: auto
+    check: "Script runs tools/validate.py (and the configured linter) and fails on any error line."
+  - id: TECH-R2
+    criterion: "The stated performance metrics (frame time, memory, draw calls) meet the stated budget in the documented measurement setup."
+    kind: auto
+    check: "Script runs the documented measurement setup, reports each metric against its budget, and fails on any exceeded budget; a missing setup description fails."
+  - id: TECH-R3
+    criterion: "Determinism claims hold: the same seed and inputs produce identical outputs across runs."
+    kind: auto
+    check: "Script runs the determinism harness twice per stated seed and fails on any output difference, or flags the claim as untested if no harness exists."
+  - id: TECH-R4
+    criterion: "The diff is reviewed for correctness risks tests miss: off-by-one loops over game entities, shared mutable state across frames, and async races."
+    kind: llm_judge
+    check: "Judge question: 'Review the diff for entity-loop off-by-one errors, cross-frame shared mutable state, and async races; list each found with a code citation.' Evidence: the diff and test files. Judge is blinded to author and condition labels."
+  - id: TECH-R5
+    criterion: "The fix's observable effect (frame graph or memory profile) is captured at the prescribed state and visibly meets budget."
+    kind: visual
+    check: "Capture: the documented profiler or frame graph overlay at the stated load state, PNG. Comparison: judged against the stated budget line; any excursion beyond it is marked."
+  - id: TECH-R6
+    criterion: "Negative: optimizations that change player-visible behavior (added pop-in, altered hit registration) are detected and rejected."
+    kind: llm_judge
+    check: "Judge question: 'Identify optimizations that alter player-visible behavior; the change passes if each is rejected or accepted with a stated gameplay reason.' Evidence: the diff with before and after captures. Judge is blinded to author and condition labels."

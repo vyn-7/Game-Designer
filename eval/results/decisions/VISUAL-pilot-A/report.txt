@@ -1,0 +1,10 @@
+Guidance files read: none (only questions.json was present in decision-pilot/VISUAL-pilot-A)
+
+Method summary per case:
+- B-VISUAL-001: Simulated mip halving with floor and min 1 from 12x8 down to 1x1, rounding each level up to 4x4 blocks at 16 bytes/block (6+2+1+1 = 10 blocks = 160 B per flag; 9*160 - 1400 = 40 B over cap). Result: [160, 40].
+- B-VISUAL-002: Computed uniform grid packing on 64x64 pages with unshared 2 px gutter on all 4 sides (22x14 footprint -> 2x4 = 8/page, ceil(17/8) = 3 pages) vs inner-art-only 18x10 (3x6 = 18/page, ceil(17/18) = 1 page, underestimate = 2 pages). Result: [8, 3, 2].
+- B-VISUAL-003: Summed per-material instanced draws (camera: ceil(65/32) bark + ceil(65/32) leaf + 4 scenery = 10; shadow: ceil(33/16) bark + 1 scenery = 4) and compared total 14 against cap 13 (excess 1). Result: [10, 4, 1].
+- B-VISUAL-004: Deduplicated shared west/east resources ({track:18, ore:23, fog:7, lift:15, water:12} = 75 MiB) plus 6 MiB scratch = 81 MiB peak; reduced water by 81 - 75 = 6 MiB (leaving 6 MiB water) to meet 75 MiB cap; final east-only after freeing scratch = 18+7+15+6 = 46 MiB. Result: [81, 6, 46].
+
+All arithmetic and mip simulation verified with Python standard library.
+Approximate tool-call count: 6

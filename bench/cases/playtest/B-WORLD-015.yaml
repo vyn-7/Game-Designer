@@ -1,0 +1,21 @@
+id: B-WORLD-015
+family: playtest
+title: "Who found the ladder unaided?"
+difficulty: ambiguous
+capability: "Separate censoring and help from unaided success."
+skills_under_test: [playtest-analytics]
+prompt: |
+  A synthetic test starts six new players at the same checkpoint. The registered metric
+  is reaching a ladder unaided within 60 seconds inclusive, among players observed until
+  success, help, or timeout. Exclude earlier recording loss without a result. A arrives
+  at 60, B asks for and receives a hint at 40 then arrives at 45, C loses recording at
+  52 with no result, D is still searching at 60, E arrives at 30, F receives help at 50
+  then loses recording at 55. All times are seconds.
+deliverable: "Return only a flat JSON integer array [unaided successes, included players, excluded players, success percentage as a whole number]."
+rubric: playtest
+checks:
+  - id: B-WORLD-015-C1
+    kind: auto
+    description: >-
+      Classify each first terminal result before dividing by the eligible observations.
+expected: [2, 5, 1, 40]

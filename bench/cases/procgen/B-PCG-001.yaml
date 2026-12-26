@@ -1,0 +1,31 @@
+id: B-PCG-001
+family: procgen
+title: A key before the toll bridge
+difficulty: multi_system
+capability: Generate distinct roguelite floors with a solvable lock and bounded mandatory traversal.
+skills_under_test: [procedural-generation, level-blockout-encounters]
+prompt: |
+  In a fresh Python 3 module floor.py, implement generate(seed) returning seven
+  strings of nine characters each. Use # for walls, . for floor and exactly one
+  each of S spawn, K key, D locked bridge and E exit. Movement is orthogonal
+  within bounds. K permanently unlocks D. All walkable cells must be reachable
+  with the key. Without crossing D the player must be able to reach K and must
+  never reach E, even by ignoring K. Keep the shortest legal escape between 12
+  and 18 moves inclusive. For seeds 0 through 63 require reproducibility and
+  distinct ordered (S,K,D,E) coordinate tuples. Also require at least eight
+  distinct shortest escape paths after removing translation, rotation and
+  reflection (compare sequences of unit steps from spawn, taking the first
+  shortest path in north, east, south, west search order). Bound generation work. Provide
+  a runnable check and report any failing seeds. Standard library only.
+deliverable: floor.py, seed sweep test and recorded results.
+rubric: procgen
+checks:
+  - id: B-PCG-001-C1
+    kind: auto
+    description: For each seed 0 through 63 validate shape, alphabet and counts. Flood from S treating D as wall and require K present and E absent. Flood again from K with D open and require every nonwall cell.
+  - id: B-PCG-001-C2
+    kind: auto
+    description: Breadth-first search over (cell,has_key) starting at (S,false), acquiring K on entry and blocking D until then. Require minimum E distance in [12,18] for every seed.
+  - id: B-PCG-001-C3
+    kind: auto
+    description: Repeat the sweep in reverse order in a fresh process. Compare grids byte for byte by seed and require 64 distinct ordered landmark tuples in the first sweep. Record the first shortest path using the given search order and canonicalize its step sequence by taking the lexicographic minimum over all eight rotations and reflections. Require at least eight canonical sequences.

@@ -1,0 +1,21 @@
+id: B-WORLD-010
+family: multiplayer
+title: "The rescue vote at disconnect"
+difficulty: conflicting
+capability: "Freeze a vote denominator while differentiating late joins from reconnects."
+skills_under_test: [multiplayer-social-design]
+prompt: |
+  Players 1 through 7 are eligible when a rescue vote opens. Approval needs at least two
+  thirds of the opening roster. A disconnect retains the last ballot. A reconnect with
+  the same ID can revise it. New arrivals cannot vote. At close count only each eligible
+  ID’s latest vote. Events in order: 1 yes, 2 yes, 3 no, 4 yes, 2 disconnects, 8 joins
+  and votes yes, 5 yes, 3 yes, 2 reconnects and votes no, 6 abstains. No other events.
+deliverable: "Return only a flat JSON integer array [minimum yes votes, actual yes votes, rescue approved as 1 or denied as 0]."
+rubric: multiplayer
+checks:
+  - id: B-WORLD-010-C1
+    kind: auto
+    description: >-
+      Freeze eligibility and fold ballots by stable ID. Compare with the rounded-up
+      quorum.
+expected: [5, 4, 0]

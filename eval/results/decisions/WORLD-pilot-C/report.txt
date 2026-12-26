@@ -1,0 +1,10 @@
+Guidance files read:
+- level-blockout-encounters.md
+
+Method summary per case:
+- B-WORLD-001: Modeled the straight sight ray from (0, eye_height) to (30, H) using exact fractions.Fraction arithmetic and found the smallest integer H strictly above roofs (6, 3) and (18, 6). Crouching (1 m) gave H=12 (H=11 hits 3.0 exactly at x=6); standing (2 m) gave H=9 (H=8 is 5.6 at x=18). Result: [12, 9].
+- B-WORLD-002: Combined takeoff interval [-2, 0] m, 9 m jump, 3 m post-landing slide, and +/-1 m footprint half-width to sweep [x0+8, x0+13] over x0 in [-2, 0], yielding required support [6, 13] m (cross-checked on a rational grid in Python). Expanding current [7, 13] m only as needed gives [6, 13] m with added width 1 m. Result: [6, 13, 1].
+- B-WORLD-003: Simulated absolute arrival times for spawns 1, 2, and 15 s comparing the 29 s stair route against the 7 s walk + wait until earliest departure d in {10, 30, 50, ...} with station_arrival <= d - 2 + 8 s ride + 3 s walk. Spawn 1 arrives at station at 8 (boards d=10, roof 21 vs stairs 30 -> tram); spawn 2 arrives at 9 (misses lock 8, boards d=30, roof 41 vs stairs 31 -> stairs); spawn 15 arrives at 22 (boards d=30, roof 41 vs stairs 44 -> tram). Count taking stairs = 1. Result: [21, 31, 41, 1].
+- B-WORLD-004: Enumerated all nonempty subsets of allowed panels {1, 2, 3, 4, 5} (excluding forbidden panel 6) intersecting north {1, 2, 4, 5} and east {3, 4, 6}, sorting by (total cost, sorted ID list). Minimum cost is 5, tied between [2, 3] and [3, 5]; lexicographic tie-break selects [2, 3]. Result: [5, 2, 3].
+
+Approximate tool-call count: 9

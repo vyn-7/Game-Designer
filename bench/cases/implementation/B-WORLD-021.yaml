@@ -1,0 +1,20 @@
+id: B-WORLD-021
+family: implementation
+title: "The replay suite that misses checkpoint loss"
+difficulty: legacy
+capability: "Choose the shortest regression suite that distinguishes every listed defect."
+skills_under_test: [implementation-qa]
+prompt: |
+  A legacy checkpoint build has four known defect mutants numbered 1 to 4. Test IDs 1 to
+  5 cost [5,4,6,3,2] seconds and detect respectively {1,2}, {2,3}, {1,3,4}, {4}, {2}.
+  Costs add and tests run once each. Require every mutant detected at least once.
+  Minimize total time then number of tests then lexicographic ascending ID list.
+deliverable: "Return only a flat JSON integer array [minimum seconds, then chosen test IDs ascending]."
+rubric: implementation
+checks:
+  - id: B-WORLD-021-C1
+    kind: auto
+    description: >-
+      Minimize summed runtime across all test subsets whose detection union covers the
+      four mutants.
+expected: [8, 3, 5]

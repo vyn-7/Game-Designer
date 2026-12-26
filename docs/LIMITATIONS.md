@@ -1,0 +1,82 @@
+# Known limitations and gaps
+
+Updated: 2026-12-26. This register records what is not done, not validated, or only partially
+covered. It is intentionally blunt; consult it before citing this repository.
+
+## Research corpus
+
+- Research streams are bounded web investigations, not exhaustive systematic reviews. Search logs
+  record queries and gaps; absence of evidence in a stream does not mean evidence does not exist.
+- Most sources are read at partial/abstract depth; `read_depth` is recorded honestly in
+  `research/sources/*.yaml`. Full-text reading is concentrated on key papers (SkillsBench v4,
+  SWE-Skills-Bench v2, NVIDIA SkillEvaluator probe).
+- Stream-level gaps (from search logs, 2026-12-25): FEEL is the smallest register (10 sources /
+  7 claims) but includes primary-source probes (Celeste `Player.cs` verified at commit 1b0ce45c);
+  LEVEL lacks space-syntax coverage (source dropped behind a Cloudflare challenge); UX did not
+  examine Sony/Nintendo platform guidelines or photosensitivity XAGs; SOCIAL watched no GDC video
+  (Vault login-walled; 6 talks at snippet depth, confidence capped low); HORROR found no empirical
+  source on scare density/spacing (logged as testable hypotheses); GBENCH found no benchmark named
+  "GBC" (recorded as unverifiable) and ~14 sources at snippet/abstract depth; LOOP skipped
+  Machinations simulation and several economy talks. ACM/ScienceDirect/publisher 403s forced
+  abstract-depth reads on several experiment papers across streams.
+- Some literature (books, GDC vault talks, paywalled papers) may be accessible only via abstracts,
+  publisher pages, or secondary summaries. Such sources cannot solely support
+  `empirically_supported` claims.
+- Platform-specific facts (Roblox APIs/limits, engine docs) can go stale; verify before use.
+
+## Evaluation status
+
+- 116 cases are authored; coverage *counts* now meet the mandate targets (>=100 cases, 10 per
+  specialist skill), but validity does not follow from counts. Per-case reliability tiers are in
+  `bench/oracles.yaml` (audit: `python3 tools/audit_bench.py`):
+  deterministic-oracle 78, artifact-grader 8, fixture-grader 2, archived-probe 2, human-blocked 26.
+- The 78 deterministic cases measure constraint/state reasoning in game-flavoured scenarios, not
+  art, feel, horror, level quality, or playability. Their decision pilot hit a ceiling
+  (A/B/C/D each 12/12 on the pilot subset; C 78/78 overall), so they do not discriminate skills
+  from baseline and must not be cited as efficacy evidence.
+- [Pilot attempts](RESULTS.md) cover a few tasks. One implementation comparison used
+  one trial per condition with shared host, variable guidance reads and incomplete cost
+  telemetry. Neither Gate 5 nor Gate 6 has passed. No efficacy estimate is justified.
+- 26 `human_blocked` cases claim auto checks with no implemented grader and/or require
+  human/visual/playtest/judge evaluation. They are excluded from comparative claims until a
+  grader is implemented and reviewed or human validation is obtained. This is work that
+  genuinely requires human validation; it is not silently counted as covered.
+
+- Gate 8 (human/player/visual evaluation) has not been run; no claim about fun, fear, feel, or
+  player experience is validated by playtests in this repository.
+- No cross-model or cross-harness evaluation exists yet; generalization is unknown.
+- Evaluation rubrics are authored by the same process as the skills and may be biased; blinded
+  independent review is planned but not performed.
+
+## Routing
+
+- Both selector versions scored 5/16 on fresh informal prompts. One agent's primary
+  task classifications yielded 15/16 on the same prompts and roughly doubled
+  specialist context. Classification reliability across agents remains unknown.
+- Spatial terms can be incidental. Verify that a generated map actually requires
+  traversal checks before loading the level specialist. Unrecognized synonyms,
+  indirect exclusions and unrelated fields can still cause wrong selections.
+
+## Tooling
+
+- `tools/validate.py` checks structure, traceability references, categories, budget, links, and
+  basic duplication. It cannot verify that claims are true, that summaries match sources, or that
+  procedures work. Human review required.
+- External skill-evaluation tooling was probed offline only; live evaluations requiring API keys
+  were not run.
+- URL liveness checking requires network access and is opt-in.
+
+## Skill maturity
+
+- All skills are marked `experimental` or `candidate`, not `released`, until their gates are
+  satisfied. See `docs/DECISIONS.md` and `docs/RELEASE_CHECKLIST.md`.
+- Coverage is uneven across genres: horror, multiplayer, level, UI/UX, core loop, and game feel
+  have dedicated research streams; other genres (e.g., MMORPG, tycoon, puzzle, roguelite, RPG)
+  currently rely on shared procedures and lack genre-specific evaluated guidance.
+
+## Unresolved open questions
+
+- Which skill granularity yields the best outcome per token across models/harnesses?
+- Do skills help beyond strong baseline models, and do benefits transfer across harnesses?
+- How much of observed improvement comes from procedure vs generic reminder effects?
+- What sample sizes/repeat counts are feasible for detecting meaningful quality deltas?

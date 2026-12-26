@@ -1,0 +1,28 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: level
+criteria:
+  - id: LVL-R1
+    criterion: "Every room and objective is reachable from spawn and the shortest path from spawn to each objective fits the stated traversal budget at the documented move speed."
+    kind: auto
+    check: "Script builds the connectivity graph from the blockout data, runs shortest paths from spawn, and fails any unreachable node or objective whose traversal time exceeds the stated budget (for example 60 seconds)."
+    weight: 2.0
+  - id: LVL-R2
+    criterion: "Objectives are readable in the frame: at each junction the objective or its signpost is visible within 3 seconds of arrival at player eye height."
+    kind: visual
+    check: "Capture: spawn view, first objective view, and one landmark sightline per area, player eye height, documented FOV, 1080p PNG. Comparison: each capture is judged against the blocking plan for whether the objective or signpost enters frame within the stated window."
+  - id: LVL-R3
+    criterion: "Most new players reach the stated objective without a map or prompts inside the time budget."
+    kind: playtest
+    check: "Task: reach the stated objective with no map and no prompts. Logged: time to objective, wrong turns, backtracks, and asked questions per player. Pass: at least 4 of 5 players finish unaided within the budget."
+  - id: LVL-R4
+    criterion: "Each encounter space states the intended path, the alternatives, and what the space teaches the player."
+    kind: llm_judge
+    check: "Judge question: 'For each encounter space, state the intended player path, the alternatives the space permits, and the lesson it teaches; flag spaces where any is missing.' Evidence: overhead captures plus the level notes. Judge is blinded to author and condition labels."
+  - id: LVL-R5
+    criterion: "Negative: no softlocks; every one-way transition has a return path or a listed reset mechanism."
+    kind: auto
+    check: "Script scans for one-way transitions (drops, closing doors) and fails any where the graph has no return path, unless the doc lists the transition with a reset mechanism."
+  - id: LVL-R6
+    criterion: "The pacing labels (safe, pressure, release) match what a full playthrough shows section by section."
+    kind: human
+    check: "Reviewers watch a full playthrough recording, label each section's actual pacing, and compare against the plan's labels; disagreements are recorded with written rationale in the run log."

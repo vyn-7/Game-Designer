@@ -1,0 +1,20 @@
+id: B-LAB-010
+family: playtest
+title: Retries after midnight
+difficulty: edge
+capability: Deduplicate retries and censor out-of-window returns.
+skills_under_test:
+- playtest-analytics
+prompt: At minute 0 three players fail. A retries at minutes 2 and 4. B exits at 1 and returns to
+  retry at 11. C retries at minute 10 exactly. Measure unique retrying players within 10 minutes
+  inclusive and median first retry minute among qualifiers.
+deliverable: JSON integer array. Qualifying count and median minute.
+rubric: playtest
+checks:
+- id: B-LAB-010-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Qualifying
+    count and median minute.
+expected:
+- 2
+- 6

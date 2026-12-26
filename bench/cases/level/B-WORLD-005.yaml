@@ -1,0 +1,22 @@
+id: B-WORLD-005
+family: level
+title: "Two bell towers and one exit"
+difficulty: multi_system
+capability: "Distinguish a shared choke from independent approach capacities."
+skills_under_test: [level-blockout-encounters]
+prompt: |
+  At evacuation start, two separate courtyards each hold 12 NPCs. During each whole
+  second up to 4 from west and 2 from east enter a common hall, then up to 5 from that
+  hall immediately exit during the same second. Always move as many as allowed. The hall
+  starts empty and holds everyone. One upgrade doubles only one capacity. ID 1 doubles
+  west, 2 doubles east, 3 doubles the exit. Pick the fastest evacuation, ties by lower
+  ID.
+deliverable: "Return only a flat JSON integer array [original whole seconds, upgrade ID, upgraded whole seconds]."
+rubric: level
+checks:
+  - id: B-WORLD-005-C1
+    kind: auto
+    description: >-
+      Simulate simultaneous inflows and immediate outflow until all 24 have exited for
+      baseline and all three upgrades.
+expected: [6, 2, 5]

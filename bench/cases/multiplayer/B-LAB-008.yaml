@@ -1,0 +1,21 @@
+id: B-LAB-008
+family: multiplayer
+title: Close the vote
+difficulty: ambiguous
+capability: Distinguish quorum denominators after disconnects.
+skills_under_test:
+- multiplayer-social-design
+prompt: A raid starts with 8 eligible voters. Three vote yes, two no, one abstains and two disconnect
+  without voting. Passing requires strictly more than half. Compare a frozen roster, currently connected
+  roster, and only yes/no ballots.
+deliverable: JSON integer array. Pass flags (1 pass, 0 fail) for frozen, connected, then ballots.
+rubric: multiplayer
+checks:
+- id: B-LAB-008-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Pass flags
+    (1 pass, 0 fail) for frozen, connected, then ballots.
+expected:
+- 0
+- 0
+- 1

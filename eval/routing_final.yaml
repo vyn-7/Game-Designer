@@ -1,0 +1,73 @@
+- id: ledge_jump
+  task:
+    genre: platformer
+    query: "If I hit jump a hair after leaving a ledge, nothing happens. Can we make that more forgiving?"
+  required: [game-feel-juice]
+  forbidden: [level-blockout-encounters]
+
+- id: flooded_mine
+  task:
+    query: "Greybox a flooded mine for my 3D shooter with two flanking routes and a clear way back to the lift."
+  required: [level-blockout-encounters]
+  forbidden: [procedural-generation]
+
+- id: bakery_pitch
+  task:
+    query: "All I've got is a game about running a bakery on the moon. Can you turn that into a one-page pitch with testable pillars?"
+  required: [game-concept-brief]
+  forbidden: [progression-economy]
+
+- id: seed_lockout
+  task:
+    query: "Our dungeon generator sometimes puts a key behind its own locked door. How can we catch every bad seed before play?"
+  required: [procedural-generation]
+  forbidden: [progression-economy]
+
+- id: empty_stairwell
+  task:
+    genre: horror
+    query: "The first scare works, then everyone just laughs at the ghost. Help me build dread between sightings."
+  required: [horror-suspense-design]
+  forbidden: [multiplayer-social-design]
+
+- id: reconnect_party
+  task:
+    query: "In our co-op game, what should happen to the party and the host's slot if the host disconnects mid-raid?"
+  required: [multiplayer-social-design]
+  forbidden: [progression-economy]
+
+- id: particle_cost
+  task:
+    query: "Our new spell VFX tank the frame rate in battle. Set a GPU budget for the effects and plan a profiling pass at 60 fps."
+  required: [asset-pipeline-budgets]
+  forbidden: [art-direction-readability]
+
+- id: festival_demo
+  task:
+    query: "Our game demo is two milestones late and the team is working weekends. What should we cut from the vertical slice?"
+  required: [production-iteration]
+  forbidden: [game-concept-brief]
+
+- id: distant_targets
+  task:
+    query: "In our shooter, redesign enemy silhouettes so I can tell classes apart at range, and fix the tiny low-contrast HUD labels."
+  required: [art-direction-readability, ui-ux-readability]
+  forbidden: [asset-pipeline-budgets]
+
+- id: unlock_instrumentation
+  task:
+    query: "Rebalance the XP curve for the first five unlocks in our RPG and define telemetry events to measure time to each unlock."
+  required: [progression-economy, playtest-analytics]
+  forbidden: [procedural-generation]
+
+- id: hotel_queue
+  task:
+    query: "Design a queue for hotel guests waiting to check in when the lobby is full."
+  required: []
+  forbidden: [multiplayer-social-design, level-blockout-encounters]
+
+- id: documentary_captions
+  task:
+    query: "Review the subtitle size and contrast for a documentary screening at our local cinema."
+  required: []
+  forbidden: [ui-ux-readability, art-direction-readability]

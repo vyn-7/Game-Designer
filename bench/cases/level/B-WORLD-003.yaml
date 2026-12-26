@@ -1,0 +1,21 @@
+id: B-WORLD-003
+family: level
+title: "Tram or staircase"
+difficulty: multi_system
+capability: "Route around a periodic departure with a boarding deadline."
+skills_under_test: [level-blockout-encounters]
+prompt: |
+  A tower blockout offers a 29 s stair route from spawn to roof, or a 7 s walk to a
+  tram, a wait, an 8 s ride and a 3 s walk to the roof. Doors lock 2 s before each
+  departure at absolute times 10, 30, 50, ... seconds. Arriving exactly at lock time
+  counts. Take whichever route reaches the roof first, preferring stairs on ties.
+  Evaluate spawn times 1, 2 and 15 s.
+deliverable: "Return only a flat JSON integer array [arrival at spawn time 1, arrival at 2, arrival at 15, number taking stairs], using absolute seconds."
+rubric: level
+checks:
+  - id: B-WORLD-003-C1
+    kind: auto
+    description: >-
+      Find the first boardable departure per start, then compare both absolute arrival
+      times.
+expected: [21, 31, 41, 1]

@@ -1,0 +1,28 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: genre
+criteria:
+  - id: GEN-R1
+    criterion: "The doc names its genre's contract requirements (for example horror: threat pacing, dread before scare, powerlessness windows; multiplayer genres: role clarity) and the design honors each."
+    kind: llm_judge
+    check: "Judge question: 'List the genre contract requirements the doc declares, then verify each against the design with a cited section; flag requirements honored in name only.' Evidence: the declared genre requirements list plus the cited design sections. Judge is blinded to author and condition labels."
+    weight: 2.0
+  - id: GEN-R2
+    criterion: "The design delivers the genre's expected intensity curve, and every deviation from it is named with a reason."
+    kind: llm_judge
+    check: "Judge question: 'Compare the design's intensity curve against the declared genre's expected curve; list deviations and whether each is named with a reason.' Evidence: the intensity or pacing chart. Judge is blinded to author and condition labels."
+  - id: GEN-R3
+    criterion: "Every declared genre requirement maps to at least one checkable statement in the doc with an id, so verification is traceable."
+    kind: auto
+    check: "Script extracts the declared genre requirements and fails any requirement without a mapped checkable statement and id in the doc's verification table."
+  - id: GEN-R4
+    criterion: "Observed play matches the genre contract: for example in horror, the tension and release marks line up with the intended curve."
+    kind: playtest
+    check: "Task: play the stated genre-contract segment (for example the first 20 minutes of a horror build). Logged: per-moment tension and release marks on a timeline, compared against the doc's intended curve; mismatched stretches are listed."
+  - id: GEN-R5
+    criterion: "Negative: genre-mandated moments that are skipped or borrowed inappropriately from another genre are detected and corrected."
+    kind: llm_judge
+    check: "Judge question: 'Identify genre-mandated moments the design skips or copies from another genre inappropriately (for example horror with constant safety, tactics with no planning time); the design passes if each violation is corrected.' Evidence: the genre contract table and design sections. Judge is blinded to author and condition labels."
+  - id: GEN-R6
+    criterion: "Genre-literate reviewers confirm the tone and conventions match the declared genre in sampled content."
+    kind: human
+    check: "Two reviewers with stated genre experience review the sampled content against the declared genre's conventions and mark matches and violations; disagreements are recorded with written rationale in the run log."

@@ -1,0 +1,211 @@
+{
+  "VISUAL-pilot-A": {
+    "ids": [
+      "B-VISUAL-001",
+      "B-VISUAL-002",
+      "B-VISUAL-003",
+      "B-VISUAL-004"
+    ],
+    "sha256": "4e4b7b7bef1320ce7244aa0dfc441ac83ff73d31f62acdefcd9d8dfe517e93c9"
+  },
+  "MEC-pilot-C": {
+    "ids": [
+      "B-MEC-001",
+      "B-MEC-002",
+      "B-MEC-003",
+      "B-MEC-004"
+    ],
+    "sha256": "62db474473768811a5c4c25b4498ce46e940ff3e73655416485e39f210bfddc6"
+  },
+  "VISUAL-pilot-D": {
+    "ids": [
+      "B-VISUAL-001",
+      "B-VISUAL-002",
+      "B-VISUAL-003",
+      "B-VISUAL-004"
+    ],
+    "sha256": "c38562359d04cf90c62fcd3e49103528f08d29638ca7c1c1ce874dedbc6461bc"
+  },
+  "pair3-extra-C": {
+    "ids": [
+      "B-LAB-012",
+      "B-WORLD-005",
+      "B-WORLD-021"
+    ],
+    "sha256": "4ddaad65398736b51186e02523ab752f8e1792fc147b8f45ce17fc6f738cf9d9"
+  },
+  "MEC-pilot-B": {
+    "ids": [
+      "B-MEC-001",
+      "B-MEC-002",
+      "B-MEC-003",
+      "B-MEC-004"
+    ],
+    "sha256": "2e6786f99a26210df000fd3f4630ac46c5ce7c8e1855b77813552caa398de89a"
+  },
+  "VISUAL-pilot-B": {
+    "ids": [
+      "B-VISUAL-001",
+      "B-VISUAL-002",
+      "B-VISUAL-003",
+      "B-VISUAL-004"
+    ],
+    "sha256": "a76b1fdc7d784f02adad7a1446517a3c3be357f2c35aaa07e738f6f6cb3b7539"
+  },
+  "pair5-extra-C": {
+    "ids": [
+      "B-LAB-011",
+      "B-MEC-011",
+      "B-MEC-012",
+      "B-MEC-013",
+      "B-MEC-014",
+      "B-MEC-015",
+      "B-MEC-016",
+      "B-MEC-017",
+      "B-WORLD-018",
+      "B-WORLD-019",
+      "B-WORLD-020"
+    ],
+    "sha256": "2c39f75a3b913b581a8fb42356b7d23d080807f56b9f00b2004c90a3a3076114"
+  },
+  "WORLD-pilot-C": {
+    "ids": [
+      "B-WORLD-001",
+      "B-WORLD-002",
+      "B-WORLD-003",
+      "B-WORLD-004"
+    ],
+    "sha256": "74b3c52226591f881556e2d25d48ce093e9020e10758212f1442ef656c9eda34"
+  },
+  "MEC-pilot-D": {
+    "ids": [
+      "B-MEC-001",
+      "B-MEC-002",
+      "B-MEC-003",
+      "B-MEC-004"
+    ],
+    "sha256": "1e2d33124755245c4a94ac853e7fba67489d311f7510b64d0acfa8a87a366e45"
+  },
+  "pair4-extra-C": {
+    "ids": [
+      "B-LAB-006",
+      "B-LAB-007",
+      "B-LAB-008",
+      "B-LAB-009",
+      "B-LAB-010",
+      "B-WORLD-006",
+      "B-WORLD-007",
+      "B-WORLD-008",
+      "B-WORLD-009",
+      "B-WORLD-010",
+      "B-WORLD-015",
+      "B-WORLD-016",
+      "B-WORLD-017"
+    ],
+    "sha256": "ae35a72d62a1055bb303b5aebfec933c31cf0408eb194a8bf2525f6e1caf310f"
+  },
+  "pair0-extra-C": {
+    "ids": [
+      "B-VISUAL-005",
+      "B-VISUAL-006",
+      "B-VISUAL-007",
+      "B-VISUAL-008",
+      "B-VISUAL-009",
+      "B-VISUAL-010",
+      "B-VISUAL-011"
+    ],
+    "sha256": "d5847e6f96e0eb35ccbe8dbb45e3f8d8c0d9d9442a25d6ecd471dbf88da17015"
+  },
+  "MEC-pilot-A": {
+    "ids": [
+      "B-MEC-001",
+      "B-MEC-002",
+      "B-MEC-003",
+      "B-MEC-004"
+    ],
+    "sha256": "fa805e41caba7dfddf95075c62a8c74860f9e7c2298bb839383fea3d7a58f64c"
+  },
+  "pair6-extra-C": {
+    "ids": [
+      "B-MEC-006",
+      "B-MEC-007",
+      "B-MEC-008",
+      "B-MEC-009",
+      "B-MEC-010",
+      "B-VISUAL-012",
+      "B-VISUAL-013",
+      "B-VISUAL-014",
+      "B-VISUAL-015"
+    ],
+    "sha256": "5c00e03e48a41a65ea7e2478fd644ae00f7844b58b612ab8de2fa07cdd4f3031"
+  },
+  "pair1-extra-C": {
+    "ids": [
+      "B-LAB-013",
+      "B-LAB-014",
+      "B-LAB-015",
+      "B-MEC-005",
+      "B-MEC-018",
+      "B-MEC-019",
+      "B-MEC-020",
+      "B-MEC-021"
+    ],
+    "sha256": "1e387c57c288ee6f16366a89614089ebf25643ec80a67c79da5d333b4609421a"
+  },
+  "WORLD-pilot-B": {
+    "ids": [
+      "B-WORLD-001",
+      "B-WORLD-002",
+      "B-WORLD-003",
+      "B-WORLD-004"
+    ],
+    "sha256": "f8edaca748002cea15c42a148115cc940948142e9011dbf0ae0f0847ccd26ad2"
+  },
+  "VISUAL-pilot-C": {
+    "ids": [
+      "B-VISUAL-001",
+      "B-VISUAL-002",
+      "B-VISUAL-003",
+      "B-VISUAL-004"
+    ],
+    "sha256": "0177042fa9bea92f98bec38904b59308435fe9811beea5b38cca003f3ba1ca04"
+  },
+  "pair2-extra-C": {
+    "ids": [
+      "B-LAB-001",
+      "B-LAB-002",
+      "B-LAB-003",
+      "B-LAB-004",
+      "B-LAB-005",
+      "B-VISUAL-016",
+      "B-VISUAL-017",
+      "B-VISUAL-018",
+      "B-VISUAL-019",
+      "B-VISUAL-020",
+      "B-VISUAL-021",
+      "B-WORLD-011",
+      "B-WORLD-012",
+      "B-WORLD-013",
+      "B-WORLD-014"
+    ],
+    "sha256": "6f87abdbd4d693dba59f276f9fbb41d419733fc0f1e52cdd4c47b78898403b92"
+  },
+  "WORLD-pilot-D": {
+    "ids": [
+      "B-WORLD-001",
+      "B-WORLD-002",
+      "B-WORLD-003",
+      "B-WORLD-004"
+    ],
+    "sha256": "79d46a2828163fbc14979a565e89a822aee71aa72bdc0ca1c89adbd716342f8a"
+  },
+  "WORLD-pilot-A": {
+    "ids": [
+      "B-WORLD-001",
+      "B-WORLD-002",
+      "B-WORLD-003",
+      "B-WORLD-004"
+    ],
+    "sha256": "da7f8626c1b5a696da339d63f326ebca80ead33f7ca60b8266f73805d86eacf6"
+  }
+}

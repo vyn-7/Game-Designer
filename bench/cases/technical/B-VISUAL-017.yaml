@@ -1,0 +1,26 @@
+id: B-VISUAL-017
+family: technical
+title: Hitstop should not eat the parry buffer
+difficulty: defect_fix
+capability: Separate wall-clock and active simulation timing for combat feedback.
+skills_under_test:
+- game-feel-juice
+prompt: Wall frames start at 1. Hits freeze simulation during frames 3 through 5 and 8 through
+  9 inclusive. The active counter starts at zero and increments at the start of every nonfrozen
+  frame only. A parry press at wall frame 4, even while frozen, stores the current counter.
+  It expires once the counter difference exceeds 3. A parry is possible on nonfrozen frames
+  with active count at least 5. Consume at the earliest opportunity. The flash lasts exactly
+  4 wall frames including frame 4 regardless of simulation pauses. If the parry never fires
+  return -1 for its frame.
+deliverable: Return only a JSON integer array [last visible flash wall frame, first parry wall
+  frame, active counter at wall frame 12].
+rubric: technical
+checks:
+- id: B-VISUAL-017-C1
+  kind: auto
+  description: Walk both clocks independently, store the counter on the press frame and check
+    validity after advancing on active frames.
+expected:
+- 7
+- 10
+- 7

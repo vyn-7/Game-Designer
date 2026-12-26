@@ -1,0 +1,696 @@
+- id: B-ART-001
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-ART-002
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-AST-001
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-AST-002
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-CNPC-001
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-CNPC-002
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-CON-001
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-CON-002
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-ECO-001
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-ECO-002
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-GEN-001
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-GEN-002
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-IMPL-001
+  tier: fixture_grader
+  oracle: tools/grade_tide.py;bench/fixtures/tide/tide.py
+  grader_status: implemented_auto_only
+  human_checks: true
+  notes: Grader replays/exhaustively probes the submitted artifact against the defective starter fixture; bench/fixtures/tide/tide.py for B-IMPL-001 is a deliberately defective starter state (pinned starting state), not a submitted solution. Non-auto checks remain human-blocked.
+- id: B-IMPL-002
+  tier: artifact_grader
+  oracle: tools/grade_artifacts.py
+  grader_status: implemented_auto_only
+  human_checks: true
+  notes: Executable grader covers the auto checks only; any human/visual/llm_judge checks in the case file remain unexecuted and require human validation.
+- id: B-LAB-001
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-002
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-003
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-004
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-005
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-006
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-007
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-008
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-009
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-010
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-011
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-012
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-013
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-014
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LAB-015
+  tier: deterministic_oracle
+  oracle: tests/test_decision_eval.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-LOOP-001
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-LOOP-002
+  tier: archived_probe
+  oracle: tests/test_design_probes.py
+  grader_status: probe_only_no_general_grader
+  human_checks: true
+  notes: Test replays facts transcribed from one archived answer; it is not a general grader for new submissions. B-LVL-002 first attempt was inconclusive due to prompt/check mismatch (see docs/DECISIONS.md D-007); keep out of held-out claims.
+- id: B-LVL-001
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-LVL-002
+  tier: archived_probe
+  oracle: tests/test_design_probes.py
+  grader_status: probe_only_no_general_grader
+  human_checks: false
+  notes: Test replays facts transcribed from one archived answer; it is not a general grader for new submissions. B-LVL-002 first attempt was inconclusive due to prompt/check mismatch (see docs/DECISIONS.md D-007); keep out of held-out claims.
+- id: B-MEC-001
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-002
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-003
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-004
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-005
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-006
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-007
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-008
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-009
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-010
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-011
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-012
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-013
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-014
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-015
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-016
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-017
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-018
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-019
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-020
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MEC-021
+  tier: deterministic_oracle
+  oracle: tests/test_mec_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-MP-001
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-MP-002
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-ORCH-001
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-ORCH-002
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-PCG-001
+  tier: artifact_grader
+  oracle: tools/grade_artifacts.py
+  grader_status: implemented_auto_only
+  human_checks: false
+  notes: Executable grader covers all checks in the case file.
+- id: B-PCG-002
+  tier: artifact_grader
+  oracle: tools/grade_artifacts.py
+  grader_status: implemented_auto_only
+  human_checks: false
+  notes: Executable grader covers all checks in the case file.
+- id: B-PCG-003
+  tier: fixture_grader
+  oracle: tools/grade_forge.py;eval/results/forge/forge.py
+  grader_status: implemented_auto_only
+  human_checks: true
+  notes: Grader exhaustively probes the archived submission artifact; non-auto checks remain human-blocked.
+- id: B-PT-001
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-PT-002
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-PT-003
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-SCOPE-001
+  tier: artifact_grader
+  oracle: tools/grade_artifacts.py
+  grader_status: implemented_auto_only
+  human_checks: true
+  notes: Executable grader covers the auto checks only; any human/visual/llm_judge checks in the case file remain unexecuted and require human validation.
+- id: B-SCOPE-002
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-SYS-001
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-SYS-002
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-TECH-001
+  tier: artifact_grader
+  oracle: tools/grade_artifacts.py
+  grader_status: implemented_auto_only
+  human_checks: false
+  notes: Executable grader covers all checks in the case file.
+- id: B-TECH-002
+  tier: artifact_grader
+  oracle: tools/grade_artifacts.py
+  grader_status: implemented_auto_only
+  human_checks: true
+  notes: Executable grader covers the auto checks only; any human/visual/llm_judge checks in the case file remain unexecuted and require human validation.
+- id: B-UIX-001
+  tier: artifact_grader
+  oracle: tools/grade_artifacts.py
+  grader_status: implemented_auto_only
+  human_checks: true
+  notes: Executable grader covers the auto checks only; any human/visual/llm_judge checks in the case file remain unexecuted and require human validation.
+- id: B-UIX-002
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-VIS-001
+  tier: artifact_grader
+  oracle: tools/grade_artifacts.py
+  grader_status: implemented_auto_only
+  human_checks: true
+  notes: Executable grader covers the auto checks only; any human/visual/llm_judge checks in the case file remain unexecuted and require human validation.
+- id: B-VIS-002
+  tier: human_blocked
+  oracle: null
+  grader_status: unimplemented
+  human_checks: true
+  notes: Case contains auto check(s) with no implemented grader and/or human/visual/playtest/llm_judge checks. Do not use in comparative or efficacy claims until a grader is implemented and independently reviewed, or human validation is obtained.
+- id: B-VISUAL-001
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-002
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-003
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-004
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-005
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-006
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-007
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-008
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-009
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-010
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-011
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-012
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-013
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-014
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-015
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-016
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-017
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-018
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-019
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-020
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-VISUAL-021
+  tier: deterministic_oracle
+  oracle: tests/test_visual_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-001
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-002
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-003
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-004
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-005
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-006
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-007
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-008
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-009
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-010
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-011
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-012
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-013
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-014
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-015
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-016
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-017
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-018
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-019
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-020
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).
+- id: B-WORLD-021
+  tier: deterministic_oracle
+  oracle: tests/test_world_oracles.py
+  grader_status: implemented
+  human_checks: false
+  notes: Independent enumeration oracle recomputes expected from the stated rules; decision_eval grades exact JSON integer arrays. Measures deterministic constraint reasoning in game-flavoured scenarios, not art/feel/horror experience. Decision pilot observed ceiling (all arms 100% on pilot subset).

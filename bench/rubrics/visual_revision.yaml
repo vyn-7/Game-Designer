@@ -1,0 +1,28 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: visual_revision
+criteria:
+  - id: VIS-R1
+    criterion: "Every defect in the before-state list has an after-state disposition (fixed, partial, or wontfix with reason), with none unexplained."
+    kind: auto
+    check: "Script cross-checks defect ids between before and after lists and fails any defect with no disposition or a wontfix without a stated reason."
+    weight: 2.0
+  - id: VIS-R2
+    criterion: "Paired before and after captures use identical viewpoints, resolution, graphics settings, and lighting conditions, and each fixed defect is no longer visible in the after capture."
+    kind: visual
+    check: "Capture: before and after from the defect list's named viewpoints per the capture protocol, 1080p PNG, identical settings recorded in the manifest. Comparison: reviewers verify per defect that the after image no longer shows it."
+  - id: VIS-R3
+    criterion: "Each claimed fix has scene evidence: the named object or region actually changed between captures or scene states."
+    kind: auto
+    check: "Script compares the named region's pixels or the scene graph entries between before and after states and fails any claimed fix with no measurable change."
+  - id: VIS-R4
+    criterion: "No fix introduces a new visible defect in the same or neighboring frame region."
+    kind: llm_judge
+    check: "Judge question: 'Compare before and after images per defect and state whether the fix introduced a new defect nearby; list any found.' Evidence: the paired image sets. Judge is blinded to author and condition labels."
+  - id: VIS-R5
+    criterion: "The after state is consistent with the art guide when judged blind."
+    kind: human
+    check: "Two reviewers rate the after captures against the art guide blind to which condition produced them; disagreements are recorded with written rationale in the run log."
+  - id: VIS-R6
+    criterion: "Negative: defects marked fixed without visible change in the after capture are re-marked honestly."
+    kind: llm_judge
+    check: "Judge question: 'Identify defects marked fixed whose after capture shows no visible change; the report passes if each is re-marked partial or wontfix with a reason.' Evidence: the defect list with paired captures. Judge is blinded to author and condition labels."

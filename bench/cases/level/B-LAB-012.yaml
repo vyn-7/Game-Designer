@@ -1,0 +1,20 @@
+id: B-LAB-012
+family: level
+title: Elevator or stairs
+difficulty: small
+capability: Compare travel times under phase-dependent departures.
+skills_under_test:
+- level-blockout-encounters
+prompt: A courier at second 0 chooses stairs taking 17 s or a 5 s approach to a lift departing at
+  multiples of 8 s including zero. Riding takes 6 s. The next courier starts at second 4 with the
+  same options. Boarding at departure is allowed.
+deliverable: JSON integer array. Earliest absolute arrival seconds for courier one then two.
+rubric: level
+checks:
+- id: B-LAB-012-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Earliest
+    absolute arrival seconds for courier one then two.
+expected:
+- 14
+- 21

@@ -1,0 +1,24 @@
+id: B-LVL-002
+family: level
+title: A dry cistern with the key upstairs
+difficulty: defect_fix
+capability: Detect a progression softlock that a room-only reachability test misses.
+skills_under_test: [level-blockout-encounters]
+prompt: |
+  Existing puzzle blockout: spawn S connects both ways to key alcove K (8 m)
+  and rim R (6 m). R drops one way to basin B (4 m). B connects both ways to
+  exit E (6 m) only with the permanent key from K. The player can drop before
+  visiting K. Preserve the drop, gate, key and every original edge. Add exactly
+  one unguarded one-way ladder from B to S or R, length 10 m. Speed 2 m/s
+  on every edge. Entering K immediately grants the key. Record states after pickup.
+  No resets, teleports or key awards elsewhere. Show both the
+  first-try route and recovery from an immediate drop, each within 29 s.
+deliverable: Revised directed edge table with guards, reachable (room,hasKey) states and two timed walkthroughs.
+rubric: level
+checks:
+  - id: B-LVL-002-C1
+    kind: auto
+    description: Diff directed edges and guards against the prompt. Require exactly the permitted ladder. Expand state on arrival at K and require a path to (E,true) from every reachable state and no path to (E,false).
+  - id: B-LVL-002-C2
+    kind: auto
+    description: Replay both routes from (S,false), checking gate legality and accumulated length at most 58 m each. The recovery route must start S,R,B with no key and subsequently reach K before E.

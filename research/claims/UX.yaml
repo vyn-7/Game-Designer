@@ -1,0 +1,209 @@
+- id: C-UX-001
+  claim: "Set default game text at or above the platform minimum measured as body height (ascender to descender): 26px at 1080p / 52px at 4K on console, 18px at 1080p / 36px at 4K on PC/VR, 18/36/72px at 100/200/400 DPI on mobile and cloud-streaming, and treat system screen magnification as an invalid substitute for the default size."
+  domain: ux_hci
+  category: technically_verified
+  supports: [S-UX-001, S-UX-005]
+  qualifies: [S-UX-009]
+  methodology: "Official platform guidelines read directly: XAG 101 (numbers, body-height measurement method with outline pixel-inclusion rule) and the AGI Clear Text tag (reasonable size relative to resolution and viewing distance)."
+  confidence: high
+  conditions: "Any UI text a player must read (menus, HUD, objectives, subtitles, chat, notifications). Measure on a real screenshot, not in-editor point size; count outline pixels only if >2:1 contrast to background."
+  limitations: "Numbers are Xbox-platform requirements (XAG) and Apple uses different, point-based defaults (e.g., tvOS 29pt default / 23pt minimum), so minimum text size is platform-relative, not a universal constant; 17px@720p figure exists only in Microsoft tag page at snippet depth. No empirical study read here proves 26px is the perceptual floor."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-002
+  claim: "Provide a text-size setting that scales all game text (including text inside icons and glyphs) up to at least 200% of the minimum default without losing content, functionality or meaning, with single-axis scrolling only when content overflows, and allow scaling smaller than default at player discretion."
+  domain: ux_hci
+  category: technically_verified
+  supports: [S-UX-001, S-UX-009, S-UX-008]
+  qualifies: [S-UX-008]
+  methodology: "XAG 101 text-scaling rules (200%, header/body differentiation, one-direction scrolling, glyph scaling); Apple HIG (ideally at least 200 percent, Dynamic Type); WCAG SC 1.4.4 (200% via at least one scaling mechanism)."
+  confidence: high
+  conditions: "All persistent and in-gameplay text; subtitles additionally need the placement rule (scaled subtitles must not cover important UI, XAG 104)."
+  limitations: "WCAG 1.4.4 is web-scoped; its extension to games is the analogy platform holders codified, not a direct study. Higher scaling (300%+) is encouraged by some players but not required by any guideline read."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-003
+  claim: "Use a three-tier contrast budget: 4.5:1 for standard-size text and important visual elements, 3:1 for large-scale text (roughly 2x the minimum size) and for UI components/meaningful graphics, 3:1 for inactive-element text, and 7:1 for a provided high-contrast mode; measure against the lowest-contrast area of any non-solid background."
+  domain: visual_perception
+  category: technically_verified
+  supports: [S-UX-002, S-UX-008, S-UX-009, S-UX-007]
+  qualifies: [S-UX-009]
+  methodology: "XAG 102 summary chart (4.5/3/3/7 tiers, lowest-contrasting-area rule); WCAG Understanding 1.4.3 and 1.4.11 (thresholds, no rounding); Apple HIG contrast table (4.5:1 up to 17pt, 3:1 at 18pt/bold, check light and dark); GAG contrast page (adopt the web 4.5:1 testable limit, outlines/shadows over busy backgrounds)."
+  confidence: high
+  conditions: "Text and critical non-text elements over gameplay scenery: if you cannot control the background, add solid/semi-opaque containers, outlines, or player-adjustable text color and contrast (Minecraft text-background opacity, Fallout HUD color as cited examples)."
+  limitations: "WCAG ratios are one accepted standard - Apple also names APCA as an alternative, and luminance-contrast does not capture everything about legibility. XAG 102 itself warns that very high contrast can hurt players with some cognitive/reading disabilities, so contrast must be configurable rather than globally maximized. Numbers are guidelines, not measured game-specific thresholds."
+  used_by: [art-direction-readability, ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-004
+  claim: "For multi-line text blocks, ship defaults of at least 1.5x line spacing, paragraph spacing >=2x line spacing, letter spacing >=0.12x and word spacing >=0.16x font size, line width <=80 characters (40 for CJK), and expose these as player-configurable spacing options."
+  domain: ux_hci
+  category: technically_verified
+  supports: [S-UX-001, S-UX-008]
+  qualifies: [S-UX-008]
+  methodology: "XAG 101 text-spacing implementation guidelines (identical values, stated as fallback defaults if configurability is not provided) and WCAG Understanding 1.4.12 (same four ratios as user-override tolerances)."
+  confidence: high
+  conditions: "Applies to blocks longer than two lines (tutorials, lore, chat logs, settings descriptions); measured at 100% scale, character count excluding spaces."
+  limitations: "Values originate in web accessibility (WCAG 1.4.12, user-override semantics) and were adopted wholesale by XAG; no game-specific empirical study read here validates the exact ratios. Line width interacts with font choice since proportional fonts break the characters-per-line proxy (BBC handles this with region-width rules)."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-005
+  claim: "Ship a subtitle package rather than a toggle: subtitles on by default (or settable before the first cutscene), size at least the platform text minimum with larger defaults encouraged and >=200% scaling, max 40 characters per line and 2 lines on screen, mixed case, a sans-serif option, a player-configurable solid background with 0-100% opacity, speaker identification with directional indicators for offscreen voices/sounds, and a live preview of the settings."
+  domain: ux_hci
+  category: technically_verified
+  supports: [S-UX-003, S-UX-007, S-UX-010, S-UX-009]
+  qualifies: [S-UX-012, S-UX-007]
+  methodology: "XAG 104 full implementation standards; GAG subtitle page (46px@1080p, 40 chars/2 lines, letterboxing, mixed case); BBC Subtitle Guidelines (37-char broadcast cap, 2-line max, region-width rules, 160-180wpm live rate); Apple HIG (captions as a game feature, customizable text presentation)."
+  confidence: high
+  conditions: "Every game with spoken content, NPC chatter or meaningful audio cues; captions (not just subtitles) for non-speech sounds not already conveyed visually, with spatial arrows."
+  limitations: "Two tensions recorded: (1) GAG suggests 46px@1080p subtitle text by default-or-option, well above the XAG 26px console floor - the default vs option split differs between sources; (2) the XAG/BBC norm of <=2 lines conflicts with a single-line preference reported by a majority of the n=73 d/Deaf survey (C-UX-006), while other participants preferred two lines - the field has no settled line-count rule. Reading-speed caps (cps/wpm) were read for broadcast/live TV, not for game subtitle timing specifically."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-006
+  claim: "Treat caption contrast and practical font choice as the top caption defects reported by d/Deaf players: in a 73-participant survey, lack of text contrast was a major complaint (captions unreadable), aesthetics-first font selection was said to compromise readability, and a majority preferred single-line captions with two-line defenders arguing less eye movement - so standardize captions and test both line layouts with players."
+  domain: ux_hci
+  category: empirically_supported
+  supports: [S-UX-012]
+  qualifies: []
+  methodology: "Survey-based study (W4A 2024, peer-reviewed), n=73 deaf and hard-of-hearing participants; open-ended feedback + preference items on caption style, contrast, colors, line length; read directly at partial depth."
+  confidence: medium
+  conditions: "When designing caption/subtitle presentation and when writing accessibility-tag descriptions for store pages."
+  limitations: "Single survey, self-reported preferences (stated preference, not measured reading performance), recruitment and demographics not fully read; the line-count result is genuinely split, not decisive. No contradicting source found beyond the internal split itself."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-007
+  claim: "Expect players to actually read task-relevant subtitles: eye-tracking (n=64) showed attention concentrates on relevant subtitled instructions, action-loaded words are skipped less especially when audio is absent, modality (subtitled/spoken/both) did not change game performance, and in-game subtitle skipping ran 73-87% - so subtitle content competes with gameplay for attention and must be short, relevant and timed."
+  domain: ux_hci
+  category: empirically_supported
+  supports: [S-UX-013]
+  qualifies: []
+  methodology: "Exploratory eye-tracking study (Journal of Eye Movement Research 2025, peer-reviewed, open access), n=64, custom game with subtitled instructions in three modality conditions, relevant vs irrelevant addressee; abstract + discussion read at partial depth."
+  confidence: medium
+  conditions: "Games where instructions or narrative are delivered as subtitle text during interactive play; supports keeping instructional text minimal and pairing it with audio redundantly rather than instead of gameplay."
+  limitations: "One exploratory study with one custom game; skipping-rate comparison to non-interactive video (29/35/43% at 12/20/28 cps) is cited secondhand via the article; no significant performance effects found, so the link from subtitle design to outcomes is unproven. No contradicting source found."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-008
+  claim: "Ship per-effect controls for visual motion: avoid or let players disable/intensity-scale camera shake, head bob, weapon sway, motion blur and speed lines, provide adjustable FOV, disableable automatic camera movement, and 1st/3rd-person choice; and give pause/stop/hide mechanisms for any moving, blinking, scrolling or auto-updating UI content that shares a screen with text."
+  domain: visual_perception
+  category: technically_verified
+  supports: [S-UX-004]
+  qualifies: [S-UX-008]
+  methodology: "XAG 117 implementation guidelines read directly, with the in-source visual-vestibular mismatch explanation and shipped examples (Halo Infinite 0-100% sliders, Cyberpunk 2077 additive camera motions, Sea of Thieves auto-centre controls)."
+  confidence: high
+  conditions: "Any first/third-person 3D game and any menu/HUD with animated or auto-updating elements near text; motion not core to gameplay is the candidate for opt-out."
+  limitations: "XAG 117 exempts gameplay background movement around text. WCAG 2.2 SC 2.2.2 applies to automatically starting, parallel web content and exempts essential activity. Its five-second threshold concerns moving, blinking or scrolling content, not auto-updates. Do not transfer that threshold to camera effects. No flat-game camera study was reviewed."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-009
+  claim: "Never encode essential game information in a fixed color alone: pair color with shape, icon, label, outline or text (speaker names next to color-coded subtitles; shapes/icons for state), be extra careful with red-green and blue-orange pairings, and let players customize element/character colors."
+  domain: visual_perception
+  category: technically_verified
+  supports: [S-UX-009, S-UX-007, S-UX-003]
+  qualifies: [S-UX-015]
+  methodology: "Apple HIG (convey information with more than color alone; read directly); GAG basic list (ensure no essential information is conveyed by a fixed colour alone); XAG 104 (color should be used in conjunction with another means of portraying information, such as text) and XAG 102 red/green targeting-icon warning."
+  confidence: high
+  conditions: "Team/enemy markers, rarity colors, directional cues, damage states, speaker identification, map pings."
+  limitations: "XAG 103 scopes color customization to cues where color is primary and allows presets. Free selection is preferred. Simulated color deficiency can flag issues but cannot establish that affected players identify the cue in play. No player testing was done here."
+  used_by: [art-direction-readability, ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-010
+  claim: "Size interactive elements as a floor at WCAG 2.5.8 minimum of 24x24 CSS px (or non-intersecting 24px circles around undersized targets) and prefer platform minimums where they are larger (Apple: iOS 28x28pt minimum / 44x44pt default, tvOS 56x66pt minimum / 66x66pt default), with padding (~12pt with bezel, ~24pt without) treated as important as size, and virtual controls large and well spaced on small/touch screens."
+  domain: ux_hci
+  category: technically_verified
+  supports: [S-UX-008, S-UX-009, S-UX-007]
+  qualifies: [S-UX-008]
+  methodology: "WCAG Understanding 2.5.8 read directly (thresholds and the five exceptions); Apple HIG control-size and padding tables read directly; GAG basic (interactive elements / virtual controls large and well spaced)."
+  confidence: high
+  conditions: "Pointer/touch UIs (mobile, PC menus, console cursor UIs). Gamepad-only games have no pointer targets; the equivalent concern is focus readability and spacing of virtual buttons."
+  limitations: "WCAG is web-scoped with explicit exceptions (equivalent control, inline, user-agent, essential); platform pt values are Apple-specific and do not map 1:1 to game-UI px budgets. No study read measures mis-tap rates at specific game-UI sizes."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-011
+  claim: "Do not time-pressure UI text: let players advance text prompts at their own pace, minimize auto-dismissing views/controls (prefer explicit dismissal), and provide start/stop controls for any auto-playing audio/video content."
+  domain: ux_hci
+  category: technically_verified
+  supports: [S-UX-007, S-UX-009, S-UX-004]
+  qualifies: [S-UX-016]
+  methodology: "GAG basic (allow players to progress through text prompts at their own pace); Apple HIG cognitive section (minimize use of time-boxed interface elements; autoplay controls); XAG 117 pause/stop/hide mechanisms for auto-updating content."
+  confidence: high
+  conditions: "Dialog choices, tutorials, notification toasts, quick-time text, loading-screen tips, leaderboard updates."
+  limitations: "XAG 116 distinguishes a time-limited menu or sign-out prompt from the race clock itself. Keep comprehension text under player control where possible. Timing intrinsic to the play challenge requires a separate design decision. No reading-time experiment was reviewed for this rule."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-012
+  claim: "Order an accessibility pass by the four most complained-about barriers - control remapping, text size, colorblindness support, subtitle presentation - before rarer items, while noting that most-complained-about is derived from social-media tracking and publisher feedback routes and under-represents players who cannot easily complain."
+  domain: ux_hci
+  category: professionally_documented
+  supports: [S-UX-007, S-UX-012]
+  qualifies: []
+  methodology: "GAG basic page states the top-four ranking and its data provenance (public social-media tracking + private publisher feedback collation) with an explicit bias caveat; corroborated qualitatively by the n=73 d/Deaf caption survey (contrast/size complaints dominate)."
+  confidence: medium
+  conditions: "Initial accessibility budget allocation for a small team; store-page feature documentation."
+  limitations: "Popularity-of-complaint is not prevalence-of-need (the source says so itself); underlying tracking methodology is not published in detail; cognitive and motor barriers beyond remapping may be underweighted. Not empirical proof of impact ordering."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-013
+  claim: "Treat HUD layout as a player-experience variable rather than a fixed pattern: in the only controlled study found, a permanent HUD can improve environment understanding, and HUD composition and spatial organization measurably change player experience with effects that differ by player expertise and game genre - so evaluate at least two HUD layout options with both new and experienced players per genre."
+  domain: ux_hci
+  category: benchmark_supported
+  supports: [S-UX-014]
+  qualifies: []
+  methodology: "Two experiments (IJHCS 2016): Exp 1 eye-tracking + interviews in FPS and RTS commercial games; Exp 2 manipulated HUD composition and spatial organization. Abstract read only (snippet depth); authors/venue verified via Semantic Scholar API."
+  confidence: low
+  conditions: "Choosing between diegetic vs overlay HUD arrangements, grouping and placement of HUD clusters; interpretive at design time, decisive only with own playtests."
+  limitations: "Snippet-depth support (publisher pages 403; OA PDF extract failed) and single lab program; the direction of effects per expertise/genre was not read in detail; do not use as more than a motivation to A/B test HUDs."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-014
+  claim: "Scope game accessibility work across the three failure points of the game-interaction model - receiving feedback (perception), determining in-game responses (cognition), and providing input (motor) - and pick at least one redundancy strategy for each from the surveyed set (text/visual equivalents for audio, sound radar, visual cues, adjustable input/sensitivity, remapping)."
+  domain: ux_hci
+  category: empirically_supported
+  supports: [S-UX-011]
+  qualifies: []
+  methodology: "Peer-reviewed review paper (UAIS 2011) that builds a generalized game interaction model from the literature and distills low/high-level strategies from a large survey of accessible games across impairment types; read at partial depth (intro, model, hearing/vision strategy sections)."
+  confidence: medium
+  conditions: "Initial accessibility audit checklist; deciding which settings screens to build before playtesting."
+  limitations: "A 2010/2011 literature survey - the game landscape, platforms and assistive hardware have moved on (no screen narration, modern tags, or adaptive-controller specifics); strategy list is descriptive rather than effectiveness-ranked. No contradicting source found."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-UX-015
+  claim: "If shipping on storefronts in the Accessible Games Initiative, implement the tag criteria you label: Clear Text = reasonable size for resolution/viewing distance + sans-serif option (or option to switch) + contrast adjustable to ~4.5:1 against all backgrounds; Microsoft test bar for the tag adds concrete numbers (26px@1080p, 52px@4K, 17px@720p) - treat the tag list as a settings feature checklist, not marketing."
+  domain: ux_hci
+  category: technically_verified
+  supports: [S-UX-005, S-UX-006, S-UX-001]
+  qualifies: []
+  methodology: "AGI Clear Text tag page read in full; Microsoft Accessibility Feature Tags v2.0.1 requirements read via search extract (snippet); numbers cross-checked against XAG 101 (identical except 17px@720p, which is snippet-level)."
+  confidence: medium
+  conditions: "Store metadata and the underlying feature work must match; tags exist for subtitles, narrated menus, stick inversion, save anytime, difficulty levels, etc."
+  limitations: "Tag pages beyond Clear Text were not read; Microsoft tags page was snippet-depth and contains a 4:5:1 typo (read as 4.5:1); participating-store behavior and enforcement were not examined. Full compliance detail lives in the (unfetched) full tag documentation."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-25

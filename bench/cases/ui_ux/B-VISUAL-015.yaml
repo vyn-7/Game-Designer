@@ -1,0 +1,27 @@
+id: B-VISUAL-015
+family: ui_ux
+title: How many dock orders fit in the speech tray?
+difficulty: conflicting
+capability: Respect simultaneous caption limits and half-open boundaries without dropping a
+  warning.
+skills_under_test:
+- ui-ux-readability
+prompt: The crew speech tray shows two captions. Each has a half-open lifetime in milliseconds
+  and a priority. A [0,900) priority 1, B [300,800) priority 3, C [500,1100) priority 2, D [800,1000)
+  priority 4. At each instant show the two highest active priorities or all if fewer. Hidden
+  captions resume when a slot clears. The crew needs at least 400 ms of total visible time per
+  caption. Do not extend lifetimes.
+deliverable: Return only a JSON integer array [visible ms A, visible ms B, visible ms C, visible
+  ms D, count below 400 ms].
+rubric: ui_ux
+checks:
+- id: B-VISUAL-015-C1
+  kind: auto
+  description: Integrate each caption over frame-independent intervals, including the simultaneous
+    end of B and start of D.
+expected:
+- 500
+- 500
+- 600
+- 200
+- 1

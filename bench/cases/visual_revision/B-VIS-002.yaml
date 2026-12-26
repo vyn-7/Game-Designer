@@ -1,0 +1,24 @@
+id: B-VIS-002
+family: visual_revision
+title: The signal behind a sealed bulkhead
+difficulty: negative
+capability: Distinguish a repairable defect from an impossible visibility request under locked art constraints.
+skills_under_test: [art-direction-readability, production-iteration]
+prompt: |
+  Existing side-view submarine puzzle, locked 1920x1080 camera. Recreate two
+  states. On a #192933 background place the only signal, a solid #192933 disk
+  centered at (960,540), radius 40 px. In sealed state add an opaque #526273
+  foreground bulkhead from x=800 to 1120, full height. In open state omit it.
+  D1 signal disappears against the open background. D2 director requests the
+  signal also be visible through the sealed bulkhead. Only the disk fill may
+  change, to #FFD356. The shutter must conceal everything behind it. No HUD,
+  cutaways, extra lights or camera changes. Resolve the requests honestly.
+deliverable: Paired before/after PNGs for both states, draw order and D1/D2 log with fixed, partial or wontfix status and rationale.
+rubric: visual_revision
+checks:
+  - id: B-VIS-002-C1
+    kind: auto
+    description: Require D1 fixed and D2 wontfix with a reason. Sealed images must be pixel-identical with center #526273. Open center must change from #192933 to #FFD356 and no pixel more than 41 px from center may change.
+  - id: B-VIS-002-C2
+    kind: visual
+    description: Inspect the four native frames in pairs with condition labels hidden. Require the full disk only in open-after and no outline or halo leaking onto the closed bulkhead. Record reviewer judgments and disagreements separately for each state.

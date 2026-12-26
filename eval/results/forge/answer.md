@@ -1,0 +1,7 @@
+**Before spending a token**, call `offer(seed, banned)` when opening the forge and after each ban change. On `ValueError`, show “Forge exhausted — no compatible pair remains,” disable spending, and preserve the bans, token and visit seed. On success, use the same pair for display and purchase. Recheck any changed state before charging.
+
+Catalog combinations give ten distinct ordered representations of unordered pairs. Removing the two conflicts once leaves eight candidates. Each visit filters those eight using at most 16 set lookups, stores at most eight pairs, and takes one remainder if any survive. For arbitrary Python integers, the remainder costs at most linear time in seed bit length.
+
+For fixed bans, any N consecutive integers have distinct residues modulo N, including across zero. Thus each legal pair appears once per cycle. The set is used only for membership. For replay, save the seed, rules version and bans in catalog order. Changing bans starts a different rotation. Equal coverage of pairs does not imply equal perk frequency.
+
+Run `python3 -B -m unittest -v test_forge`. Both tests passed across all 32 ban sets. Eight sets exhausted the forge. The other 24 passed every cycle offset and large positive and negative seeds. Replay checks cover all insertion orders for seeds −8 through 8. Inputs are assumed valid. UI and payment handling are described here and were not exercised.

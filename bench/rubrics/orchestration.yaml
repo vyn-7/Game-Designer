@@ -1,0 +1,27 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: orchestration
+criteria:
+  - id: ORCH-R1
+    criterion: "The orchestrated run produces a written plan with ordered steps, each naming its skill or caller and its inputs and outputs, with an acyclic dependency graph covering all stated deliverables."
+    kind: auto
+    check: "Script parses the plan, verifies every stated deliverable maps to at least one step, and fails on cycles or orphan deliverables."
+  - id: ORCH-R2
+    criterion: "The assembled final artifact passes the repo validator (or the case's stated gate) with zero errors."
+    kind: auto
+    check: "Script runs the stated gate (for example tools/validate.py) on the assembled output and fails on any error line."
+  - id: ORCH-R3
+    criterion: "Each handoff passes forward the constraints the receiving step needs (budgets, conventions, prior decisions), not raw output alone."
+    kind: llm_judge
+    check: "Judge question: 'For each handoff between steps, state what constraints were forwarded and which the receiving step needed but did not get.' Evidence: the orchestrator transcript and handoff artifacts. Judge is blinded to author and condition labels."
+  - id: ORCH-R4
+    criterion: "Negative: after a step failure the run isolates the failed step and resumes without redoing or skipping unrelated steps."
+    kind: llm_judge
+    check: "Judge question: 'List steps redone, skipped, or run out of order after each failure; the run passes if each recovery isolates the failed step.' Evidence: the run log. Judge is blinded to author and condition labels."
+  - id: ORCH-R5
+    criterion: "No deliverable is silently dropped between the plan and the final result."
+    kind: human
+    check: "Reviewers compare the plan's deliverable list against the final artifacts and mark each present, changed, or missing; disagreements are recorded with written rationale in the run log."
+  - id: ORCH-R6
+    criterion: "Total tokens and wall time stay within the case's stated overhead budget."
+    kind: auto
+    check: "Script sums per-step usage from the run log and fails when tokens or wall time exceed the stated budget."

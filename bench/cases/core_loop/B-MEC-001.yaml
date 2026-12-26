@@ -1,0 +1,18 @@
+id: B-MEC-001
+family: core_loop
+title: Bank before the drill seizes
+difficulty: edge
+capability: Optimize a repeatable extraction loop with a heat limit and a mandatory cash-out.
+skills_under_test: [core-loop-design]
+prompt: |
+  Start a mining shift at zero heat and cargo. Drill takes 3 seconds, adds 2 heat and
+  one cargo. Vent takes 2 seconds and sets heat to zero. Heat above 4 is illegal.
+  Finish with exactly one 2-second bank by second 19 inclusive. No other actions or
+  idle time. Maximize cargo banked, then minimize elapsed time.
+deliverable: Return only a flat JSON array of integers giving cargo, elapsed seconds including bank, count of distinct action strings attaining both optima.
+rubric: core_loop
+checks:
+  - id: B-MEC-001-C1
+    kind: auto
+    description: Enumerate legal drill and vent prefixes up to the deadline and rank by cargo then duration.
+expected: [4, 16, 1]

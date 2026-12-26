@@ -1,0 +1,19 @@
+id: B-MEC-018
+family: concept
+title: A pillar split across different players
+difficulty: negative
+capability: Audit whether a stated first-minute concept pillar survives its own refutation gate.
+skills_under_test: [game-concept-brief]
+prompt: |
+  A stealth pitch requires at least three of five novice players each to spot a patrol
+  and explain a safe path within 60 seconds inclusive. Synthetic rehearsal rows are
+  (spotted, explained, elapsed seconds) with 1 meaning yes. Rows are (1,1,52),
+  (1,0,38), (0,1,35), (1,1,61), (1,1,60). Both actions and the deadline must hold for
+  the same person.
+deliverable: Return only a flat JSON array of integers giving qualifying player count, gate passed as 1 or failed as 0, minimum failed rows that would have to become successes to pass.
+rubric: concept
+checks:
+  - id: B-MEC-018-C1
+    kind: auto
+    description: Intersect both observations and the deadline per row before aggregating against the gate.
+expected: [2, 0, 1]

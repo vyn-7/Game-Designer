@@ -1,0 +1,22 @@
+id: B-LAB-005
+family: genre
+title: The room that never rests
+difficulty: defect_fix
+capability: Propagate recovery constraints through a scare schedule.
+skills_under_test:
+- horror-suspense-design
+prompt: The director requires at least 18 seconds from the end of one scare to the next onset. Existing
+  scares start at 5, 24, 45 and 71 seconds and each lasts 5 seconds. Preserve order, delay only,
+  shift each as little as possible including propagated delays.
+deliverable: JSON integer array. Four corrected start seconds in order.
+rubric: genre
+checks:
+- id: B-LAB-005-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Four corrected
+    start seconds in order.
+expected:
+- 5
+- 28
+- 51
+- 74

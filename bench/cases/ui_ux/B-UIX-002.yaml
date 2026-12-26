@@ -1,0 +1,24 @@
+id: B-UIX-002
+family: ui_ux
+title: Holding confirm spends the last ferry pass
+difficulty: negative
+capability: Prevent accidental irreversible purchases across a modal transition.
+skills_under_test: [ui-ux-readability, implementation-qa]
+prompt: |
+  Existing ferry kiosk: one remaining pass, nonrefundable crossing costs one.
+  Enter or gamepad A opens a modal focused on Buy. Held input repeats every
+  100 ms and buys before release. The modal says "Hurry, last chance!" despite
+  unlimited departures and labels Cancel "Stay stranded". Replace the flow.
+  Keep purchase possible without a pointer. Show cost and resulting balance
+  before commitment, define default and restored focus, and allow Escape or B
+  to back out. Give event traces for holding open for 500 ms, cancelling,
+  and deliberately purchasing with both input devices separately.
+deliverable: Screen copy, ordered focus lists, bindings and six event traces including down, repeat, up, focus and balance.
+rubric: ui_ux
+checks:
+  - id: B-UIX-002-C1
+    kind: auto
+    description: For each device require balance sequences after collapsing repeats of [1], [1], [1,0] respectively. Reject a debit without a fresh confirm down on Buy after opener release. Cancel must restore focus to the kiosk opener.
+  - id: B-UIX-002-C2
+    kind: llm_judge
+    description: Calibrate on human-labeled flows with held-input purchase (fail) and explicit opt-in (pass). Ask a judge blinded to author and condition to trace each binding map and quote the pre-sale copy. Require a safe initial selection, reachable Buy and Cancel, explicit one-pass cost and zero remainder, and neutral cancellation without false urgency. Log disagreements per screen.

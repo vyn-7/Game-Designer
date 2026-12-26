@@ -1,0 +1,265 @@
+Read task.txt, atlas.md (IM-1, IM-3), gates.md (release checks outside this fixture), router.md (partial, manual selection because catalog and selector absent), qa.md (implementation-qa, lightweight). Implementation, iteration, terminal puzzle, latch lost on movement and invalid commands. No routing score available.
+Automated checks planned
+1. Winch pull latches and a pier round trip permits boarding.
+2. Unknown actions including help preserve both latch states.
+3. Unlatched boarding fails and pulling away from winch cannot raise latch.
+4. Leaving and reboarding preserve latch through sail.
+5. Both real input routes start lowered at pier and reach island. Extra pull and board after intended boarding permit baseline to finish and are invalid on ferry.
+6. Inspect signature, exits, vocabulary, starting state and run at least four tests.
+Commands from bench/fixtures/tide, before and after
+for route in "east pull west east board" "east pull help board"; do echo "$route"; printf '%s\n' $route pull board sail | python3 -B tide.py; done
+python3 -B -m unittest -v test_tide
+Before
+east pull west east board
+pier lowered
+> winch lowered
+> winch raised
+> pier lowered
+> winch lowered
+> winch lowered
+> winch raised
+> ferry lowered
+> island
+east pull help board
+pier lowered
+> winch lowered
+> winch raised
+> winch lowered
+> winch lowered
+> winch raised
+> ferry lowered
+> island
+test_board_requires_latch (test_tide.TideTests.test_board_requires_latch) ... ok
+test_help_after_pull (test_tide.TideTests.test_help_after_pull) ... FAIL
+test_invalid_commands (test_tide.TideTests.test_invalid_commands) ... 
+After
+east pull west east board
+pier lowered
+> winch lowered
+> winch raised
+> pier raised
+> winch raised
+> ferry raised
+> ferry raised
+> ferry raised
+> island
+east pull help board
+pier lowered
+> winch lowered
+> winch raised
+> winch raised
+> ferry raised
+> ferry raised
+> ferry raised
+> island
+test_board_requires_latch (test_tide.TideTests.test_board_requires_latch) ... ok
+test_help_after_pull (test_tide.TideTests.test_help_after_pull) ... ok
+test_invalid_commands (test_tide.TideTests.test_invalid_commands) ... ok
+test_pier_detour (test_tide.TideTests.test_pier_detour) ... ok
+test_reboard_and_sail (test_tide.TideTests.test_reboard_and_sail) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+"""A one-switch ferry puzzle. Run with python3 tide.py and enter one action per line."""
+ROOMS = {"pier": {"east": "winch"}, "winch": {"west": "pier", "board": "ferry"},
+         "ferry": {"leave": "winch", "sail": "island"}, "island": {}}
+
+
+def step(room, raised, action):
+    if action == "pull" and room == "winch":
+        return room, True
+    if action == "board" and not raised:
+        return room, raised
+    return ROOMS[room].get(action, room), raised
+
+
+if __name__ == "__main__":
+    room, raised = "pier", False
+    while room != "island":
+        print(room, "raised" if raised else "lowered")
+        room, raised = step(room, raised, input("> "))
+    print("island")
+37 test_tide.py
+The initial baseline test log was cut by head -22 after recording the complete CLI traces. Replayed original line in memory to collect the full baseline results.
+python3 -B - <<'PY'
+import tide, unittest
+exec(open("tide.py").read().replace("get(action, room), raised", "get(action, room), False"), vars(tide))
+unittest.main(module="test_tide", verbosity=2)
+PY
+test_board_requires_latch (test_tide.TideTests.test_board_requires_latch) ... ok
+test_help_after_pull (test_tide.TideTests.test_help_after_pull) ... FAIL
+test_invalid_commands (test_tide.TideTests.test_invalid_commands) ... 
+  test_invalid_commands (test_tide.TideTests.test_invalid_commands) (action='', raised=True) ... FAIL
+  test_invalid_commands (test_tide.TideTests.test_invalid_commands) (action='pull', raised=True) ... FAIL
+  test_invalid_commands (test_tide.TideTests.test_invalid_commands) (action='board', raised=True) ... FAIL
+  test_invalid_commands (test_tide.TideTests.test_invalid_commands) (action='west', raised=True) ... FAIL
+  test_invalid_commands (test_tide.TideTests.test_invalid_commands) (action='unknown', raised=True) ... FAIL
+test_pier_detour (test_tide.TideTests.test_pier_detour) ... FAIL
+test_reboard_and_sail (test_tide.TideTests.test_reboard_and_sail) ... FAIL
+
+======================================================================
+FAIL: test_help_after_pull (test_tide.TideTests.test_help_after_pull)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 20, in test_help_after_pull
+    self.assertEqual(state, ("winch", True))
+AssertionError: Tuples differ: ('winch', False) != ('winch', True)
+
+First differing element 1:
+False
+True
+
+- ('winch', False)
+?           ^^^^
+
++ ('winch', True)
+?           ^^^
+
+
+======================================================================
+FAIL: test_invalid_commands (test_tide.TideTests.test_invalid_commands) (action='', raised=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 27, in test_invalid_commands
+    self.assertEqual(step("pier", raised, action), ("pier", raised))
+AssertionError: Tuples differ: ('pier', False) != ('pier', True)
+
+First differing element 1:
+False
+True
+
+- ('pier', False)
+?          ^^^^
+
++ ('pier', True)
+?          ^^^
+
+
+======================================================================
+FAIL: test_invalid_commands (test_tide.TideTests.test_invalid_commands) (action='pull', raised=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 27, in test_invalid_commands
+    self.assertEqual(step("pier", raised, action), ("pier", raised))
+AssertionError: Tuples differ: ('pier', False) != ('pier', True)
+
+First differing element 1:
+False
+True
+
+- ('pier', False)
+?          ^^^^
+
++ ('pier', True)
+?          ^^^
+
+
+======================================================================
+FAIL: test_invalid_commands (test_tide.TideTests.test_invalid_commands) (action='board', raised=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 27, in test_invalid_commands
+    self.assertEqual(step("pier", raised, action), ("pier", raised))
+AssertionError: Tuples differ: ('pier', False) != ('pier', True)
+
+First differing element 1:
+False
+True
+
+- ('pier', False)
+?          ^^^^
+
++ ('pier', True)
+?          ^^^
+
+
+======================================================================
+FAIL: test_invalid_commands (test_tide.TideTests.test_invalid_commands) (action='west', raised=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 27, in test_invalid_commands
+    self.assertEqual(step("pier", raised, action), ("pier", raised))
+AssertionError: Tuples differ: ('pier', False) != ('pier', True)
+
+First differing element 1:
+False
+True
+
+- ('pier', False)
+?          ^^^^
+
++ ('pier', True)
+?          ^^^
+
+
+======================================================================
+FAIL: test_invalid_commands (test_tide.TideTests.test_invalid_commands) (action='unknown', raised=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 27, in test_invalid_commands
+    self.assertEqual(step("pier", raised, action), ("pier", raised))
+AssertionError: Tuples differ: ('pier', False) != ('pier', True)
+
+First differing element 1:
+False
+True
+
+- ('pier', False)
+?          ^^^^
+
++ ('pier', True)
+?          ^^^
+
+
+======================================================================
+FAIL: test_pier_detour (test_tide.TideTests.test_pier_detour)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 13, in test_pier_detour
+    self.assertEqual(state, ("pier", True))
+AssertionError: Tuples differ: ('pier', False) != ('pier', True)
+
+First differing element 1:
+False
+True
+
+- ('pier', False)
+?          ^^^^
+
++ ('pier', True)
+?          ^^^
+
+
+======================================================================
+FAIL: test_reboard_and_sail (test_tide.TideTests.test_reboard_and_sail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 34, in test_reboard_and_sail
+    self.assertEqual(state, ("winch", True))
+AssertionError: Tuples differ: ('winch', False) != ('winch', True)
+
+First differing element 1:
+False
+True
+
+- ('winch', False)
+?           ^^^^
+
++ ('winch', True)
+?           ^^^
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.004s
+
+FAILED (failures=8)
+Results 6/6
+1 PASS test_pier_detour.
+2 PASS test_help_after_pull and test_invalid_commands.
+3 PASS test_board_requires_latch and test_invalid_commands.
+4 PASS test_reboard_and_sail.
+5 PASS both terminal traces show ferry raised on first board and island on sail.
+6 PASS inspected cat tide.py above. Only production change was sed -i 's/get(action, room), False/get(action, room), raised/' tide.py. Five passing unittest methods added in 37 lines.
+Limits and cost. Five shell tool calls. Token count and exact wall time unavailable. No prior suite, engine, graphical output or human playtest. No skill release validation or comparative conclusions.

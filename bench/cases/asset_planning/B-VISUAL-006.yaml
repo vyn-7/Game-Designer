@@ -1,0 +1,23 @@
+id: B-VISUAL-006
+family: asset_planning
+title: Fit a seawall without bespoke endcaps
+difficulty: small
+capability: Solve exact modular lengths while minimizing new mesh types.
+skills_under_test:
+- asset-pipeline-budgets
+prompt: Two straight flood barriers must span exactly 17 m and 23 m. Available modules are 3,
+  5 and 8 m long. No scaling, cuts, overlap or gaps. Use unlimited instances. Minimize the number
+  of distinct lengths used across both barriers, then total instances, then the sum of distinct
+  lengths. Return the chosen lengths as a mask with bits worth 1 for 3 m, 2 for 5 m, 4 for 8
+  m.
+deliverable: Return only a JSON integer array [length mask, minimum combined instances at that
+  optimum].
+rubric: asset_planning
+checks:
+- id: B-VISUAL-006-C1
+  kind: auto
+  description: Enumerate both exact compositions and order joint solutions by number of unique
+    lengths, pieces and length sum.
+expected:
+- 3
+- 10

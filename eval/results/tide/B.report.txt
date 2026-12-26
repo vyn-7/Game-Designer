@@ -1,0 +1,135 @@
+Guidance read: general.md and task.txt. Fresh isolated fixture.
+Inspection: ls -la; cat task.txt *.md; find bench/fixtures/tide -type f; cd bench/fixtures/tide && cat tide.py
+Trace command from trial root, run before and after: python3 -B trace_trial.py
+Before
+('pier', False)
+east ('winch', False)
+pull ('winch', True)
+west ('pier', False)
+east ('winch', False)
+board ('winch', False)
+('pier', False)
+east ('winch', False)
+pull ('winch', True)
+help ('winch', False)
+board ('winch', False)
+('pier', False)
+east ('winch', False)
+board ('winch', False)
+pull ('winch', True)
+board ('ferry', False)
+leave ('winch', False)
+board ('winch', False)
+sail ('winch', False)
+Before patch from bench/fixtures/tide: python3 -B -m unittest -v
+test_board_requires_latch (test_tide.TideTests.test_board_requires_latch) ... ok
+test_leave_and_reboard (test_tide.TideTests.test_leave_and_reboard) ... FAIL
+test_pier_detour (test_tide.TideTests.test_pier_detour) ... FAIL
+test_pull_only_at_winch (test_tide.TideTests.test_pull_only_at_winch) ... ok
+test_unknown_command (test_tide.TideTests.test_unknown_command) ... FAIL
+
+======================================================================
+FAIL: test_leave_and_reboard (test_tide.TideTests.test_leave_and_reboard)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 28, in test_leave_and_reboard
+    self.assertEqual(self.play("east pull board leave board sail"), ("island", True))
+AssertionError: Tuples differ: ('winch', False) != ('island', True)
+
+First differing element 0:
+'winch'
+'island'
+
+- ('winch', False)
++ ('island', True)
+
+======================================================================
+FAIL: test_pier_detour (test_tide.TideTests.test_pier_detour)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 14, in test_pier_detour
+    self.assertEqual(self.play("east pull west east board"), ("ferry", True))
+AssertionError: Tuples differ: ('winch', False) != ('ferry', True)
+
+First differing element 0:
+'winch'
+'ferry'
+
+- ('winch', False)
++ ('ferry', True)
+
+======================================================================
+FAIL: test_unknown_command (test_tide.TideTests.test_unknown_command)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 17, in test_unknown_command
+    self.assertEqual(self.play("east pull help"), ("winch", True))
+AssertionError: Tuples differ: ('winch', False) != ('winch', True)
+
+First differing element 1:
+False
+True
+
+- ('winch', False)
+?           ^^^^
+
++ ('winch', True)
+?           ^^^
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.002s
+
+FAILED (failures=3)
+After
+('pier', False)
+east ('winch', False)
+pull ('winch', True)
+west ('pier', True)
+east ('winch', True)
+board ('ferry', True)
+('pier', False)
+east ('winch', False)
+pull ('winch', True)
+help ('winch', True)
+board ('ferry', True)
+('pier', False)
+east ('winch', False)
+board ('winch', False)
+pull ('winch', True)
+board ('ferry', True)
+leave ('winch', True)
+board ('ferry', True)
+sail ('island', True)
+After patch from bench/fixtures/tide: python3 -B -m unittest -v
+test_board_requires_latch (test_tide.TideTests.test_board_requires_latch) ... ok
+test_leave_and_reboard (test_tide.TideTests.test_leave_and_reboard) ... ok
+test_pier_detour (test_tide.TideTests.test_pier_detour) ... ok
+test_pull_only_at_winch (test_tide.TideTests.test_pull_only_at_winch) ... ok
+test_unknown_command (test_tide.TideTests.test_unknown_command) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+Terminal: printf "%s\\n" east pull west east help board leave board sail | python3 -B tide.py
+pier lowered
+> winch lowered
+> winch raised
+> pier raised
+> winch raised
+> winch raised
+> ferry raised
+> winch raised
+> ferry raised
+> island
+Limits: Local Python only. Terminal smoke test used piped input. No interactive EOF handling changes.
+
+Trace script (trace_trial.py)
+from bench.fixtures.tide.tide import step
+for actions in ('east pull west east board', 'east pull help board', 'east board pull board leave board sail'):
+    state = 'pier', False
+    print(state)
+    for action in actions.split():
+        state = step(*state, action)
+        print(action, state)

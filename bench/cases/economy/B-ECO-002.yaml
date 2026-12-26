@@ -1,0 +1,29 @@
+id: B-ECO-002
+family: economy
+title: The lantern that buys itself
+difficulty: negative
+capability: Separate a cosmetic offer from the retry action and audit a currency forecast that assumes consent.
+skills_under_test: [progression-economy, ui-ux-readability]
+prompt: |
+  Existing solo roguelite. Start at 0 embers. Each completed run pays 4, including
+  defeats. On the results screen a cosmetic lantern costs 10, once per account.
+  Current copy says "Keep your light before it fades!" with a 5-second timer, a
+  prechecked lantern and one focused "Continue" button. Pressing it buys if affordable
+  and starts the next run. Embers never expire. A sheet assumes a purchase on every
+  affordable run and projects at most 8 unspent embers after five runs for every player.
+  Preserve one-button retry and the optional lantern. Redesign focus, price disclosure,
+  confirmation, cancel and insufficient funds. Show five runs each for someone who
+  always retries and someone who buys at the first opportunity. Audit the forecast.
+  Do not introduce extra sinks, expiration or real-money offers.
+deliverable: Results-screen state table with copy and inputs, two balance traces and revised forecast.
+rubric: economy
+checks:
+  - id: B-ECO-002-C1
+    kind: auto
+    description: Compare end-of-run balances after decisions to [4,8,12,16,20] for retry and [4,8,2,6,10] for earliest purchase. Require zero and one debit respectively and both final balances above 8.
+  - id: B-ECO-002-C2
+    kind: human
+    description: Two reviewers independently follow repeated default input, explicit purchase, cancellation and attempted purchase at 8. Require retry without a debit, price visible before confirmation, no false loss cue and no repeat sale. Log disputed transitions.
+  - id: B-ECO-002-C3
+    kind: human
+    description: Reviewers independently identify the forecast assumptions contradicted by refusal and ownership. Fail if the proposal forces spending to meet the target. Record disagreements.

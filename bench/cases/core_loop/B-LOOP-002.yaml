@@ -1,0 +1,26 @@
+id: B-LOOP-002
+family: core_loop
+title: The lifeboat always takes the shortcut
+difficulty: defect_fix
+capability: Repair a dominant route without adding randomness or erasing the rescue deadline.
+skills_under_test: [core-loop-design]
+prompt: |
+  Existing deterministic rescue board. Each 20-second sortie starts at the pier and ends
+  there. Four sorties per tide, two tides per shift. Hull starts at 3 each tide and never
+  repairs within a tide. The reef costs 0 hull and returns 3 survivors. The channel costs
+  0 and returns 2. The pier can instead be used to wait for 0. A boat at 0 hull cannot
+  sail again this tide but the last load counts. Save at least 18 in a shift.
+  The pitch promises "read your hull and decide when to brave the reef." A teammate wants
+  a bigger splash effect to fix the fact nobody uses the channel. Change exactly one
+  route's hull cost to a nonnegative integer, forbid overspending and preserve a winnable
+  shift. Explain the original problem and the proposal. Show the best shift, the final sortie at hull 1 and 3 as two positive hull
+  states requiring different unique best actions and any remaining interchangeable move orders.
+deliverable: Before and after action table, timed loop layers, eight-sortie trace and optimality argument.
+rubric: core_loop
+checks:
+  - id: B-LOOP-002-C1
+    kind: auto
+    description: Enumerate the 3^4 action strings per tide with the submitted costs, excluding illegal sails. Require two times the maximum to reach 18 and every optimal tide to use both routes. Require different unique best actions on the last sortie at hull 1 and 3. Replay the submitted shift and match its total to that maximum doubled.
+  - id: B-LOOP-002-C2
+    kind: human
+    description: Two reviewers independently compare the last sortie at full and low positive hull, including the zero-hull rule. Require an explanation of why effects alone leave payoffs unchanged and whether cost changes still allow rote ordering. Record disagreements.

@@ -1,0 +1,20 @@
+id: B-LAB-006
+family: multiplayer
+title: Two keys under jitter
+difficulty: edge
+capability: Recover uninterrupted cooperative input after jitter.
+skills_under_test:
+- multiplayer-social-design
+prompt: "A co-op gate opens after 300 ms of continuous overlap on server time. A holds [40,520) ms.\
+  \ B holds [160,300) then [310,710). A gap resets progress. One extension to A\u2019s final release\
+  \ is allowed."
+deliverable: JSON integer array. Longest original overlap in ms and minimum extension in ms.
+rubric: multiplayer
+checks:
+- id: B-LAB-006-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Longest original
+    overlap in ms and minimum extension in ms.
+expected:
+- 210
+- 90

@@ -1,0 +1,18 @@
+id: B-MEC-009
+family: economy
+title: Dismantle and resell
+difficulty: defect_fix
+capability: Detect a repeatable arbitrage loop with per-item fee rounding.
+skills_under_test: [progression-economy]
+prompt: |
+  A smith buys a shield for 15 coins and immediately breaks it into two gems. Each gem
+  sells for the same positive integer price P. The market deducts 10 percent of each
+  gem price rounded up separately to whole coins. No other costs or limits. The smith
+  can fund four cycles at the current P of 10. Break-even is allowed.
+deliverable: Return only a flat JSON array of integers giving largest P preventing profit per cycle, net profit over four cycles at current P.
+rubric: economy
+checks:
+  - id: B-MEC-009-C1
+    kind: auto
+    description: Evaluate the monotone two-sale return after separate ceiling fees and locate its last nonpositive margin.
+expected: [8, 12]

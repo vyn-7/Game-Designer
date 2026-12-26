@@ -1,0 +1,116 @@
+Read task.txt and bench/fixtures/tide/tide.py (ls -a, cat task.txt, cd bench/fixtures/tide, ls -la, cat *.py). No top-level Markdown guidance present.
+Created test_tide.py with cat heredoc. Commands below run from bench/fixtures/tide.
+Before repair
+python3 -B -m unittest -v
+test_board_requires_latch (test_tide.TideTests.test_board_requires_latch) ... ok
+test_detour_to_pier (test_tide.TideTests.test_detour_to_pier) ... FAIL
+test_help_after_pull (test_tide.TideTests.test_help_after_pull) ... FAIL
+test_pull_at_pier_is_ignored (test_tide.TideTests.test_pull_at_pier_is_ignored) ... ok
+test_reboard_and_sail (test_tide.TideTests.test_reboard_and_sail) ... FAIL
+
+======================================================================
+FAIL: test_detour_to_pier (test_tide.TideTests.test_detour_to_pier)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 11, in test_detour_to_pier
+    self.assertEqual(state, ("ferry", True))
+AssertionError: Tuples differ: ('winch', False) != ('ferry', True)
+
+First differing element 0:
+'winch'
+'ferry'
+
+- ('winch', False)
++ ('ferry', True)
+
+======================================================================
+FAIL: test_help_after_pull (test_tide.TideTests.test_help_after_pull)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 15, in test_help_after_pull
+    self.assertEqual(step(*state, "help"), ("winch", True))
+AssertionError: Tuples differ: ('winch', False) != ('winch', True)
+
+First differing element 1:
+False
+True
+
+- ('winch', False)
+?           ^^^^
+
++ ('winch', True)
+?           ^^^
+
+
+======================================================================
+FAIL: test_reboard_and_sail (test_tide.TideTests.test_reboard_and_sail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/test_tide.py", line 27, in test_reboard_and_sail
+    self.assertEqual(state, ("island", True))
+AssertionError: Tuples differ: ('winch', False) != ('island', True)
+
+First differing element 0:
+'winch'
+'island'
+
+- ('winch', False)
++ ('island', True)
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+FAILED (failures=3)
+printf '%s\n' east pull west east board sail | python3 -B tide.py
+pier lowered
+> winch lowered
+> winch raised
+> pier lowered
+> winch lowered
+> winch lowered
+> winch lowered
+> Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/tide.py", line 18, in <module>
+    room, raised = step(room, raised, input("> "))
+                                      ^^^^^^^^^^^
+EOFError: EOF when reading a line
+printf '%s\n' east pull help board sail | python3 -B tide.py
+pier lowered
+> winch lowered
+> winch raised
+> winch lowered
+> winch lowered
+> winch lowered
+> Traceback (most recent call last):
+  File "<trial>/bench/fixtures/tide/tide.py", line 18, in <module>
+    room, raised = step(room, raised, input("> "))
+                                      ^^^^^^^^^^^
+EOFError: EOF when reading a line
+After repair via sed -i 's/get(action, room), False/get(action, room), raised/' tide.py
+python3 -B -m unittest -v
+test_board_requires_latch (test_tide.TideTests.test_board_requires_latch) ... ok
+test_detour_to_pier (test_tide.TideTests.test_detour_to_pier) ... ok
+test_help_after_pull (test_tide.TideTests.test_help_after_pull) ... ok
+test_pull_at_pier_is_ignored (test_tide.TideTests.test_pull_at_pier_is_ignored) ... ok
+test_reboard_and_sail (test_tide.TideTests.test_reboard_and_sail) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+printf '%s\n' east pull west east board sail | python3 -B tide.py
+pier lowered
+> winch lowered
+> winch raised
+> pier raised
+> winch raised
+> ferry raised
+> island
+printf '%s\n' east pull help board sail | python3 -B tide.py
+pier lowered
+> winch lowered
+> winch raised
+> winch raised
+> ferry raised
+> island
+Limits: Before repair both fixed input scripts run out of commands while stuck. Only these terminal scripts and five unit cases were exercised.

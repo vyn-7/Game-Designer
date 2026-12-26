@@ -1,0 +1,86 @@
+- id: ferry-pitch
+  task:
+    query: "All I have is a ferry that carries people's memories. Turn that into a one-page game pitch with an audience, scope and testable pillars."
+  required: [game-concept-brief]
+  forbidden: [implementation-qa, asset-pipeline-budgets]
+
+- id: beekeeper-choices
+  task:
+    query: "Keeping bees feels like repeating the same click. Redesign the core loop so each hive inspection informs a decision before winter."
+  required: [core-loop-design]
+  forbidden: [game-feel-juice, multiplayer-social-design]
+
+- id: station-wayfinding
+  task:
+    query: "Players circle back to the ticket hall three times before finding platform six. Revise the 3D station greybox using landmarks and sightlines."
+  required: [level-blockout-encounters]
+  forbidden: [procedural-generation, ui-ux-readability]
+
+- id: caption-reflow
+  task:
+    genre: horror
+    query: "Only fix subtitle layout. Speaker labels overlap dialogue at 200% text size on the TV."
+  required: [ui-ux-readability]
+  forbidden: [horror-suspense-design, level-blockout-encounters]
+
+- id: refinery-stutter
+  task:
+    query: "Our new steam vents push the refinery above 16.7 ms per frame. Set a VFX budget and plan before and after profiling for the asset team."
+  required: [asset-pipeline-budgets]
+  forbidden: [production-iteration, progression-economy]
+
+- id: roof-jump
+  task:
+    query: "Pressing jump one frame after leaving a rooftop does nothing. Tune input forgiveness and write executable regression checks for the changed controller before merge."
+  required: [game-feel-juice, implementation-qa]
+  forbidden: [level-blockout-encounters]
+
+- id: winter-trade
+  task:
+    query: "Add player trading to our online village. Specify who owns an exchange if a player disconnects and model how trading affects coin inflation and first-week affordability."
+  required: [multiplayer-social-design, progression-economy]
+  forbidden: [procedural-generation]
+
+- id: orchard-rollback
+  task:
+    genre: roguelite
+    query: "The team missed two milestones and now works weekends. Decide what to cut from the vertical slice and define its acceptance gate."
+  required: [production-iteration]
+  forbidden: [procedural-generation, game-feel-juice]
+
+- id: island-seeds
+  task:
+    query: "Generate a different archipelago for each seed. Guarantee the starting boat can reach fresh water and let QA reproduce a bad island chain."
+  required: [procedural-generation]
+  forbidden: [progression-economy, multiplayer-social-design]
+
+- id: night-watch
+  task:
+    query: "Design the scare pacing for an unseen threat in a lighthouse horror game. Plan an external playtest to measure whether dread survives the second visit."
+  required: [horror-suspense-design, playtest-analytics]
+  forbidden: [multiplayer-social-design]
+
+- id: desert-factions
+  task:
+    query: "At gameplay distance the two armies blend into the sand. Give the art team a value plan and distinct silhouette rules for each faction."
+  required: [art-direction-readability]
+  forbidden: [ui-ux-readability, asset-pipeline-budgets]
+
+- id: retry-cohort
+  task:
+    genre: platformer
+    query: "Define telemetry events and a measurement window to tell whether new players retry after their first death. Leave movement tuning alone."
+  required: [playtest-analytics]
+  forbidden: [game-feel-juice, level-blockout-encounters]
+
+- id: payroll-reconciliation
+  task:
+    query: "Reconcile the studio's travel receipts against the accounting export and flag duplicate reimbursements."
+  required: []
+  forbidden: [progression-economy, production-iteration, playtest-analytics]
+
+- id: archive-index
+  task:
+    query: "Alphabetize the names of horror films in our library spreadsheet and preserve each row's catalogue number."
+  required: []
+  forbidden: [horror-suspense-design, game-concept-brief, art-direction-readability]

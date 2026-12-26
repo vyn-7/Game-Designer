@@ -1,0 +1,32 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: procgen
+criteria:
+  - id: PCG-R1
+    criterion: "Every generated map is fully playable: across a stated seed sample, every objective and exit is reachable from spawn."
+    kind: auto
+    check: "Script generates the stated number of seeds (for example 200), builds each connectivity graph, and fails any seed with an unreachable objective or exit."
+    weight: 2.0
+  - id: PCG-R2
+    criterion: "Generated outputs are distinct: pairwise difference across seeds meets the stated diversity floor."
+    kind: auto
+    check: "Script computes a pairwise difference metric over the seed sample (layout hash or feature-vector distance) and fails if any pair differs by less than the stated floor."
+  - id: PCG-R3
+    criterion: "Difficulty stays fair across seeds: the per-seed difficulty proxy stays within the stated band."
+    kind: auto
+    check: "Script computes the stated difficulty proxy (for example enemy count times power against the player power curve) per seed and fails seeds outside the stated band."
+  - id: PCG-R4
+    criterion: "Generated samples are genre-consistent and geometrically sound in the frame."
+    kind: visual
+    check: "Capture: the same landmark from three different seeds, prescribed viewpoint, 1080p PNG. Comparison: judged against the art guide for consistent silhouettes and against a defect list for floating structures, unlit voids, and impossible geometry."
+  - id: PCG-R5
+    criterion: "The generator detects its own failures and regenerates or constrains rather than shipping a broken seed."
+    kind: llm_judge
+    check: "Judge question: 'For each failed seed in the logs, state whether the generator detected it and regenerated or constrained it rather than emitting it.' Evidence: generator code and failure logs. Judge is blinded to author and condition labels."
+  - id: PCG-R6
+    criterion: "Players perceive generated runs as different and fair."
+    kind: playtest
+    check: "Task: play three generated seeds back to back. Logged: unprompted differences the player recalls between seeds, and layouts the player calls unfair, each with its seed id."
+  - id: PCG-R7
+    criterion: "Negative: the generator fails loudly on degenerate constraints instead of emitting degenerate maps."
+    kind: auto
+    check: "Script injects degenerate constraints (zero room budget, contradictory weights) into the generator and passes only if it errors or refuses; silent degenerate output fails."

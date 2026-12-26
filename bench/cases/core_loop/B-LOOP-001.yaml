@@ -1,0 +1,27 @@
+id: B-LOOP-001
+family: core_loop
+title: Clay under a closing kiln door
+difficulty: multi_skill
+capability: Couple a time-critical craft decision to readable feedback and a longer order commitment.
+skills_under_test: [core-loop-design, game-feel-juice]
+prompt: |
+  Fresh controller prototype. Pitch is "feel the wobble, trim the rim, risk the firing."
+  A pot starts each 12-second turn with 2 clay and a visible lean of 0, 1 or 2.
+  One trim spends 1 clay and removes 1 lean, never below zero. Firing locks the shape.
+  Design the scoring and timing so bulk orders prize retained clay while precision orders
+  punish lean. Specify the deadline outcome, pre-commit cue, accepted-input cue and fired
+  result with rumble disabled and sound muted. A batch is four pots, a shift three batches,
+  with no extra transition time. Show how choosing the next order changes a trim decision.
+  Give a payoff table for lean 1 with both orders and a trace including one failed pot.
+deliverable: Timed pot, batch and shift loop sheet with payoff table, feedback timeline and recovery trace.
+rubric: core_loop
+checks:
+  - id: B-LOOP-001-C1
+    kind: auto
+    description: Compare layer lengths in seconds against [12, 48, 144]. For each trace row verify clay equals 2 minus trims and lean equals max(0, initial lean minus trims).
+  - id: B-LOOP-001-C2
+    kind: human
+    description: Two reviewers rank legal trim counts at lean 1 under each order. Require different best choices with a stated opportunity cost. Compare disputed rankings and log ties.
+  - id: B-LOOP-001-C3
+    kind: human
+    description: Reviewers independently walk the muted timeline, mark when lean can still be corrected, when input is acknowledged and when the result locks. Fail if a lost pot prevents the next turn. Record disagreements.

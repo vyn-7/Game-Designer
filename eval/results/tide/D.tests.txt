@@ -1,0 +1,37 @@
+import unittest
+
+from tide import step
+
+
+class TideTests(unittest.TestCase):
+    def test_pier_detour(self):
+        state = step("pier", False, "east")
+        self.assertEqual(state, ("winch", False))
+        state = step(*state, "pull")
+        self.assertEqual(state, ("winch", True))
+        state = step(*state, "west")
+        self.assertEqual(state, ("pier", True))
+        state = step(*state, "east")
+        self.assertEqual(step(*state, "board"), ("ferry", True))
+
+    def test_help_after_pull(self):
+        state = step("winch", False, "pull")
+        state = step(*state, "help")
+        self.assertEqual(state, ("winch", True))
+        self.assertEqual(step(*state, "board"), ("ferry", True))
+
+    def test_invalid_commands(self):
+        for raised in (False, True):
+            for action in ("", "pull", "board", "west", "unknown"):
+                with self.subTest(action=action, raised=raised):
+                    self.assertEqual(step("pier", raised, action), ("pier", raised))
+
+    def test_board_requires_latch(self):
+        self.assertEqual(step("winch", False, "board"), ("winch", False))
+
+    def test_reboard_and_sail(self):
+        state = step("ferry", True, "leave")
+        self.assertEqual(state, ("winch", True))
+        state = step(*state, "board")
+        self.assertEqual(state, ("ferry", True))
+        self.assertEqual(step(*state, "sail"), ("island", True))

@@ -1,0 +1,23 @@
+id: B-LAB-013
+family: concept
+title: One hand on the radio
+difficulty: conflicting
+capability: Screen pitches against simultaneous access constraints.
+skills_under_test:
+- game-concept-brief
+prompt: A one-handed audio-first game pitch forbids holds, requires complete play without sight and
+  caps sessions at 4 minutes inclusive. Options are 1 rhythm taps with spoken cues in 240 s, 2 spoken
+  navigation with push-to-talk holds in 120 s, 3 tap-only map reading with visual-only landmarks
+  in 90 s, 4 spoken tap puzzles in 245 s.
+deliverable: JSON integer array. Feasibility flags in option order (1 fits, 0 reject).
+rubric: concept
+checks:
+- id: B-LAB-013-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Feasibility
+    flags in option order (1 fits, 0 reject).
+expected:
+- 1
+- 0
+- 0
+- 0

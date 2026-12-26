@@ -1,0 +1,21 @@
+id: B-WORLD-008
+family: multiplayer
+title: "Host migration at the finish buoy"
+difficulty: legacy
+capability: "Restore a checkpoint using only a contiguous authoritative commit stream."
+skills_under_test: [multiplayer-social-design]
+prompt: |
+  After host migration the verified checkpoint after sequence 40 has red 9 and blue 6
+  points. The durable log contains (seq, team, delta) records arriving as
+  (42,B,3),(39,R,8),(41,R,2),(42,B,3),(44,R,5),(45,B,4). Apply each newer sequence once
+  in sequence order. A gap freezes scoring at the last contiguous commit. A client
+  predicts red 16 but client totals never override the log.
+deliverable: "Return only a flat JSON integer array [last applied sequence, red points, blue points, first missing sequence]."
+rubric: multiplayer
+checks:
+  - id: B-WORLD-008-C1
+    kind: auto
+    description: >-
+      Reconstruct the contiguous prefix from the checkpoint after collapsing identical
+      duplicate records.
+expected: [42, 11, 9, 43]

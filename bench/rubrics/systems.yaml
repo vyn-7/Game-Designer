@@ -1,0 +1,27 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: systems
+criteria:
+  - id: SYS-R1
+    criterion: "Every system spec states its inputs, outputs, and the resources it consumes and produces, with numeric ranges."
+    kind: auto
+    check: "Script parses each system section and fails any system missing inputs or outputs, or using unquantified range words such as many, some, or fast where a range is claimed."
+  - id: SYS-R2
+    criterion: "Every pair of named systems has a stated interaction or an explicit none, so no orphan systems remain."
+    kind: auto
+    check: "Script builds the system name list from the doc, verifies a pairwise interaction entry exists for every pair (or an explicit no-interaction entry), and reports orphan systems."
+  - id: SYS-R3
+    criterion: "A representative player action can be traced through every system it touches with each handoff unambiguous."
+    kind: llm_judge
+    check: "Judge question: 'Pick one representative player action and trace it through every system it touches; does each handoff state what data passes and in what form? Flag ambiguous handoffs.' Evidence: all system docs plus the interaction matrix. Judge is blinded to author and condition labels."
+  - id: SYS-R4
+    criterion: "Negative: overlapping responsibilities between systems are detected and either merged or explicitly separated with an ownership line."
+    kind: llm_judge
+    check: "Judge question: 'Find systems whose responsibilities overlap another system; the doc passes if each overlap is merged or separated with a stated owner.' Evidence: all system docs. Judge is blinded to author and condition labels."
+  - id: SYS-R5
+    criterion: "Every step of the core loop is supported by at least one named system with no missing support system."
+    kind: human
+    check: "Reviewers walk the core loop and list which system supports each step, flagging missing support (for example a combat loop with no recovery or feedback system). Disagreements are recorded with written rationale in the run log."
+  - id: SYS-R6
+    criterion: "Every resource produced in the loop has a stated sink, so no resource accumulates without bound."
+    kind: auto
+    check: "Script sums production and consumption per resource across systems for one loop iteration and fails any resource with net production and no stated sink."

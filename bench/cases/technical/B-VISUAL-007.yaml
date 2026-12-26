@@ -1,0 +1,23 @@
+id: B-VISUAL-007
+family: technical
+title: Cliff silhouettes flicker on zoom
+difficulty: legacy
+capability: Replay a hysteretic level-of-detail policy at equality boundaries.
+skills_under_test:
+- asset-pipeline-budgets
+prompt: 'An existing zoom camera starts a cliff in low detail. Switch to high when projected
+  height reaches at least 90 pixels and back to low only below 75. Evaluate before drawing each
+  sample: 90, 89, 75, 74, 83, 91, 76, 75, 73 pixels. High costs 4500 triangles per sample, low
+  costs 1200. Count the initial rise if it occurs.'
+deliverable: Return only a JSON integer array [detail switches, samples drawn high, triangle
+  sum over all nine samples].
+rubric: technical
+checks:
+- id: B-VISUAL-007-C1
+  kind: auto
+  description: Simulate the latch and accumulate per-sample cost while retaining state inside
+    the overlap band.
+expected:
+- 4
+- 6
+- 30600

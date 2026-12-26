@@ -1,0 +1,20 @@
+id: B-WORLD-006
+family: multiplayer
+title: "The lookout cannot hear the raid lead"
+difficulty: edge
+capability: "Resolve opt-in, directional mute and symmetric blocking separately."
+skills_under_test: [multiplayer-social-design]
+prompt: |
+  Five co-op players numbered 1 through 5 share a voice room. Only 1,2,3,5 opted in. Any
+  block silences traffic both ways. Player 1 blocked 3. A mute only silences the named
+  speaker for that listener. Player 5 muted 1 and 1 muted 2. No self audio. For each
+  speaker count how many other players receive their voice.
+deliverable: "Return only a flat JSON integer array [recipient counts for speakers 1,2,3,4,5 in order]."
+rubric: multiplayer
+checks:
+  - id: B-WORLD-006-C1
+    kind: auto
+    description: >-
+      Build the directed delivery matrix and sum each speaker row after applying both
+      endpoints’ consent.
+expected: [1, 2, 2, 0, 3]

@@ -1,0 +1,25 @@
+id: B-CNPC-002
+family: character_npc
+title: The heron strikes through a shutter
+difficulty: defect_fix
+capability: Repair stale targeting while preserving a fair escape window in a stealth encounter.
+skills_under_test: [horror-suspense-design, implementation-qa]
+prompt: |
+  Existing marsh stealth prototype: idle sees a player within 5 m and enters
+  stalk. After 0.8 s stalk enters strike, which hits the cached target instantly
+  even through a closed shutter. Recovery lasts 2 s then returns to idle. Designers
+  propose a random miss roll. Preserve the exposed-player threat and timings,
+  give a reliable warning, and make breaking sight or leaving range cancel the
+  windup, including on the strike tick. No HUD. Specify the revised transitions
+  and how the player can infer the rule. Trace four 0.1 s tick runs starting at
+  4 m with sight: stationary, shutter closes at 0.8 s, move to 6 m at 0.7 s,
+  and shutter closes at 0.4 s then opens at 0.6 s.
+deliverable: State table, cue sheet, disposition of miss roll and tick traces through 1.5 s with state and hit events.
+rubric: character_npc
+checks:
+  - id: B-CNPC-002-C1
+    kind: auto
+    description: Compare all hit timestamps to [0.8], [], [], [1.4] respectively. Each trace must include all 16 ticks and resume tracking only with fresh uninterrupted sight in range.
+  - id: B-CNPC-002-C2
+    kind: llm_judge
+    description: Calibrate on human-labeled examples of a hidden roll (fail) and a visible reset (pass). Blind the judge to condition and author. Ask it to cite the cue at 0.6 s and explain escape in the final trace. Require a fresh visible windup and deterministic cancellation. Route disagreements to human review.

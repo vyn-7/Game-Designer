@@ -1,0 +1,24 @@
+# Rubric predefined 2026-12-25 before any case runs; changes after runs require a DECISIONS.md entry.
+family: core_loop
+criteria:
+  - id: LOOP-R1
+    criterion: "The loop is quantified: at least three nested loop layers (inner, mid, outer) each state a duration, and the inner loop completes in under 60 seconds."
+    kind: auto
+    check: "Script extracts loop layers and durations from the loop spec; fails if any layer lacks a number, if the layers do not nest, or if the inner loop duration is 60 seconds or more."
+    weight: 2.0
+  - id: LOOP-R2
+    criterion: "Every player action in the loop carries a stated cost (time, resource, or risk) and a distinct benefit, so each decision is a tradeoff."
+    kind: llm_judge
+    check: "Judge question: 'List each decision point in the core loop with its cost and benefit; flag any action that is always correct regardless of situation.' Evidence: the loop diagram plus the action and payoff table. Judge is blinded to author and condition labels."
+  - id: LOOP-R3
+    criterion: "Observed play shows at least one meaningful choice per inner loop and no autopilot stretch longer than two inner loops."
+    kind: playtest
+    check: "Task: the player plays a 10 minute session of the loop build with think-aloud. Logged: timestamped choices, choice intervals, autopilot stretches, and verbatim statements that only one option was viable. Pass: mean choice interval at or under the inner loop duration."
+  - id: LOOP-R4
+    criterion: "Negative: no strictly dominant strategy exists, or each dominant strategy is named and justified as intended."
+    kind: llm_judge
+    check: "Judge question: 'Identify actions that are strictly dominant in the loop; the design passes if none exist or each is listed with the reason it is intended.' Evidence: the action and payoff table with balance notes. Judge is blinded to author and condition labels."
+  - id: LOOP-R5
+    criterion: "The loop's moment-to-moment verbs match the verbs the pitch promises, checked verb by verb."
+    kind: human
+    check: "Each reviewer lists the verbs named in the loop spec and the verbs implied by the pitch, marks matches and mismatches, then reviewers compare. Disagreements are recorded with written rationale in the run log."

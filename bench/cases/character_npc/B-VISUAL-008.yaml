@@ -1,0 +1,23 @@
+id: B-VISUAL-008
+family: character_npc
+title: Portraits in a six-slit visor
+difficulty: edge
+capability: Choose the badge with greatest worst-case silhouette separation.
+skills_under_test:
+- art-direction-readability
+prompt: An arena visor samples a character badge in six fixed slots, where 1 means filled. Existing
+  healer and scout masks are 110010 and 001110. For a new tank choose candidate 1 = 011001,
+  2 = 100011 or 3 = 110100. Score a candidate by the smaller number of differing slots against
+  either existing badge. Maximize that minimum, breaking ties by lower candidate ID. An unreliable
+  slot can erase one difference in the worst comparison.
+deliverable: Return only a JSON integer array [candidate ID, guaranteed remaining differing
+  slots after one erasure].
+rubric: character_npc
+checks:
+- id: B-VISUAL-008-C1
+  kind: auto
+  description: Compute both Hamming distances for each candidate before selecting the maximin
+    and subtracting one.
+expected:
+- 1
+- 3

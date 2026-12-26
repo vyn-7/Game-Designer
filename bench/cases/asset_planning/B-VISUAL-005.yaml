@@ -1,0 +1,24 @@
+id: B-VISUAL-005
+family: asset_planning
+title: Share the skeleton or cut the crowd
+difficulty: conflicting
+capability: Select the highest-value animation pack under a shared rig dependency.
+skills_under_test:
+- asset-pipeline-budgets
+prompt: The mandatory player rig is already purchased. Spend at most 10 additional artist hours.
+  Optional parade acts are 1 drummer (4 hours, value 7), 2 dancer (3 hours, value 6), 3 lantern
+  (5 hours, value 8), 4 kite (2 hours, value 3). Including either or both of acts 1 and 2 requires
+  a single shared 3 hour rig. Each act can appear once. Maximize total value, then minimize
+  hours, then choose the smallest mask. Act i contributes 2 raised to the power (i minus 1)
+  to the mask.
+deliverable: Return only a JSON integer array [selected mask, hours including rig, total value].
+rubric: asset_planning
+checks:
+- id: B-VISUAL-005-C1
+  kind: auto
+  description: Enumerate all sixteen subsets and charge the shared rig once whenever the subset
+    includes a performer.
+expected:
+- 3
+- 10
+- 13

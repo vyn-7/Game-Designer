@@ -1,0 +1,22 @@
+id: B-WORLD-018
+family: orchestration
+title: "Parallel paths to the demo build"
+difficulty: multi_skill
+capability: "Compute a release critical path under concurrent work and mandatory approval."
+skills_under_test: [production-iteration]
+prompt: |
+  All work starts no earlier than hour 0. Separate teams run tasks in parallel whenever
+  dependencies permit. The graybox takes 5 hours. Lighting needs the graybox and takes
+  4. Enemy tuning also needs the graybox and takes 7. Audio starts immediately and takes
+  10. Capture takes 2 after lighting and audio. Certification takes 3 after capture and
+  enemy tuning. An external approval delay adds 3 hours to lighting only, before capture
+  can use it. Deadline is hour 16.
+deliverable: "Return only a flat JSON integer array [earliest certification finish without delay, finish with delay, hours late with delay]."
+rubric: orchestration
+checks:
+  - id: B-WORLD-018-C1
+    kind: auto
+    description: >-
+      Propagate earliest finishes using maximum predecessor times, once per delay
+      scenario.
+expected: [15, 17, 1]

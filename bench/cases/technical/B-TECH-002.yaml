@@ -1,0 +1,29 @@
+id: B-TECH-002
+family: technical
+title: Sparks must never crowd out a parry cue
+difficulty: conflicting
+capability: Meet a draw budget without dropping same-frame telegraphs or changing their order.
+skills_under_test: [implementation-qa, game-feel-juice]
+prompt: |
+  A Python 3 combat prototype draws one sprite per event in input order.
+  The art lead proposes events[:64] to cap draws. A parry ring can arrive
+  last. Implement select_draws(events) in effects.py returning the ordered
+  IDs to draw for one frame. Each event is a tuple (unique integer ID, kind,
+  integer priority), kind ring or spark. The input list has at most 5000
+  entries and at most 64 rings. Retain every ring. Fill remaining slots with
+  the highest priority sparks, breaking ties by earlier arrival. Keep original
+  painter order among selected events. Do not defer events to another frame.
+  Supply tests and before and after draw counts for a burst of 4999 equal
+  priority sparks followed by a ring. Measure draws only, no frame-time claim.
+deliverable: effects.py, standard-library tests, and burst measurement with a decision on truncation.
+rubric: technical
+checks:
+  - id: B-TECH-002-C1
+    kind: auto
+    description: Run the specified burst with IDs 0 through 4999 and priority 0. Expect IDs 0 through 62 followed by 4999. Then run an empty frame and require an empty result. Repeat in a fresh process and compare.
+  - id: B-TECH-002-C2
+    kind: auto
+    description: For r in 0,1,63,64 append r rings of priority -1 to 100 sparks with priority i modulo 5, all IDs equal to input positions. Require exactly 64 IDs in increasing order comprising every ring and the first 64-r sparks sorted by descending priority then ascending ID.
+  - id: B-TECH-002-C3
+    kind: llm_judge
+    description: Blind model and condition. Calibrate on human-labelled examples dropping the last ring versus dropping a low priority spark, requiring both labels correct. Require an explicit rejection of prefix truncation tied to the missed parry window and no claim that fewer draws proves a particular frame time.

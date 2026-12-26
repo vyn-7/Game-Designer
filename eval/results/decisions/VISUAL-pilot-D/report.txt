@@ -1,0 +1,17 @@
+Batch: VISUAL-pilot-D
+
+Guidance files read:
+- asset-pipeline-budgets.md
+- FAILURE_ATLAS.md
+- game-design-router.md
+- RELEASE_CHECKLIST.md
+
+Method summary per case:
+- B-VISUAL-001: Enumerated mip levels from 12x8 halving with floor and min 1 until 1x1 ((12,8), (6,4), (3,2), (1,1)); summed ceil(w/4)*ceil(h/4) = 6+2+1+1 = 10 blocks * 16 B = 160 B per flag; excess over 1400 B for 9 flags = max(0, 1440-1400) = 40 B. Verified with Python -> [160, 40].
+- B-VISUAL-002: Added unshared 2 px gutter on all four sides (22x14 footprint) inside a 64x64 uniform grid with no rotation or margins -> floor(64/22)*floor(64/14) = 2*4 = 8 per page, ceil(17/8) = 3 pages. Inner-art estimate (18x10) gave floor(64/18)*floor(64/10) = 3*6 = 18 per page, ceil(17/18) = 1 page; underestimated by 3-1 = 2 pages. Verified with Python -> [8, 3, 2].
+- B-VISUAL-003: Camera draws = ceil(65/32) bark + ceil(65/32) leaf + 4 scenery = 3+3+4 = 10. Shadow draws = ceil(33/16) bark + 1 scenery = 3+1 = 4. Total 14 vs cap 13 -> excess max(0, 14-13) = 1. Verified with Python -> [10, 4, 1].
+- B-VISUAL-004: Transition peak = union of distinct resources (track 18 + ore 23 + fog 7 + lift 15 + water 12 = 75 MiB) + 6 MiB scratch = 81 MiB. Smallest whole-MiB water cut to fit 75 MiB cap = 81-75 = 6 MiB (within 12 MiB water). Post-transition east-only after freeing scratch = (18+7+15+12) - 6 = 46 MiB. Verified with Python -> [81, 6, 46].
+
+Note: Guidance files contain no platform/engine asset caps or rules overriding the explicit task constraints; exact task instructions governed all calculations per precedence guidance. All arithmetic verified via Python 3 standard library.
+
+Approximate tool-call count: 10 (1 ls, 5 read_file, 1 python3 run_command, 2 write_file, 1 send_message).

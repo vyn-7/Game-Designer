@@ -1,0 +1,184 @@
+# Claim register - stream LOOP (core loop, systems and economy design)
+# Verified 2026-12-25. Sources in research/sources/LOOP.yaml.
+
+- id: C-LOOP-001
+  claim: "Document every game's core loop explicitly as a repeating chain of player activities at multiple time scales (nested micro/meso/macro loops; e.g., Cook's model->action->system->feedback->updated-model, Kim's anticipation->action->reward), and state the cadence of each nesting level before adding systems on top."
+  domain: core_loop
+  category: professionally_documented
+  supports: [S-LOOP-002, S-LOOP-004, S-LOOP-001]
+  qualifies: [S-LOOP-002]
+  methodology: "Two independent practitioner essays define loops at multiple nested frequencies (loops are 'fractal'); Kim supplies the F2P core-loop phase model and the core-vs-compulsion-loop distinction. Consistent across sources; no empirical test of the rule itself."
+  confidence: high
+  conditions: "Any game design document or system spec: the loop diagram and cadence (seconds per pass, passes per session) come before meta-features."
+  limitations: "Practitioner consensus, not an experiment. Cook's own qualifier applies: an evergreen loop design is not the only viable business shape - arc-driven (retail-era, content-sequenced) products remain a legitimate alternative depending on market."
+  used_by: [core-loop-design, game-concept-brief]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LOOP-002
+  claim: "Decompose a core loop into skill atoms (action -> simulation -> feedback -> modeling) and link them into a skill chain; use the chain as the mastery map and place new content/verbs where the chain currently dead-ends or where players burn out."
+  domain: core_loop
+  category: practitioner_heuristic
+  supports: [S-LOOP-001]
+  qualifies: []
+  methodology: "Single long-form practitioner essay with worked examples (Mario jump atom; Tetris skill chain PDF); author claims chains are observable via logging where atoms 'light up' and 'burn out', but no published dataset."
+  confidence: medium
+  conditions: "Best for mastery/verb-driven games; less directly applicable to narrative-arc-heavy designs."
+  limitations: "One author's framework; the promised empirical validation (logging atoms/burnouts) is described but no published study was found. Not yet replicated by other studios in the sources read."
+  used_by: [core-loop-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LOOP-003
+  claim: "Make each loop pass legible: align multiple feedback channels (colour, animation, sound, touch) on the same cause-effect signal and keep the signal/noise ratio clean, so players can update their mental model every pass; tune 'tightness' deliberately per system rather than maximising it everywhere."
+  domain: core_loop
+  category: professionally_documented
+  supports: [S-LOOP-003, S-LOOP-008]
+  qualifies: [S-LOOP-003]
+  methodology: "Practitioner technique list (Peggle multi-channel feedback example; FPS footstep counter-example for deliberate looseness); converges with GameFlow's 'feedback' element (immediate, multi-form feedback per action in the validated RTS reviews)."
+  confidence: high
+  conditions: "Loop actions that should be learned and mastered quickly. Deliberate looseness is a valid tool for expert depth (hidden information, perceptual puzzles) - do not tighten those."
+  limitations: "The same source states there is no single correct tightness; over-tightening removes expert skill discovery. No controlled study comparing tight vs loose feedback on learning speed in the sources read."
+  used_by: [core-loop-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LOOP-004
+  claim: "Keep outcome uncertainty inside a competitive loop pass: closer matches (high parity) are more enjoyable than dominant wins even though dominance maximises perceived competence, because suspense mediates enjoyment; design match-making, difficulty ramps and comeback mechanics to keep defeat possible."
+  domain: core_loop
+  category: benchmark_supported
+  supports: [S-LOOP-009]
+  qualifies: []
+  methodology: "Two experiments manipulating score parity in a competitive zero-sum video game (peer-reviewed, Motivation and Emotion 2015); enjoyment effect mediated by suspense; Study 2 added a behavioural choice measure (r=.48 correlation between suspense preference and game choice)."
+  confidence: medium
+  conditions: "Competitive zero-sum encounters (PvP, adversarial PvE); applies to pacing within and across matches."
+  limitations: "Read at abstract depth only (paywalled full text); small number of lab studies in one competitive genre; no free-to-play/mobile replication found. Does not establish how much uncertainty is optimal."
+  used_by: [core-loop-design, progression-economy]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LOOP-005
+  claim: "Evaluate a game's loop with the GameFlow heuristic set - concentration, challenge, skills, control, clear goals, feedback, immersion, social interaction - as a structured expert-review checklist; in the validating reviews these criteria distinguished a high-rated RTS from a low-rated one and localised why."
+  domain: evaluation
+  category: professionally_documented
+  supports: [S-LOOP-008]
+  qualifies: [S-LOOP-009]
+  methodology: "Peer-reviewed model paper: heuristics synthesised under flow theory, then expert reviews of two RTS games (one high-rated, one low-rated). Criteria separated the games and identified model weaknesses; author concluded the model is usable in current form for review."
+  confidence: high
+  conditions: "Expert/heuristic evaluation passes before (not instead of) playtesting; use per-element scores to target loop fixes."
+  limitations: "Heuristic evaluation finds likely issues, not measured player enjoyment; the original validation is two games in one genre with author-adjacent reviewers. Abuhamdeh et al. qualify the 'challenge' element: suspense can outweigh competence, so a challenge-skill match alone does not predict enjoyment."
+  used_by: [core-loop-design, game-concept-brief]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LOOP-006
+  claim: "When specifying systems, traverse mechanics -> dynamics -> aesthetics in the designer direction: enumerate the target emotional responses (aesthetics), the run-time behaviours that produce them (dynamics), then the rules/algorithm components that generate those behaviours (mechanics); tune by iterating around the whole chain, not by editing rules in isolation."
+  domain: systems
+  category: professionally_documented
+  supports: [S-LOOP-007]
+  qualifies: [S-LOOP-001]
+  methodology: "Framework paper developed and taught at the GDC Game Design & Tuning Workshop 2001-2004 and published in the AAAI-04 workshop report; defines M/D/A and the two traversal directions (designer vs player). Framework, not an empirical test."
+  confidence: high
+  conditions: "System specs and tuning discussions; use M/D/A vocabulary to keep rule changes tied to intended experience."
+  limitations: "Cook's published critique: MDA models neither the player experience nor a testable structure ('you cannot hook up logging software to MDA'), so use it as shared vocabulary, not as a substitute for loop/skill-chain modelling or playtest data."
+  used_by: [core-loop-design, game-concept-brief]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LOOP-007
+  claim: "Use a shared formal vocabulary for loop/system discussion - at minimum Church's FADTs: INTENTION (players can form and implement their own plans) and PERCEIVABLE CONSEQUENCE (the world reacts clearly and visibly to each action) - and check every system interaction against both before adding content."
+  domain: systems
+  category: professionally_documented
+  supports: [S-LOOP-006, S-LOOP-003]
+  qualifies: []
+  methodology: "Canonical 1999 Game Developer essay that coined the terms (Mario 64 examples); converges with Cook's tight cause-and-effect systems (same property, different vocabulary)."
+  confidence: medium
+  conditions: "Systems whose value depends on player agency and attribution (immersive sims, action, strategy); less central for passive/arc content."
+  limitations: "Author himself flags the framework as a proposal ('no more, no less') with risk of the words becoming meaninglessly overused; no empirical validation of the checklist."
+  used_by: [core-loop-design]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LOOP-008
+  claim: "Choose reward schedules deliberately per loop activity: variable-ratio schedules produce the highest, steadiest response rate (no pre-reward pause); fixed-ratio schedules create pauses that grow with the ratio (raise ratios slowly or players quit); interval schedules pace sessions but create idle gaps; avoid sharp drops in reward rate and cover motivational dips with multiple concurrent activities."
+  domain: core_loop
+  category: professionally_documented
+  supports: [S-LOOP-005]
+  qualifies: [S-LOOP-010]
+  methodology: "Practitioner translation of operant-conditioning findings (Skinner-lineage experiments, species-independent) to game reward contingencies, with concrete game examples and quitting conditions; underlying psychology is experimental, but the mapping to games is professional practice."
+  confidence: high
+  conditions: "Any reward-driven loop economy (XP, loot, daily rewards). Fixed ratios are fine when the pause itself is used (digestion, side-activity windows)."
+  limitations: "Animal-lab-derived rules generalised to humans by analogy; real-game A/B validation is not in the source. The variable-ratio toolkit is the same mechanism family the loot-box literature flags as gambling-adjacent (see C-LOOP-011) - apply the ethics constraint before applying the technique."
+  used_by: [core-loop-design, progression-economy]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LOOP-009
+  claim: "Model every in-game economy as explicit faucets (generation), sinks (destruction), trading and zero-sum limits, and check inflation: in positive-sum economies prices drift up and new players are priced out, so add negative-sum sinks (taxes, consumables, repair/burn costs) or cap generation to keep the entry loop affordable."
+  domain: economy
+  category: practitioner_heuristic
+  supports: [S-LOOP-011, S-LOOP-013]
+  qualifies: []
+  methodology: "Practitioner course text works the supply/demand mechanics of player markets (emergent equilibrium, substitutes/sets, marginal pricing, auction design) and the inflation argument for MMO-style positive-sum economies; the MIT Press textbook (publisher-page scope only) covers the same faucet/sink/pricing vocabulary for designers."
+  confidence: medium
+  conditions: "Any design with persistent currency or tradeable resources; for single-session board-style economies with zero-sum resources, inflation is rarely the binding constraint."
+  limitations: "Heuristic/derived from economic theory, not measured on a live game in the sources read; S-LOOP-013 read at snippet depth only (publisher page; MUSE 403). Equilibrium claims assume large player populations - small-player markets fluctuate more."
+  used_by: [progression-economy]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LOOP-010
+  claim: "For long-horizon progression loops, use the idle-genre pattern: exponential growth of both costs and rewards, short check-in sub-loops (log in, spend everything, leave), offline progress earning (which removes appointment timers), and prestige resets (sacrifice all progress for permanent multipliers) to periodically restore early-loop growth feelings without new content."
+  domain: economy
+  category: practitioner_heuristic
+  supports: [S-LOOP-012]
+  qualifies: []
+  methodology: "GDC 2015 talk by the producer of Adventure Capitalist with Kongregate production retention/ARPPU data (D1/D7/D30 curves, buyer percentages) across the 2013-2015 idle catalogue; describes and explains the pattern, does not A/B it."
+  confidence: medium
+  conditions: "Games built on a numeric progression loop with frequent short sessions; prestige cadence must keep early-loop growth measurably faster than the previous cycle's end."
+  limitations: "Single-genre evidence (idle/incremental); OCR transcript partially garbled; retention numbers are platform-observational, not experimental. Transplanting the pattern into other genres is asserted as a trend ('idle becomes a modifier'), not validated."
+  used_by: [progression-economy]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LOOP-011
+  claim: "Treat paid randomised rewards (loot boxes) as gambling-adjacent mechanics: a 7,422-player survey found loot-box spend tracks problem-gambling severity (eta2=0.054) while non-random in-game spending barely does (eta2=0.004), so default designs away from unsolicited paid randomness, disclose odds, and prefer deterministic purchases or earned randomness."
+  domain: economy
+  category: empirically_supported
+  supports: [S-LOOP-010]
+  qualifies: [S-LOOP-005]
+  methodology: "Peer-reviewed open-access survey (PLOS ONE 2018), n=7,422; Kruskal-Wallis chi2(3)=284.255, p<.001 for loot-box spend vs PGSI problem-gambling groups; the spending-type contrast (loot boxes vs other microtransactions) isolates the randomised-purchase feature."
+  confidence: high
+  conditions: "Any monetisation design using randomised paid rewards; regulatory exposure varies by jurisdiction (the study predates most loot-box regulation)."
+  limitations: "Correlational - cannot separate gateway effect from problem-gamblers self-selecting into spending; self-report survey; small effect size (5.4% of variance); 2018 market snapshot. The compulsion-loop tradition (C-LOOP-008's source family) actively commercialises variable rewards, so team-internal pressure toward this pattern should be expected."
+  used_by: [core-loop-design, progression-economy]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LOOP-012
+  claim: "Distinguish core loop from compulsion loop when writing specs: the core loop is the primary repeated user flow; a compulsion loop adds designed anticipation -> action -> reward phasing aimed at habit formation (per Hopson/Skinner). Use compulsion mechanics for retention, but avoid stacking appointment timers across every subsystem (the Game of War anti-example)."
+  domain: core_loop
+  category: professionally_documented
+  supports: [S-LOOP-004]
+  qualifies: []
+  methodology: "Practitioner essay that gives explicit definitions (after Crowe) and phase-level tactics (aspirational neighbours, variable-ratio encounters), plus a named anti-example of appointment-mechanic overuse; single-author F2P practice."
+  confidence: medium
+  conditions: "F2P/live design docs where retention mechanics are added to an existing core loop."
+  limitations: "One author's F2P interpretation; the neurochemical-reward framing is a practitioner simplification of behavioural psychology and is contested in the motivation literature (not examined in this stream); no A/B data in the source."
+  used_by: [core-loop-design, progression-economy]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-LOOP-013
+  claim: "Decide deliberately what repeats: loops (repeated exercise builds transferable 'wisdom' and long-term value) vs arcs (one-shot payload whose value drops after first exposure; serialised arcs put the business on a content treadmill). Repeated-exposure products need loops; linear-content products must accept content production as their core cost."
+  domain: core_loop
+  category: practitioner_heuristic
+  supports: [S-LOOP-002]
+  qualifies: []
+  methodology: "Single practitioner essay with a business-economic argument (hobby/evergreen vs sequel/portfolio risk); conceptual, no measurement."
+  confidence: medium
+  conditions: "Choosing between evergreen systemic design and narrative/content-driven designs; also when auditing existing content for what is loop vs filler."
+  limitations: "One author's framing; the 'arcs burn out rapidly' claim is asserted from observation, not studied. Arc-heavy products demonstrably ship successfully (retail-era markets), so this is a business-fit question, not a quality verdict."
+  used_by: [core-loop-design, game-concept-brief]
+  tested_in_repo: false
+  last_verified: 2026-12-25

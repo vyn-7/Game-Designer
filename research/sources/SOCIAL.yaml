@@ -1,0 +1,299 @@
+- id: S-SOCIAL-001
+  title: "1500 Archers on a 28.8: Network Programming in Age of Empires and Beyond"
+  authors: ["Terrano, M.", "Bettner, P."]
+  year: 2001
+  venue: "GDC 2001 talk/paper (Ensemble Studios; hosted on a Yale CS course reading list)"
+  url: "https://zoo.cs.yale.edu/classes/cs538/readings/papers/terrano_1500arch.pdf"
+  evidence_type: practitioner_talk
+  read_depth: full
+  accessed: 2026-12-25
+  notes: "Full text read. AoE's deterministic lockstep over 28.8 kbps modems: sim runs identically on every peer, only player commands are transmitted; commands tagged for execution two communications turns in the future to hide latency (Internet latency swings 20-1000 ms); checksums on world/objects/pathfinding to catch divergence; target platform 16 MB Pentium 90 at 15 fps. Sync debugging was the single largest cost; RTS3 got a dedicated sync-tracking system."
+
+- id: S-SOCIAL-002
+  title: "Latency Compensating Methods in Client/Server In-game Protocol Design and Optimization"
+  authors: ["Bernier, Y. W."]
+  year: 2001
+  venue: "official docs (Valve Developer Community wiki; original 2001 article)"
+  url: "https://developer.valvesoftware.com/wiki/Latency_Compensating_Methods_in_Client/Server_In-game_Protocol_Design_and_Optimization"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "wiki page as of 2026-12-25"
+  notes: "Valve's authoritative doc on Half-Life/Counter-Strike-style netcode: authoritative server, client-side prediction of own movement, server-side lag compensation that rewinds world state to the shooter's view time for hit detection. Explicitly flags that lag compensation is problematic for autonomous projectiles. Client frame loop and usercmd structure described."
+
+- id: S-SOCIAL-003
+  title: "Source Multiplayer Networking"
+  authors: ["Valve Corporation"]
+  year: 2026
+  venue: "official docs (Valve Developer Community wiki)"
+  url: "https://developer.valvesoftware.com/wiki/Source_Multiplayer_Networking"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "wiki page as of 2026-12-25 (documents GoldSrc/Source/Source 2, incl. CS2 64-tick sub-tick)"
+  notes: "Server simulates in discrete ticks and is authoritative for world simulation, rules, and player entities; clients render with entity interpolation plus prediction, and the server runs lag compensation. Worked example: shot fired at client time 10.5; server restores target to its position at 100 ms + interpolation period ago before tracing. Spectators see the world without lag compensation."
+
+- id: S-SOCIAL-004
+  title: "Fast-Paced Multiplayer (Parts I, II, IV: client-server architecture, prediction/reconciliation, lag compensation)"
+  authors: ["Gambetta, G."]
+  year: 2026
+  venue: "author essay series with live demo and sample code (gabrielgambetta.com)"
+  url: "https://www.gabrielgambetta.com/client-server-game-architecture.html"
+  evidence_type: community
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "series footer (c) Gabriel Gambetta 2026; Parts I, II and IV read"
+  notes: "Widely-cited practitioner walkthrough: authoritative server + dumb clients; naive input->server->render adds visible delay, so Part II adds client-side prediction with sequence numbers and server reconciliation (re-applying unacknowledged inputs on each server update); Part IV explains lag compensation: server keeps a short history and rewinds targets to the shooter's view time. Pedagogical essays with working demo code, not a controlled study."
+
+- id: S-SOCIAL-005
+  title: "Latency and Player Actions in Online Games"
+  authors: ["Claypool, M.", "Claypool, K."]
+  year: 2006
+  venue: "Communications of the ACM 49(11):40-45"
+  url: "https://web.cs.wpi.edu/~claypool/papers/precision-deadline/"
+  doi: "10.1145/1167838.1167860"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Abstract/opening/closing excerpts read on the authors' WPI page (full PDF link 404). Analysis of how latency affects player performance by action type; degradation most pronounced for avatar-model, first-person games. Proposes precision vs deadline framing of player actions to reason about latency tolerance. Peer-reviewed; experiment details not verified first-hand."
+
+- id: S-SOCIAL-006
+  title: "'Overwatch' Gameplay Architecture and Netcode"
+  authors: ["Ford, T."]
+  year: 2017
+  venue: "GDC 2017 talk (Blizzard Entertainment; GDC Vault)"
+  url: "https://gdcvault.com/play/1024001/-Overwatch-Gameplay-Architecture-and"
+  evidence_type: practitioner_talk
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "Vault session page behind login; title and speaker verified via GDC Vault's GDC 2017 listings ('Overwatch' Gameplay Architecture and Netcode, by Timothy Ford, Blizzard Entertainment, Programming track). Video itself not watched, so no technical content recorded first-hand."
+
+- id: S-SOCIAL-007
+  title: "Tools Tutorial Day: Playtesting 'Overwatch'"
+  authors: ["Hamilton, R."]
+  year: 2018
+  venue: "GDC 2018 talk (Blizzard Entertainment; GDC Vault)"
+  url: "https://gdcvault.com/play/1025012/Tools-Tutorial-Day-Playtesting-Overwatch"
+  evidence_type: practitioner_talk
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "GDC Vault page behind login; content seen only via Game Developer's coverage of the talk: a playtesting-first approach shaped Overwatch's production, influencing the data pipeline, build system, and server stack. Only the coverage paragraph was read; no talk transcript."
+
+- id: S-SOCIAL-008
+  title: "Skill, Matchmaking, and Ranking Systems Design"
+  authors: ["Menke, J."]
+  year: 2016
+  venue: "GDC 2016 talk (Activision; GDC Vault)"
+  url: "https://gdcvault.com/play/1023014/Skill-Matchmaking-and-Ranking-Systems"
+  evidence_type: practitioner_talk
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "GDC Vault page behind login; content seen via Game Developer's coverage: skill, matchmaking, and ranking are different but related systems; consider your audience when designing interactive experiences; best practices for using skill in matchmaking and designing ranking. Free video exists on the GDC Vault YouTube channel; not watched."
+
+- id: S-SOCIAL-009
+  title: "Playtesting with a Purpose"
+  authors: ["Choi, J. O.", "Forlizzi, J.", "Christel, M. G.", "Moeller, R.", "Bates, M.", "Hammer, J."]
+  year: 2016
+  venue: "CHI PLAY '16 (ACM)"
+  url: "https://dl.acm.org/doi/pdf/10.1145/2967934.2968103?download=true"
+  doi: "10.1145/2967934.2968103"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Abstract read (ACM PDF metadata page). Case study of designing, deploying, and iterating on playtesting workshops for novice designers: identifies common missteps of novice playtesters and the concept of purposefulness - knowing why you are playtesting; grounds workshops in rich player experience goals that inform playtest design, data collection, and iteration. 39 citations per ACM page."
+
+- id: S-SOCIAL-010
+  title: "Towards Democratisation of Games User Research: Exploring Playtesting Challenges of Indie Video Game Developers"
+  authors: ["Denisova, A.", "Bromley, S.", "Mirza-Babaei, P.", "Mekler, E. D."]
+  year: 2024
+  venue: "Proc. ACM Hum.-Comput. Interact. 8, CHI PLAY, Article 343 (CC BY)"
+  url: "https://eprints.whiterose.ac.uk/id/eprint/216480/7/CHI_PLAY_24_Indie_Playtesting_final_.pdf"
+  doi: "10.1145/3677108"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "published version via White Rose eprints"
+  notes: "Head/tail of the OA PDF read (cover, method, findings excerpts; middle pages not fetched). Qualitative interview study (USD 40 compensation per participant; ~58,000 words of transcripts; 52 initial codes). Indie devs rely on internal playtesters whose feedback they judge unrepresentative and non-objective (participant quote: my girlfriend will say I am doing a great job); studio-internal sessions produce reactive changes (change this right now) not grounded in a full player experience."
+
+- id: S-SOCIAL-011
+  title: "Heuristic Evaluation for Games: Usability Principles for Video Game Design"
+  authors: ["Pinelle, D.", "Wong, N.", "Stach, T."]
+  year: 2008
+  venue: "CHI '08 (ACM)"
+  url: "https://dl.acm.org/doi/10.1145/1357054.1357282"
+  doi: "10.1145/1357054.1357282"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-25
+  notes: "Abstract read (ACM landing page; 303 citations, 12,221 downloads per page). Heuristic set derived by analyzing PC game reviews of 108 games (18 per genre across 6 major genres): twelve common classes of game usability problems distilled into ten usability heuristics usable for inspecting early and functional prototypes. Full text not read."
+
+- id: S-SOCIAL-012
+  title: "Game Usability Heuristics (PLAY) for Evaluating and Designing Better Games: The Next Iteration"
+  authors: ["Desurvire, H.", "Wiberg, C."]
+  year: 2009
+  venue: "HCI International 2009 (Online Communities and Social Computing, Springer LNCS)"
+  url: "https://ocw.metu.edu.tr/pluginfile.php/4129/mod_resource/content/0/ceit706_2/10/game_usability-_heuristics.pdf"
+  doi: "10.1007/978-3-642-02774-1_60"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Full PDF read from a university course mirror. Lineage: Malone (1982), Federoff (2002), HEP (CHI 2004; four areas: Game Play, Game Usability, Game Mechanics, Game Story) -> PLAY as a generalized heuristic list; this iteration develops genre-specific principles and compiles three questionnaire sets for Action Adventure, FPS, and RTS, testing validity against existing games."
+
+- id: S-SOCIAL-013
+  title: "Game Analytics: Maximizing the Value of Player Data"
+  authors: ["Seif El-Nasr, M.", "Drachen, A.", "Canossa, A."]
+  year: 2013
+  venue: "Springer (open access; 35 chapters)"
+  url: "https://link.springer.com/book/10.1007/978-1-4471-4769-5"
+  doi: "10.1007/978-1-4471-4769-5"
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Book overview + full table of contents read (individual chapters not read). Covers telemetry system design, industry metrics terminology, analytics for iterative production, spatial analytics, visualization/reporting, player behavior analysis, and interviews with industry practitioners (Zynga, Darius Kazemi); includes WebTics, a web-based telemetry system for small and medium games."
+
+- id: S-SOCIAL-014
+  title: "Player Modeling using Self-Organization in Tomb Raider: Underworld"
+  authors: ["Drachen, A.", "Canossa, A.", "Yannakakis, G. N."]
+  year: 2009
+  venue: "IEEE Symposium on Computational Intelligence and Games (CIG 2009)"
+  url: "https://andersdrachen.com/wp-content/uploads/2014/07/player-modeling-using-self-organization-in-tomb-raider-underworld_cig2009.pdf"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Abstract + introduction/method excerpts read. Emergent Self-Organizing Maps trained on high-level behavior telemetry from 1,365 players who completed the game (six behavior features incl. completion time, deaths, cause of death, help-on-demand); k-means and Ward clustering used for initial analysis; ESOM projects four behavior clusters covering the vast majority of players, labeled in game-design terms to check whether players play as the design intended."
+
+- id: S-SOCIAL-015
+  title: "Data-Driven or Data-Blinded? Uses and Abuses of Analytics in Games"
+  authors: ["Greer, E."]
+  year: 2018
+  venue: "GDC 2018 talk (Kongregate; GDC Vault)"
+  url: "https://www.gdcvault.com/play/1025095/Data-Driven-or-Data-Blinded"
+  evidence_type: practitioner_talk
+  read_depth: snippet
+  accessed: 2026-12-25
+  version: "session overview read; speaker/track/year verified via GDC Vault free listing"
+  notes: "Overview read: A/B testing and predictive modeling are now a given; data can be invaluable or lead the industry astray and narrow how it thinks; session covers common technical and emotional mistakes, improving rigor of tests and data quality, and not losing the forest for the trees. Speaker (Emily Greer, Kongregate) verified via GDC Vault free-content listing. Talk not watched."
+
+- id: S-SOCIAL-016
+  title: "Adopting Continuous Delivery"
+  authors: ["Soltani, J."]
+  year: 2018
+  venue: "GDC 2018 talk (Rare Ltd.; GDC Vault)"
+  url: "https://gdcvault.com/play/1025028/Adopting-Continuous"
+  evidence_type: practitioner_talk
+  read_depth: snippet
+  accessed: 2026-12-25
+  version: "session overview read; speaker/track verified via GDC Vault GDC 2018 free listing"
+  notes: "Overview read: Rare changed culture and approach for 'Sea of Thieves' by adopting continuous delivery; 100+ retail releases so they can learn from player feedback and evolve the game; bug count very low due to heavy investment in automated tests, allowing a very small manual test team and reduced cost; minimized crunch and sustainably delivered features; adoption is not trivial and takes a studio several years."
+
+- id: S-SOCIAL-017
+  title: "Developer Satisfaction Survey 2021 - Summary Report"
+  authors: ["International Game Developers Association (with Western University)"]
+  year: 2021
+  venue: "IGDA industry survey report"
+  url: "https://igda-website.s3.us-east-2.amazonaws.com/wp-content/uploads/2021/10/18113901/IGDA-DSS-2021_SummaryReport_2021.pdf"
+  evidence_type: community
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Industry self-report survey (sample characteristics read: 30% at companies of <=10 people, 23% at 11-50; 33% management roles, 24% programming, 26% design). On crunch: during COVID-19 nearly double the number of developers reported having crunched recently, reversing a year-over-year trend of decreasing crunch; authors attribute this to work-from-home inefficiencies/delays and mental health challenges and state anti-crunch policies are necessary. Detailed percentage tables in later sections not read."
+
+- id: S-SOCIAL-018
+  title: "Agile Game Development with Scrum"
+  authors: ["Keith, C."]
+  year: 2010
+  venue: "Addison-Wesley (O'Reilly catalogue page)"
+  url: "https://www.oreilly.com/library/view/agile-game-development/9780321670311/"
+  evidence_type: book
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "Only the publisher catalogue page read (384 pages, May 2010, Addison-Wesley Professional). Book itself not read; registered as the standard practitioner reference on applying Scrum/Agile to game production. Must not be sole support for any high-confidence claim."
+
+- id: S-SOCIAL-019
+  title: "Search-Based Procedural Content Generation: A Taxonomy and Survey"
+  authors: ["Togelius, J.", "Yannakakis, G. N.", "Stanley, K. O.", "Browne, C."]
+  year: 2011
+  venue: "IEEE Transactions on Computational Intelligence and AI in Games 3(3):172-186"
+  url: "https://julian.togelius.com/Togelius2011Searchbased.pdf"
+  evidence_type: systematic_review
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Abstract + taxonomy sections read (author copy). Proposes the term search-based PCG and a taxonomy along content type, representation, and how quality is evaluated (direct, simulation-based, or interactive evaluation functions); surveys the then-published search/optimization PCG literature; distinguishes generate-and-test vs search, online vs offline use; examples: evolved terrain scored by accessibility, rhythm-based adaptive platform levels composed from player-rated segments."
+
+- id: S-SOCIAL-020
+  title: "Procedural Content Generation in Games (textbook)"
+  authors: ["Shaker, N.", "Togelius, J.", "Nelson, M. J."]
+  year: 2016
+  venue: "Springer, Computational Synthesis and Creative Systems (free PDFs at pcgbook.com)"
+  url: "https://www.pcgbook.com/"
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Book site + Chapter 1 read (other chapters listed but not read). Defines PCG as algorithmic content creation with limited or indirect user input; frames online (during play: endless variation, player-adapted content) vs offline (during development; especially for complex content like environments/maps, and shareable content a la LittleBigPlanet) generation; discusses why PCG (cost of fat content) and desired properties incl. quality, variety, creativity, and believability (content should not look generated)."
+
+- id: S-SOCIAL-021
+  title: "WaveFunctionCollapse - Bitmap & tilemap generation from a single example"
+  authors: ["Gumin, M."]
+  year: 2016
+  venue: "GitHub repository (mxgmn/WaveFunctionCollapse)"
+  url: "https://github.com/mxgmn/WaveFunctionCollapse"
+  evidence_type: open_source
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "master @ de7d22e705 (head commit 2026-03-22; verified via GitHub API 2026-12-25)"
+  license: "Other (GitHub reports Other; no standard SPDX license detected)"
+  notes: "README read; not run by us. Constraint-propagation (advancing-front) algorithm that learns N=3-sized adjacency patterns from an example bitmap/tilemap and generates similar output; ~25.7k stars; C#; ports exist for C++, JavaScript, Unity, Unreal Engine 5, Godot 4, Houdini. Shipped in Bad North, Caves of Qud, Townscaper, Matrix Awakens and many prototypes. Known limitation surfaced in repo discussions: global structure/constraints beyond local pattern adjacency are not directly controllable."
+
+- id: S-SOCIAL-022
+  title: "Practices in Procedural Generation"
+  authors: ["Short, T. X.", "Adams, T."]
+  year: 2016
+  venue: "GDC 2016 talk (GDC Vault)"
+  url: "https://gdcvault.com/play/1023372/Practices-in-Procedural"
+  evidence_type: practitioner_talk
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "GDC Vault page behind login; title/date/speakers verified via GDC Vault listing and the Dwarf Fortress wiki developer-interview list (Practices in Procedural Generation, March 14 2016, GDC 2016, Tanya Short and Tarn Adams); GDC YouTube upload description: procedural generation changes the design approach of every system it touches, offering infinite variation. Talk not watched."
+
+- id: S-SOCIAL-023
+  title: "Building Worlds Using Math(s)"
+  authors: ["Murray, S."]
+  year: 2017
+  venue: "GDC 2017 talk (Hello Games; GDC Vault)"
+  url: "https://gdcvault.com/play/1024514/Building-Worlds-Using"
+  evidence_type: practitioner_talk
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "Vault overview read: 'No Man's Sky' generates a near-infinite universe; the lecture covers generating realistic and alien terrains without artistic input using mathematics, and creating/testing an infinite environment with a small team (programmer-generated worlds and art). Related GDC 2017 talk 'Continuous World Generation in No Man's Sky' by Innes McKendrick exists; not fetched."
+
+- id: S-SOCIAL-024
+  title: "The AI Systems of Left 4 Dead"
+  authors: ["Booth, M."]
+  year: 2009
+  venue: "AIIDE 2009 talk/paper (Valve)"
+  url: "https://steamcdn-a.akamaihd.net/apps/valve/2009/ai_systems_of_l4d_mike_booth.pdf"
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Full slide deck read. L4D's AI Director: procedurally generated population whose goal is dramatic pacing; Survivor emotional intensity modulates the Infected population through a state machine: Build Up (full threat population until intensity crosses peak threshold), Sustain Peak (3-5 s), Peak Fade (minimal population; relax only at a natural break in action), Relax (30-45 s minimal threat until intensity decays). Also covers director-placed items and co-op AI teammates."
+
+- id: S-SOCIAL-025
+  title: "Peeking into VALORANT's Netcode"
+  authors: ["deWet, Matt", "Straily, David"]
+  year: 2020
+  venue: Riot Games engineering article
+  url: "https://www.riotgames.com/en/news/peeking-valorants-netcode"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-26
+  notes: "The hit registration discussion describes synchronizing shooter and server timelines and limiting rewind to protect players who reached cover. No portable maximum is given."
+
+- id: S-SOCIAL-026
+  title: "Deterministic Lockstep"
+  authors: ["Fiedler, Glenn"]
+  year: 2014
+  venue: Gaffer On Games, Networked Physics
+  url: "https://gafferongames.com/post/deterministic_lockstep/"
+  evidence_type: opinion
+  read_depth: partial
+  accessed: 2026-12-26
+  notes: "Practitioner demonstration with Open Dynamics Engine. Constraint processing order causes divergent trajectories. Seeding the solver on one machine does not establish cross-build determinism. No RTS performance comparison."

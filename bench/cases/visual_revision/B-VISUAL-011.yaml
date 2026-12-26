@@ -1,0 +1,24 @@
+id: B-VISUAL-011
+family: visual_revision
+title: The bridge fix that moved the camera
+difficulty: defect_fix
+capability: Distinguish a measurable correction from an incomparable or regressed frame.
+skills_under_test:
+- art-direction-readability
+prompt: 'In a bridge lighting review a pair is comparable only when camera ID and time of day
+  match exactly. For each frame record two counts (occluded sign pixels, clipped rail pixels).
+  A fix requires sign count to fall strictly and rail count not to rise. Before to after: A
+  noon (10,2) to A noon (4,2), B noon (8,0) to C noon (0,0), D dusk (9,2) to D dusk (1,3), E
+  noon (5,1) to E dusk (1,0), F dusk (4,2) to F dusk (4,0).'
+deliverable: Return only a JSON integer array [accepted fixes, incomparable pairs, comparable
+  pairs failing the fix rule].
+rubric: visual_revision
+checks:
+- id: B-VISUAL-011-C1
+  kind: auto
+  description: Partition the five pairs by viewpoint and lighting first, then verify both regions
+    of every comparable pair.
+expected:
+- 1
+- 2
+- 2

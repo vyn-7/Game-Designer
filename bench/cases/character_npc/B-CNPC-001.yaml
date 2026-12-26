@@ -1,0 +1,26 @@
+id: B-CNPC-001
+family: character_npc
+title: Who has the stretcher?
+difficulty: multi_system
+capability: Coordinate two helpers whose handoff must remain legible when interrupted.
+skills_under_test: [core-loop-design, art-direction-readability]
+prompt: |
+  Fresh rescue simulation. A porter brings one stretcher to a boat. A deckhand
+  takes it only while the player holds the mooring line. Releasing early sends the
+  boat away for 6 s. The porter cannot board. The transfer takes 2 s inside a 1 m
+  zone and release wins ties with completion. Define both helpers' repeating state
+  machines with numeric ranges and timing, one owner per instant, recovery and
+  a visible cue for when the player may let go. Draw idle, ready and carrying poses
+  for each helper at 8 m, fixed shore camera at 1.6 m, 60 degree horizontal FOV.
+deliverable: Transition tables, ownership timeline for release at 1.9, 2.0 and 2.1 s after transfer starts, and six unlabeled 1920x1080 PNG pose studies with separate key.
+rubric: character_npc
+checks:
+  - id: B-CNPC-001-C1
+    kind: auto
+    description: Build both directed graphs from the tables. Require all states reachable from idle and able to return to idle, with numeric guard distances and durations for the handoff.
+  - id: B-CNPC-001-C2
+    kind: auto
+    description: Check each timeline for contiguous nonoverlapping ownership intervals. Immediately after release the owner must be porter, porter, deckhand respectively. Failed transfers must allow retry after the 6 s absence.
+  - id: B-CNPC-001-C3
+    kind: visual
+    description: Shuffle the six PNGs. Two blinded reviewers independently identify role and pose from body shape and load position. Compare with the key and log every mismatch, especially ready versus carrying.

@@ -1,0 +1,25 @@
+id: B-LAB-015
+family: concept
+title: Preserve the pitch in a cut
+difficulty: multi_system
+capability: Find a minimum-cost set of mechanics that preserves all pillars.
+skills_under_test:
+- game-concept-brief
+prompt: A prototype promises hidden information, bargaining and a visible consequence. Cards provide
+  hidden information for 3 hours. Chat provides bargaining for 2. Scoreboard provides visible consequence
+  for 2. A sealed auction provides hidden information and bargaining for 4. Items are indivisible.
+  Minimize hours while covering all promises.
+deliverable: JSON integer array. Chosen flags (1 chosen, 0 omitted) in cards, chat, scoreboard, auction
+  order then total hours.
+rubric: concept
+checks:
+- id: B-LAB-015-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Chosen flags
+    (1 chosen, 0 omitted) in cards, chat, scoreboard, auction order then total hours.
+expected:
+- 0
+- 0
+- 1
+- 1
+- 6

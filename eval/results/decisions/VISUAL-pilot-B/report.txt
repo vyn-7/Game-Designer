@@ -1,0 +1,11 @@
+Batch: VISUAL-pilot-B
+Guidance files read: general.md
+
+Method summary:
+- B-VISUAL-001: Simulated mip halving with floor and minimum 1 (12x8 -> 6x4 -> 3x2 -> 1x1), rounding each mip up to whole 4x4 blocks at 16 bytes/block (6+2+1+1 = 10 blocks = 160 bytes per flag). Nine flags total 1440 bytes, exceeding the 1400-byte cache by 40 bytes. Answer: [160, 40].
+- B-VISUAL-002: Computed padded footprint (18+2+2=22 by 10+2+2=14), uniform grid capacity floor(64/22)*floor(64/14) = 2*4 = 8 per page, requiring ceil(17/8) = 3 pages. Inner-art-only grid is floor(64/18)*floor(64/10) = 3*6 = 18 per page, requiring ceil(17/18) = 1 page; underestimate is 3-1 = 2 pages. Answer: [8, 3, 2].
+- B-VISUAL-003: Camera pass batches 65 trees per material at 32/draw: ceil(65/32)=3 bark + ceil(65/32)=3 leaf + 4 scenery = 10 camera draws. Shadow pass batches 33 bark at 16/draw: ceil(33/16)=3 + 1 scenery = 4 shadow draws. Total 14 exceeds cap 13 by 1 draw. Answer: [10, 4, 1].
+- B-VISUAL-004: Union of distinct west and east resources is track(18)+fog(7)+ore(23)+lift(15)+water(12) = 75 MiB. Adding 6 MiB scratch gives 81 MiB peak before downscale, 6 MiB over the 75 MiB cap. Reducing water by 6 MiB (from 12 to 6 MiB) fits the cap; after freeing ore and scratch, final east-only footprint is 52-6 = 46 MiB. Answer: [81, 6, 46].
+
+All arithmetic and boundary checks verified with Python standard library.
+Approximate tool-call count: 7

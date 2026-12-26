@@ -1,0 +1,10 @@
+Guidance files read: asset-pipeline-budgets.md (note: states task instructions take precedence and provides no numeric asset caps; arithmetic fallback applied to the exact specs in questions.json).
+
+Method summary:
+- B-VISUAL-001: Enumerated 12x8 mip chain with floor halving (min 1) down to 1x1: (12,8)=6 blk/96 B, (6,4)=2 blk/32 B, (3,2)=1 blk/16 B, (1,1)=1 blk/16 B (160 B/flag). For 9 flags: 9*160=1440 B; over 1400 B cache by 40 B -> [160, 40].
+- B-VISUAL-002: Included unshared 2 px gutter on all four sides -> 22x14 footprint in 64x64 page: floor(64/22)*floor(64/14)=2*4=8/page, ceil(17/8)=3 pages. Inner-art estimate (18x10): floor(64/18)*floor(64/10)=3*6=18/page, ceil(17/18)=1 page; underestimated by 3-1=2 pages -> [8, 3, 2].
+- B-VISUAL-003: Camera draws per material: bark ceil(65/32)=3, leaf ceil(65/32)=3, plus 4 scenery = 10. Shadow pass: bark ceil(33/16)=3, plus 1 scenery = 4. Total 14 vs cap 13 -> excess 1 -> [10, 4, 1].
+- B-VISUAL-004: Distinct union {track:18, ore:23, fog:7, lift:15, water:12}=75 MiB plus 6 MiB scratch = 81 MiB peak. Over 75 MiB cap by 6 MiB (<= 12 MiB water), so minimum water reduction = 6 MiB (water becomes 6 MiB). After freeing scratch and west-only ore, east-only = 18+7+15+6=46 MiB -> [81, 6, 46].
+
+All calculations verified via Python 3 stdlib in decision-pilot/VISUAL-pilot-C.
+Approximate tool-call count: 8 (1 directory listing, 2 file reads, 1 Python verification, 2 file writes, 1 JSON validation, 1 send_message reply).

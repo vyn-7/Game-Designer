@@ -1,0 +1,17 @@
+id: B-MEC-010
+family: economy
+title: Two ranks from one bounty
+difficulty: edge
+capability: Track multiple rank crossings from a single grant without dropping carry.
+skills_under_test: [progression-economy]
+prompt: |
+  An RPG starts at rank 0 with zero banked XP. Five bounties in order grant 6, 16, 4,
+  17, 12 XP. After each grant, repeatedly spend 8 plus 3 times the current rank to
+  advance one rank while affordable. Keep all leftover XP. Bounty IDs start at 1.
+deliverable: Return only a flat JSON array of integers giving each advancement's bounty ID in chronological order including duplicates, then one final integer giving leftover XP.
+rubric: economy
+checks:
+  - id: B-MEC-010-C1
+    kind: auto
+    description: Subtract the current threshold until unaffordable at each grant and compare all crossing IDs and carry.
+expected: [2, 2, 4, 5, 5]

@@ -1,0 +1,24 @@
+Guidance files read:
+- game-feel-juice.md
+- horror-suspense-design.md
+
+Note: Both guidance files contain general qualitative design procedures (loop verification, explicit timers, telegraphing/immediacy, scare spacing, recovery valves, accessibility/intensity tuning) and explicitly note that task/project instructions take precedence over defaults. All numeric answers below follow the exact case specifications in questions.json and were verified with Python 3 standard library scripts.
+
+Method summary per case:
+- B-LAB-001: Interval matching of press windows [p, p+4] against grounded ticks {8, 20, 31}; press 3 expires, 16 fires at 20, 30 fires at 31 -> [20, 31].
+- B-LAB-002: Sequential action completion time (6+3+2=11); found smallest integer shutdown s with 11 < s+4 (s=8) and fuel 2*s (16) -> [8, 16].
+- B-LAB-003: Discrete half-open second set operations on danger [4,7) U [12,15) vs lamp [5,9) U [11,13): |danger & lamp|=3, |danger - lamp|=3 -> [3, 3].
+- B-LAB-004: Per-cue observed policy cost comparison: chain (hide 24 vs exposed 18 -> 0, 18), bell (hide 10 vs exposed 24 -> 1, 10), total 28 -> [0, 1, 28].
+- B-LAB-005: Greedy forward delay propagation enforcing start[i] >= start[i-1] + 5 + 18 -> [5, 28, 51, 74].
+- B-VISUAL-016: Tick-by-tick input buffer simulation (validity [t, t+3], replacement on press before surface consumption, single consumption) -> [8, 23, 34, 6].
+- B-VISUAL-017: Wall-frame vs active-counter simulation with freeze frames {3,4,5,8,9}, press at wall frame 4 storing counter=2, flash on frames 4..7 (last 7), expiry when diff > 3, earliest nonfrozen frame with active >= 5 is frame 10 (diff=3), active at frame 12 is 7 -> [7, 10, 7].
+- B-VISUAL-018: Discrete latency chain: obscured through 45 inclusive -> first clear 46 -> +2 display = 48 -> +9 reaction = 57 -> +3 arrival = 60 -> +4 active = 64 -> earliest blockable strike = 65 -> extra windup 65-62 = 3 -> [48, 65, 3].
+- B-VISUAL-019: Tick-by-tick integer follow camera moving sign(diff)*ceil(|diff|/2) toward 80 (frames 1-3) then 16 (frame 4+); post-frame-3 is 70, first pair with gap <= 3 is frames 7 (pos 19, gap 3) and 8 (pos 17, gap 1) -> [70, 8, 17].
+- B-VISUAL-020: Per-ID cooldown filter emitting only when t - last_emit[id] > 4 (no refresh on suppression); emitted (1,7,4), (3,8,6), (6,7,3) -> [3, 13, 6].
+- B-VISUAL-021: Single-step enemy FSM simulation on ticks 1..18 (near except 4, 11): windups at 1 (canceled at 4, next 6), 6 (landed at 9, next 13), 13 (landed at 16, next 20) -> [3, 2, 9, 16].
+- B-WORLD-011: Latency sum (600+450+1200+350=2600 ms), required strike >= 2700 ms, smallest 200 ms step from 2400 ms is +400 ms (strike 2800 ms, margin 200 ms) -> [400, 200].
+- B-WORLD-012: Exhaustive subset search excluding [40,50] with pairwise gap >= 20 s maximizing sum of priorities with earliest lexicographic tie-break -> [17, 8, 33, 55, 81].
+- B-WORLD-013: Clamped [0,9] suspicion hysteresis state machine (pursuit on at >=7, off at <=2) over the 9-tick sequence -> [2, 9, 2].
+- B-WORLD-014: Sequential candidate-room filtering for pursuer in room 3 (111) across normal (1,1,1) and masked-middle (1,?,1) modes -> [3, 2, 1, 3, 3, 2].
+
+Approximate tool-call count: 9

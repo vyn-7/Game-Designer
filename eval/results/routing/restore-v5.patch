@@ -1,0 +1,141 @@
+--- a/router/catalog.yaml	2026-12-26 12:31:40.626545189 +0800
++++ b/router/catalog.yaml	2026-12-26 12:30:37.808545283 +0800
+@@ -1,7 +1,7 @@
+ # Machine-readable routing catalog for game-design skills.
+ # The selector (tools/select_skills.py) returns a minimal sufficient set; it never loads the
+ # whole library by default. Skills must still be discoverable via their SKILL.md description.
+-version: 6
++version: 5
+ entry_skill: game-design-router
+ max_skills_default: 3
+ min_score: 2.5
+@@ -21,8 +21,8 @@
+     query_triggers: [brief, concept, pitch, audience, scope, constraints, one-page, one pager]
+     strong_triggers: [concept brief, pillars, target audience, game pitch, one-pager]
+     requires: []
+-    context_tokens_est: 2358
+-    status: experimental
++    context_tokens_est: 2352
++    status: candidate
+ 
+   - id: core-loop-design
+     path: skills/core-loop-design/SKILL.md
+@@ -36,7 +36,7 @@
+     query_triggers: [verb, choice, decision, each time, every turn, system, mechanic, loop]
+     strong_triggers: [core loop, gameplay loop, tradeoff, trade-off, dominant strategy, meaningful choice, state machine, state machines]
+     requires: []
+-    context_tokens_est: 2518
++    context_tokens_est: 2513
+     status: candidate
+ 
+   - id: progression-economy
+@@ -48,10 +48,10 @@
+     platforms: [any]
+     domains: [economy, motivation_progression, systems]
+     defect_triggers: [economy_inflation, flat_progression, grind, dark_patterns, reward_imbalance]
+-    query_triggers: [faucet, sink, reward, xp, upgrade, payouts, coin, unlocks, leveling, level curve, battle pass, wallet, ledger, credits, debits]
++    query_triggers: [faucet, sink, reward, xp, upgrade, payouts, coin, unlocks, leveling, level curve, battle pass]
+     strong_triggers: [xp curve, skill tree, upgrade costs, economy, currency, currencies, pricing, monetization, inflation, progression, sinks, loot, rewards, inventory credit, shop, payout, gold sink]
+     requires: [core-loop-design]
+-    context_tokens_est: 2654
++    context_tokens_est: 2647
+     status: candidate
+ 
+   - id: level-blockout-encounters
+@@ -66,7 +66,7 @@
+     query_triggers: [level, layout, paths, spawn, ambushes, flanking, routes, encounter, pacing, cover, jump]
+     strong_triggers: [blockout, greybox, graybox, wayfinding, navigation, sightlines, softlock, route lengths, level layout, level design, encounter design]
+     requires: []
+-    context_tokens_est: 3553
++    context_tokens_est: 4181
+     status: candidate
+ 
+   - id: game-feel-juice
+@@ -81,10 +81,9 @@
+     query_triggers: [feel, juice, latency, frame rate, camera, animation, feedback, coyote]
+     intent_groups:
+       - [[jump, jumping, tap, press, pressed, grab], [ledge, landing, landed, leaving, platform, midair], [early, late, before, after, forgiving, forgiveness, misses]]
+-      - [[attack], [pulse]]
+-    strong_triggers: [hitstop, hit pause, screen shake, camera shake, rumble, input buffering, input buffer, input forgiveness, jump forgiveness, coyote time, game feel, input lag, input window, input windows, early input, late input, recoil, parry, follow camera, wall jump, jump press, jump taps, windup, feint, telegraph, telegraphs, input pulse]
++    strong_triggers: [hitstop, hit pause, screen shake, camera shake, rumble, input buffering, input buffer, input forgiveness, jump forgiveness, coyote time, game feel, input lag, input window, input windows, early input, late input, recoil, parry]
+     requires: []
+-    context_tokens_est: 2819
++    context_tokens_est: 2813
+     status: candidate
+ 
+   - id: horror-suspense-design
+@@ -96,10 +95,10 @@
+     platforms: [any]
+     domains: [horror, game_feel]
+     defect_triggers: [not_scary, jump_scare_spam, predictable_threat, tension_flat, monster_unreadable]
+-    query_triggers: [horror, scare, scares, fear, tension, monster, threat, stealth, chase]
+-    strong_triggers: [horror game, horror level, survival horror, suspense, dread, jumpscare, jump scare, haunted, stinger, stingers, pursuer, stalker, suspicion]
++    query_triggers: [horror, scare, fear, tension, monster, threat, stealth, chase]
++    strong_triggers: [horror game, horror level, survival horror, suspense, dread, jumpscare, jump scare, haunted]
+     requires: []
+-    context_tokens_est: 3766
++    context_tokens_est: 4335
+     status: candidate
+ 
+   - id: ui-ux-readability
+@@ -114,7 +113,7 @@
+     query_triggers: [tutorial, contrast, font, text, clipping, controller, safe area]
+     strong_triggers: [hud, ui, ux, subtitle, subtitles, captions, text size, accessibility, onboarding, menu, menus, readability, screen states, muted, focus, modal, font size, colorblind]
+     requires: []
+-    context_tokens_est: 3827
++    context_tokens_est: 4214
+     status: candidate
+ 
+   - id: art-direction-readability
+@@ -129,8 +128,8 @@
+     query_triggers: [character, readability, style, contrast, asset consistency, value]
+     strong_triggers: [art direction, silhouette, silhouettes, palette, visual identity, landmarks, sightlines, signpost]
+     requires: []
+-    context_tokens_est: 3090
+-    status: experimental
++    context_tokens_est: 3082
++    status: candidate
+ 
+   - id: asset-pipeline-budgets
+     path: skills/asset-pipeline-budgets/SKILL.md
+@@ -141,11 +140,11 @@
+     platforms: [roblox, web, unity, godot, unreal, blender, mobile, pc]
+     domains: [technical_art, production]
+     defect_triggers: [over_budget, unoptimized_assets, draw_calls, texture_bloat, missing_lod]
+-    query_triggers: [asset, vfx, particles, profiling, pbr, pipeline, blender, budget, performance, modular kit, low detail, high detail, mip, mips, atlas, residency, gutter]
+-    strong_triggers: [mesh, meshes, textures, texture, lod, draw calls, triangle budget, uv, polycount, texel, triangles, level of detail]
++    query_triggers: [asset, vfx, particles, profiling, pbr, pipeline, blender, budget, performance, modular kit]
++    strong_triggers: [mesh, meshes, textures, texture, lod, draw calls, triangle budget, uv, polycount, texel]
+     requires: []
+-    context_tokens_est: 2129
+-    status: experimental
++    context_tokens_est: 2122
++    status: candidate
+ 
+   - id: multiplayer-social-design
+     path: skills/multiplayer-social-design/SKILL.md
+@@ -159,7 +158,7 @@
+     query_triggers: [networking, server, client, authority, social]
+     strong_triggers: [multiplayer, co-op, coop, matchmaking, griefing, pvp, latency compensation, disconnect, disconnects, reconnect, player trading, online multiplayer, lobby, online co-op]
+     requires: []
+-    context_tokens_est: 2943
++    context_tokens_est: 2936
+     status: candidate
+ 
+   - id: playtest-analytics
+@@ -174,7 +173,7 @@
+     query_triggers: [test plan, sample size, session, first-time players, instrument, metric, experiment]
+     strong_triggers: [telemetry events, retention rate, event logging, playtest, playtesting, playtests, external playtest, telemetry, analytics, test script, playtesters, think aloud, survey, trials, usability study, user testing, measurement window]
+     requires: []
+-    context_tokens_est: 2563
++    context_tokens_est: 2557
+     status: candidate
+ 
+   - id: production-iteration
+@@ -221,5 +220,5 @@
+     query_triggers: [implement, fix, test, verify, build, screenshot, recording, qa, engine, roblox]
+     strong_triggers: [regression, tests, failing test, bug, bug fix, reproduce, debugging, smoke test, patch, tick, event traces, save transaction, regression test, regression checks]
+     requires: []
+-    context_tokens_est: 2616
++    context_tokens_est: 2610
+     status: candidate

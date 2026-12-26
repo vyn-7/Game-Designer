@@ -1,0 +1,113 @@
+- id: S-FEEL-001
+  title: "Game Feel: A Game Designer's Guide to Virtual Sensation"
+  authors: ["Steve Swink"]
+  year: 2008
+  venue: "book (Morgan Kaufmann / CRC Press, 376 pp.)"
+  url: "https://books.google.com/books?id=3oFjDwAAQBAJ"
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Read at Google Books preview depth: full table of contents, keyword index and excerpted principle lists (chapters: Defining Game Feel; Game Feel and Human Perception; The Game Feel Model of Interactivity; Mechanics of Game Feel; Metrics for Game Feel; Input/Response/Context/Metaphor/Rules metrics; Principles of Game Feel). Defines game feel as real-time control of virtual objects in a simulated space with interactions emphasized by polish; organizes feel into six metrics (input, response, context, polish, metaphor, rules); principles include predictable results, instantaneous response, appealing response. Full text not read (no library copy in this environment). TOC corroborated by the Library of Congress catalog record (catdir.loc.gov/catdir/toc/ecip0825/2008035742.html)."
+
+- id: S-FEEL-002
+  title: "Game Programming Patterns - chapter: Game Loop"
+  authors: ["Robert Nystrom"]
+  year: 2014
+  venue: "book, free online edition (gameprogrammingpatterns.com)"
+  url: "https://gameprogrammingpatterns.com/game-loop.html"
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-25
+  notes: "Full chapter read. Intent: decouple the progression of game time from user input and processor speed. Covers: process input without blocking; fixed time-step updates with rendering interpolation (render(lag / MS_PER_UPDATE)); an escape hatch limiting updates per frame; and the summary claim that the game simulates at a constant rate using safe fixed time steps across a range of hardware. Also names the update/render/input split as the shape engines own."
+
+- id: S-FEEL-003
+  title: "Juice it or lose it - talk by Martin Jonasson & Petri Purho"
+  authors: ["Martin Jonasson", "Petri Purho"]
+  year: 2012
+  venue: "conference talk (Nordic Game Indie Night), YouTube recording"
+  url: "https://www.youtube.com/watch?v=Fy0aCDmgnxg"
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Video NOT watched by us. Depth based on the companion repository README (S-FEEL-004), which links this exact video as its origin, plus multiple independent secondary descriptions agreeing on the method: a bland Breakout clone improved layer by layer with easing, particles, screen shake and sound until it feels alive. Kept as the canonical primary anchor for the juice method; the repository is the load-bearing evidence."
+
+- id: S-FEEL-004
+  title: "grapefrukt/juicy-breakout - companion code for the Juice it or lose it talk"
+  authors: ["Martin Jonasson", "Petri Purho"]
+  year: 2012
+  venue: "GitHub repository (ActionScript)"
+  url: "https://github.com/grapefrukt/juicy-breakout"
+  evidence_type: open_source
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "master branch at commit e8f271018b (last commit 2017-03-24); README read, code not opened"
+  license: "zlib"
+  notes: "README read. States verbatim: 'A juicy game feels alive and responds to everything you do - tons of cascading action and response for minimal user input.' Links the talk video, Penner easing and the 12 Principles of Animation as references. Created 2012-05-08. The game is playable at grapefrukt.com/f/games/juicy-breakout/."
+
+- id: S-FEEL-005
+  title: "The Art of Screenshake - Jan Willem Nijman (Vlambeer)"
+  authors: ["Jan Willem Nijman"]
+  year: 2013
+  venue: "conference talk (INDIGO Classes at Control Conference, Amsterdam), YouTube recording"
+  url: "https://www.youtube.com/watch?v=AJdEqssNZ-U"
+  evidence_type: practitioner_talk
+  read_depth: snippet
+  accessed: 2026-12-25
+  notes: "Video NOT watched; depth is title/listing level only. Facts about its content are taken from the contemporaneous Game Developer writeup (S-FEEL-006) and multiple talk indexes agreeing on the premise: a dull side-scrolling shooter improved live with 30 minor tweaks. Treated as a pointer to the primary, not as evidence by itself."
+
+- id: S-FEEL-006
+  title: "Vlambeer co-founder shares advice on building better action games (writeup of The Art of Screenshake)"
+  authors: ["Alex Wawro"]
+  year: 2014
+  venue: "Game Developer (trade press, 2014-01-02)"
+  url: "https://www.gamedeveloper.com/design/vlambeer-co-founder-shares-advice-on-building-better-action-games"
+  evidence_type: community
+  read_depth: full
+  accessed: 2026-12-25
+  notes: "Whole article read. Confirms venue and date (Control Conference, Amsterdam, Nov 2013, INDIGO Classes series), the 45-minute format, the 30-minor-tweaks premise, and two concrete techniques: shaking the screen slightly in the opposite direction of the player's gunfire, and a 33 percent chance of enemies exploding harmlessly on death. Secondary source, used to corroborate S-FEEL-005, not independent evidence."
+
+- id: S-FEEL-007
+  title: "Celeste - released source code (NoelFB/Celeste)"
+  authors: ["Maddy Thorson", "Noel Berry"]
+  year: 2018
+  venue: "GitHub repository (released class files; C#/XNA-era)"
+  url: "https://github.com/NoelFB/Celeste"
+  evidence_type: open_source
+  read_depth: partial
+  accessed: 2026-12-25
+  version: "cloned at commit 1b0ce45c75e05649ae91b44a8bb6b196684e4352 (2026-12-25); repo created 2018-03-01"
+  license: "MIT"
+  notes: "Cloned and grepped directly (Player.cs, 5,471 lines). Verified: JumpGraceTime = 0.1f (line 48); VarJumpTime = .2f (line 51); airborne updates decrement jumpGraceTimer by Engine.DeltaTime (lines 719-720) and grounded ones refill it (line 717); jump fires on Input.Jump.Pressed when jumpGraceTimer > 0 (lines 2973-2975); every jump-taking state calls Input.Jump.ConsumeBuffer() (lines 1662, 1697, 1739, 1787). Held jump sustains take-off speed while varJumpTimer > 0 and Input.Jump.Check (lines 2961-2965). Buffer duration constant not located (see search log gap)."
+
+- id: S-FEEL-008
+  title: "Principles of Traditional Animation Applied to 3D Computer Animation"
+  authors: ["John Lasseter"]
+  year: 1987
+  venue: "ACM SIGGRAPH Computer Graphics 21(4), pp. 35-44 (SIGGRAPH '87), DOI 10.1145/37402.37407"
+  url: "https://courses.cs.washington.edu/courses/cse458/23au/resources/lasseter.pdf"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Course-hosted copy of the SIGGRAPH paper read to roughly half depth (abstract, principle list, squash-and-stretch, anticipation, staging sections). Enumerates 11 principles: squash and stretch, timing, anticipation, staging, follow through and overlapping action, straight ahead vs pose-to-pose, slow in and out, arcs, exaggeration, secondary action, appeal. Key verifiable statements: squash/stretch must preserve volume; anticipation prepares the audience so the following action can be much faster without losing them; unfamiliarity with the principles produces bad computer animation. Bibliographic record corroborated on dl.acm.org/doi/10.1145/37402.37407."
+
+- id: S-FEEL-009
+  title: "GPU Gems 3, Chapter 23: High-Speed, Off-Screen Particles"
+  authors: ["Iain Cantlay"]
+  year: 2007
+  venue: "GPU Gems 3 (Addison-Wesley), free official online edition (NVIDIA Developer)"
+  url: "https://developer.nvidia.com/gpugems/gpugems3/part-iv-image-effects/chapter-23-high-speed-screen-particles"
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Selected sections read (23.2 Off-Screen Rendering and references). Particles are rendered to an off-screen render target whose size is a fraction of the main frame buffer; the scale (one, two, four, eight times, not restricted to powers of two) is an application-chosen speed-quality trade-off. Establishes that particle VFX have a real fill-rate cost and a standard lever for managing it."
+
+- id: S-FEEL-010
+  title: "Real-Time Rendering, Fourth Edition - free front matter (TOC, Preface, Introduction, Bibliography, Index)"
+  authors: ["Tomas Akenine-Möller", "Eric Haines", "Naty Hoffman", "Angelo Pesce", "Michał Iwanicki", "Sébastien Hillaire"]
+  year: 2018
+  venue: "book (A K Peters/CRC Press); free TOC/preface/intro PDF on the book site"
+  url: "https://www.realtimerendering.com/Real-Time_Rendering_4th-TOC_Preface_Intro_Bib_Index.pdf"
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-25
+  notes: "Front-matter PDF read (chapter overview only; body chapters not read). Chapter 2 'The Graphics Rendering Pipeline' is described as the heart of real-time rendering: the set of steps that takes a scene description and converts it into something we can see. Chapter 3 'The GPU' implements those stages with fixed-function and programmable units. Used only to ground the claim that the rendering pipeline and its per-frame cost are the physical constraint on juice effects."

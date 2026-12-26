@@ -1,0 +1,97 @@
+- id: C-TOOL-001
+  claim: "Adopt NVIDIA SkillEvaluator (pip package `skillevaluator`, Apache-2.0) as the external static gate for all skills/: run `skillevaluator quality-check`, `skillevaluator validate --tiers 1 --no-llm`, and `skillevaluator harness-check` per skill instead of writing our own structural/skill-format/security linter."
+  domain: evaluation
+  category: technically_verified
+  supports: [S-TOOL-001, S-TOOL-007]
+  qualifies: [S-TOOL-002, S-TOOL-003]
+  methodology: "Direct probe 2026-12-25: cloned repo at commit 54511aaf, installed CLI from the clone (uv, Python 3.14.9), ran all three commands on a minimal sample skill in /tmp. Observed: quality score 82/100 with 9 concrete advisories; schema check caught directory-name/frontmatter-name mismatch and exited nonzero; security/PII/license/unicode/code-integrity checks ran with SkillSpector 2.14.0 and Gitleaks 8.30.0 listed; HTML+JSON reports written."
+  confidence: high
+  conditions: "Python >=3.12,<3.15 required. Use as Gate 3 (loading) and Gate 4 (static quality/safety) input; keyless, no API key needed for tier 1."
+  limitations: "Its quality score grades generic authoring completeness (suggests 'Purpose'/'Troubleshooting' sections we do not use), not our 10 required operational sections or evidence discipline. Version check was N/A for a skill without a version label. Exact provenance of the SkillSpector/Gitleaks binaries in our environment was not verified (none of gitleaks/bandit/semgrep were on PATH; bandit ships as a base dependency). Scanner set may differ by release."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-TOOL-002
+  claim: "Keep tools/validate.py as the authoritative knowledge-quality gate and treat external validators as complementary: SkillEvaluator's 500+ static rules do not check claim-to-source traceability, read_depth honesty, evidence-category discipline, register cross-references, or our 10 required operational sections, so external tools cannot replace it."
+  domain: evaluation
+  category: technically_verified
+  supports: [S-TOOL-001]
+  qualifies: [S-TOOL-002]
+  methodology: "Side-by-side inspection 2026-12-25: list of SkillEvaluator tier-1 checks (schema, version, security, PII, license, code-integrity, unicode, quality, lint, harness) vs tools/validate.py checks (sources/claims/skills/bench/links schemas, claim refs, category discipline, staleness). No overlap on register and evidence rules."
+  confidence: high
+  conditions: "Every released skill must pass BOTH: tools/validate.py (knowledge quality, evidence traceability) and SkillEvaluator tier 1 (structure, format, security)."
+  limitations: "Two validators can disagree (e.g., SkillEvaluator suggests sections our schema does not require); a pass in one says nothing about the other. Our validator's skill coverage is currently thin because skills/ is not yet populated."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-TOOL-003
+  claim: "Never treat a passing structural/static quality score as evidence that a skill improves agent performance: in NVIDIA's own ACES evaluation, scan-only quality correlated with LLM-judged behavioral lift at Spearman rho = 0.14, and Skill Lift was positive in only 72.8% of 947 paired with/without cases (mean composite lift 0.2134)."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-TOOL-002]
+  qualifies: [S-TOOL-001]
+  methodology: "ACES paper (arXiv 2608.20614, abstract read): 145 real skills from NVIDIA internal enterprise repositories and public catalogs; scan-only gates vs LLM-judge correlation; 947 scored paired cases across 58/64 production skills and 4 primary harnesses."
+  confidence: high
+  conditions: "Applies to every static gate, including SkillEvaluator's quality score and our own tools/validate.py: a pass is necessary hygiene, not effectiveness evidence."
+  limitations: "Enterprise-skill distribution (NVIDIA production skills), single non-peer-reviewed-but-workshop-accepted preprint, abstract-only read; rho is a correlation between two noisy measures, not a proof of independence; 27.2% of cases with non-positive lift includes zero and negative deltas."
+  used_by: [implementation-qa]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-TOOL-004
+  claim: "Before a skill is considered effective, run paired with/without evaluations and classify it Golden / Ineffective / Harmful with a statistical test (SWE-Skills-Bench pattern): 92 of 98 real skills had no significant effect, average pass ratio moved only 76.6% -> 76.9%, and harmful skills anchored agents on their own templates, overriding explicit task instructions, with losses up to -17.0 points."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-TOOL-003, S-TOOL-004]
+  qualifies: [S-TOOL-002]
+  methodology: "SWE-Skills-Bench v2 (arXiv 2603.15401, abstract read): 98 skills x 10 requirements x 4 agent-model configurations = 3,920 paired evaluations, deterministic executable verifiers, pinned repository commits."
+  confidence: high
+  conditions: "Feeds release Gates 5-7: a skill without paired evidence stays 'candidate' (consistent with D-004). Design skills defensively against the documented harmful mechanism (template anchoring / instruction override)."
+  limitations: "SWE tasks with executable verifiers; design-judgment dimensions (aesthetics, fun, horror atmosphere) cannot be verified deterministically and need rubric/human gates. Paired deltas from one run per cell; per-skill n=10 requirements per configuration. S-TOOL-002 qualifies the pessimistic framing: on NVIDIA's production-skill population mean composite Skill Lift was positive (0.2134), so neutrality/harm is not universal."
+  used_by: [game-concept-brief, implementation-qa]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-TOOL-005
+  claim: "Use `skillevaluator harness-check` (keyless, no agent run) as the Gate 3 compatibility check across its seven harness profiles (claude-code, codex, copilot-cli, hermes, openclaw, opencode, pi) instead of hand-testing every harness; keep SKILL.md description <=1024 characters and directory name == frontmatter name so all profiles load."
+  domain: evaluation
+  category: technically_verified
+  supports: [S-TOOL-001, S-TOOL-007]
+  qualifies: []
+  methodology: "Direct probe 2026-12-25 on a minimal sample skill: 7/7 profiles loaded; the run also surfaced profile-specific limits (e.g., copilot-cli 1,024 UTF-16-unit description limit, codex description truncation to ~1,021 chars shown in the README's own example) and a schema note that directory name must match frontmatter name."
+  confidence: medium
+  conditions: "Profiles are versioned static approximations of each harness's loader, not live agent runs; rerun after SkillEvaluator or harness releases."
+  limitations: "Does not prove a harness actually follows the skill at runtime — only that it will load it. Single sample skill tested; profile accuracy for our own hermes profile was not independently verified against hermes's real loader."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-TOOL-006
+  claim: "Defer adopting SkillEvaluator tiers 2-3 for now: tier 2 (semantic overlap/dedup) requires LLM embedding/chat provider keys and tier 3 (live agent evaluation) requires a Harbor+Docker sandbox plus provider keys; start with our own bench pilot and revisit adoption after the pilot infrastructure exists."
+  domain: evaluation
+  category: technically_verified
+  supports: [S-TOOL-001]
+  qualifies: []
+  methodology: "Dependency inspection 2026-12-25 of pyproject.toml extras in the clone: tier2 = [llm] (litellm, openai, anthropic, boto3); tier3 = [llm] + harbor[gke]==0.27.0 + mcp + oauth deps; README documents Docker default and cost caveats for model and sandbox usage."
+  confidence: medium
+  conditions: "Revisit when (a) pilot bench cases exist and (b) an LLM provider budget is approved. Until then, overlap is covered only by tools/validate.py's description-overlap warning."
+  limitations: "Without tier 2 we have no embedding-based duplicate detection across the catalog; without tier 3 we cannot reuse its ATIF trajectory grading or Skill Lift metric as implemented software and must implement the paired-run measurement ourselves in the bench suite."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-TOOL-007
+  claim: "Build bench implementation cases with the SWE-Skills-Bench construction pattern — reverse-engineer requirements from each skill's own claimed procedures, translate every acceptance criterion into a deterministic executable verifier, pin repository state at a fixed commit, and run paired with/without — rather than adopting that project's containerized harness."
+  domain: evaluation
+  category: benchmark_supported
+  supports: [S-TOOL-003, S-TOOL-004]
+  qualifies: []
+  methodology: "Paper abstract + repository README read (repo not run): per-skill requirement documents with explicit acceptance criteria mapped to deterministic verifiers; reproducible container images; 3,920 paired evaluations reported."
+  confidence: medium
+  conditions: "For implementation-flavored bench cases (mandate category 14/17); not for design-judgment cases, which need rubric-based or human evaluation per mandate 8.2."
+  limitations: "Do not adopt the harness: 98 pinned repos + enroot/Docker images + paid model APIs is out of proportion for a 30-case pilot. Reported same-model harness spread of up to 1.9 percentage points (Claude Code vs Codex, third-party leaderboard, snippet depth) means harness choice must be fixed and recorded in our runs."
+  used_by: [implementation-qa]
+  tested_in_repo: false
+  last_verified: 2026-12-25

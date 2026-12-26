@@ -1,0 +1,20 @@
+Batch: pair5-extra-C
+
+Guidance files read:
+- decision-pilot/pair5-extra-C/procedural-generation.md
+- decision-pilot/pair5-extra-C/production-iteration.md
+
+Method summary per case:
+- B-LAB-011: Evaluated both single-machine job orderings and unit-step preemptive scheduling with ready times (import ready 4, dur 3; package ready 6, dur 2) plus 1h integration; optimal is import [4,7], package [7,9], integration [9,10], giving finish 10 and idle machine time before integration 4 ([0,4]).
+- B-MEC-011: Enumerated all unique permutations of AABBC, filtered out adjacent equal runes modulo 5 (10 valid fixed-pointer sequences), and grouped by cyclic rotations without merging reflections (2 classes: ABABC, ABACB).
+- B-MEC-012: Simulated s=0..20 with pad=(3s+2)%7 and target=(2s+1)%7, checking non-wrapping overlap (lowest s=6) and |pad-target|>3 (lowest s=2), counting remaining playable seeds (12).
+- B-MEC-013: BFS state-space exploration over (room, key_held) with immediate key pickup at A and gated C->E edge (6 reachable states); tested reachability to E from each state (2 dead-end states: (B,False), (C,False)).
+- B-MEC-014: Enumerated all 5*4*3=60 ordered draws without replacement (1 rare, 4 common); any rare in 3 draws = 36/60 = 60%; chest 3 rare given first two common = 12/36 = floor(1000/3) = 333 parts per thousand.
+- B-MEC-015: DFS and brute-force enumeration over 4^5 length-5 strings starting at A, ending at D, following local transitions (4 valid: ABABD, ABACD, ABDCD, ACDCD); filtered D forbidden before last position (2 valid: ABABD, ABACD).
+- B-MEC-016: Simulated LCG state=(5*state+3)%16 for seeds 0..15 up to 3 persistent attempts accepting state<=3, counting attempt 1 (4), attempt 2 (2), attempt 3 (2), and fallback (8).
+- B-MEC-017: Exhaustive subset-cover search over the 6 rooms to cover all 6 unordered hazard pairs from {A,B,C,D}; minimum room count is 3 with 3 subsets ({ABC,AD,BCD}, {ABC,CD,ABD}, {ABC,ABD,BCD}).
+- B-WORLD-018: Critical-path calculation without and with +3h lighting delay (graybox 5, lighting 9 or 12, enemy 12, audio 10, capture 12 or 14, certification 15 or 17) against deadline 16 (1 hour late).
+- B-WORLD-019: Computed transitive downstream consumers of already-approved replacement 3 ({5,6,8}) and ran lexicographically lowest ready-ID topological execution order ([5, 6, 8]).
+- B-WORLD-020: Exhaustive enumeration over all 32 subsets respecting engineer<=6, artist<=5, dependency (2 requires 1), and incompatibility (3 vs 4), breaking ties by fewer engineer hours then lexicographically smallest ID list; best is value 13 with [1, 2, 4] (eng 6, art 4).
+
+Approximate tool-call count: 9

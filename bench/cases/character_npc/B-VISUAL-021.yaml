@@ -1,0 +1,26 @@
+id: B-VISUAL-021
+family: character_npc
+title: A beetle feint cannot restart on the same tick
+difficulty: edge
+capability: Replay interruption precedence and cooldown transitions without a phantom hit.
+skills_under_test:
+- game-feel-juice
+prompt: An enemy starts idle. Each tick takes exactly one state step. Idle starts windup when
+  the player is near and schedules a strike three ticks later. During windup, losing proximity
+  cancels even on strike tick and makes the next idle decision two ticks after cancellation.
+  A successful strike instead makes the next idle decision four ticks after the strike. The
+  first eligible tick can immediately start winding up. Player is near on ticks 1 through 18
+  except 4 and 11. No other attacks or interrupts.
+deliverable: Return only a JSON integer array [windups started through tick 18, strikes landed
+  through tick 18, first landed strike tick, last landed strike tick].
+rubric: character_npc
+checks:
+- id: B-VISUAL-021-C1
+  kind: auto
+  description: Simulate scheduled strike and recovery deadlines with interruption taking precedence
+    at equality.
+expected:
+- 3
+- 2
+- 9
+- 16

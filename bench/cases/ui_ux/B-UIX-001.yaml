@@ -1,0 +1,23 @@
+id: B-UIX-001
+family: ui_ux
+title: Keep the crack in the ice visible
+difficulty: platform
+capability: Preserve a spatial warning under portrait reflow and text expansion.
+skills_under_test: [ui-ux-readability]
+prompt: |
+  Fresh ice-fishing HUD, 1920x1080 desktop and 390x844 portrait, 1 CSS pixel
+  per output pixel. The center 60% of width and 65% of height is a protected
+  fishing hole where a crack can appear at any edge. Keep the top 44 px and
+  bottom 34 px clear on portrait. Show tension 97/100, bait 0, and a warning
+  that changes from "Slack" to "Release the line immediately". Use opaque
+  text panels, minimum 18 px regular type and no abbreviations. Render both states
+  at both sizes with a crack on the hole's upper edge. No controls are needed.
+deliverable: Four native PNG frames, text and panel bounding boxes in pixels and source foreground/background hex pairs per state.
+rubric: ui_ux
+checks:
+  - id: B-UIX-001-C1
+    kind: auto
+    description: Compute contrast from each sRGB pair using WCAG relative luminance and require at least 4.5 to 1. Reject any box outside usable bounds or intersecting [0.2W,0.8W] by [0.175H,0.825H] with positive area.
+  - id: B-UIX-001-C2
+    kind: visual
+    description: At native size have two reviewers independently transcribe the warning and both counters on each PNG and point to the crack. Record any mismatches, glyph clipping or occlusion by panel decoration.

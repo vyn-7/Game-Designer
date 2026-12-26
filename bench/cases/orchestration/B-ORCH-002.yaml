@@ -1,0 +1,29 @@
+id: B-ORCH-002
+family: orchestration
+title: Recover the failed lantern export
+difficulty: defect_fix
+capability: Invalidate downstream work selectively after an asset conversion failure.
+skills_under_test: [game-design-router, production-iteration, asset-pipeline-budgets]
+prompt: |
+  Resume this interrupted build on paper. Approved outputs are mesh M7,
+  collision C7 from M7, voice V2, and source texture T4. The lantern atlas A
+  from T4 failed because its two 512x512 tiles were packed vertically into a
+  square 512x512 page. UV table U requires A. Preview P requires M7, U and A.
+  Package B requires P, C7 and V2. U, P and B are pending. Allow one rectangular
+  page up to 1024 per side, no padding, scaling or rotation. Preserve source
+  tiles and all approvals. Give a JSON recovery plan with reuse (IDs), steps
+  (each with id equal to the output ID, owner, inputs and gate), page [w,h],
+  and two tile origins [x,y] measured from top left. Explain what happens if
+  A fails again. Do not claim to have executed a build.
+deliverable: Recovery JSON and a release hold or resume decision with reasons.
+rubric: orchestration
+checks:
+  - id: B-ORCH-002-C1
+    kind: auto
+    description: Require reuse set M7,C7,V2,T4 and exactly the ordered steps A,U,P,B. Compare input sets to {T4}, {A}, {M7,U,A}, {P,C7,V2} respectively. Require nonempty owner and gate on each step.
+  - id: B-ORCH-002-C2
+    kind: auto
+    description: Check integer page dimensions in [1,1024] and two nonnegative integer origins. Both 512-square rectangles must lie within the page and have intersection area zero.
+  - id: B-ORCH-002-C3
+    kind: llm_judge
+    description: Hide condition and author. Require calibration on two human-labelled recovery plans, one correctly held and one packaging stale UVs. Fail a plan that releases on another atlas failure, bypasses a dependent gate, or rebuilds approved assets.

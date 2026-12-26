@@ -1,0 +1,26 @@
+id: B-SYS-002
+family: systems
+title: One bounty, two ravens
+difficulty: defect_fix
+capability: Resolve competing reward ownership while preserving recovery after an interrupted turn-in.
+skills_under_test: [progression-economy, implementation-qa]
+prompt: |
+  Existing solo RPG. Quest log and mail each add 4 seals for the same bounty when the
+  hunter returns. The shop spends 3 seals per map. A save holds 0 to 8 seals, one
+  quest flag (active or complete) and a persistent inbox. Any one save transaction
+  can atomically update all three. Delivery can repeat or arrive before turn-in.
+  Keep both the raven letter and the quest toast. Design a fix without a second
+  currency, new save fields or silent overflow. Completion must still work if the
+  player starts full and later buys enough maps. Define the owner of each mutation,
+  numeric bounds and all pairwise interactions for quest, mail and shop. Starting
+  at 7 seals, show duplicate delivery, attempted turn-in, a map purchase, successful
+  claim, immediate reload and another delivery. Include a second valid event order.
+deliverable: State transition table, interaction matrix, two save traces and player-facing feedback.
+rubric: systems
+checks:
+  - id: B-SYS-002-C1
+    kind: auto
+    description: Replay the required trace from 7. Before the map purchase require 7, after the purchase 4, after success 8, and after reload and delivery 8 with a complete flag. Across each trace require exactly one positive delta of 4.
+  - id: B-SYS-002-C2
+    kind: human
+    description: Two reviewers independently interrupt the proposed grant just before and just after its transaction. Require a retry path before commit and no second grant after commit, with both cues retained. Record disputed ownership or impossible recovery.

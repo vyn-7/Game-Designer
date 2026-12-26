@@ -1,0 +1,22 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install pyyaml pytest pillow
+      - name: Repository validation (strict)
+        run: python3 tools/validate.py --strict
+      - name: Regression tests
+        run: python3 -m pytest tests/ -q
+      - name: Benchmark reliability audit (report; strict gate tracked separately)
+        run: python3 tools/audit_bench.py

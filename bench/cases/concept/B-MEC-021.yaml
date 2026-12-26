@@ -1,0 +1,19 @@
+id: B-MEC-021
+family: concept
+title: A borrowed hook in a new coat
+difficulty: negative
+capability: Separate a novel mechanic from recombining existing features under a stated differentiation rule.
+skills_under_test: [game-concept-brief]
+prompt: |
+  Two fictional rivals have mechanic IDs {1,2,4} and {2,3,4}. The publisher requires
+  the pitch to preserve the audience's anchor mechanic 2 and add at least one mechanic
+  absent from both rivals. A new combination of old mechanics alone is insufficient.
+  Candidate pitches in ID order from 1 to 5 have sets {1,3}, {2,5}, {4,6}, {5,6},
+  {1,4}.
+deliverable: Return only a flat JSON array of integers giving all qualifying pitch IDs in ascending order, empty array if none.
+rubric: concept
+checks:
+  - id: B-MEC-021-C1
+    kind: auto
+    description: Subtract the union of rival features and independently check the anchor mechanic.
+expected: [2]

@@ -1,0 +1,19 @@
+id: B-MEC-003
+family: core_loop
+title: Missed the sixty-second ferry
+difficulty: defect_fix
+capability: Find a duration violation masked by faster branches of an inner loop.
+skills_under_test: [core-loop-design]
+prompt: |
+  A ferry game promises a complete inner loop strictly under 60 seconds on every
+  route. One trip has 8 seconds of loading, either 3 or 9 seconds of reading the tide,
+  either 28 or 42 seconds of steering and 4 seconds of tallying. All reading and
+  steering combinations occur. Stages are serial. Count route types, not passenger
+  frequency.
+deliverable: Return only a flat JSON array of integers giving fastest seconds, slowest seconds, number of violating combinations.
+rubric: core_loop
+checks:
+  - id: B-MEC-003-C1
+    kind: auto
+    description: Replay all four serial paths and test the strict inequality.
+expected: [43, 63, 1]

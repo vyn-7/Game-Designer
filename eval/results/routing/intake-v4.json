@@ -1,0 +1,141 @@
+{
+  "prompts": 16,
+  "with_misses": 1,
+  "with_forbidden": 0,
+  "clean": 15,
+  "tokens_est": 62876,
+  "rows": {
+    "transfer_pottery": {
+      "selected": [
+        "game-concept-brief"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2352
+    },
+    "transfer_trawler": {
+      "selected": [
+        "core-loop-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2513
+    },
+    "transfer_wall_jump": {
+      "selected": [
+        "game-feel-juice"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2813
+    },
+    "transfer_lighthouse": {
+      "selected": [
+        "horror-suspense-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 4335
+    },
+    "transfer_caves": {
+      "selected": [
+        "procedural-generation",
+        "level-blockout-encounters"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 7245
+    },
+    "transfer_coin_pile": {
+      "selected": [
+        "progression-economy",
+        "core-loop-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 5160
+    },
+    "transfer_party": {
+      "selected": [
+        "multiplayer-social-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 2936
+    },
+    "transfer_smoke": {
+      "selected": [
+        "implementation-qa"
+      ],
+      "missing": [
+        "asset-pipeline-budgets"
+      ],
+      "forbidden": [],
+      "tokens_est": 2610
+    },
+    "transfer_save": {
+      "selected": [
+        "implementation-qa",
+        "production-iteration"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 5391
+    },
+    "transfer_demo": {
+      "selected": [
+        "production-iteration",
+        "implementation-qa"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 5391
+    },
+    "transfer_archers": {
+      "selected": [
+        "art-direction-readability",
+        "ui-ux-readability"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 7296
+    },
+    "transfer_depot": {
+      "selected": [
+        "level-blockout-encounters",
+        "playtest-analytics"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 6738
+    },
+    "transfer_season": {
+      "selected": [
+        "multiplayer-social-design",
+        "progression-economy",
+        "core-loop-design"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 8096
+    },
+    "transfer_film": {
+      "selected": [],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 0
+    },
+    "transfer_checkout": {
+      "selected": [],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 0
+    },
+    "transfer_hiring": {
+      "selected": [],
+      "missing": [],
+      "forbidden": [],
+      "tokens_est": 0
+    }
+  }
+}

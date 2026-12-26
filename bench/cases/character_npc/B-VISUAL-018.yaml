@@ -1,0 +1,24 @@
+id: B-VISUAL-018
+family: character_npc
+title: The crab warns before the shield is usable
+difficulty: negative
+capability: Budget a readable enemy windup through occlusion, display and action startup.
+skills_under_test:
+- game-feel-juice
+prompt: A crab begins winding up on tick 40. A rock obscures the cue through tick 45 inclusive.
+  Once clear, displaying the cue adds 2 ticks. A player needs 9 ticks after first seeing it
+  to press guard. The command arrives 3 ticks after the press. Guard becomes active 4 ticks
+  after arrival. A strike on the activation tick beats guard. Current strike is tick 62. Preserve
+  every delay and lengthen the windup only as much as needed to allow a successful guard.
+deliverable: Return only a JSON integer array [first displayed warning tick, earliest blockable
+  strike tick, extra windup ticks].
+rubric: character_npc
+checks:
+- id: B-VISUAL-018-C1
+  kind: auto
+  description: Compose the reveal and response delays and apply the strict tie rule before comparing
+    with tick 62.
+expected:
+- 48
+- 65
+- 3

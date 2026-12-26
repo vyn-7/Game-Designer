@@ -1,0 +1,18 @@
+id: B-MEC-013
+family: procgen
+title: The fork that strands a keyless player
+difficulty: negative
+capability: Audit a generated level over room and key state instead of room reachability alone.
+skills_under_test: [procedural-generation]
+prompt: |
+  Start a generated dungeon in S with no key. Directed edges are S to A, S to B, A to
+  C, B to C and C to E. Entering A grants a permanent key immediately. Only C to E
+  requires the key. No return edges or resets. Count states as (room, key held) after
+  pickup. Reaching E succeeds, so E itself can reach success with zero moves.
+deliverable: Return only a flat JSON array of integers giving number of reachable states including spawn, number of reachable states from which success is impossible.
+rubric: procgen
+checks:
+  - id: B-MEC-013-C1
+    kind: auto
+    description: Expand legal state transitions from spawn and check exit reachability from every visited state.
+expected: [6, 2]

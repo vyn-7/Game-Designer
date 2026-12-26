@@ -1,0 +1,22 @@
+id: B-LAB-009
+family: playtest
+title: Pooling masks the loss
+difficulty: negative
+capability: Detect cohort composition bias in tutorial completion.
+skills_under_test:
+- playtest-analytics
+prompt: Tutorial A sees 9 successes in 10 veterans and 2 in 10 newcomers. B sees 40 in 50 veterans
+  and 1 in 10 newcomers. Compare pooled completion then completion with equal weight per cohort.
+  Round percentages to nearest integer.
+deliverable: JSON integer array. Pooled A and B then equally weighted A and B.
+rubric: playtest
+checks:
+- id: B-LAB-009-C1
+  kind: auto
+  description: Compare the complete ordered vector to the independently checked result. Pooled A
+    and B then equally weighted A and B.
+expected:
+- 55
+- 68
+- 55
+- 45

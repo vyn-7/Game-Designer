@@ -1,0 +1,21 @@
+id: B-WORLD-007
+family: multiplayer
+title: "One flare per cooldown"
+difficulty: defect_fix
+capability: "Deduplicate retransmitted requests without advancing the cooldown on failure."
+skills_under_test: [multiplayer-social-design]
+prompt: |
+  The server receives flare requests (request ID, server time in ms) in this order:
+  (7,0),(8,40),(7,100),(8,110),(9,111),(10,200),(11,211). The flare is ready initially
+  and needs 100 ms since the previous successful fire, equality allowed. Remember the
+  first result of each ID including denied requests. Replays never fire. The player has
+  unlimited flares.
+deliverable: "Return only a flat JSON integer array [IDs that fire, in firing order]."
+rubric: multiplayer
+checks:
+  - id: B-WORLD-007-C1
+    kind: auto
+    description: >-
+      Replay with a seen-ID set and next-ready timestamp changed only on successful
+      first requests.
+expected: [7, 9, 11]

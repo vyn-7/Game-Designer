@@ -1,0 +1,173 @@
+---
+name: game-design-router
+description: >-
+  Routes a game-design task to a minimal sufficient set of specialist skills from
+  router/catalog.yaml using tools/select_skills.py. It builds a task spec (task_type,
+  stage, genre, platform, defects, free-text query), runs the selector, caps the routed
+  set at max_skills_default=3, and loads only the selected SKILL.md files. Use it as the
+  entry point for any game-design task in this repository, whenever it is unclear which
+  specialist skill applies, or when the selector returns nothing and a manual catalog
+  match is needed. It performs no design work itself and never overrides an explicit user
+  request to use a specific skill.
+metadata:
+  version: "0.3.0"
+  status: candidate
+  stage: "any"
+  domains: [production, evaluation]
+  requires: []
+---
+
+# Game design router
+
+Task and project instructions take precedence over this skill's defaults in every case,
+including any explicit user request to use (or skip) a specific skill — the router never
+overrides that [C-BENCH-009]. Route at most ~3 specialist modules per task [C-BENCH-005].
+
+## When to use
+
+Use at the start of any game-design task in this repository to decide which specialist
+skills to load. Applicability boundary: one routing pass covers one focused task. A
+multi-system request (e.g. "add multiplayer horror progression") is several tasks: split
+it into sequential focused task specs and route each; the <=3-module cap applies per
+task, not per project. This skill selects and sequences skills only; it does not design,
+implement, or evaluate anything itself.
+
+## Inputs
+
+- The user request, verbatim (free text).
+- Whatever the request states about production stage, genre, platform, and known defects;
+  infer the rest and say what you inferred.
+- `router/catalog.yaml` (the vocabulary: task_types, stages, genres, defect_triggers,
+  query_triggers, strong_triggers, intent_groups, requires_when) and `tools/select_skills.py`.
+- The project's own conventions when working inside an existing project; deliverable
+  paths and filenames always come from the task or project, never from this skill or the
+  catalog [C-BENCH-009].
+
+## Procedure
+
+1. Build the task spec from the user request: `task_type` (one catalog task_type, e.g.
+   level, core_loop, economy, multiplayer, procgen, implementation, ui_ux, playtest),
+   `stage` (concept, preproduction, production, testing, iteration, live_ops), `genre`
+   (lowercase), `platform`, `defects` (catalog defect tags, comma-separated), and `query`
+   (the request's own words). Identify the decision being made before routing.
+   A horror setting does not turn a subtitle repair into a scare-design task.
+   Skip routing for unrelated work even when it mentions game terminology.
+   For informal requests, identify the requested decision before assigning one
+   primary task type. Use game_feel for missed button presses, asset_planning
+   for GPU or content budgets, and technical for implementation verification.
+   Leave an uncertain type empty. Retain the original words for secondary cues.
+   Primary task types and defect tags are stronger evidence than genre compatibility.
+   The selector checks complete phrases, including short terms like UI. In unstructured
+   prose an isolated single-word trigger usually needs corroboration.
+2. Run the selector with Python and PyYAML. Example using uv:
+   `uv run --with pyyaml python tools/select_skills.py --task-type <type> --stage <stage> --genre <genre> --platform <platform> --defects <tag,tag> --query "<request words>" --explain`
+   or pass a JSON file with `--task-json task.json`. Exit 0 with `"selected": []` means
+   nothing reached `min_score` (2.5).
+3. Enforce the minimal-sufficient set: at most `max_skills_default` = 3 routed modules
+   per task [C-BENCH-005]. `--explain` shows skipped higher-scoring candidates; do not
+   load them. Each intent group needs one cue from every subgroup. Check
+   conditional prerequisites against the actual deliverable, especially whether
+   generation concerns a space or only a reward pool. Declared prerequisites are auto-included even past the cap
+   (`overflow_prerequisites: true`) — that is intended; do not drop prerequisites.
+4. Load ONLY the selected SKILL.md files (this router is the entry skill, always
+   included by the selector). Read their `references/` files on demand, never upfront
+   [C-BENCH-017]. Then run the routed skills' procedures.
+5. Evaluation hook (feeds Gate 5 paired evaluation): after the routed skills run, record
+   which skills were loaded and whether their procedures were followed. A skill present
+   in context changes behavior even when never invoked [C-BENCH-012], so record loading,
+   not just invocation.
+
+## Failure detection
+
+Check in this order:
+
+- `"selected": []` (or every reason is a weak stage/genre-only match at ~3.5): the task
+  spec vocabulary did not match the catalog, or the task genuinely needs no specialist.
+- Two selected skills give conflicting instructions for the same decision.
+- The selector itself is unavailable (no uv, no PyYAML, catalog missing or unparseable).
+- A routed skill's own applicability boundary says it does not fit the task after all.
+
+### Anti-pattern rules
+
+- Condition: about to load every skill in `skills/` "just in case". Don't; load only the
+  selected files [C-BENCH-005, C-BENCH-017].
+- Condition: a genre task. Don't route to all genre skills; one genre module unless
+  defect tags name more.
+- For a narrow task, load only a relevant specialist. A benchmark average
+  [C-BENCH-005] cannot establish a benefit on an individual request.
+- Condition: an uninvoked skill's description sits in context. Don't paste catalog
+  descriptions into prompts; descriptions steer behavior on their own [C-BENCH-012].
+- Condition: the user names a specific skill. Do use it; log that routing was bypassed.
+- Condition: two skills conflict. Don't blend silently; resolve by precedence (below)
+  and record the resolution [C-BENCH-009].
+
+## Corrective actions
+
+- Empty or weak selection: first align the task spec with catalog vocabulary (copy exact
+  task_type and defect tags from catalog entries), rerun. If still empty, use the manual
+  fallback (below) and state that the fallback was used.
+- Skill disagreement: precedence order is task/project instructions > the more specific
+  skill > the more general skill; never average or silently merge [C-BENCH-009].
+- Selector unavailable: manual mode — match the request's words against catalog
+  `query_triggers`, `strong_triggers` and `defect_triggers`, pick at most 3, and say manual routing was used.
+- Wrong module selected (its summary does not match the task despite a passing score):
+  drop it, correct the task spec, rerun; keep the mis-route in the routing record.
+- Repeated manual fallbacks across tasks: the catalog's query_triggers need revision;
+  report to the maintainer instead of patching around it per task.
+
+## Outputs
+
+- The selector's result (or the manual selection): selected ids with scores/reasons and
+  `estimated_skill_context_tokens`.
+- The set of SKILL.md files actually loaded.
+- A routing record appended to the task notes: task spec, selected ids, skills loaded,
+  procedures followed (yes/partial/no per skill), and whether a fallback was used.
+- The actual design or implementation deliverable comes from the routed skills, not this
+  router; no deliverable path or filename originates here [C-BENCH-009].
+
+## Verification
+
+- The selector command ran with exit 0 and a non-empty `selected`, or an explicit
+  fallback/manual-mode note is recorded.
+- Counted selected ids (scored picks) <= 3; any extra ids are declared prerequisites.
+- Every loaded skill id exists verbatim in router/catalog.yaml.
+- The routing record exists and names each loaded skill with a followed flag.
+- Nothing was loaded from `skills/` that is not in the selection.
+
+## Failure recovery
+
+- Selector crashes on YAML: use the uv invocation above; if uv is unavailable, fall back
+  to manual mode and record it.
+- Catalog missing or invalid: manual mode from whatever catalog copy exists; report the
+  defect rather than editing the catalog (it is main-agent-owned).
+- A routed skill contradicts project conventions: project instructions win; record the
+  conflict in the routing record so the skill can be revised.
+- Routing itself repeatedly fails (fallback used more often than the selector): stop
+  trusting routing until the catalog/selector are fixed; note it as a known limitation
+  in any result reported.
+- No skill fits at all: proceed with task/project instructions alone and record that no
+  module was loaded — an honest null beats a forced route.
+
+## Limitations
+
+- The routing probes measure deterministic selection only. They do not test
+  whether an agent discovers or follows a skill [C-BENCH-012]. Check the actual
+  work requested before loading any selection. Immediate exclusions such as
+  "no HUD" are recognized, but quotations and longer negations can mislead.
+- Catalog `context_tokens_est` values are estimates and may drift from actual SKILL.md
+  sizes as skills are revised.
+- The selector's lexical scoring is transparent but shallow: synonyms or vocabulary
+  absent from query_triggers will miss even when a skill fits.
+- Descriptions steer behavior before any load [C-BENCH-012]; keeping catalog summaries
+  accurate is part of routing correctness, but their osmosis effect here is unmeasured.
+
+## Evidence
+
+| Claim | Use in this skill |
+|---|---|
+| [C-BENCH-005] | At most ~3 modules routed per task; focused beats comprehensive; basis for the cap and the don't-load-everything anti-pattern. Benchmark supported, high confidence. |
+| [C-BENCH-017] | Description-driven discovery and progressive disclosure; load only selected files, references on demand. Technically verified, high confidence. |
+| [C-BENCH-012] | Presence in context changes behavior even unloaded; evaluate description-triggering and full-load behavior; routing record must capture loading. Benchmark supported, medium confidence. |
+| [C-BENCH-009] | Task/project instructions take precedence; no hard-coded deliverable paths; conflict resolution order. Benchmark supported, high confidence. |
+| [C-BENCH-010] | Applicability boundary (single focused task) and lightweight fallback (manual catalog match) for the heavyweight selector procedure. Benchmark supported, high confidence. |
+| [C-BENCH-013] | Anti-pattern rules kept as compact condition -> do/don't rules. Benchmark supported, medium confidence. |

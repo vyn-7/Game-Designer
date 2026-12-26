@@ -1,0 +1,25 @@
+id: B-VISUAL-016
+family: technical
+title: Buffer a wall jump through a landing
+difficulty: edge
+capability: Resolve one-shot button buffering at inclusive expiry and overwrite boundaries.
+skills_under_test:
+- game-feel-juice
+prompt: At 60 ticks per second a jump press at tick t is valid on integer ticks t through t+3
+  inclusive. A new press replaces any pending press. On each tick process presses first, then
+  consume one valid press if a jump surface is available. A consumed press cannot trigger again.
+  The replay starts empty. Presses occur at 2, 5, 12, 23, 31. Surfaces are available only on
+  ticks 8, 9, 16, 23, 34. Return the jump ticks in ascending order followed by their cumulative
+  delay in ticks measured from the presses actually used.
+deliverable: Return only a JSON integer array [jump ticks in order, total delay ticks].
+rubric: technical
+checks:
+- id: B-VISUAL-016-C1
+  kind: auto
+  description: Replay each tick with one pending press and compare the accepted event sequence
+    and total age.
+expected:
+- 8
+- 23
+- 34
+- 6

@@ -1,0 +1,25 @@
+id: B-MP-002
+family: multiplayer
+title: Cross the floodgate without a voice channel
+difficulty: multi_system
+capability: Make a timed cooperative interaction playable between strangers who have blocked one another.
+skills_under_test: [multiplayer-social-design, ui-ux-readability]
+prompt: |
+  Design a fresh two-player ferry round. Each stranger sees only their own
+  winch. Holding both winches together for 2 seconds opens the gate. Releasing
+  either resets progress. There is no solo bypass. At 200 ms round-trip latency,
+  one player blocks the other during the first attempt. Blocking must suppress
+  direct communication and invitations immediately, including custom pings,
+  while public gate state stays visible. Players can leave without penalty.
+  Specify server timing, how to recover from a lost release or disconnect,
+  and a silent second attempt that succeeds. Include each player's screen
+  states, safety defaults and a path to report after leaving. No build exists.
+deliverable: Two-lane event timeline, authority and timeout rules, and settings and reporting flow.
+rubric: multiplayer
+checks:
+  - id: B-MP-002-C1
+    kind: human
+    description: Two independent reviewers walk both screens from block through exit. Check direct pings and invitations stop, voice and party require opt-in, mute and post-exit report remain accessible, and public feedback contains no personal data. Record each disagreement and screen reference.
+  - id: B-MP-002-C2
+    kind: llm_judge
+    description: Hide model and condition. Require agreement with prelabelled examples where 1.9 s of overlap fails and 2 s succeeds. Replay the submitted timeline, including one stale hold after disconnect. Fail if either player can open alone, stale input persists indefinitely, or success depends on unblocking.

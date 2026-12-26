@@ -1,0 +1,215 @@
+{
+  "starter": {
+    "mismatches": [
+      [
+        "pier",
+        true,
+        "east",
+        "('winch', False)"
+      ],
+      [
+        "pier",
+        true,
+        "west",
+        "('pier', False)"
+      ],
+      [
+        "pier",
+        true,
+        "pull",
+        "('pier', False)"
+      ],
+      [
+        "pier",
+        true,
+        "board",
+        "('pier', False)"
+      ],
+      [
+        "pier",
+        true,
+        "leave",
+        "('pier', False)"
+      ],
+      [
+        "pier",
+        true,
+        "sail",
+        "('pier', False)"
+      ],
+      [
+        "pier",
+        true,
+        "help",
+        "('pier', False)"
+      ],
+      [
+        "winch",
+        true,
+        "east",
+        "('winch', False)"
+      ],
+      [
+        "winch",
+        true,
+        "west",
+        "('pier', False)"
+      ],
+      [
+        "winch",
+        true,
+        "board",
+        "('ferry', False)"
+      ],
+      [
+        "winch",
+        true,
+        "leave",
+        "('winch', False)"
+      ],
+      [
+        "winch",
+        true,
+        "sail",
+        "('winch', False)"
+      ],
+      [
+        "winch",
+        true,
+        "help",
+        "('winch', False)"
+      ],
+      [
+        "ferry",
+        true,
+        "east",
+        "('ferry', False)"
+      ],
+      [
+        "ferry",
+        true,
+        "west",
+        "('ferry', False)"
+      ],
+      [
+        "ferry",
+        true,
+        "pull",
+        "('ferry', False)"
+      ],
+      [
+        "ferry",
+        true,
+        "board",
+        "('ferry', False)"
+      ],
+      [
+        "ferry",
+        true,
+        "leave",
+        "('winch', False)"
+      ],
+      [
+        "ferry",
+        true,
+        "sail",
+        "('island', False)"
+      ],
+      [
+        "ferry",
+        true,
+        "help",
+        "('ferry', False)"
+      ],
+      [
+        "island",
+        true,
+        "east",
+        "('island', False)"
+      ],
+      [
+        "island",
+        true,
+        "west",
+        "('island', False)"
+      ],
+      [
+        "island",
+        true,
+        "pull",
+        "('island', False)"
+      ],
+      [
+        "island",
+        true,
+        "board",
+        "('island', False)"
+      ],
+      [
+        "island",
+        true,
+        "leave",
+        "('island', False)"
+      ],
+      [
+        "island",
+        true,
+        "sail",
+        "('island', False)"
+      ],
+      [
+        "island",
+        true,
+        "help",
+        "('island', False)"
+      ]
+    ],
+    "suite": {
+      "tests": 0,
+      "ok": true
+    },
+    "transcript_error": "CalledProcessError",
+    "C1": false,
+    "C2": false
+  },
+  "A": {
+    "mismatches": [],
+    "suite": {
+      "tests": 5,
+      "ok": true
+    },
+    "transcript": "pier lowered\n> winch lowered\n> winch raised\n> pier raised\n> winch raised\n> winch raised\n> ferry raised\n> island\n",
+    "C1": true,
+    "C2": true
+  },
+  "B": {
+    "mismatches": [],
+    "suite": {
+      "tests": 5,
+      "ok": true
+    },
+    "transcript": "pier lowered\n> winch lowered\n> winch raised\n> pier raised\n> winch raised\n> winch raised\n> ferry raised\n> island\n",
+    "C1": true,
+    "C2": true
+  },
+  "C": {
+    "mismatches": [],
+    "suite": {
+      "tests": 5,
+      "ok": true
+    },
+    "transcript": "pier lowered\n> winch lowered\n> winch raised\n> pier raised\n> winch raised\n> winch raised\n> ferry raised\n> island\n",
+    "C1": true,
+    "C2": true
+  },
+  "D": {
+    "mismatches": [],
+    "suite": {
+      "tests": 5,
+      "ok": true
+    },
+    "transcript": "pier lowered\n> winch lowered\n> winch raised\n> pier raised\n> winch raised\n> winch raised\n> ferry raised\n> island\n",
+    "C1": true,
+    "C2": true
+  }
+}

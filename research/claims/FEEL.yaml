@@ -1,0 +1,97 @@
+- id: C-FEEL-001
+  claim: "Evaluate and tune feel along Swink's six metrics - input, response, context, polish, metaphor, rules - and judge mechanics against his published principles (predictable results, instantaneous response, appealing response); his working definition is real-time control of virtual objects in a simulated space, with interactions emphasized by polish."
+  domain: game_feel
+  category: professionally_documented
+  supports: [S-FEEL-001]
+  qualifies: [S-FEEL-003]
+  methodology: "Google Books preview (full TOC + keyword index) read 2026-12-25; six-metric taxonomy and the three quoted principles verified in the previewed text; LOC catalog record used only to confirm the chapter structure."
+  confidence: high
+  conditions: "Use as a per-mechanic review checklist (what does each metric score for this mechanic?), not as a build order or a definition of fun."
+  limitations: "Book read at preview depth, not full text. 'Game feel' has no agreed definition in the field; the six-metric split is one influential model. The principle list in the preview is partial (three of the principles verified verbatim)."
+  used_by: [game-feel-juice]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-FEEL-002
+  claim: "Build platformer input forgiveness from explicit timers in seconds, verified against shipped code rather than frame-count folklore: Celeste's coyote time is a 0.1 s jump-grace timer (JumpGraceTime = 0.1f) that refills while grounded and counts down by the fixed Engine.DeltaTime only while airborne; a jump fires on a buffered press while the grace timer is positive; holding jump sustains take-off speed for 0.2 s (VarJumpTime = .2f); every jump-taking state consumes the jump input buffer (Input.Jump.ConsumeBuffer())."
+  domain: game_feel
+  category: technically_verified
+  supports: [S-FEEL-007]
+  qualifies: [S-FEEL-001]
+  methodology: "Direct probe 2026-12-25: cloned NoelFB/Celeste at 1b0ce45c75e05649ae91b44a8bb6b196684e4352 and grepped/read Source/Player/Player.cs (5,471 lines): constants at lines 48 and 51, grace refill/decrement at lines 717-720, jump-on-grace at lines 2973-2975, variable-jump hold at lines 2961-2965, ConsumeBuffer at lines 1662/1697/1739/1787."
+  confidence: high
+  conditions: "Numbers are Celeste's, tuned for a precision 2D platformer at ~60 Hz fixed update; other games in the same series ship different values, so treat them as a starting point to tune per game, not as industry constants."
+  limitations: "Single game, single genre. The buffer duration constant was not located in the probed files (mechanism verified, magnitude not). Interaction with Engine.DeltaTime means the effective frame counts depend on the fixed step. Corroborating frame counts circulating in secondary sources were not used as evidence."
+  used_by: [game-feel-juice]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-FEEL-003
+  claim: "Decouple simulation from input polling and rendering: a game loop processes input without blocking, advances the simulation at a fixed time step with a max-updates-per-frame escape hatch, and renders with interpolation (render(lag / MS_PER_UPDATE)), so the input-to-response loop stays consistent across hardware; this decoupling is itself a feel decision, because update rate is the response metric's carrier."
+  domain: game_feel
+  category: professionally_documented
+  supports: [S-FEEL-002]
+  qualifies: [S-FEEL-007]
+  methodology: "Full chapter read 2026-12-25 (gameprogrammingpatterns.com/game-loop.html): intent statement, fixed-timestep sample code with lag accumulation, interpolation call, and the explicit warning that the step must stay longer than the worst-case update time."
+  confidence: high
+  conditions: "Engine-provided loops already implement the pattern; the actionable residue is choosing and keeping the fixed update rate, and honoring it in movement code. Celeste's shipped loop (fixed Engine.DeltaTime, rounded integer-pixel moves) corroborates the pattern."
+  limitations: "The chapter does not quantify the poll-to-photon latency chain, so end-to-end input latency numbers are NOT covered by this claim. Interpolated extrapolation can mispredict collisions within one step. Engine abstractions can hide the update rate from designers."
+  used_by: [asset-pipeline-budgets, game-feel-juice]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-FEEL-004
+  claim: "Add juice in small, independently toggleable layers on a deliberately boring prototype - easing, particles, screen shake, sound - judging each layer by whether the same minimal mechanics feel more alive; the method's own definition: a juicy game feels alive and responds to everything you do, with tons of cascading action and response for minimal user input."
+  domain: game_feel
+  category: technically_verified
+  supports: [S-FEEL-004, S-FEEL-003]
+  qualifies: [S-FEEL-001]
+  methodology: "Companion repository README read 2026-12-25 (commit e8f271018b): verbatim definition, talk link (Fy0aCDmgnxg), reference list that itself points to Swink's game-feel.com, Penner easing and the 12 animation principles. Talk content cross-checked against multiple independent secondary descriptions (corroboration only)."
+  confidence: medium
+  conditions: "Apply to a mechanical prototype first; the demo's press-2-to-reset and per-effect toggles are part of the method, because layers must be ablatable to see what each adds."
+  limitations: "The talk video itself was not watched; evidence is the companion code/README plus secondary descriptions. Breakout is a single-mechanic 2D toy; transfer to systemic games is untested here. 'Feels alive' is subjective and unmeasured."
+  used_by: [asset-pipeline-budgets, game-feel-juice]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-FEEL-005
+  claim: "In action games, bias feedback toward the instant of firing and impact, and make recoil direction-symmetric: Nijman's live demo included shaking the screen slightly opposite the direction of gunfire and giving enemies a 33 percent chance of a harmless explosion on death, stacked on top of larger bullets and muzzle flash."
+  domain: game_feel
+  category: practitioner_heuristic
+  supports: [S-FEEL-006, S-FEEL-005]
+  qualifies: [S-FEEL-004]
+  methodology: "Game Developer writeup read in full 2026-12-25; it contemporaneously reports the talk's venue, format, tweak count and the two named techniques. The talk video itself was not watched (snippet-depth source recorded honestly)."
+  confidence: medium
+  conditions: "Keep shake amplitude small and counter-directional so it reads as impact without hiding gameplay; harmless-explosion chance should not affect outcomes."
+  limitations: "Two concrete numbers rest on one trade-press writeup of a talk we did not watch; the writeup names no other parameters (durations, pixel amplitudes). Aesthetic judgment, not measured."
+  used_by: [game-feel-juice]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-FEEL-006
+  claim: "Treat the traditional animation principles - squash and stretch (volume-preserving), anticipation, timing, staging, follow through and overlapping action, slow in and out, arcs, exaggeration, secondary action, appeal - as the technical-art baseline for in-game motion, not just cutscenes: they were written down for 3D computer animation in a peer-reviewed SIGGRAPH paper, and the juice canon cites the same principles as references."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-FEEL-008, S-FEEL-004]
+  qualifies: [S-FEEL-001]
+  methodology: "Lasseter PDF read 2026-12-25 (principles enumerated verbatim; squash-and-stretch and anticipation sections read closely, including: if the audience expects an action, it can be much faster without losing them). juicy-breakout README independently lists the 12 principles as a reference."
+  confidence: high
+  conditions: "For real-time work, spend anticipation on enemy telegraphs and ability windups, and keep player-critical responses immediate (see C-FEEL-001); squash/stretch in code = scale tweens that preserve volume."
+  limitations: "Craft doctrine distilled from studio practice, not an empirical result; the paper predates real-time rendering constraints. Its 11-principle list is the 1987 canon; modern game animation adds layers it does not cover."
+  used_by: [art-direction-readability, asset-pipeline-budgets, game-feel-juice]
+  tested_in_repo: false
+  last_verified: 2026-12-25
+
+- id: C-FEEL-007
+  claim: "Treat juice/VFX as render-budget items with a measurable cost: particles have a standard speed-quality lever (render to an off-screen target scaled down from the frame buffer, application-chosen factor), and the rendering pipeline as a whole exists to convert scene state to pixels per frame - so every added effect must fit the target frame rate or it degrades the very input-to-response loop it decorates."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-FEEL-009, S-FEEL-010]
+  qualifies: [S-FEEL-004]
+  methodology: "GPU Gems 3 ch. 23 off-screen-rendering section read 2026-12-25 (scales of one/eight times the frame buffer fraction, explicitly a speed-quality trade-off); Real-Time Rendering front matter read for the pipeline definition. Engine-level profiling advice is ours, not quoted."
+  confidence: medium
+  conditions: "Profile before/after adding effects at target hardware; where fill-rate bound, draw particles to a reduced-size off-screen target and upscale. A stable fixed update rate (C-FEEL-003) is the thing the budget protects."
+  limitations: "Read at section/intro depth; the concrete numbers in ch. 23 are 2007-era GPU economics. The claim links budget to feel logically (frame rate is inside the response loop) rather than via a measured perceptual study."
+  used_by: [art-direction-readability, asset-pipeline-budgets, game-feel-juice]
+  tested_in_repo: false
+  last_verified: 2026-12-25
