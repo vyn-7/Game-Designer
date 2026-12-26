@@ -1,0 +1,60 @@
+# Pilot v1 freeze record. Written before calibration runs.
+# Any prompt change or deliverable change or expected change breaks the fingerprint.
+# A broken fingerprint needs a new pilot id.
+id: pilot-v1
+status: frozen_before_calibration
+date: "2026-12-26"
+base_commit: "c5ca571"
+
+pool:
+  tier: deterministic_oracle
+  case_count: 78
+  pool_fingerprint: "deb896e7cba408a0f18a025cf5166d64fe5aaca15f950b6f531ba1e65febed81"
+  screening_count: 66
+  screening_fingerprint: "0292d2b27b28292ee3fc93ad64f4ad65353268c018a6d7fce1e73471c4f477de"
+  archived_baseline_count: 12
+  archived_baseline_ids:
+    - B-MEC-001
+    - B-MEC-002
+    - B-MEC-003
+    - B-MEC-004
+    - B-VISUAL-001
+    - B-VISUAL-002
+    - B-VISUAL-003
+    - B-VISUAL-004
+    - B-WORLD-001
+    - B-WORLD-002
+    - B-WORLD-003
+    - B-WORLD-004
+
+calibration:
+  screening_runs_per_case: 1
+  archived_baseline_counts_as_one_run: true
+  candidate_confirmation_runs: 2
+  minimum_runs_for_retained_or_broken: 3
+  pack_batches:
+    - CAL-MEC-A1
+    - CAL-VISUAL-A1
+    - CAL-WORLD-A1
+    - CAL-LAB-A1
+
+classification:
+  provisional_ceiling: "One or more passes and zero failures so far. Excluded from efficacy pilot. Kept as compliance check only."
+  needs_confirmation: "At least one pass and at least one failure before three runs. Two more baseline runs decide."
+  retained_pilot: "One or two passes across three or more runs with at least one failure. Enters the efficacy pilot set."
+  broken_or_too_hard: "Zero passes across three or more runs. Excluded from pilot. Prompt or oracle review required."
+
+thresholds:
+  minimum_retained_for_efficacy_claim: 8
+  below_minimum_reporting: "Descriptive results only. No efficacy claim."
+
+later_comparison:
+  conditions: [A, C, D]
+  repeats_per_condition: 3
+  primary_metric: "Pass rate difference. Specialist condition minus baseline condition."
+  reporting: "Per case results first. Aggregate intervals second. No pooling across check kinds."
+
+exclusions:
+  artifact_grader_cases: "Deferred. These cases need submitted artifacts."
+  archived_probe_cases: "Deferred. No general grader exists yet."
+  human_blocked_cases: "Excluded. Graders or human validation come first."
