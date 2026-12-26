@@ -44,3 +44,4 @@ Thumbs.db
 
 # OS/editor
 *.orig
+uv.lock

@@ -511,10 +511,16 @@ def grade_uix_001(d: Path) -> dict:
         hy0, hy1 = 0.175 * H, 0.825 * H
         for el in st["elements"]:
             box = el.get("panel_box") or el.get("box")
+            if isinstance(box, dict):
+                box = [box.get("x"), box.get("y"), box.get("width", box.get("w")), box.get("height", box.get("h"))]
             if not box or len(box) != 4:
                 errs.append(f"{key}/{el.get('id')}: invalid box")
                 continue
-            x, y, w, h = [float(v) for v in box]
+            try:
+                x, y, w, h = [float(v) for v in box]
+            except (TypeError, ValueError):
+                errs.append(f"{key}/{el.get('id')}: invalid box values {box}")
+                continue
             if w <= 0 or h <= 0 or x < 0 or y < safe_top or x + w > W or y + h > safe_bot:
                 errs.append(f"{key}/{el.get('id')}: box out of safe bounds {box}")
             ix = min(x + w, hx1) - max(x, hx0)

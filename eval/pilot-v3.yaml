@@ -1,0 +1,40 @@
+# Pilot v3 freeze record. Written before screening runs.
+# Purpose. Repair format contracts flagged by pilot v2.
+id: pilot-v3
+status: frozen_before_screening
+date: "2026-12-26"
+base_commit: "ca9acf8"
+pack_builder: tools/prepare_artifact_calibration.py
+predecessor: pilot-v2
+
+pool:
+  tier: artifact_grader_cases_with_repaired_formats
+  case_count: 2
+  pool_fingerprint: "ac9033b1058a58841cd9f4ef307934b316fcf04f356f83422b6511846a1b0c20"
+  cases:
+    - B-VIS-001
+    - B-UIX-001
+  graders:
+    - tools/grade_artifacts.py
+
+repairs:
+  - "VIS001 task pack states the dispositions schema for spec.json."
+  - "UIX001 task pack states box as a four item list."
+  - "UIX001 grader now accepts object boxes and reports malformed boxes without crashing."
+
+scoring:
+  run_pass_rule: "All automatic checks pass."
+  excluded_from_scoring: "Human checks and visual checks."
+
+calibration:
+  screening_runs_per_case: 1
+  candidate_confirmation_runs: 2
+  minimum_runs_for_retained_or_broken: 3
+  classification_reuse: "Same rules as pilot v1 in eval/pilot-v1.yaml."
+
+thresholds:
+  minimum_retained_for_efficacy_claim: 8
+  note: "Pool holds two cases only. Retention here tests format repair. Efficacy pilot still needs the wider pool threshold from pilot v1."
+
+exclusions:
+  efficacy_claims_from_v3_alone: true
