@@ -33,7 +33,11 @@ covered. It is intentionally blunt; consult it before citing this repository.
 - The 78 deterministic cases measure constraint/state reasoning in game-flavoured scenarios, not
   art, feel, horror, level quality, or playability. Their decision pilot hit a ceiling
   (A/B/C/D each 12/12 on the pilot subset; C 78/78 overall), so they do not discriminate skills
-  from baseline and must not be cited as efficacy evidence.
+  from baseline and must not be cited as efficacy evidence. Pilot v1 calibration then screened
+  the remaining 66 cases under baseline only: 65 passed screening, and B-WORLD-006 settled at
+  one failure then two passes across three runs. Final classes are 77 provisional ceiling and
+  1 retained against a frozen minimum of 8 retained (`eval/pilot-v1-outcome.yaml`). The efficacy
+  comparison does not start under pilot v1.
 - [Pilot attempts](RESULTS.md) cover a few tasks. One implementation comparison used
   one trial per condition with shared host, variable guidance reads and incomplete cost
   telemetry. Neither Gate 5 nor Gate 6 has passed. No efficacy estimate is justified.

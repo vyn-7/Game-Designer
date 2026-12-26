@@ -1,0 +1,100 @@
+{
+  "CAL-LAB-A1": {
+    "fingerprint": "23cc98ca58efdc902435315bada7f39f2d879a68daa3754244545f81f0ef7dec",
+    "ids": [
+      "B-LAB-001",
+      "B-LAB-002",
+      "B-LAB-003",
+      "B-LAB-004",
+      "B-LAB-005",
+      "B-LAB-006",
+      "B-LAB-007",
+      "B-LAB-008",
+      "B-LAB-009",
+      "B-LAB-010",
+      "B-LAB-011",
+      "B-LAB-012",
+      "B-LAB-013",
+      "B-LAB-014",
+      "B-LAB-015"
+    ]
+  },
+  "CAL-MEC-A1": {
+    "fingerprint": "82c1f1acf571087f1faa8b826d09c48bb8c8d0c49ab008865a2c0706b34de4dc",
+    "ids": [
+      "B-MEC-005",
+      "B-MEC-006",
+      "B-MEC-007",
+      "B-MEC-008",
+      "B-MEC-009",
+      "B-MEC-010",
+      "B-MEC-011",
+      "B-MEC-012",
+      "B-MEC-013",
+      "B-MEC-014",
+      "B-MEC-015",
+      "B-MEC-016",
+      "B-MEC-017",
+      "B-MEC-018",
+      "B-MEC-019",
+      "B-MEC-020",
+      "B-MEC-021"
+    ]
+  },
+  "CAL-VISUAL-A1": {
+    "fingerprint": "9164be96ac1126f6bccc928f98522387f44396c94bf255ff60c8dd27c974af22",
+    "ids": [
+      "B-VISUAL-005",
+      "B-VISUAL-006",
+      "B-VISUAL-007",
+      "B-VISUAL-008",
+      "B-VISUAL-009",
+      "B-VISUAL-010",
+      "B-VISUAL-011",
+      "B-VISUAL-012",
+      "B-VISUAL-013",
+      "B-VISUAL-014",
+      "B-VISUAL-015",
+      "B-VISUAL-016",
+      "B-VISUAL-017",
+      "B-VISUAL-018",
+      "B-VISUAL-019",
+      "B-VISUAL-020",
+      "B-VISUAL-021"
+    ]
+  },
+  "CAL-WORLD-A1": {
+    "fingerprint": "61e9d1678726f6d48c828781cbc69704914dfc6f35f12571e7ff1afcc0679fcd",
+    "ids": [
+      "B-WORLD-005",
+      "B-WORLD-006",
+      "B-WORLD-007",
+      "B-WORLD-008",
+      "B-WORLD-009",
+      "B-WORLD-010",
+      "B-WORLD-011",
+      "B-WORLD-012",
+      "B-WORLD-013",
+      "B-WORLD-014",
+      "B-WORLD-015",
+      "B-WORLD-016",
+      "B-WORLD-017",
+      "B-WORLD-018",
+      "B-WORLD-019",
+      "B-WORLD-020",
+      "B-WORLD-021"
+    ]
+  },
+  "CAL-WORLD-A2": {
+    "fingerprint": "332f40795ad08383d14b8ed990d2d432350045432ac3a11b0a756d53397a83fe",
+    "ids": [
+      "B-WORLD-006"
+    ]
+  },
+  "CAL-WORLD-A3": {
+    "fingerprint": "332f40795ad08383d14b8ed990d2d432350045432ac3a11b0a756d53397a83fe",
+    "ids": [
+      "B-WORLD-006"
+    ]
+  }
+}

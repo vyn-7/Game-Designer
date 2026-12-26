@@ -1,0 +1,82 @@
+{
+  "CAL-LAB-A1": {
+    "B-LAB-001": true,
+    "B-LAB-002": true,
+    "B-LAB-003": true,
+    "B-LAB-004": true,
+    "B-LAB-005": true,
+    "B-LAB-006": true,
+    "B-LAB-007": true,
+    "B-LAB-008": true,
+    "B-LAB-009": true,
+    "B-LAB-010": true,
+    "B-LAB-011": true,
+    "B-LAB-012": true,
+    "B-LAB-013": true,
+    "B-LAB-014": true,
+    "B-LAB-015": true
+  },
+  "CAL-MEC-A1": {
+    "B-MEC-005": true,
+    "B-MEC-006": true,
+    "B-MEC-007": true,
+    "B-MEC-008": true,
+    "B-MEC-009": true,
+    "B-MEC-010": true,
+    "B-MEC-011": true,
+    "B-MEC-012": true,
+    "B-MEC-013": true,
+    "B-MEC-014": true,
+    "B-MEC-015": true,
+    "B-MEC-016": true,
+    "B-MEC-017": true,
+    "B-MEC-018": true,
+    "B-MEC-019": true,
+    "B-MEC-020": true,
+    "B-MEC-021": true
+  },
+  "CAL-VISUAL-A1": {
+    "B-VISUAL-005": true,
+    "B-VISUAL-006": true,
+    "B-VISUAL-007": true,
+    "B-VISUAL-008": true,
+    "B-VISUAL-009": true,
+    "B-VISUAL-010": true,
+    "B-VISUAL-011": true,
+    "B-VISUAL-012": true,
+    "B-VISUAL-013": true,
+    "B-VISUAL-014": true,
+    "B-VISUAL-015": true,
+    "B-VISUAL-016": true,
+    "B-VISUAL-017": true,
+    "B-VISUAL-018": true,
+    "B-VISUAL-019": true,
+    "B-VISUAL-020": true,
+    "B-VISUAL-021": true
+  },
+  "CAL-WORLD-A1": {
+    "B-WORLD-005": true,
+    "B-WORLD-006": false,
+    "B-WORLD-007": true,
+    "B-WORLD-008": true,
+    "B-WORLD-009": true,
+    "B-WORLD-010": true,
+    "B-WORLD-011": true,
+    "B-WORLD-012": true,
+    "B-WORLD-013": true,
+    "B-WORLD-014": true,
+    "B-WORLD-015": true,
+    "B-WORLD-016": true,
+    "B-WORLD-017": true,
+    "B-WORLD-018": true,
+    "B-WORLD-019": true,
+    "B-WORLD-020": true,
+    "B-WORLD-021": true
+  },
+  "CAL-WORLD-A2": {
+    "B-WORLD-006": true
+  },
+  "CAL-WORLD-A3": {
+    "B-WORLD-006": true
+  }
+}

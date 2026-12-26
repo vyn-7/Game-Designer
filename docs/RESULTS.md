@@ -175,3 +175,22 @@ not be read as covering the later 78 cases. No new playable games were authored 
 `tide.py` is a deliberately defective pinned starter fixture, and `forge.py` is an archived
 agent submission retained as replay evidence. Human-blocked cases remain excluded from
 comparative claims until graders are implemented or human validation is obtained.
+
+## Pilot calibration v1 · 2026-12-26
+
+Frozen pool record sits at [eval/pilot-v1.yaml](../eval/pilot-v1.yaml).
+Outcome record sits at [eval/pilot-v1-outcome.yaml](../eval/pilot-v1-outcome.yaml).
+Full summary sits at [summary](../eval/results/calibration-v1/summary.md).
+
+Fresh baseline agents screened 66 deterministic cases.
+Archived baseline runs covered the other 12 cases.
+Agents saw prompts and deliverables only.
+Grading stayed automatic and exact.
+
+Baseline passed 65 screening cases.
+One case failed screening and then passed two confirmation runs.
+Final classes total 77 provisional ceiling cases and 1 retained case and 0 broken cases.
+Retained case is B-WORLD-006.
+Frozen minimum retained count is 8.
+The minimum stays unmet.
+No efficacy comparison started under pilot v1.

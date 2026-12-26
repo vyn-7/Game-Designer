@@ -1,0 +1,28 @@
+id: pilot-v1
+status: calibration_complete_below_minimum
+date: "2026-12-26"
+frozen_manifest: eval/pilot-v1.yaml
+
+counts:
+  pool: 78
+  provisional_ceiling: 77
+  retained_pilot: 1
+  broken_or_too_hard: 0
+  needs_confirmation: 0
+
+retained_pilot:
+  - B-WORLD-006
+
+minimum_retained_for_efficacy_claim: 8
+efficacy_comparison_started: false
+
+evidence:
+  scores: eval/results/calibration-v1/scores.json
+  classification: eval/results/calibration-v1/classification.json
+  summary: eval/results/calibration-v1/summary.md
+
+notes:
+  - "Baseline passes sit at one run for ceiling cases. The label stays provisional."
+  - "B-WORLD-006 holds baseline outcomes false then true then true across three runs."
+  - "Retained count stays below the frozen minimum. Pilot efficacy claims stay blocked."
+  - "Next calibrated pool needs harder cases under a new pilot id or artifact track calibration."

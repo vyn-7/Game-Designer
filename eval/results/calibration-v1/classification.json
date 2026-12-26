@@ -1,0 +1,550 @@
+{
+  "B-LAB-001": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-002": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-003": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-004": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-005": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-006": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-007": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-008": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-009": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-010": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-011": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-012": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-013": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-014": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-LAB-015": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-001": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-002": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-003": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-004": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-005": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-006": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-007": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-008": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-009": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-010": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-011": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-012": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-013": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-014": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-015": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-016": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-017": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-018": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-019": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-020": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-MEC-021": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-001": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-002": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-003": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-004": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-005": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-006": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-007": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-008": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-009": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-010": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-011": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-012": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-013": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-014": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-015": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-016": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-017": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-018": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-019": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-020": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-VISUAL-021": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-001": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-002": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-003": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-004": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-005": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-006": {
+    "baseline_passes": [
+      false,
+      true,
+      true
+    ],
+    "class": "retained_pilot",
+    "runs": 3
+  },
+  "B-WORLD-007": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-008": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-009": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-010": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-011": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-012": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-013": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-014": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-015": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-016": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-017": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-018": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-019": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-020": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  },
+  "B-WORLD-021": {
+    "baseline_passes": [
+      true
+    ],
+    "class": "provisional_ceiling",
+    "runs": 1
+  }
+}
