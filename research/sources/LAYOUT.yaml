@@ -1,0 +1,179 @@
+- id: S-LAYOUT-001
+  title: "The Creation of Split"
+  authors: ["Chris Carney", "Salvatore Garrozzo"]
+  year: 2020
+  venue: "Riot Games, VALORANT Dev"
+  url: https://playvalorant.com/en-gb/news/dev/the-creation-of-split/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "From a dominant central tower to two connected overlooks. Playtest observations without sample sizes."
+
+- id: S-LAYOUT-002
+  title: "Controlled Ruptures - Making VALORANT’s Fracture"
+  authors: ["Brian Yam", "Joe Lansford"]
+  year: 2021
+  venue: "Riot Games, VALORANT Dev"
+  url: https://playvalorant.com/en-gb/news/dev/controlled-ruptures-making-valorant-s-fracture/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Opposing approaches, defense rotations and contested neutral spaces. Same studio as Split."
+
+- id: S-LAYOUT-003
+  title: "The Developers of Prey Love When Players Improvise"
+  authors: ["Raphael Colantonio", "Ricardo Bare"]
+  year: 2017
+  venue: "Arkane Studios, PlayStation.Blog"
+  url: https://blog.playstation.com/2017/03/02/the-developers-of-prey-love-when-players-improvise/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Firsthand examples of indirect tools, unintended climbing routes, cover and interconnected spaces. No claim that every bypass is desirable."
+
+- id: S-LAYOUT-004
+  title: "How Blasphemous' level design iterates on classic Metroidvanias"
+  authors: ["Jack Yarwood"]
+  year: 2019
+  venue: "Game Developer, interview with Enrique Colinet"
+  url: https://www.gamedeveloper.com/design/how-i-blasphemous-i-level-design-iterates-on-classic-metroidvanias
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "District sketches, far-side shortcut activation, overused switches, and links for return travel. Designer testimony."
+
+- id: S-LAYOUT-005
+  title: "Zen and the art of retro level design in “Kudzu”"
+  authors: ["Christopher Totten"]
+  year: 2020
+  venue: "Game Developer, development account"
+  url: https://www.gamedeveloper.com/design/zen-and-the-art-of-retro-level-design-in-kudzu-
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Demo workflow for persistent puzzle states, central teaching route and loops. Informal family playtests and some planned features only."
+
+- id: S-LAYOUT-006
+  title: "Building the Level Design of a procedurally generated Metroidvania: a hybrid approach."
+  authors: ["Sebastien Benard"]
+  year: 2017
+  venue: "Game Developer, Dead Cells development account"
+  url: https://www.gamedeveloper.com/design/building-the-level-design-of-a-procedurally-generated-metroidvania-a-hybrid-approach-
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Steps 1–4 describe a fixed world, room purposes, local constraints and different district graphs. Development snapshot."
+
+- id: S-LAYOUT-007
+  title: "Up the down staircase: Wayfinding strategies in multi-level buildings"
+  authors: ["Christoph Hölscher", "Tobias Meilinger", "Georg Vrachliotis", "Martin Brösamle", "Markus Knauff"]
+  year: 2006
+  venue: "Journal of Environmental Psychology 26, 284–299"
+  url: https://www.uni-giessen.de/de/fbz/fb06/psychologie/abt/kognition/forschung/publikationen/Datein/Publikationen_PDFs/HMVBK_JEP.pdf#page=1
+  doi: 10.1016/j.jenvp.2006.09.002
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Twelve adults in a conference center. Strategy use and architectural analysis of disorientation around stairs. Issue year 2006, online 2007. No game or intervention."
+
+- id: S-LAYOUT-008
+  title: "Typology"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/layout/typology
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Room typologies (corridor, switchback, combat bowl, arena/POI), level typologies (hub-and-spoke, loopback), multiplayer typologies (three-lane, figure-8, connector/pivot), and caution against rigid categorization."
+
+- id: S-LAYOUT-009
+  title: "Circulation"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/layout/flow/circulation
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Diegetic vs formal circulation, 1-to-3 lane limit to prevent maze confusion, lane asymmetry (Summoner's Rift, de_dust2), and rotation tension."
+
+- id: S-LAYOUT-010
+  title: "Verticality"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/layout/flow/verticality
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Three-floor-plane chunking, downward one-way drop gating vs upward flow effort, and console/gamepad limits on steep vertical aiming and backspawning."
+
+- id: S-LAYOUT-011
+  title: "Metrics"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/blockout/metrics
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Player physics metrics vs designer building metrics, non-literal game scale, reference dimensions (minimum hall >= 2x player width, 30-35 deg stairs, lowered eye height), world-aligned triplanar grids, metrics zoos, FOV speed/intimacy tradeoffs, and critique of Rational Level Design."
+
+- id: S-LAYOUT-012
+  title: "Cover"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/combat/cover
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Cover as maneuver/tactic/system; eight cover-shape properties; Uncharted 4 cover height bands (>=1.75 m high, 1.0-1.25 m low, <=0.5 m non-cover) vs fuzzy cover; stealth vs shooter placement inversion; Gears of War low-cover visibility rationale; angled movement ('slicing the pie') and directional vs freestanding cover."
+
+- id: S-LAYOUT-013
+  title: "Map balance"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/combat/balance
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "PvP map balance via utility, access cost and information; 3-4 distributed chokepoints; PvE (more cover) vs PvP (less cover) bias; symmetry vs asymmetry; bold first-pass tuning (double/halve); fairness vs mathematical symmetry."
+
+- id: S-LAYOUT-014
+  title: "From isovists to visibility graphs: a methodology for the analysis of architectural space"
+  authors: ["Alasdair Turner", "Maria Doxa", "David O'Sullivan", "Alan Penn"]
+  year: 2001
+  venue: "Environment and Planning B: Planning and Design 28(1), 103-121"
+  url: https://discovery.ucl.ac.uk/id/eprint/160/1/turner-doxa-osullivan-penn-2001.pdf
+  doi: "10.1068/b2684"
+  evidence_type: peer_reviewed
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Formalizes visibility graph analysis separating eye-level visibility from floor-level permeability; defines neighborhood size (isovist area), clustering coefficient (convex room stability vs multidirectional junction), and mean shortest path length (correlating with Tate Gallery room occupancy R^2 = 0.63 where Euclidean distance did not). Architectural case studies, not video games."
+
+- id: S-LAYOUT-015
+  title: "Developing a Space Syntax-Based Evaluation Method for Procedurally Generated Game Levels"
+  authors: ["Emin Alp Bıyık", "Elif Sürer"]
+  year: 2020
+  venue: "Mugla Journal of Science and Technology 6(2), 79-88"
+  url: https://dergipark.org.tr/en/download/article-file/1015151
+  doi: "10.22531/muglajsci.706895"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Applies Space Syntax VGA (connectivity, integration, mean depth) to BSP-generated 2D dungeon maps across 15x15, 25x25 and 35x35 max room sizes; summarizes axial-line player bias and 2-3 exit spawn placement heuristics. Evaluation tool study without human player trials."
+
+- id: S-LAYOUT-016
+  title: "Urban volumetrics: spatial complexity and wayfinding, extending space syntax to three-dimensional space"
+  authors: ["Lingzhu Zhang", "Alain J. F. Chiaradia"]
+  year: 2020
+  venue: "arXiv:2012.14419"
+  url: https://arxiv.org/pdf/2012.14419
+  evidence_type: benchmark
+  read_depth: partial
+  accessed: 2026-12-27
+  version: "arXiv:2012.14419 (Dec 2020)"
+  notes: "Tests four network encodings against N = 17,307 observed pedestrian flows across multi-level indoor/outdoor Central Hong Kong; full 3D indoor+outdoor hybrid angular-Euclidean representation reaches R^2 ~ 0.72 while 2D intelligibility index drops to 0.09. Single extreme urban case, no game playtest."

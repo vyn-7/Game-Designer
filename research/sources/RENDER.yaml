@@ -1,0 +1,109 @@
+- id: S-RENDER-001
+  title: "Illustrative Rendering in Team Fortress 2"
+  authors: ["Jason Mitchell","Moby Francke","Dhabih Eng"]
+  year: 2007
+  venue: NPAR
+  url: https://cdn.steamstatic.com/apps/valve/2007/NPAR07_IllustrativeRenderingInTeamFortress2.pdf
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Sections on painted surfaces and diffuse warping. A shipped visual language with continuous shading, no preference study."
+
+- id: S-RENDER-002
+  title: "Real-Time Hatching"
+  authors: ["Emil Praun","Hugues Hoppe","Matthew Webb","Adam Finkelstein"]
+  year: 2001
+  venue: ACM SIGGRAPH
+  url: https://www.eecs.umich.edu/courses/eecs498-2/papers/praun01rth.pdf
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Tonal art maps and nested strokes across tone and scale. Rendering method, no gameplay outcomes."
+
+- id: S-RENDER-003
+  title: "Chapter 15. Blueprint Rendering and \"Sketchy Drawings\""
+  authors: ["Marc Nienhaus","Jürgen Döllner"]
+  year: 2005
+  venue: GPU Gems 2
+  url: https://developer.nvidia.com/gpugems/gpugems2/part-ii-shading-lighting-and-shadows/chapter-15-blueprint-rendering-and-sketchy
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Section 15.1 on geometric buffers and edge extraction. Architectural illustration, including deliberately hidden edges."
+
+- id: S-RENDER-004
+  title: "Material Properties"
+  authors: ["Google"]
+  year: n.d.
+  venue: Filament
+  url: https://google.github.io/filament/notes/material_properties.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Base color, conductor and dielectric response, roughness and clear coat. Filament material conventions."
+
+- id: S-RENDER-005
+  title: "Standard Material 3D and ORM Material 3D"
+  authors: ["Godot Engine contributors"]
+  year: n.d.
+  venue: Godot Engine stable documentation
+  url: https://docs.godotengine.org/en/stable/tutorials/3d/standard_material_3d.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Roughness, anisotropy, occlusion, rim and triplanar mapping. Engine material options vary."
+
+- id: S-RENDER-006
+  title: "Using Lightmap global illumination"
+  authors: ["Godot Engine contributors"]
+  year: n.d.
+  venue: Godot Engine stable documentation
+  url: https://docs.godotengine.org/en/stable/tutorials/3d/global_illumination/using_lightmap_gi.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Static lighting, lack of reflections, secondary UVs and bake costs."
+
+- id: S-RENDER-007
+  title: "Environment and post-processing"
+  authors: ["Godot Engine contributors"]
+  year: n.d.
+  venue: Godot Engine stable documentation
+  url: https://docs.godotengine.org/en/stable/tutorials/3d/environment_and_post_processing.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Tone mapping, exposure, screen-space visibility, reflection fallback and overlapping occlusion."
+
+- id: S-RENDER-008
+  title: "3D antialiasing"
+  authors: ["Godot Engine contributors"]
+  year: n.d.
+  venue: Godot Engine stable documentation
+  url: https://docs.godotengine.org/en/stable/tutorials/3d/3d_antialiasing.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Geometry coverage, specular aliasing, temporal blur and ghosting. Renderer dependent."
+
+- id: S-RENDER-009
+  title: "2D lights and shadows"
+  authors: ["Godot Engine contributors"]
+  year: n.d.
+  venue: Godot Engine stable documentation
+  url: https://docs.godotengine.org/en/stable/tutorials/2d/2d_lights_and_shadows.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Sprite normals, specular maps, pixel grid for lights and shadows, and limitations of additive sprites."
+
+- id: S-RENDER-010
+  title: "Multiple resolutions"
+  authors: ["Godot Engine contributors"]
+  year: n.d.
+  venue: Godot Engine stable documentation
+  url: https://docs.godotengine.org/en/stable/tutorials/rendering/multiple_resolutions.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Integer stretch and fractional scaling examples, including unused screen area."

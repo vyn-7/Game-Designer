@@ -80,3 +80,23 @@ Reports (`docs/RESULTS.md`, evaluation logs) must include: task id, condition, m
 versions, skill version, artifacts, check types, raw rubric scores, observed failures, reviewer or
 playtester information, limitations, and whether results are complete or partial. Null and
 negative results are retained.
+
+## 7. Cross-game review
+
+Hold the setting, platform, budget and capture conditions constant. Change the
+central action. For example, use two night ferry games. In one, players dock
+between moving boats. In the other, they identify passengers by their
+belongings. Include a control request to preserve an approved interface.
+
+1. Define the critical moment and failure for each brief before production.
+   For docking, record loss of pier clearance during the approach. For passenger
+   identification, record occlusion of the distinguishing item during selection.
+2. Use the paired protocol above for each brief. Show unbranded clips in random
+   order. Ask reviewers which action each supports and what in the scene,
+   light response or control arrangement informed their choice. Repeat with the
+   intact interface to check labels, focus and feedback.
+3. Record whether a repeated structure serves an intentional convention or
+   hides a relevant difference. A recolor with unchanged action cues warrants
+   review. A requested shared layout should count toward adherence.
+4. Report attribution, style preference, adherence and observed player errors
+   separately. A distinctive screenshot alone cannot establish better play.

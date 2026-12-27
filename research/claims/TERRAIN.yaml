@@ -1,0 +1,181 @@
+- id: C-TERRAIN-001
+  claim: "For river-shaped landscapes, sketch the drainage graph and its catchments before sculpting valley sections and local relief."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-TERRAIN-001]
+  qualifies: []
+  methodology: "Published procedural terrain model, adapted to hand sketches."
+  confidence: medium
+  conditions: "Where runoff is meant to explain terrain."
+  limitations: "No contrary finding identified. Does not model all geology, closed basins or artificial drainage. Manual adaptation is a heuristic."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-TERRAIN-002
+  claim: "Compare road alignments by grade, curvature and obstacles, then model where the chosen path requires a cut, bridge or tunnel."
+  domain: level_design
+  category: practitioner_heuristic
+  supports: [S-TERRAIN-002]
+  qualifies: [S-TERRAIN-003]
+  methodology: "Road cost model adapted to manual route comparison."
+  confidence: medium
+  conditions: "Travel corridors across uneven ground."
+  limitations: "The model optimizes a specified cost. A game may favor a more dramatic or difficult route."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-TERRAIN-003
+  claim: "Reserve traversal and discovery routes by hand when using procedural dressing. Test valleys, rivers or roads as guides to a next visible segment."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-TERRAIN-003]
+  qualifies: [S-TERRAIN-001]
+  methodology: "Ubisoft developer account of an open world."
+  confidence: medium
+  conditions: "Exploration where the destination can leave view."
+  limitations: "A river network alone offers no traversal guarantee. Player success remains untested."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-TERRAIN-004
+  claim: "For gradual biome changes, use terrain-dependent attributes such as elevation, precipitation and soil to vary plant suitability."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-TERRAIN-004]
+  qualifies: [S-TERRAIN-005]
+  methodology: "SideFX terrain attribute workflow."
+  confidence: medium
+  conditions: "Terrain-driven vegetation placement."
+  limitations: "A habitat mask alone does not resolve overlapping instances. Plant choices and transition widths require art direction."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-TERRAIN-005
+  claim: "Control foliage spread with local competition and reserve no-spawn areas for required clearings. Check the regenerated result."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-TERRAIN-005]
+  qualifies: [S-TERRAIN-003]
+  methodology: "Epic seed collision, shade radius and blocking volume example."
+  confidence: medium
+  conditions: "Scattered vegetation threatening authored routes."
+  limitations: "Protecting sightlines is an application of the tool. A clear spawn region cannot guarantee adjacent canopy clearance."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-TERRAIN-006
+  claim: "Prototype compatible modular footprints, snaps and pivots, stress-test stacking, and vary recognizable detail clusters independently of repeated architecture."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-TERRAIN-006]
+  qualifies: []
+  methodology: "GDC production account and kit tests."
+  confidence: medium
+  conditions: "Building repeated spaces with reusable assets."
+  limitations: "No contrary study found. Detail repetition was a studio observation. Familiar repeated forms can serve wayfinding."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-TERRAIN-007
+  claim: "At a multi-material junction, check whether height weighting can zero all contributions. Keep a valid underlying layer in that case."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-TERRAIN-007]
+  qualifies: []
+  methodology: "Epic landscape layer blend failure example."
+  confidence: medium
+  conditions: "Height-blended terrain exhibiting black patches or invalid normals."
+  limitations: "No contrary result found. Specific fallback configuration is engine dependent. Other black surfaces need independent diagnosis."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-TERRAIN-008
+  claim: "Where a road and ground share a virtual texture, verify that writer and receiver lie within the covered bounds. Check physical fit separately."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-TERRAIN-008, S-TERRAIN-002]
+  qualifies: []
+  methodology: "Epic road spline walkthrough combined with the geometric road model."
+  confidence: medium
+  conditions: "Blending static paths onto terrain."
+  limitations: "No contrary finding identified. A shared surface texture leaves geometry and collision unchanged. The contact checks are a design proposal."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-TERRAIN-009
+  claim: "Sculpt readable macro landform typologies (plateaus, terraces, bowls, hollows) and match path cross-sections to the intended view and feel (ledge path for one-sided vista, cutting for enclosure, ridge path for open panorama, switchback for paced climbs; axial vs meandering alignment), deferring erosion brushes and micro-detail until blockout scale, slope limits, and ramp landings pass playtesting."
+  domain: level_design
+  category: practitioner_heuristic
+  supports: [S-TERRAIN-009, S-TERRAIN-001]
+  qualifies: [S-TERRAIN-002]
+  methodology: "Landscape architecture and level-design terrain workflow synthesis (citing Catherine Dee, World of Warcraft, and Alba)."
+  confidence: medium
+  conditions: "Outdoor 3D terrain blockouts and open-world landscape zones."
+  limitations: "Not empirically tested for player preference; spline or heightmap tools differ across engines."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-TERRAIN-010
+  claim: "Art-pass broadly to roughly 50% completion before detailing isolated props, assign consistent gameplay meaning to recurring environmental dressing (such as overgrown flattened facades marking closed buildings vs cleared open entries), keep walkable ground and combat backdrops quieter in contrast than gameplay actors, and compose natural set dressing in asymmetrical multi-scale clusters rather than uniform scatter."
+  domain: visual_perception
+  category: professionally_documented
+  supports: [S-TERRAIN-010, S-SCENE-001]
+  qualifies: [S-TERRAIN-006]
+  methodology: "Production accounts synthesized across The Last of Us Part 2, Counter-Strike de_cache, Overwatch Castillo, and Valorant Icebox."
+  confidence: medium
+  conditions: "Environment art passes over validated blockouts where readability and gameplay affordances must survive detailing."
+  limitations: "Hidden-object, escape-room, or camouflage games deliberately increase background clutter; clustering alone cannot fix poor underlying silhouettes."
+  used_by: [level-blockout-encounters, art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-TERRAIN-011
+  claim: "Differentiate neighboring districts or team territories across combined material, geometric form, and hue-temperature grammars, restrain repetitive structural detailing to the minimum that implies form without visual noise, and surround playable boundaries with intentionally simplified geometric 3D skyboxes that supply depth parallax without distant high-frequency clutter."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-TERRAIN-012, S-RENDER-001, S-SCENE-002]
+  qualifies: [S-TERRAIN-006]
+  methodology: "Valve Team Fortress 2 NPAR paper (Sections 4.2, 4.3, 6) and GDC 2008 presentation paired with Valorant environment art documentation."
+  confidence: medium
+  conditions: "3D maps requiring instant zone/faction orientation and grounded out-of-bounds horizons."
+  limitations: "3D skyboxes require engine support and camera alignment; stylized painterly simplification does not mandate one specific art style."
+  used_by: [level-blockout-encounters, art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-TERRAIN-012
+  claim: "Author tiling world textures for multi-distance material legibility: keep wall mid-bands quiet with top/bottom wear edges ('thirding'), align rock cracks to geological strata, avoid reusing cliff materials as walkable ground, reserve albedo saturation headroom for lighting, and mask off-grid modular intersections with structural props instead of forcing rigid unnatural grids."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-TERRAIN-011, S-TERRAIN-009, S-TERRAIN-006]
+  qualifies: [S-TERRAIN-007]
+  methodology: "Environment texturing and modular seam synthesis from The Level Design Book and Skyrim modular kit practices."
+  confidence: medium
+  conditions: "Modular architecture, cliffs, and tiling surface materials across varied viewing distances."
+  limitations: "Trim sheets and procedural graphs add pipeline complexity; clean unweathered seams can be preferable in crisp geometric styles."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-TERRAIN-013
+  claim: "Maintain live playable showcase scenes for all props, materials under multiple lighting states, characters, and a condensed mini-world containing every biome side by side to catch palette drift, scale mismatch, complex-collision creep, and redundant assets before final polish."
+  domain: production
+  category: professionally_documented
+  supports: [S-TERRAIN-013, S-TERRAIN-006]
+  qualifies: [S-VISTA-021]
+  methodology: "Art director production workflow from Road 96 and Caravan SandWitch plus Skyrim kit stress testing."
+  confidence: medium
+  conditions: "Multi-biome or asset-heavy games iterating on environment art consistency."
+  limitations: "Showcase scenes catch cross-asset drift quickly but do not replace checking assets in real gameplay routes and sightlines."
+  used_by: [level-blockout-encounters, art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27

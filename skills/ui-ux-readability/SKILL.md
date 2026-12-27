@@ -1,8 +1,8 @@
 ---
 name: ui-ux-readability
-description: "Audits game UI and HUD readability against numeric floors drawn from platform requirements and peer-reviewed studies: default text size by platform and resolution, 200% scaling reflow, three-tier contrast, spacing defaults, subtitle packages, target sizes, motion opt-outs, color-independent status, and player-paced text. Use when producing or reviewing menus, HUD, tutorials, subtitles, chat, notifications, or accessibility settings, or when players report unreadable, missed, or skipped UI."
+description: "Designs and reviews game UI, GUI, HUDs, in-world displays, menus, inventories, tutorials, subtitles, chat and notifications. Use when creating interfaces, replacing generic layouts, or fixing readability and accessibility. Derive composition, typography and control feedback from gameplay, then audit size, scaling, contrast, focus, motion, interaction and color-independent status."
 metadata:
-  version: "0.1.1"
+  version: "0.2.0"
   status: candidate
   stage: "preproduction, production, testing, iteration"
   domains: [ux_hci, visual_perception]
@@ -13,7 +13,7 @@ metadata:
 
 ## When to use
 
-Task and project instructions take precedence over this skill's defaults; if a project brief or platform certification sets different floors, follow those and record the difference. Activate when a task creates or changes player-facing text or controls (menus, HUD, objectives, subtitles, chat, notifications, tutorials, settings) or plans an accessibility pass, and when reported defects include unreadable text, low contrast, confusing HUD, or skipped instructions. Boundaries: this covers 2D UI text, subtitles, and interactive controls; world-space readability (characters, environments) belongs to art-direction skills, and input feel belongs to game-feel skills. Lightweight fallback: when no settings system is feasible, run the defaults-only variant in Failure recovery instead of skipping the audit.
+Apply whenever building a game includes a player-facing interface, even if the request says nothing about style. Also use for accessibility audits, missed feedback and confusing controls. Follow the requested style, established interface conventions and project requirements. Record any differences from the default floors. Cover screen and in-world information displays here. Character and environment art belong to art direction, input feel to game feel. Use Failure recovery if settings are out of scope.
 
 ## Inputs
 
@@ -27,7 +27,18 @@ Task and project instructions take precedence over this skill's defaults; if a p
 
 ## Procedure
 
-Run the gates in order; any gate failure feeds Failure detection and Corrective actions.
+### Compose new or redesigned interfaces
+
+Read [Interface composition](references/interface-composition.md) for the relevant screen. Work through the following choices internally when the deliverable is a build. For a narrow fix, preserve the surrounding design and apply the affected checks directly.
+
+1. Name the player's immediate decision, the place they must watch and the cost of a missed cue. Prioritize facts needed now, on selection or only on request. Choose a display per fact. For example, compare weapon-mounted ammunition with a fixed counter and try numeric HUD health for precise escape thresholds in a shooter [C-INTERFACE-001].
+2. If the layout is open, sketch two arrangements that differ in how players act or compare information. Tie one to the game's particular spatial or temporal relationship. Changing color, borders or texture alone leaves the same arrangement. Choose by input, legibility and fit to the brief [C-INTERFACE-002] [C-INTERFACE-003]. Preserve requested patterns.
+3. Compose the focal subject and its supporting controls together. Set type roles, icon silhouettes and a visible rule for how a meaningful state changes the composition. Preserve identity when simplifying lettering [C-INTERFACE-004]. Make focus distinct from an equipped item, keep it inside the active dialog [C-INTERFACE-005], and expose touch feedback around the finger [C-INTERFACE-006].
+4. Build the chosen direction in the requested medium. Inspect the busiest state with the actual game behind it. If it could serve an unrelated game after changing names, revisit the decision or grouping that defines this screen. Keep familiar conventions where speed, consistency or user direction calls for them. This substitution check is a creative heuristic.
+
+### Audit the result
+
+Run applicable gates in order. Any gate failure feeds Failure detection and Corrective actions.
 
 Gate 1, default text size. Measure body height (ascender to descender) on a real screenshot at output resolution. Floors: 26px at 1080p (52px at 4K) console, 18px at 1080p PC and VR, DPI-scaled equivalents on mobile and cloud streaming. Screen magnification is not a substitute for the default size; count outline pixels only when outline-to-background contrast exceeds 2:1 [C-UX-001].
 
@@ -43,38 +54,31 @@ Gate 6, interaction and perception. Target sizes: floor of 24x24 CSS px or non-i
 
 Gate 7, settings scope and store claims. Order the accessibility budget by the four most complained-about barriers: control remapping, text size, colorblindness support, subtitle presentation; note the ranking comes from complaint tracking and under-represents players who cannot easily complain [C-UX-012]. Scope the audit across the three interaction failure points (receiving feedback, determining responses, providing input) and pick at least one redundancy strategy for each [C-UX-014]. If shipping on storefronts in the Accessible Games Initiative, reconcile every labeled tag with an implemented setting; never label unimplemented criteria [C-UX-015].
 
-HUD layouts: do not prescribe a best layout. The only controlled study found is snippet-depth and low confidence: HUD composition and spatial organization measurably change player experience, moderated by expertise and genre. Generate two composed alternatives and route both to playtest with new and experienced players [C-UX-013].
+For a comparative HUD study, route both compositions to playtest with new and experienced players [C-UX-013]. Separate task errors and timing from preference [C-INTERFACE-001]. Mark comparisons without participants untested.
 
 ## Failure detection
 
-Symptom to diagnosis, ordered by the gates:
-
-- Text unreadable at TV distance or players squint at menus: measure rendered body height at output resolution; below the Gate 1 floor (26px at 1080p console) is a size defect, not a font-taste issue [C-UX-001].
-- Colorblind players miss team, state, or damage information: search the UI spec for color-only encoding of essential state; a fixed color with no icon, shape, label, or text is the defect [C-UX-009].
-- Players skip instructional subtitles at the 73-87% skipping level seen in eye-tracking (n=64): check length, relevance, and timing; long or irrelevant subtitle blocks are the diagnosis [C-UX-007].
-- Captions unreadable over gameplay: sample contrast against the lowest-contrast background region; a ratio below the tier floor or a missing background-opacity control is the diagnosis [C-UX-003, C-UX-006].
-- Layout breaks when text is enlarged: reflow at 200%; two-axis scrolling, clipped text, or subtitles covering other UI is the diagnosis [C-UX-002, C-UX-005].
-- Players miss prompts or tutorials: any auto-dismissing or time-boxed comprehension text is the diagnosis [C-UX-011].
-- Motion complaints or nausea reports in flat games: inventory camera shake, bob, blur, sway, and speed lines for missing opt-outs [C-UX-008].
-- Wrong accessibility priorities set: check the settings plan against the top-four complaint order and the three failure points before adding rarer items [C-UX-012, C-UX-014].
+- For generic layouts, compare the action and hierarchy with the ornaments hidden. Check the alternatives in the composition guide.
+- If players squint, measure rendered text at the target distance and resolution [C-UX-001]. Check captions against the weakest background region and inspect opacity controls [C-UX-003] [C-UX-006].
+- For missed status, isolate color-only meaning [C-UX-009]. For skipped instructions, check relevance, length and timing [C-UX-007] and auto-dismissal [C-UX-011].
+- At 200% text size look for clipping, two-axis scroll or subtitles covering controls [C-UX-002] [C-UX-005].
+- For motion complaints check opt-outs for shake, bob, blur, sway and speed lines [C-UX-008]. Review priorities against Gate 7 [C-UX-012] [C-UX-014].
 
 ## Corrective actions
 
 Apply cheapest first, re-checking the failed gate after each step: (1) resize and re-space defaults to the gate floors, a pure data change; (2) fix contrast over scenery with semi-opaque containers, outlines, or text-background opacity before recoloring art [C-UX-003]; (3) add the cheapest second channel (icon, shape, or label) per color-only element [C-UX-009]; (4) add missing settings: scaling slider, subtitle background opacity, per-effect motion sliders, player-paced text [C-UX-002, C-UX-005, C-UX-008, C-UX-011]; (5) for subtitle content failures, shorten, raise relevance, and re-time before rewriting, pairing with redundant audio [C-UX-007]; (6) for HUD structure failures, produce a second layout and route both to playtest instead of picking by authority [C-UX-013]; (7) only after settings exist, reconcile store tags with what is implemented [C-UX-015].
 
-Condition-to-action anti-pattern rules:
-
-- Condition: body text under the platform floor. Don't argue point sizes; do measure body height on a screenshot and raise the default [C-UX-001].
-- Condition: screen magnification offered as the text accommodation. Don't count it; do implement real default size plus 200% scaling [C-UX-001, C-UX-002].
-- Condition: status shown only by color. Don't; do pair with shape, icon, label, outline, or text [C-UX-009].
-- Condition: an aesthetics-first font chosen for subtitles. Don't; do ship a legible sans-serif option and test contrast, the top reported caption defects [C-UX-006].
-- Condition: high contrast forced on all players. Don't; do make contrast configurable, including a 7:1 high-contrast mode [C-UX-003].
-- Condition: scaling implemented as two-axis scrolling. Don't; do reflow with single-axis scrolling only [C-UX-002].
-- Condition: comprehension text auto-dismisses. Don't; do make text player-paced [C-UX-011].
+Avoid common shortcuts. Magnification cannot replace default size and reflow
+[C-UX-001] [C-UX-002]. Keep a legible sans-serif option for stylized captions
+[C-UX-006]. Make high contrast configurable [C-UX-003].
 
 ## Outputs
 
-A readability audit report, stored where project conventions say (no fixed path), containing: per-gate pass or fail with measured numbers (body height in px at resolution, contrast ratios at sampled lowest-contrast regions, spacing ratios, target sizes), the subtitle package checklist with the two recorded decision points (default size, line count) and chosen resolutions, a prioritized fix list following the corrective order, and the settings checklist ordered by the top-four barriers [C-UX-005, C-UX-012]. When AGI storefronts apply, add a tag-to-implementation reconciliation table [C-UX-015].
+For creation, deliver the requested interface or design with the chosen hierarchy, action states and any unresolved risks. Keep sketches internal unless alternatives are requested. For a repair, report the affected states and evidence.
+
+For audits, report per-gate outcomes, measured sizes, resolution, worst contrast,
+spacing, targets, both subtitle decisions, prioritized fixes and settings
+[C-UX-005] [C-UX-012]. Reconcile storefront tags with actual features [C-UX-015].
 
 ## Verification
 
@@ -95,6 +99,8 @@ Re-measure on fresh screenshots at output resolution over worst-case backgrounds
 - Full caveats: [references/evidence-notes.md](references/evidence-notes.md).
 
 ## Evidence
+
+The [interface synthesis](../../research/syntheses/INTERFACE.md) distinguishes FPS task results [C-INTERFACE-001], production examples [C-INTERFACE-002] [C-INTERFACE-003] [C-INTERFACE-004], archived focus guidance [C-INTERFACE-005] and a touch demonstration [C-INTERFACE-006]. The creative examples are untested design proposals.
 
 See [references/evidence-notes.md](references/evidence-notes.md) for per-claim methodology, depth, and downgrades (`research/claims/UX.yaml`).
 - Technically verified: [C-UX-001], [C-UX-002], [C-UX-003], [C-UX-004], [C-UX-005], [C-UX-008], [C-UX-009], [C-UX-010], [C-UX-011] (high), [C-UX-015] (med).

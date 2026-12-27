@@ -1,0 +1,78 @@
+- id: C-SCENE-001
+  claim: "Keep the tested openings and cover intact during the art pass. Reduce competing material contrasts behind exposed targets and light contested corners where visibility is required."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-SCENE-001, S-SCENE-002]
+  qualifies: [S-SCENE-006]
+  methodology: "Level and environment artists describe two maps from one competitive shooter."
+  confidence: medium
+  conditions: "Players must spot opponents quickly from known viewing heights."
+  limitations: "The team's preferred wall heights do not transfer across cameras. Deliberate concealment and mood may require different lighting."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+- id: C-SCENE-002
+  claim: "Give neighboring districts a shared building vocabulary, then differentiate them by limiting the dominant forms, vegetation or lighting in each according to its function or history."
+  domain: visual_perception
+  category: professionally_documented
+  supports: [S-SCENE-003, S-SCENE-004, S-SCENE-006]
+  qualifies: [S-SCENE-002]
+  methodology: "Two studios describe authored landscapes, towns and contrasting districts."
+  confidence: medium
+  conditions: "Players should distinguish places within a coherent setting."
+  limitations: "The accounts describe intent. Regional differences must preserve shared gameplay signals and need not apply to deliberately repeated spaces."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+- id: C-SCENE-003
+  claim: "Show a local event through what it changed or removed in an otherwise familiar place. Move incidental evidence outside contested sightlines."
+  domain: level_design
+  category: practitioner_heuristic
+  supports: [S-SCENE-004, S-SCENE-006, S-SCENE-002]
+  qualifies: []
+  methodology: "Synthesis of occupied farms, controlled settlements and optional storytelling in a tactical map."
+  confidence: medium
+  conditions: "The setting calls for environmental storytelling and the clues are optional."
+  limitations: "No contrary player study identified in this sample. The accounts do not establish that players infer a specific event."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+- id: C-SCENE-004
+  claim: "For navigation by environmental motion, distinguish the bearing to the destination from the path around obstacles. Inspect when the cue enters view at traversal speed."
+  domain: level_design
+  category: practitioner_heuristic
+  supports: [S-SCENE-003, S-SCENE-005]
+  qualifies: []
+  methodology: "One studio's wind indicator and separate particle visibility failure at riding speed."
+  confidence: medium
+  conditions: "World effects provide direction to a moving player."
+  limitations: "No directly contrary account found. Testing timing for guidance extrapolates from ambient leaves. No evidence of universal accessibility or routing success."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+- id: C-SCENE-005
+  claim: "When the cue to a hidden destination is in the opening view of a sparse 3D environment, trial local light contrast at different strengths before relying on a shape substitution alone."
+  domain: visual_perception
+  category: empirically_supported
+  supports: [S-SCENE-007]
+  qualifies: [S-SCENE-001]
+  methodology: "36 participants, 18 search stages, six cues at three intensities each. The portal area cue was in the initial view."
+  confidence: low
+  conditions: "A single destination must attract exploration in a homogeneous scene."
+  limitations: "Fixed order and grayscale scenes limit transfer. Recognizing a known landmark is a different task. No universal contrast threshold."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+- id: C-SCENE-006
+  claim: "When composition is open, compare materially different arrangements for the same action and inspect the selected one through the approach, decision and consequence at play speed."
+  domain: level_design
+  category: project_hypothesis
+  supports: [S-SCENE-001, S-SCENE-002, S-SCENE-005]
+  qualifies: []
+  methodology: "Proposed comparison combining sightline iteration and movement-dependent effects."
+  confidence: low
+  conditions: "New map or broad visual redesign with freedom to change composition."
+  limitations: "No direct comparative evaluation or opposing result found. Camera-specific adaptations and the examples in the guide are design proposals."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27

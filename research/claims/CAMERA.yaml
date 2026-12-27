@@ -1,0 +1,153 @@
+- id: C-CAMERA-001
+  claim: "Trial a vertical camera window with settling on landing and a threshold before switching horizontal lead. Check reversals and the first landing after a drop."
+  domain: game_feel
+  category: practitioner_heuristic
+  supports: [S-CAMERA-001]
+  qualifies: [S-CAMERA-002]
+  methodology: "Comparative game analysis in a developer talk, qualified by tracking documentation."
+  confidence: medium
+  conditions: "Side-scrollers with repeated small jumps and frequent corrective steps."
+  limitations: "Aerial movement may have no landing. Prediction can amplify jitter and smoothing can delay the reveal."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-CAMERA-002
+  claim: "Check confinement against the whole viewport at each supported aspect and zoom. Identify rooms where no camera position can keep all edges inside."
+  domain: level_design
+  category: technically_verified
+  supports: [S-CAMERA-003]
+  qualifies: [S-CAMERA-005]
+  methodology: "Camera confiner documentation."
+  confidence: medium
+  conditions: "The viewport looks squarely at a bounded 2D region."
+  limitations: "Oblique views need a projected footprint. Confinement alone cannot supply missing scenery."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-CAMERA-003
+  claim: "Use different scroll rates to separate scenery in depth and verify repeat coverage while panning at the widest visible extent."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-CAMERA-004]
+  qualifies: [S-CAMERA-003]
+  methodology: "Godot examples and repeat troubleshooting."
+  confidence: medium
+  conditions: "A scrolling scene uses repeated parallax layers."
+  limitations: "Scroll factors depend on the engine. A camera bound can prevent reaching some extreme views."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-CAMERA-004
+  claim: "Check apparent size against projection and verify isometric sprite ordering separately from elevation, including stacks at different heights."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-CAMERA-005, S-CAMERA-006]
+  qualifies: []
+  methodology: "Comparison of projection and tilemap documentation."
+  confidence: medium
+  conditions: "Layered or height-aware isometric maps."
+  limitations: "No contradiction found. Unity's cell-specific sort formula is not portable to arbitrary sprite or mesh renderers."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-CAMERA-005
+  claim: "Where inspection is allowed, compare a localized cutaway with the intact view, including doors and tall furnishings. Measure search errors and time separately."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-CAMERA-007, S-CAMERA-008]
+  qualifies: [S-CAMERA-009]
+  methodology: "Game development report plus a 16-person within-subjects visualization study. Cutaway protocol is an extrapolation."
+  confidence: low
+  conditions: "A player needs to inspect an obstructed target in an oblique scene."
+  limitations: "The perceptual study used dynamic transparency rather than room cutaways. No direct evidence for gameplay benefit. Transparency can add competing detail."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-CAMERA-006
+  claim: "At attack onset and impact, compare the displayed boundary to its active area and suppress visual competition around critical effects."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-CAMERA-009]
+  qualifies: []
+  methodology: "Single studio account of changes to effect boundaries."
+  confidence: medium
+  conditions: "Players must dodge or place attacks precisely in crowded views."
+  limitations: "No contradictory report found. Applying champion effect hierarchy to floor ornament is an extrapolation."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-CAMERA-007
+  claim: "At narrow openings, test more than the center ray for camera obstruction or compare a simplified camera collision mesh."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-CAMERA-010]
+  qualifies: []
+  methodology: "Technical book discussion of visibility sampling."
+  confidence: medium
+  conditions: "A third-person camera passes railings, slats or narrow gaps."
+  limitations: "No contrary result found. Extra samples cost time and a simplified mesh can exclude viewpoints."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-CAMERA-008
+  claim: "Measure time from the first usable view of a cue to the final viable decision, including interrupted visibility, and repeat on the least favorable viewport."
+  domain: level_design
+  category: project_hypothesis
+  supports: [S-CAMERA-001, S-CAMERA-002, S-CAMERA-003]
+  qualifies: []
+  methodology: "Proposed comparison of recorded paths and reachable actions."
+  confidence: low
+  conditions: "A time-sensitive action depends on camera framing."
+  limitations: "No controlled comparison or counterstudy found. Visible duration is not reaction time or evidence of comprehension."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-CAMERA-009
+  claim: "Expect virtual egocentric distances in action space to read compressed relative to modeled dimensions—especially under narrower horizontal FOVs—and verify jump gaps, room sizes, and apparent speed at the actual player FOV and camera height with ground-plane cues rather than trusting modeled real-world measurements alone."
+  domain: visual_perception
+  category: empirically_supported
+  supports: [S-CAMERA-011]
+  qualifies: [S-LAYOUT-011]
+  methodology: "Systematic meta-analysis of 137 data points from 61 VR studies (mean judged distance 73.48%, 95% CI [71.17, 75.80]; positive FOV association), qualified by desktop FOV and scale notes in S-LAYOUT-011."
+  confidence: medium
+  conditions: "First- and third-person 3D spaces where players judge jump distances, cover spacing, or approach speed."
+  limitations: "Meta-analysis data are exclusively HMD-based VR studies (I^2 = 93.8% heterogeneity); exact compression ratios on flat monitors depend on display size, viewing distance, and camera FOV."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-CAMERA-010
+  claim: "When foreground obstacles occlude a slow-moving third-person avatar, test stripping the occluder's interior textures and edges into a smoothly faded semi-transparent silhouette instead of plain alpha-blended transparency, balancing improved visibility and lower eye fatigue against reduced visual impact and verifying behavior at both slow and fast camera speeds."
+  domain: visual_perception
+  category: empirically_supported
+  supports: [S-CAMERA-012]
+  qualifies: [S-CAMERA-008, S-CAMERA-007]
+  methodology: "Peer-reviewed within-subjects paired comparison and blink-rate study (n = 18) across slow and fast 3rd-person Unity clips with 0.2 s fade transitions."
+  confidence: medium
+  conditions: "Third-person 3D games where pillars, walls, or foliage pass slowly between camera and avatar."
+  limitations: "Passive video evaluation (30 s clips, 18 young adults) rather than interactive play; advantage over textured transparency narrowed under fast camera sweeps, and silhouette reduction lowered perceived dramatic impact."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-CAMERA-011
+  claim: "Declare which FOV axis stays locked across aspect ratios (for example, fixed vertical FOV expanding horizontal view on wider screens) and check both the narrowest and widest supported viewports for lost advance sightlines, peripheral fisheye distortion, or unintended off-side disclosure."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-CAMERA-013, S-CAMERA-005]
+  qualifies: [S-LAYOUT-011, S-CAMERA-003]
+  methodology: "Official Unity 6000.0 and Godot perspective camera specifications paired with practitioner FOV tradeoffs."
+  confidence: medium
+  conditions: "Perspective 3D games targeting multiple aspect ratios (ultrawide, 16:9, 4:3, portrait, or split-screen)."
+  limitations: "Orthographic cameras ignore perspective FOV; competitive games may need deliberate aspect policies so ultrawide viewports do not grant unfair flank information."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27

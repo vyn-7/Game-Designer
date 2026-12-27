@@ -1,6 +1,6 @@
 # Known limitations and gaps
 
-Updated: 2026-12-26. This register records what is not done, not validated, or only partially
+Updated: 2026-12-27. This register records what is not done, not validated, or only partially
 covered. It is intentionally blunt; consult it before citing this repository.
 
 ## Research corpus
@@ -12,7 +12,8 @@ covered. It is intentionally blunt; consult it before citing this repository.
   SWE-Skills-Bench v2, NVIDIA SkillEvaluator probe).
 - Stream-level gaps (from search logs, 2026-12-25): FEEL is the smallest register (10 sources /
   7 claims) but includes primary-source probes (Celeste `Player.cs` verified at commit 1b0ce45c);
-  LEVEL lacks space-syntax coverage (source dropped behind a Cloudflare challenge); UX did not
+  LEVEL originally lacked space-syntax coverage (later addressed in LAYOUT via Turner et al. 2001,
+  Zhang & Chiaradia 2020 and Bıyık & Sürer 2020); UX did not
   examine Sony/Nintendo platform guidelines or photosensitivity XAGs; SOCIAL watched no GDC video
   (Vault login-walled; 6 talks at snippet depth, confidence capped low); HORROR found no empirical
   source on scare density/spacing (logged as testable hypotheses); GBENCH found no benchmark named
@@ -23,6 +24,18 @@ covered. It is intentionally blunt; consult it before citing this repository.
   publisher pages, or secondary summaries. Such sources cannot solely support
   `empirically_supported` claims.
 - Platform-specific facts (Roblox APIs/limits, engine docs) can go stale; verify before use.
+- **2026-12-27 map and playable-view expansion caveats (`LAYOUT`, `VISTA`, `TERRAIN`, `CAMERA`):**
+  Spatial analysis studies (Turner et al. 2001 Tate Gallery VGA; Zhang & Chiaradia 2020 Hong Kong
+  volumetric urban flows; Liu & Nijhuis 2020 Vondelpark spatial-visual mapping) originate in
+  physical architecture and urban/landscape research rather than interactive games; Bıyık & Sürer
+  (2020) evaluated Space Syntax PCG computationally without human playtests. Perceptual view studies
+  carry narrow scopes: Choi & Kim (2018) tracked $n=10$ players on one FPS map (`de_dust2`), Suzer
+  et al. (2018, $n=90$) tested discrete 6 m steps in a virtual airport without localized spotlights,
+  Seif El-Nasr et al. (2007) reported an informal CHI 2005 mod demo without standardized statistics,
+  Kelly (2022) meta-analyzed HMD-only VR distance perception ($I^2=93.8\%$) rather than flat
+  monitors, and Jikihara et al. (2024, $n=18$) evaluated passive 30 s third-person clips rather than
+  interactive play. Blocked/unavailable candidate sources (SpringerOpen 503, ACM 403, Godot 429,
+  JS-only Unreal pages) were excluded and logged rather than inferred.
 
 ## Evaluation status
 

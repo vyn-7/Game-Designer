@@ -1,0 +1,142 @@
+- id: S-TERRAIN-001
+  title: "Terrain Generation Using Procedural Models Based on Hydrology"
+  authors: ["Jean-David Génevaux","Éric Galin","Éric Guérin","Adrien Peytavie","Bedřich Beneš"]
+  year: 2013
+  venue: "ACM Transactions on Graphics 32(4), article 143"
+  url: https://perso.liris.cnrs.fr/eric.galin/Articles/2013-river-networks.pdf
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Drainage graph, watersheds and river patches. A terrain synthesis method without a player study."
+
+- id: S-TERRAIN-002
+  title: "Procedural Generation of Roads"
+  authors: ["E. Galin","A. Peytavie","N. Maréchal","E. Guérin"]
+  year: 2010
+  venue: "EUROGRAPHICS 2010, volume 29(2)"
+  url: https://perso.liris.cnrs.fr/egalin/Articles/2010-roads.pdf
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Cost functions, smoothing, excavation, bridges and tunnels. Demonstrations of modeled roads, not gameplay."
+
+- id: S-TERRAIN-003
+  title: "Far Cry 5 – Creating Curiosity in a Familiar World"
+  authors: ["Youssef Maguid"]
+  year: 2018
+  venue: "Ubisoft News, developer interview"
+  url: https://news.ubisoft.com/en-us/article/16TjVZmAtD85EWcvHtxHXL/far-cry-5-creating-curiosity-in-a-familiar-world
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Developer explains authored navigation through natural corridors amid procedurally placed vegetation. Promotional context, one game."
+
+- id: S-TERRAIN-004
+  title: "Labs Biome Attributes Evolve 1.1 geometry node"
+  authors: ["SideFX"]
+  year: n.d.
+  venue: "Houdini 22.0 documentation"
+  url: https://www.sidefx.com/docs/houdini/nodes/sop/labs--biome_attributes_evolve-1.1.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Micro-biome masks, temperature, topography, precipitation and soil. Artistic controls, no ecological validation."
+
+- id: S-TERRAIN-005
+  title: "Procedural Foliage Tool"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 documentation"
+  url: https://dev.epicgames.com/documentation/unreal-engine/procedural-foliage-tool-in-unreal-engine
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Seed competition, distribution and blocking volumes in the sample forest. Settings are specific to the example."
+
+- id: S-TERRAIN-006
+  title: "Skyrim's Modular Approach to Level Design"
+  authors: ["Joel Burgess","Nate Purkeypile"]
+  year: 2013
+  venue: "Game Developer, GDC 2013 transcript"
+  url: https://www.gamedeveloper.com/design/skyrim-s-modular-approach-to-level-design
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Art fatigue, pivots, footprint and stacked-kit tests. Practitioner observations from one studio."
+
+- id: S-TERRAIN-007
+  title: "Landscape Materials"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 4.27 documentation"
+  url: https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-materials?application_version=4.27
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Height blend weights and black intersections. Historical material behavior."
+
+- id: S-TERRAIN-008
+  title: "Runtime Virtual Texturing Quick Start"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 documentation"
+  url: https://dev.epicgames.com/documentation/en-us/unreal-engine/runtimevirtual-texturing-quick-start-in-unreal-engine
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Road spline and landscape share a virtual texture within a volume. Does not establish physical contact."
+
+- id: S-TERRAIN-009
+  title: "Landscape"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/blockout/massing/landscape
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Four-stage terrain workflow (layout biome diagram, rough massing blockout, slope/landing metrics, art pass), landform typologies (plateaus, terraces, craters, bowls, hollows), path cross-sections (ledge, cutting, ridge, switchback; axial vs meandering), rain-shadow/tree-line ecology, and Alba spline/splat/biome-priority workflow."
+
+- id: S-TERRAIN-010
+  title: "Environment Art"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/env-art
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Iterative 50% broad art pass before detail; readability via consistent environmental coding (The Last of Us Part 2 ivy flattening closed buildings, CS:GO de_cache contrast reduction, Overwatch Castillo darker ground vs quiet walls); fractal prop clustering; prop-masked off-grid modular seams; and rejection of universal shape/color psychology."
+
+- id: S-TERRAIN-011
+  title: "Texturing"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/env-art/texturing
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Multi-distance world texture legibility, structural rock-crack alignment for low-poly cliffs, wall texture 'thirding' (quiet repeatable middle with top/bottom wear edges), panel sheets, trim sheets, and procedural texture resampling."
+
+- id: S-TERRAIN-012
+  title: "Stylization with a Purpose: The Illustrative World of Team Fortress 2"
+  authors: ["Jason Mitchell"]
+  year: 2008
+  venue: "GDC 2008 (Valve presentation slides)"
+  url: https://cdn.fastly.steamstatic.com/apps/valve/2008/GDC2008_StylizationWithAPurpose_TF2.pdf
+  evidence_type: practitioner_talk
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Contrasting Red (warm, natural materials, angular geometry) vs Blue (cool, industrial materials, orthogonal forms) architectural vocabularies, low-noise painterly foreshortened world textures, and rough-shell -> 2D paintover -> art-pass workflow."
+
+- id: S-TERRAIN-013
+  title: "Scene setup for art direction"
+  authors: ["Charles Boury"]
+  year: 2024
+  venue: "Art director production blog (charlesboury.fr)"
+  url: https://charlesboury.fr/articles/scene-setup-for-art-direction.html
+  evidence_type: postmortem
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Playable showcase/zoo test scenes for Road 96 and Caravan SandWitch (ShowcaseCharas, ShowcaseProps warehouse grid, ShowcaseMats under varied lighting, ShowcaseUI, plus a condensed all-biomes mini-world) used to check palette unity, silhouette consistency, collision scope, and prop deprecation."

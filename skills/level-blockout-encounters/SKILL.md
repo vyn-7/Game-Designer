@@ -1,15 +1,14 @@
 ---
 name: level-blockout-encounters
 description: >-
-  Blocks out 3D game levels and their combat encounters as testable greybox: movement-derived
-  metrics, landmark-based navigation, a declared navigation-aid policy, and paced encounters
-  with named patterns. Use when building or revising a level layout, greyboxing a new space,
-  placing encounters, or diagnosing playtest symptoms such as players getting lost or fights
-  reading as unfair.
+  Design or revise playable 2D and 3D maps, routes, terrain, architecture and encounters.
+  Use for vistas, spawn views, skyline, sightlines, environment art, lighting, camera
+  framing, occlusion, repeated scenery, weak landmarks, confusing paths or unfair fights.
+  Check the view in motion from the player's position.
 metadata:
-  version: "0.1.1"
+  version: "0.3.0"
   status: candidate
-  stage: preproduction
+  stage: preproduction, production, iteration
   domains: [level_design, difficulty_encounter, visual_perception]
   requires: []
 ---
@@ -18,83 +17,87 @@ metadata:
 
 ## When to use
 
-Task and project instructions take precedence over this skill's defaults; every number here is a starting point to re-derive from the game's own movement and combat tuning.
-
-Use this skill when the task is to block out, greybox, or revise a 3D level with objectives and encounters, or when playtests report disorientation or unfair fights. It fits linear, hub, and arena spaces in action, FPS, horror, adventure, and platformer genres. Scope boundaries: it does not set 2D grid metrics (derive those from tile size), does not cover systemic open worlds with no defined critical path (apply only the landmark, district, and aid-policy steps), and does not generate procedural layouts (block one authored exemplar, then hand the pattern to the generation procedure). Lightweight fallback for paper-only stages: run steps 1 to 3, 5, and 10 as a written document and defer the rest to engine greybox.
+Task and project instructions take precedence. Preserve approved art, intentional repetition and locked layout. Use only the relevant steps. A visual repair can leave geometry, collision, routes and timing intact. Skip combat work in peaceful games.
 
 ## Inputs
 
-Collect before starting: (1) the brief or feature spec naming the level's objective and player fantasy; (2) movement metrics measured in-engine, not assumed: capsule radius and height, walk and sprint speed, jump apex height and air time, crouch height (block a 10x10x4 unit test room and measure by walking if no spec exists); (3) the combat baseline: time-to-kill, effective weapon range, enemy speed; (4) art-direction notes for silhouette and contrast vocabulary; (5) for revisions: playtest telemetry or notes naming where players were lost or where deaths cluster.
+Use the objective, mood, camera, supported viewports, movement limits and any reference art or problem captures. For revisions locate the first failed decision. For combat add effective range, time to kill and enemy speed. On paper state assumptions and leave measurements pending.
 
 ## Procedure
 
-1. **Metric sheet.** From measured movement data, set the blockout table: door width >= 2.5x capsule width; corridor width >= 2x capsule width; ceiling >= 2x capsule height plus jump apex clearance; crouch-cover height = crouch height; stand-and-shoot cover = 0.6x capsule height; max free jump distance = horizontal speed x air time, and gate any gap beyond 1.2x that value behind a stated puzzle intent. Every later dimension cites this sheet.
-2. **Critical path and flow gradient.** Draw the intended route from spawn to exit. Segment it and assign each segment an increasing flow distance from the start [C-LEVEL-005]. Rule: any walk that always increases flow distance must reach the exit; a shortcut that violates this gets closed or gated. Use flow distance to decide what counts as ahead of the player for encounter and loot placement.
-3. **Landmarks at decision points.** At every junction, fork, turn, and exit on the critical path, place one adjacent landmark with a unique silhouette, figure-ground contrast against its backdrop, and local prominence [C-LEVEL-001]. Add one global landmark visible across most of the level for heading checks [C-LEVEL-002]. Distinctiveness outranks quantity: two landmarks sharing a silhouette means neither is distinctive [C-LEVEL-001].
-4. **Structure with the imageability lens.** Give each area a one-line district identity, mark edges as readable boundaries, and treat junctions as attention foci [C-LEVEL-003]. If two intersections more than roughly 20 s apart look alike, differentiate one by structure or landmark [C-LEVEL-004]. Horror exception: deliberate disorientation sits outside that rule and carries its own safety-valve testing duty [C-LEVEL-004].
-5. **Navigation-aid policy decision.** Decide which side of the efficiency-vs-learning tradeoff the game wants. If players must internalize the map later, choose landmark-based aids and keep route-highlighting minimaps optional [C-LEVEL-007]; aids showed no measurable post-removal harm to navigation, so the question is type, not presence [C-LEVEL-006]. Use diegetic cues for optional-content discovery and non-diegetic markers for progression clarity, and validate the choice with behavior telemetry rather than curiosity questionnaires [C-LEVEL-008]. Record the policy as one declared line in the blockout document.
-6. **Encounter spaces.** Name each combat space with a pattern and its affordances [C-LEVEL-013]: arena (concentrates heavy resistance; ship a cover chain plus resupply items so the player keeps making progress), sniper location or gallery (long-range pressure that forces cover use and slows pace; place where slowdown is wanted), flanking route or split level (upper/lower or approach-angle choices; pay off with enemy positions that punish one angle), turret or alternate-gameplay set piece (breaks the standard loop). Patterns interact: compose them and record the intended cause-effect per space.
-7. **Spawn logic.** Randomize spawn timing and position inside designer-set ranges; set interval ranges from the game's pacing targets (L4D randomized mob events at 90-180 s); bias roughly 75% of attacks from behind or off-screen; spawn only outside the player's current view so encounters enter as events [C-LEVEL-012]. Scale the behind-spawn buffer up with slower turn speed and longer time-to-kill. Derive ambient wanderer density from escape-route length, not room count [C-LEVEL-012].
-8. **Pacing schedule.** Plan intensity as explicit peaks and valleys: constant combat fatigues and empty stretches bore [C-LEVEL-010]. Drive the loop from a player-state intensity signal (damage taken, incapacitations, nearby enemy deaths), cycling Build Up -> Sustain Peak (3-5 s minimum) -> Peak Fade (release at a natural break in combat) -> Relax (30-45 s trough) [C-LEVEL-011]. These constants are L4D-specific, single-studio professionally_documented starting points; re-derive them from your TTK and player count. Exempt set-piece and boss encounters from the adaptive loop [C-LEVEL-011]. Where difficulty is resource-mediated, adjust pressure through the inventory economy (drop rates, ammo placement) rather than enemy stats [C-LEVEL-014].
+### Design the map and the view together
+
+Run this pass for new maps even without a style request. For a revision enter at the affected decision. Read the relevant sections of the linked guides as each decision comes up. Keep working sketches internal unless requested.
+
+1. **Plan and section.** Use [map layout](references/map-layout.md). Pick the spatial question and compare arrangements with different playable consequences [C-LAYOUT-001]. Separate diegetic from formal circulation, cap primary lanes at 1-3 with asymmetric risk/reward, and chunk local verticality to <=3 planes matched to input [C-LAYOUT-010]. Draw links, a side cut through the hardest overlap, and separate eye-level visibility from floor permeability graphs to check clustering and step depth [C-LAYOUT-013]. Check high ground, blocked rotations and 3-4 distributed chokepoints balancing utility, cost and info [C-LAYOUT-002] [C-LAYOUT-003] [C-LAYOUT-012]. For generated maps pin required links, screen space-syntax connectivity/depth and place spawns in 2-3-exit rooms [C-LAYOUT-006] [C-LAYOUT-015].
+2. **First view and reveal.** Use [playable views](references/playable-views.md) before props. Shape solids and gaps around an action or feeling [C-VISTA-001]. Compose four layers (foreground frame, dominant + counterpoint, calm background, staffage), pick overview vs upward sight angles, match funnels to map freedom and test leading lines in free movement [C-VISTA-002] [C-VISTA-003] [C-VISTA-017]. Stage primary first-read cues near the forward travel cone (using slopes/stairs/motion for elevated landmarks) [C-VISTA-016]. Check grayscale value gradients, saturation headroom and quiet rest areas around focal clusters [C-VISTA-020], and preview effects before causes [C-VISTA-004].
+3. **Light and identity.** Light in four passes (global with 50-100% midtone albedos -> critical-path exits -> encounter foreshadowing/backlighting -> mood/D6 spatial fixtures) and plan value/color shifts across adjacent views [C-VISTA-005] [C-VISTA-012]. Keep darkness readable via contrast, rim light and brighter horizons unless flashlight horror requires black crush [C-VISTA-013], and playtest dynamic tension contrast with veteran players [C-VISTA-014]. Test silhouettes against moving backgrounds and directional haze [C-VISTA-006] [C-VISTA-007]. Use [scene composition](references/scene-composition.md) for district identity, traces, protected sightlines and motion cues [C-SCENE-001] [C-SCENE-002] [C-SCENE-003] [C-SCENE-004] [C-SCENE-005].
+4. **Land and construction.** Use [environment art](references/environment-art.md) when building or dressing the world. Sculpt macro landforms and path cross-sections, resolving drainage, road grade and crossings before erosion or scatter [C-TERRAIN-001] [C-TERRAIN-002] [C-TERRAIN-003] [C-TERRAIN-009]. Shape plant communities and protected gaps [C-TERRAIN-004] [C-TERRAIN-005]. Art-pass broadly to ~50% first with functional dressing codes, quiet floors and asymmetrical clusters [C-TERRAIN-010]; separate districts across material/form/hue grammars with simplified 3D skyboxes [C-TERRAIN-011]. Check wall thirding, distinct cliff vs ground textures, prop-masked off-grid kit joins and ground contact at real distances [C-TERRAIN-006] [C-TERRAIN-007] [C-TERRAIN-008] [C-TERRAIN-012].
+5. **Playable camera.** Use [camera composition](references/camera-composition.md) for tracking, perspective FOV axis locking across narrowest/widest viewports, scrolling, elevation, cutaways and corners [C-CAMERA-001] [C-CAMERA-002] [C-CAMERA-003] [C-CAMERA-004] [C-CAMERA-005] [C-CAMERA-007] [C-CAMERA-011]. Verify perceived distance/scale at live FOV [C-CAMERA-009], test edge-stripped silhouette occlusion fades vs textured alpha at slow and fast 3rd-person speeds [C-CAMERA-010], check combat cues [C-CAMERA-006] and confirm first usable view precedes last viable input [C-CAMERA-008]. Repair the earliest failure both ways [C-SCENE-006] [C-VISTA-011].
+
+### Traversal and encounter checks
+
+1. **Metrics.** Separate measured physics metrics from chosen building metrics (`>=2x` collision hall width, 30-35° stairs with landings), prototype on world-aligned grids in a live metrics zoo and verify gaps/scale at actual FOV and camera height rather than real-world dimensions [C-LAYOUT-009] [C-CAMERA-009]. Test jumps from ordinary run-ups.
+2. **Progress.** On directed runs use increasing flow distance [C-LEVEL-005]. For loops, hubs and shortcuts track capability changes, open links and recovery after irreversible moves [C-LAYOUT-004] [C-LAYOUT-005] [C-LAYOUT-008]. Audit multi-level and indoor/outdoor transitions as 3D body-rotation networks, checking arrival orientation on each floor [C-LAYOUT-007] [C-LAYOUT-014]. Keep useful returns even toward spawn.
+3. **Landmarks.** Pair each important turn with a recognizable nearby cue visible before commitment. Use distinct silhouettes, backdrop contrast and prominence [C-LEVEL-001]. Use a global anchor where sightlines allow it or overlapping local cues in enclosed spaces [C-LEVEL-002].
+4. **Districts.** Give each area an identity, readable edges and intentional junctions [C-LEVEL-003]. If similar junctions confuse players, change structure or landmarks. For deliberate disorientation include a tested recovery cue [C-LEVEL-004].
+5. **Navigation-aid policy decision.** Pick the efficiency-vs-learning tradeoff: landmark-based aids for map learning with route-highlighting optional [C-LEVEL-007] (no post-removal harm observed [C-LEVEL-006]), diegetic cues for optional discovery and non-diegetic markers for progression verified by telemetry [C-LEVEL-008]. Replace generic "prospect-refuge" labels with explicit sightline, cover and game-state safety checks; escalate along the certainty ladder (subtle -> coarse -> situational -> direct) only when playtests stall, keeping anti-wayfinding for wilderness games [C-VISTA-019]. Record the policy in one line.
+6. **Encounter spaces.** Name each combat space with its pattern and affordances [C-LEVEL-013]: arena (cover chain + resupply), sniper gallery (long-range cover pressure), flanking/split level (multi-angle punishment), or alternate-gameplay set piece. Match cover to movement (around/with/through), standardize cover height bands where systems require clarity, favor low cover for flanking visibility, pair directional lane cover with 360° site cover and invert exposure between stealth and cover shooters [C-LAYOUT-011]. Bias cover denser in PvE than PvP and tune boldly (double/halve) early [C-LAYOUT-012].
+7. **Spawn logic.** Distinguish visible arrivals from surprise spawns. For surprise waves sample timing and locations within authored limits, check every player's view, and allow recovery based on turn speed and threat range [C-LEVEL-012]. For visible arrivals, show the approach through a door, drop zone or other established source. Derive ambient density from the traversed space.
+8. **Pacing schedule.** Alternate pressure and recovery according to the intended experience [C-LEVEL-010]. In adaptive survival play, use damage, incapacitations and nearby enemy deaths to trigger buildup, peak, release at a natural break and recovery. Keep authored set pieces separate [C-LEVEL-011]. For resource pressure, tune drops and placement [C-LEVEL-014].
 9. **Optional content.** Place exploration pockets (visible but unreached vistas, sealed doors, branching detours) to raise player expectations [C-LEVEL-009]; expect weaker pattern-driven exploration wherever a loud explicit goal or marker is active, so position pockets before the goal reveal or decouple them from it [C-LEVEL-009].
-10. **Gate the blockout.** Run the checklist: every critical-path decision point has a registered landmark meeting the distinctiveness rules; the aid policy line states type and tradeoff point; the encounter schedule shows peak/valley timing with a minimum trough; every encounter space names its pattern and affordances. Checklist pass is necessary, not sufficient: route residual risk to playtesting [C-LEVEL-017].
+10. **Gate.** Check the relevant route states, decision cues, aid policy and any encounter schedule, affordances and recovery. Record unresolved risks for playtesting [C-LEVEL-017].
 
-Guardrails, condition -> action:
-
-- Layout only works with the minimap open -> do not ship it; fix legibility first, the aid is compensation [C-LEVEL-004, C-LEVEL-005].
-- A landmark would serve three unrelated zones -> do not split its meaning; build three local landmarks or accept the ambiguity knowingly [C-LEVEL-001].
-- Cover pieces are scattered boxes -> do not; place them as waist-high runs connecting fighting positions [C-LEVEL-013].
-- Navigation problems deferred to UI -> do not; a blockout encodes navigation, UI patches it at ship-quality cost [C-LEVEL-004].
-- A scripted wave pops into view -> do not; move the spawn outside the player's current view [C-LEVEL-012].
+If the map is meant to work unaided, inspect it without markers before adding more UI. Keep navigation aids available. Where landmarks compete, simplify the backdrop or distinguish the local turn. Connect cover to fighting positions and keep surprise spawns outside view [C-LEVEL-001] [C-LEVEL-013] [C-LEVEL-012].
 
 ## Failure detection
 
-Diagnose from concrete symptoms before editing:
-
-- More than 30% of first-run playtesters backtrack at the same junction class (T-junctions with similar branches are the usual offender). Diagnosis: the decision point lacks a distinctive adjacent landmark, or two landmarks share a silhouette. Probe: before the turn, ask the tester which way leads on and how they know [C-LEVEL-001].
-- Map opened more than once per minute, or testers walk marker-to-marker ignoring the world. Diagnosis: aid policy on the wrong tradeoff side, or landmark coverage too weak to support unaided travel [C-LEVEL-007].
-- Players hold one doorway while enemies pile at a single visible entrance (spawn-camping pattern). Diagnosis: spawn volumes visible from the hold position and no alternate entries; check against the off-view spawn rule [C-LEVEL-012].
-- Sessions read flat: engagement dips in telemetry and testers describe grinding through fights. Diagnosis: missing troughs; plot intensity against the schedule and look for peaks under 30 s apart or absent 30-45 s relax windows [C-LEVEL-010, C-LEVEL-011].
-- Deaths cluster at first exposure to a sniper line or arena mouth. Diagnosis: the space punishes before it teaches; check whether cover exists within the first exchange distance and whether the pattern's affordances shipped [C-LEVEL-013].
-- Testers call the level samey and exit-route confusion rises late. Diagnosis: self-similar zones or a flow gradient that stops increasing; re-walk the exit path checking monotonic flow [C-LEVEL-004, C-LEVEL-005].
+- A scenic view only works from one spot. Compare the space visible from legal eye positions with what actually fits on screen [C-VISTA-009]. Check both path edges and the reverse approach.
+- Players miss a visible turn or hesitate at forks. Check whether the cue sits outside novice forward center gaze [C-VISTA-016] or what they track in motion [C-VISTA-010]. Do not expect global ambient CCT shifts to cure wrong turns; cut ambiguous decision points first [C-VISTA-015]. Distinguish voluntary exploration from errors before changing aids [C-LEVEL-007].
+- Repeated junctions blur together. Compare silhouettes without props. Change the spatial relationship or local cue before adding more signs [C-LEVEL-001].
+- Players hold one doorway while enemies pile at one visible entrance (spawn-camping): check spawn volumes against the off-view rule and add alternate entries [C-LEVEL-012].
+- Fights feel relentless: plot pressure and recovery against plan and check whether quiet intervals let players see the next space and regroup [C-LEVEL-010] [C-LEVEL-011].
+- Deaths cluster at first exposure to a sniper line or arena mouth: check cover within first exchange distance and whether pattern affordances shipped [C-LEVEL-013].
+- Exit-route confusion rises late: compare similar zones and recheck forward routes or reopened shortcuts [C-LEVEL-004] [C-LAYOUT-008].
 
 ## Corrective actions
 
-Apply one change per iteration, in this order, and retest:
+For a weak view, repair the first failing layer: enclosure or framing for unseen targets, overlap or lighting for merged targets, and action cues for misunderstood targets. Preserve locked constraints. For other failures apply the matching fix and retest.
 
-1. Lost at a junction: add or differentiate that junction's adjacent landmark, first by silhouette, then by contrast, then by prominence [C-LEVEL-001, C-LEVEL-002]. In a repeated grid, change structure (angle a corridor, resize a room) before adding more landmarks [C-LEVEL-003].
-2. Map dependence: move the aid one step toward landmark-based guidance (landmark-anchored directions, named districts, diegetic cues) and retest unaided navigation [C-LEVEL-007, C-LEVEL-008].
-3. Spawn camping: relocate spawn volumes behind approach routes and outside current view, add a second entry, and widen the behind-buffer if turn speed is slow [C-LEVEL-012].
-4. Flat pacing: enforce the trough. Insert a 30-45 s relax window (safe room, quiet traversal, resource pickup) after each peak and cap peak duration near 3-5 s before the fade [C-LEVEL-011]. If pressure cannot be scheduled, shift difficulty into the economy: adjust drops and item placement rather than enemy stats [C-LEVEL-014].
-5. Arena stalls: rebuild the cover chain so each position has a next step, and place resupply behind the fight so advancing means moving through it [C-LEVEL-013].
-6. Sniper deaths at first exposure: shorten the initial sightline or add early cover, then teach the line's existence with a readable cue [C-LEVEL-013, C-LEVEL-002].
+1. Lost at a junction: simplify ambiguous forks before trying ambient color-temperature shifts [C-VISTA-015], differentiate the adjacent landmark by silhouette, contrast and prominence [C-LEVEL-001, C-LEVEL-002], alter structure in repeated grids [C-LEVEL-003], then climb one wayfinding-ladder rung only if needed [C-VISTA-019].
+2. Map dependence: shift aids one step toward landmark guidance (named districts, diegetic cues) and retest unaided navigation [C-LEVEL-007, C-LEVEL-008].
+3. Spawn camping: move spawn volumes off-view behind approach routes, add a second entry and widen behind-buffers for slow turn speeds [C-LEVEL-012].
+4. Flat pacing: add a sheltered transition previewing the next challenge, sized to measured recovery needs, and check whether resupply or geometry forces nonstop fights [C-LEVEL-011] [C-LEVEL-014].
+5. Arena stalls: rebuild the cover chain so each spot has a next step, placing resupply behind the fight [C-LEVEL-013].
+6. First-exposure sniper deaths: shorten the opening sightline or add early cover, then telegraph the line clearly [C-LEVEL-013, C-LEVEL-002].
 
 ## Outputs
 
-A blockout package stored at the project's own designated location: (1) the greybox scene or measured plan drawings; (2) the metric sheet from step 1; (3) a landmark register mapping each critical-path decision point to its landmark and distinctiveness note; (4) the one-line navigation-aid policy with its tradeoff point; (5) the encounter schedule table (window, intensity state, pattern name, spawn constraints); (6) the C-LEVEL-017 checklist result with pass/fail per item and notes routing residual risk to playtest.
+Deliver the requested map, revision or plan. For a blockout include dimensions, route and section, decision cues, aid policy and any encounter schedule. For visual work show the important views or describe the predicted changes. Record the checks and unresolved risks. Follow project output conventions.
 
 ## Verification
 
-Observable checks before handoff: walk the critical path watching only for flow monotonicity [C-LEVEL-005]; for each decision point, confirm from the approach distance that its landmark reads before the turn; confirm no two active landmarks share a silhouette; script or simulate a schedule pass showing every peak followed by a trough in the 30-45 s band with no unplanned back-to-back peaks; confirm spawn volumes lie outside all player-view cones at spawn time [C-LEVEL-012]. Then run a 3-player first-pass playtest counting backtracks, map opens, and first-exposure deaths; treat checklist pass as necessary, not sufficient [C-LEVEL-017].
+Compare the same route and state before and after dressing, pairing top-down plan/visibility maps with evenly spaced eye-level serial vision sequences [C-VISTA-018]. Audit props, materials across lighting states, actors and adjacent biomes in live playable showcase zoos before checking real routes [C-TERRAIN-013]. Include the least favorable viewpoint alongside the intended reveal, verify low and high settings preserve required cues [C-VISTA-008], and test reactive tension lighting with veteran players [C-VISTA-014]. Confirm return links survive floor, tool and checkpoint changes. For combat, check pacing and spawn visibility from every player [C-LEVEL-012]. Keep predicted, captured and player-observed results separate [C-LEVEL-017].
 
 ## Failure recovery
 
-- Playtest contradicts the landmark plan (lostness unchanged after fixes): stop adding landmarks, move the aid policy one step toward route-highlighting, and retest, since individual landmark reliance differs [C-LEVEL-002, C-LEVEL-006].
-- Engine lacks dynamic spawn infrastructure: convert the adaptive loop into a scripted schedule that keeps the peak/valley shape and the off-view rule, and record the downgrade in the blockout document [C-LEVEL-011, C-LEVEL-012].
-- No playable prototype exists to measure movement: block the measurement room first; do not copy dimensions from memory of another game.
-- Evidence contradicts a pattern's assumed cause-effect (a gallery does not slow anyone): rename the space to the pattern it actually plays as and re-place it; patterns are compositional defaults, not guarantees [C-LEVEL-013].
-- Horror level where disorientation is the goal: exempt it from landmark-saturation steps, keep the pacing steps, and add safety valves (regroup points, audio breadcrumbs) tested with players [C-LEVEL-004].
-- A previously passing level regresses after edits: re-run the checklist and the flow walk, then bisect the edit that broke monotonic flow or landmark coverage [C-LEVEL-005, C-LEVEL-017].
+- Playtest contradicts landmarks (lostness persists): stop adding landmarks, step one rung toward route-highlighting and retest, since landmark reliance varies by player [C-LEVEL-002, C-LEVEL-006].
+- No dynamic spawn system: downgrade to a scripted schedule keeping peaks/valleys and off-view rules; record it in the blockout doc [C-LEVEL-011, C-LEVEL-012].
+- No prototype to measure movement: build the metrics zoo first; never copy dimensions from memory [C-LAYOUT-009].
+- Pattern behaves differently in play (e.g., gallery does not slow players): rename it to what it actually plays as and re-place it [C-LEVEL-013].
+- Horror disorientation goal: skip landmark saturation, keep pacing and add playtested safety valves (regroup points, audio breadcrumbs) [C-LEVEL-004].
+- Regression after edits: rerun the checklist and affected paths to isolate the breaking edit [C-LEVEL-005, C-LEVEL-017].
 
 ## Limitations
 
-- Gate checklist [C-LEVEL-017] is an untested hypothesis; L4D pacing constants (3-5 s peak, 30-45 s trough, 90-180 s mob, 75% behind-spawn) are single-studio defaults [C-LEVEL-010, C-LEVEL-011, C-LEVEL-012].
-- FPS patterns capture shipped intent without controlled effect tests [C-LEVEL-013]; step 1 ratios are craft starting values; landmark dose, goal-competition, and urban-transfer caveats apply [C-LEVEL-001, C-LEVEL-009, C-LEVEL-015, C-LEVEL-016].
+- Gate checklist [C-LEVEL-017] is an untested hypothesis; L4D pacing constants (3-5 s peak, 30-45 s trough, 90-180 s mob, 75% behind-spawn) are examples from one production [C-LEVEL-010, C-LEVEL-011, C-LEVEL-012].
+- FPS patterns capture shipped intent without controlled effect tests [C-LEVEL-013]; landmark dose, goal-competition, and urban-transfer caveats apply [C-LEVEL-001, C-LEVEL-009, C-LEVEL-015, C-LEVEL-016].
 - Detailed notes: [references/evidence-notes.md](references/evidence-notes.md).
 
 ## Evidence
 
-See [references/evidence-notes.md](references/evidence-notes.md) for methodology, read depth, and caveats.
+- Scene choices combine studio accounts, a limited portal-search experiment and an untested composition exercise. See [Composing playable spaces](references/scene-composition.md) for scope and adaptations.
+- LAYOUT, VISTA, TERRAIN and CAMERA combine production accounts, empirical/benchmark spatial and perceptual studies (with VR/urban/small-n transfer caveats) and engine documentation. Worked designs and review sequences are proposals. See [evidence notes](references/evidence-notes.md) for stream limits and LEVEL claims.
 - Empirical: [C-LEVEL-007] (med), [C-LEVEL-008] (med), [C-LEVEL-016] (low).
 - Benchmark: [C-LEVEL-001], [C-LEVEL-002], [C-LEVEL-004], [C-LEVEL-006], [C-LEVEL-009] (med).
 - Professionally documented: [C-LEVEL-003], [C-LEVEL-005], [C-LEVEL-010], [C-LEVEL-011], [C-LEVEL-012], [C-LEVEL-013], [C-LEVEL-014] (med).

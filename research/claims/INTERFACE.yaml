@@ -1,0 +1,83 @@
+- id: C-INTERFACE-001
+  claim: "For FPS reload timing, compare a numeric counter on the weapon with a HUD counter. For escape at a precise health threshold, include numeric HUD health. Measure each decision separately."
+  domain: ux_hci
+  category: empirically_supported
+  supports: [S-INTERFACE-001]
+  qualifies: []
+  methodology: "Within-participant FPS display comparisons using reload behavior (20 participants) and threshold escape (24)."
+  confidence: medium
+  conditions: "Comparable FPS tasks with visible weapons and exact thresholds."
+  limitations: "No independent contradiction located. Preferences and measured success diverged for health, weapon matching showed no significant performance difference, and placement alone was not isolated. Other genres, visual appeal and immersion remain open."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-INTERFACE-002
+  claim: "Group commands by the decision players make and choose a menu shape that suits both the input and the game's organizing structure. Keep common contextual actions near the selected subject."
+  domain: ux_hci
+  category: professionally_documented
+  supports: [S-INTERFACE-002]
+  qualifies: [S-INTERFACE-006]
+  methodology: "Console port account by the lead designer, qualified by a separate touch adaptation demonstration."
+  confidence: medium
+  conditions: "Reworking a complex selection interface or adapting it to a new input."
+  limitations: "A wheel suited stick direction and a radial city. Touch gesture conflicts and long comparison lists can warrant different structures. No controlled advantage reported."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-INTERFACE-003
+  claim: "Choose a focal subject for each menu state and use scale, alignment, silhouette and negative space to show its relationship to other subjects. Remove competing ornament and recheck access to actions."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-INTERFACE-003]
+  qualifies: [S-INTERFACE-002]
+  methodology: "Synthesis of a lobby and team screen redesign account with a strategy port that retained a large command set."
+  confidence: medium
+  conditions: "Composing front-end screens, selection flows and results."
+  limitations: "The specific compositional choices are design judgments. Dense comparisons can need many visible options. No appeal or task-completion improvement established."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-INTERFACE-004
+  claim: "When expressive lettering carries the art direction, provide a readable type treatment that can suppress writing effects. Preserve speaker or state meaning with a separate label or shape."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-INTERFACE-004, S-UX-001]
+  qualifies: [S-UX-003]
+  methodology: "Publisher feature description and platform text guidance. The redundant identity cue is a design inference."
+  confidence: medium
+  conditions: "Stylized dialogue, headings and labels in interfaces."
+  limitations: "Subtitle-specific standards still apply. The example provides no evidence for a particular typeface, script or readability improvement."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-INTERFACE-005
+  claim: "Keep the currently focused item visibly marked and on screen. Restrict focus to visible interactive elements in the active modal while it is open."
+  domain: ux_hci
+  category: technically_verified
+  supports: [S-INTERFACE-005]
+  qualifies: []
+  methodology: "Xbox UI focus guidance and illustrated examples."
+  confidence: medium
+  conditions: "Menus with keyboard, controller or other sequential focus."
+  limitations: "No counterexample located. The archived guideline describes expected behavior, without a user study or proof of compliance on any target build."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-INTERFACE-006
+  claim: "For touch, reserve gesture paths, map simultaneous actions to reachable regions, update the glyph when the action changes, and show press feedback beyond the fingertip when it covers the button."
+  domain: ux_hci
+  category: professionally_documented
+  supports: [S-INTERFACE-006]
+  qualifies: [S-INTERFACE-002]
+  methodology: "WWDC game adaptation demonstration contrasted with controller-specific menu redesign."
+  confidence: medium
+  conditions: "Direct touch during live gameplay where hands obscure content."
+  limitations: "Controller layouts have different affordances. Thumb reach depends on grip, device and ability. Verify on the intended hardware."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27

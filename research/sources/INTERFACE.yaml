@@ -1,0 +1,66 @@
+- id: S-INTERFACE-001
+  title: "An empirical comparison of first-person shooter information displays: HUDs, diegetic displays, and spatial representations"
+  authors: ["Peacocke, M.", "Teather, R. J.", "Carette, J.", "MacKenzie, I. S.", "McArthur, V."]
+  year: 2018
+  venue: "Entertainment Computing 26, 41–58"
+  url: "https://www.csit.carleton.ca/~rteather/pdfs/Entertainment-Computing-HUDS.pdf"
+  doi: "10.1016/j.entcom.2018.01.003"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Four isolated FPS tasks. Ammo (n=20) favored a number near the weapon. Numeric HUD health favored successful escape (n=24). The same 24 had no significant weapon display performance difference despite preferences. Section 8 reports inconsistent navigation group counts."
+
+- id: S-INTERFACE-002
+  title: "Adapting Frostpunk’s Complex City-Building for PS4, Out Tomorrow"
+  authors: ["Stokalski, K."]
+  year: 2019
+  venue: "PlayStation.Blog, 11 bit studios developer account"
+  url: "https://blog.playstation.com/2019/10/10/adapting-frostpunks-complex-city-building-for-ps4-out-tomorrow/"
+  evidence_type: postmortem
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Lead designer describes regrouping building commands for sticks and shoulders, tying radial selection to city form and bringing worker assignment to the building. No comparative results."
+
+- id: S-INTERFACE-003
+  title: "Preview the future of VALORANT’s interface"
+  authors: ["Riot Games"]
+  year: 2022
+  venue: "VALORANT Game Updates"
+  url: "https://playvalorant.com/en-us/news/game-updates/preview-the-future-of-valorant-s-interface/"
+  evidence_type: postmortem
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Team retrospective on front-end design decisions and preview of planned releases. Lobby hierarchy, mirrored team banners and MVP composition are design intentions. The authors acknowledge potential functionality loss."
+
+- id: S-INTERFACE-004
+  title: "Xbox Celebrates the Disability Communities with New Accessibility Updates"
+  authors: ["Xbox"]
+  year: 2022
+  venue: "Xbox Wire, Pentiment accessibility feature description"
+  url: "https://news.xbox.com/en-us/2022/10/13/xbox-accessibility-showcase-2022/?amp=&ver=3.7.1"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Publisher documents customizable typography including a simpler reading mode that removes some typefaces and writing effects. A pre-release feature description without user measurements."
+
+- id: S-INTERFACE-005
+  title: "XBOX Accessibility Guideline 113: UI focus handling"
+  authors: ["Microsoft"]
+  year: 2026
+  venue: "Microsoft Learn, Xbox Accessibility Guidelines archive"
+  url: "https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/113"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Archive dated December 2, 2026. Visible focus, combined border and weight treatments, containment in active dialogs. Recheck current guidance for certification."
+
+- id: S-INTERFACE-006
+  title: "Design advanced games for Apple platforms"
+  authors: ["Apple"]
+  year: 2024
+  venue: "WWDC24 session 10085, transcript"
+  url: "https://developer.apple.com/videos/play/wwdc2024/10085/?time=142"
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Touch walkthrough includes gesture regions, concurrent thumb actions, context glyphs, cooldowns and visible press feedback outside the finger. Assumes particular handheld grips."

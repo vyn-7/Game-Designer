@@ -12,6 +12,28 @@ evaluation tools for AI assisted game design and development.
 
 </div>
 
+## Visual design for games
+
+Start with the [game design router](skills/game-design-router/SKILL.md). When
+building a game, it calls for a visual direction even if the prompt only
+describes the mechanic. Use the guides directly for a single screen or scene.
+
+| Design decision | Guide |
+| --- | --- |
+| How should light, material and motion reveal what the player can do? | [Shading and rendering](skills/art-direction-readability/references/rendering.md) |
+| Which information belongs on a tool, in the world or on the HUD? | [Game UI and menu composition](skills/ui-ux-readability/references/interface-composition.md) |
+| How should a map's layout, metrics, cover and chokepoints shape decisions? | [Map layout, metrics and cover](skills/level-blockout-encounters/references/map-layout.md) |
+| How do I stage readable vistas, depth layers, value hierarchy and functional lighting? | [Playable views and functional lighting](skills/level-blockout-encounters/references/playable-views.md) |
+| How should terrain, roads, foliage, modular kits and 3D skyboxes read in play? | [Environment art and terrain](skills/level-blockout-encounters/references/environment-art.md) |
+| How should camera FOV, scrolling, isometric sorting and occlusion cutouts protect play? | [Camera composition and occlusion](skills/level-blockout-encounters/references/camera-composition.md) |
+| How can two places share an art style and still feel distinct? | [Map composition and environmental storytelling](skills/level-blockout-encounters/references/scene-composition.md) |
+
+For example, a fishing game about line tension might show the rod bending
+against a quiet patch of water. A game about identifying fish might hold
+the camera below the surface and put fin profiles side by side. The player’s
+decision changes the camera, shading and interface before a palette is chosen.
+The skills preserve requested styles and limit narrow fixes to the affected parts.
+
 ## Status
 
 Experimental project.

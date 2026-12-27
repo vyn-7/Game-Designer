@@ -169,3 +169,38 @@ set of possible plays. A successful fix alone cannot earn diagnosis credit.
 When observations support multiple causes, accept uncertainty and require
 probes that distinguish the causes. Keep the [screening rule](../eval/pilot-v6.yaml)
 fixed across the four cases. Report grader controls separately from agent runs.
+
+## D-015 · Choose visual direction from the playable moment
+
+On 2026-12-27 the router began treating visual direction as part of creating
+a playable game. Earlier checks could accept a readable screen while leaving
+its composition unrelated to the game. The art, UI and map specialists now
+compare ways to depict the same action within the brief. Detailed techniques
+load on demand. A narrow repair preserves the surrounding design.
+
+Routing checks cover discovery and exclusions. Use the [cross-game review](VISUAL_GAMEPLAY_ASSESSMENT.md#7-cross-game-review)
+to investigate reuse, legibility and appeal separately. These design exercises
+remain hypotheses pending comparative artifact and player evidence.
+
+## D-016 · Expand map layout, environment art, playable views and camera research
+
+- Date: 2026-12-27
+- Status: accepted
+- Decision: Deepen the `LAYOUT` (16 sources / 15 claims), `VISTA` (21+1 shared sources / 20 claims),
+  `TERRAIN` (13 sources / 13 claims) and `CAMERA` (13 sources / 11 claims) research streams with
+  primary peer-reviewed studies, engine documentation and studio craft references; integrate the
+  specific rules into `level-blockout-encounters` (and its on-demand `references/*.md` guides) plus
+  environment-readability cross-links in `art-direction-readability`, while keeping both `SKILL.md`
+  files below the 16,000-character cross-harness cap and updating router catalog version 8.
+- Reason: Earlier visual expansion lacked specific map metrics, circulation/verticality/cover rules,
+  space-syntax visibility and 3D multi-floor checks, 4-pass functional lighting, readable darkness,
+  empirical CCT/eye-gaze/occlusion findings, value/rest-area rules, district grammars, 3D skyboxes
+  and live showcase zoos.
+- Consequences: All 232 sources and 221 claims pass strict schema and traceability checks, and
+  domain-specific routing triggers cover map visuals, vistas, terrain, cover and camera occlusion
+  without loosening narrow-task exclusions. Empirical transfer caveats (architectural VGA, urban 3D
+  flows, VR-only distance meta-analysis, small-n FPS eye tracking, passive-clip occlusion tests) are
+  recorded in `evidence-notes.md` and `docs/LIMITATIONS.md`; all worked workflows remain untested
+  proposals pending paired evaluation and playtests.
+- Revisit: After running comparative artifact or playtest evaluations on map-visual and view-design
+  benchmark cases.

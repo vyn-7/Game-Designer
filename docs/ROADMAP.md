@@ -1,6 +1,6 @@
 # Roadmap and coverage targets
 
-Updated: 2026-12-26. This roadmap separates completed work, work in progress, and planned work.
+Updated: 2026-12-27. This roadmap separates completed work, work in progress, and planned work.
 It is a plan, not evidence of completion.
 
 ## Phase 0: Foundations (completed in this snapshot)
@@ -28,14 +28,23 @@ It is a plan, not evidence of completion.
   asset pipeline budgets, multiplayer/social, playtesting/analytics, production/iteration,
   procedural generation, implementation QA, game concept brief). Every skill cites claim ids,
   carries the D-003 precedence/boundary/fallback clauses, and passes the validator with 0 errors;
-  all are within the ~5000-token context budget (largest: horror-suspense-design ~4335 est).
+  all are within the ~5000-token context budget.
   Claim `used_by` backfilled from actual skill citations (106 blocks).
 - Entry router and 14 specialists present. Router regression tests pass.
   The [routing diagnostic](../bench/COVERAGE.md) retrieved every listed target on 114/124
   pilot prompts. Review remaining misses and context cost before release.
 
-- Status: every skill `candidate` or `experimental` per D-004 (art-direction-readability,
-  asset-pipeline-budgets, game-concept-brief are experimental: no dedicated research stream).
+- The 2026-12-27 visual and map-design expansion adds [RENDER](../research/syntheses/RENDER.md)
+  (10 sources, 12 claims), [INTERFACE](../research/syntheses/INTERFACE.md)
+  (6 sources, 6 claims), [SCENE](../research/syntheses/SCENE.md) (7 sources,
+  6 claims), [LAYOUT](../research/syntheses/LAYOUT.md) (16 sources, 15 claims),
+  [VISTA](../research/syntheses/VISTA.md) (21 sources plus one shared TERRAIN source, 20 claims),
+  [TERRAIN](../research/syntheses/TERRAIN.md) (13 sources, 13 claims) and
+  [CAMERA](../research/syntheses/CAMERA.md) (13 sources, 11 claims), bringing the
+  validated corpus to 232 sources and 221 claims. Cross-game comparisons and player
+  evaluation remain open.
+- Status: every skill `candidate` or `experimental` per D-004. Art direction,
+  asset pipeline budgets and game concept brief remain experimental.
   Preliminary attempts are recorded in [Results](RESULTS.md). Gates 5 and 6 remain open.
 
 - Router catalog token estimates updated to measured values.

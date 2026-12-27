@@ -56,6 +56,39 @@ def test_genre_compatibility_is_not_a_request_for_a_specialist():
     assert ids(ss.select_skills({"genre": "rpg", "task_type": "ui_ux"})) == ["ui-ux-readability"]
 
 
+def test_visual_creation_and_revision():
+    for query, specialist in [
+        ("Build a game about repairing airships", "art-direction-readability"),
+        ("Compare shading for the hull", "art-direction-readability"),
+        ("Our materials all look plastic", "art-direction-readability"),
+        ("Try cel shading on the pilot", "art-direction-readability"),
+        ("Design a GUI for a handheld game", "ui-ux-readability"),
+        ("The menus look generic", "ui-ux-readability"),
+        ("All the rooms look the same", "level-blockout-encounters"),
+        ("Create a map for a downhill race", "level-blockout-encounters"),
+        ("Design playable views and skyline vistas for a coastal map", "level-blockout-encounters"),
+        ("Fix cover placement and chokepoints on a three-lane map", "level-blockout-encounters"),
+        ("Improve third-person camera occlusion and cutaway framing", "level-blockout-encounters"),
+        ("Sculpt terrain landforms and fix modular kit seams", "level-blockout-encounters"),
+        ("Set up functional lighting and a 3d skybox for the harbor district", "level-blockout-encounters"),
+    ]:
+        assert specialist in ids(ss.select_skills({"query": query})), query
+
+
+def test_visual_routing_respects_narrow_tasks():
+    assert "level-blockout-encounters" not in ids(ss.select_skills(
+        {"query": "Design a warning and map each requirement to a test"}))
+    for query in ["Check SQL database views for user login",
+                  "Measure camera battery drain on mobile devices"]:
+        assert "level-blockout-encounters" not in ids(ss.select_skills({"query": query})), query
+    assert ids(ss.select_skills({"task_type": "ui_ux", "query": "Fix subtitle clipping"})) == [
+        "ui-ux-readability"
+    ]
+    for query in ["Build a save system for my game", "Profile GPU time for smoke particles",
+                  "No cel shading", "Calculate a crafting recipe for my platformer"]:
+        assert "art-direction-readability" not in ids(ss.select_skills({"query": query})), query
+
+
 def test_short_terms_phrases_and_exclusions():
     assert ids(ss.select_skills({"query": "UI"})) == ["ui-ux-readability"]
     assert ids(ss.select_skills({"query": "screen-shake"})) == ["game-feel-juice"]

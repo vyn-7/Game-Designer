@@ -1,0 +1,144 @@
+- id: S-CAMERA-001
+  title: "Scroll Back: The Theory and Practice of Cameras in Side-Scrollers"
+  authors: ["Itay Keren"]
+  year: 2015
+  venue: "Game Developer, adapted GDC talk"
+  url: https://www.gamedeveloper.com/design/scroll-back-the-theory-and-practice-of-cameras-in-side-scrollers
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Comparative observations of camera windows, platform snapping, direction thresholds and aiming. Behaviors inferred from examples."
+
+- id: S-CAMERA-002
+  title: "Position Composer"
+  authors: ["Unity Technologies"]
+  year: n.d.
+  venue: "Cinemachine 3.1.8"
+  url: https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachinePositionComposer.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Screen position, dead zones and the tradeoff between noisy prediction and smoothing lag."
+
+- id: S-CAMERA-003
+  title: "Cinemachine Confiner 2D"
+  authors: ["Unity Technologies"]
+  year: n.d.
+  venue: "Cinemachine 3.1.8"
+  url: https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachineConfiner2D.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Polygon confinement accounts for view size and aspect when looking perpendicular to its plane. Oversized windows are a special case."
+
+- id: S-CAMERA-004
+  title: "2D Parallax"
+  authors: ["Godot Engine contributors"]
+  year: n.d.
+  venue: "Godot Engine stable documentation"
+  url: https://docs.godotengine.org/en/stable/tutorials/2d/2d_parallax.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Scroll scale, repeat size and zoom coverage. Parameter semantics are engine specific."
+
+- id: S-CAMERA-005
+  title: "Camera3D"
+  authors: ["Godot Engine contributors"]
+  year: n.d.
+  venue: "Godot Engine stable documentation"
+  url: https://docs.godotengine.org/en/stable/classes/class_camera3d.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Orthographic versus perspective projection, distance and apparent size."
+
+- id: S-CAMERA-006
+  title: "Add 3D height to an isometric tilemap"
+  authors: ["Unity Technologies"]
+  year: n.d.
+  venue: "Unity 6.0 User Manual"
+  url: https://docs.unity.com/en-us/engine/6000.0/manual/unity2d/tilemaps/isometric-tilemap/tilemap-renderer-isometric-modes
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Multiple tilemaps or Z as Y. Sort axis depends on cell dimensions. Limited to this renderer."
+
+- id: S-CAMERA-007
+  title: "Jan(im)uary"
+  authors: ["The Indie Stone"]
+  year: 2019
+  venue: "Project Zomboid development blog"
+  url: https://projectzomboid.com/blog/news/2019/01/janimuary/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Retrospective on cutaway work in progress. Reports remaining concerns with doors and furniture. No performance comparison."
+
+- id: S-CAMERA-008
+  title: "Employing Dynamic Transparency for 3D Occlusion Management: Design Issues and Evaluation"
+  authors: ["Niklas Elmqvist","Ulf Assarsson","Philippas Tsigas"]
+  year: 2007
+  venue: "Lecture Notes in Computer Science 4662, 532–545"
+  url: https://www.cs.au.dk/~elm/pdf/dyntrans.pdf
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Abstract and methods. Sixteen participants, four perceptual tasks, counterbalanced transparency conditions. No gameplay test. Full results pages unavailable on follow-up."
+
+- id: S-CAMERA-009
+  title: "Clarity in League"
+  authors: ["bananaband1t"]
+  year: 2021
+  venue: "Riot Games, League of Legends Dev"
+  url: https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Retrospective on champion readability, effect hierarchy and attack boundaries fading at onset. Applying these to terrain is a design inference."
+
+- id: S-CAMERA-010
+  title: "Real-Time Cameras - Navigation and Occlusion"
+  authors: ["Mark Haigh-Hutchinson"]
+  year: 2009
+  venue: "Game Developer book excerpt"
+  url: https://www.gamedeveloper.com/design/real-time-cameras---navigation-and-occlusion
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Raycast failures through small openings, separate camera collision meshes, sampling and cost."
+
+- id: S-CAMERA-011
+  title: "Distance perception in virtual reality: A meta-analysis of the effect of head-mounted display characteristics"
+  authors: ["Jonathan W. Kelly"]
+  year: 2022
+  venue: "IEEE Transactions on Visualization and Computer Graphics (PsyArXiv preprint)"
+  url: https://www.psyarxiv.org/preprint/6fps2/v1.pdf
+  doi: "10.1109/tvcg.2022.3196606"
+  evidence_type: systematic_review
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Meta-analysis of 137 data points from 61 publications across 20 HMDs in action space (arm's reach to 30 m): mean judged distance is 73.48% of modeled distance (95% CI [71.17, 75.80]), positively associated with wider FOV (beta = 0.284) and higher pixel density (beta = 1.032) and negatively with display weight; reviews experimental evidence that narrowing horizontal FOV worsens distance compression. VR/HMD corpus; desktop transfer requires qualification."
+
+- id: S-CAMERA-012
+  title: "Research on Measures Against Occlusion for Improving Visibility in Video Games"
+  authors: ["Suzuka Jikihara", "Hiroto Inoue", "Nobuji Tetsutani"]
+  year: 2024
+  venue: "Transactions of Japan Society of Kansei Engineering 23(1), 61-68"
+  url: https://www.jstage.jst.go.jp/article/jjske/23/1/23_TJSKE-D-23-00064/_pdf
+  doi: "10.5057/jjske.TJSKE-D-23-00064"
+  evidence_type: peer_reviewed
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Within-subjects Scheffe paired comparisons and eye-blink counts (n = 18) on Unity 3rd-person clips (3 m boom, 18 deg elevation, 0.2 s alpha transition) at slow (2 m/s, 60 deg/s) and fast (4 m/s, 120 deg/s) motion comparing no mitigation (B1), textured semi-transparent occluder (B2), and edge/texture-stripped semi-transparent silhouette occluder (B3). At slow speed B3 significantly beat B1 and B2 on visibility, overall impression, and blink reduction (-17% vs B2), with lower perceived impact; at fast speed B2 and B3 were comparable. Passive video viewing rather than live control."
+
+- id: S-CAMERA-013
+  title: "Camera.fieldOfView and Camera.VerticalToHorizontalFieldOfView"
+  authors: ["Unity Technologies"]
+  year: 2026
+  venue: "Unity 6000.0 Scripting Reference"
+  url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/camera/fieldofview
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Documents that Camera.fieldOfView sets vertical FOV in perspective mode while horizontal FOV varies with viewport aspect ratio (convertible via VerticalToHorizontalFieldOfView), and is ignored in orthographic mode or fixed-FOV VR SDKs."

@@ -1,0 +1,71 @@
+- id: S-SCENE-001
+  title: "The Birth of Ascent"
+  authors: ["Chris Carney", "Salvatore Garrozzo"]
+  year: 2020
+  venue: "Riot Games, VALORANT Dev"
+  url: https://playvalorant.com/en-gb/news/dev/the-birth-of-ascent/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Level designers on prototyping connections, sightlines, clean backgrounds and orientation features. One tactical map."
+- id: S-SCENE-002
+  title: "The Art of VALORANT Map Environments"
+  authors: ["Lydia Zanotti"]
+  year: 2020
+  venue: "Riot Games, VALORANT Dev"
+  url: https://playvalorant.com/en-us/news/dev/the-art-of-valorant-map-environments/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Environment artist describes maintaining collision, limiting material contrast, lighting contested corners and moving details outside the action on Icebox. Same production team as S-SCENE-001."
+- id: S-SCENE-003
+  title: "Crafting the world of Tsushima"
+  authors: ["Joanna Wang"]
+  year: 2020
+  venue: "PlayStation.Blog, Sucker Punch"
+  url: https://blog.playstation.com/2020/07/09/crafting-the-world-of-tsushima/
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Environment art lead's written production account of limiting foliage variety and texture noise within biomes, and coordinating wind cues. Describes artistic intent."
+- id: S-SCENE-004
+  title: "From brush to blade: The concept art process behind Ghost of Tsushima"
+  authors: ["Ian Jun Wei Chiew"]
+  year: 2020
+  venue: "PlayStation.Blog, Sucker Punch"
+  url: https://blog.playstation.com/2020/10/26/from-brush-to-blade-the-concept-art-process-behind-ghost-of-tsushima/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Environments section on the architectural rules, function and props of towns, and visible changes caused by occupation. No test of player interpretation."
+- id: S-SCENE-005
+  title: "How stunning visual effects bring Ghost of Tsushima to life"
+  authors: ["Matt Vainio"]
+  year: 2021
+  venue: "PlayStation.Blog, Sucker Punch"
+  url: https://blog.playstation.com/2021/01/12/how-stunning-visual-effects-bring-ghost-of-tsushima-to-life/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "VFX lead on objective bearing, biome masks and the failure of falling leaves to enter view at riding speed. Same title as S-SCENE-003 and S-SCENE-004."
+- id: S-SCENE-006
+  title: "The Last of Us developers, HBO creators on building the world around Joel and Ellie"
+  authors: ["Jonathon Dornbush"]
+  year: 2023
+  venue: "PlayStation.Blog, Naughty Dog"
+  url: https://blog.playstation.com/2023/02/07/the-last-of-us-developers-hbo-creators-on-building-the-world-around-joel-and-ellie/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Game art director's account of isolation, control and regrowth through changes in vegetation and lighting between two locations. TV adaptation material excluded."
+- id: S-SCENE-007
+  title: "The Effectiveness of Visual Attention Patterns in the Process of Spatial Exploration in a 3D Video Game Environment"
+  authors: ["Bartosz Krukowski", "Mateusz Zawisza", "Aneta Wiśniewska", "Adam Wojciechowski", "Rafał Szrajber"]
+  year: 2025
+  venue: "ICCS 2025, camera-ready paper"
+  url: https://www.iccs-meeting.org/archive/iccs2025/papers/159120061.pdf
+  doi: "10.1007/978-3-031-97573-8_5"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "36 participants searched for portals in homogeneous grayscale forests with varying cue strengths. Fixed weak-to-strong order confounds learning with intensity."

@@ -7,7 +7,7 @@ Moved from `SKILL.md` to stay under the 16,000-character cross-harness read cap.
 - All numbers are platform-relative guidelines, not measured perceptual constants: XAG px tables, Apple pt tables, and WCAG CSS px do not share a unit system, so no universal readable size exists [C-UX-001].
 - Web-origin downgrades per CONVENTIONS: 200% scaling (WCAG 1.4.4), spacing ratios (WCAG 1.4.12), 24px targets (WCAG 2.5.8), and the contrast tiers are web-scoped rules that platform holders codified for games; no game-specific study validates the exact thresholds [C-UX-002, C-UX-003, C-UX-004, C-UX-010].
 - Subtitle reading-speed caps are broadcast-derived (160-180 wpm live TV); transfer to game dialogue is an open question in the register [C-UX-005].
-- HUD layout evidence is one snippet-depth study; use it only to justify A/B tests, never to prescribe layouts [C-UX-013].
+- The original HUD study [C-UX-013] is snippet-depth. The additional FPS experiments [C-INTERFACE-001] address specific decisions. Neither sets a universal layout.
 - The top-four barrier order is complaint popularity, not need prevalence [C-UX-012].
 - The three-failure-point model is a 2010/2011 survey; modern assistive hardware is outside its scope [C-UX-014].
 - Photosensitivity guidance here is professional caution, not a claim in this register.

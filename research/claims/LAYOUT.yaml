@@ -1,0 +1,209 @@
+- id: C-LAYOUT-001
+  claim: "Choose a spatial question for each open layout and test competing shapes against it before dressing the map."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-LAYOUT-001, S-LAYOUT-002]
+  qualifies: [S-LAYOUT-003]
+  methodology: "Designers describe goals, rejected blockouts and revisions in two tactical maps."
+  confidence: medium
+  conditions: "An original layout where route structure should change play."
+  limitations: "Two accounts from one team. Improvisational games may deliberately support outcomes beyond a single question."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-002
+  claim: "When an overlook draws play away from the objective, limit what it sees and connect it directly to the space it controls. Test both access and descent."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-LAYOUT-001]
+  qualifies: [S-LAYOUT-003]
+  methodology: "One production account of dividing a central tower and reconnecting overlooks."
+  confidence: medium
+  conditions: "Contested elevated positions in objective play."
+  limitations: "A dominant position may be intentional. Indirect movement tools can bypass authored links."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-003
+  claim: "For a pincer layout, try blocking the defending side's main transfer path after commitment. If this strands defenders, prototype a less exposed rotation or a contestable staging area."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-LAYOUT-002]
+  qualifies: [S-LAYOUT-001]
+  methodology: "Post-plant failure and alternate defender routing on one map."
+  confidence: medium
+  conditions: "Attackers can approach from both sides and hold route denial tools."
+  limitations: "Too many connections may concentrate play in a new bottleneck. The appropriate amount of risk depends on the mode."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-004
+  claim: "When repeat travel becomes a chore, preview a closed connection and open it from the far side, or provide reusable transit between distant regions."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-LAYOUT-004, S-LAYOUT-005]
+  qualifies: []
+  methodology: "Two designer accounts of 2D shortcut placement and return routes."
+  confidence: medium
+  conditions: "Revisits are expected and a full repeat journey serves little purpose."
+  limitations: "No opposing result found in the sample. The same mechanism repeated everywhere can become redundant or visually intrusive."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-005
+  claim: "In a top-down puzzle region, try a teaching route with looping challenges and persist the states that enable return travel."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-LAYOUT-005]
+  qualifies: [S-LAYOUT-004]
+  methodology: "Demo implementation and planned loops in one development account."
+  confidence: medium
+  conditions: "A shared mechanic must be introduced before independent exploration."
+  limitations: "The account describes limited informal testing. Some exploration games deliberately allow a different teaching order."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-006
+  claim: "For generated regions with authored progression, specify required connections and room purposes first. Vary the route structure and available movement space by district before sampling rooms."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-LAYOUT-006]
+  qualifies: [S-LAYOUT-005]
+  methodology: "Development account of biome graphs, constrained room selection and clearance in Dead Cells."
+  confidence: medium
+  conditions: "Replaying a region should preserve its character while varying rooms."
+  limitations: "Different games may hand-place each room. A matching connector count cannot establish reachability or survivability."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-007
+  claim: "Where a stair or lift obscures orientation, test a recognizable view from the landing and compare routes taken by newcomers and returning players."
+  domain: level_design
+  category: practitioner_heuristic
+  supports: [S-LAYOUT-007]
+  qualifies: []
+  methodology: "Transfer from observations and architectural analysis in a conference center with six familiar and six unfamiliar visitors."
+  confidence: low
+  conditions: "Multilevel play where the next destination should be understandable."
+  limitations: "No opposing study inspected. Experience and strategy were associated. An intervention or game benefit was never measured."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-008
+  claim: "Recheck required destinations and recovery from each reachable commitment state after changes to tools, locks, traversal direction or persistent shortcuts."
+  domain: level_design
+  category: project_hypothesis
+  supports: [S-LAYOUT-003, S-LAYOUT-004, S-LAYOUT-005, S-LAYOUT-006]
+  qualifies: [S-LAYOUT-001]
+  methodology: "Proposed state audit derived from systemic traversal, puzzle states and district connectivity."
+  confidence: low
+  conditions: "Maps with irreversible choices, revisits, new mobility or generated links."
+  limitations: "Untested as an agent procedure. Dominant sightlines can still make reachable paths effectively unusable. Approved terminal outcomes are exempt."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-009
+  claim: "Separate measured physics metrics from chosen building metrics, build for playable camera scale rather than literal real-world dimensions (e.g., hall width at least twice collision width, 30-35 degree stair slopes with periodic landings), prototype on world-aligned grid textures in a metrics zoo, and treat parameterized level formulas as exploration aids rather than guarantees."
+  domain: level_design
+  category: practitioner_heuristic
+  supports: [S-LAYOUT-011]
+  qualifies: [S-LEVEL-013]
+  methodology: "Cross-engine practitioner synthesis of Doom, Quake, Unity, Unreal, Skyrim, and Psychonauts 2 metric workflows."
+  confidence: medium
+  conditions: "3D blockouts and modular kits where movement feel, sightlines, and scale plausibility must agree before art passing."
+  limitations: "No controlled player experiment; specific numbers vary by genre, camera, avatar speed, and stylized intent."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-010
+  claim: "Separate diegetic circulation (fictional role of routes) from formal circulation (lanes and rotations), cap primary multiplayer lanes at 1-3 with asymmetric risk/reward, and chunk local verticality into at most three distinct floor planes while matching slope and vertical-aim demands to the target input device."
+  domain: level_design
+  category: practitioner_heuristic
+  supports: [S-LAYOUT-008, S-LAYOUT-009, S-LAYOUT-010]
+  qualifies: [S-LAYOUT-003]
+  methodology: "Practitioner typology, circulation, and verticality synthesis across single-player and multiplayer shooter/MOBA maps."
+  confidence: medium
+  conditions: "Action, shooter, stealth, and competitive maps where players coordinate movement or manage vertical aim."
+  limitations: "Exploratory, puzzle, or vertical-climbing games can intentionally exceed three planes or use dense non-lane networks; no empirical lane-count test."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-011
+  claim: "Design cover around movement style (around, with, or through cover): standardize cover heights when cover systems require predictability (e.g., >=1.75 m high, 1.0-1.25 m low, <=0.5 m non-cover), prefer low cover where sightlines and flanking awareness matter, pair directional flankable cover on lanes with freestanding 360-degree cover on contested sites, and invert enemy-exposure layouts between stealth and cover-shooter spaces."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-LAYOUT-012]
+  qualifies: [S-LAYOUT-001]
+  methodology: "Practitioner documentation citing Uncharted 4 cover metrics, Gears of War Gridlock map theory, and Counter-Strike Dust2 angle analysis."
+  confidence: medium
+  conditions: "Combat or stealth arenas where line-of-sight breaks and firing angles determine tactical choices."
+  limitations: "Tactical simulations or masocore games may deliberately use fuzzy cover; open tutorials, bosses, or player-built-cover games may require little or no authored cover."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-012
+  claim: "Balance contested map positions by trading utility, access cost, and player information rather than maximizing utility everywhere; distribute 3-4 chokepoints so no single spot covers every lane, bias cover density higher in PvE than in PvP where player utility supplies cover, and make bold first-pass tuning adjustments (doubling or halving) so playtests detect real effects."
+  domain: difficulty_encounter
+  category: practitioner_heuristic
+  supports: [S-LAYOUT-013, S-LAYOUT-001]
+  qualifies: [S-LAYOUT-002]
+  methodology: "Competitive map balance synthesis drawing on CS:GO de_cache, Split, and game-theory dominant-strategy reasoning."
+  confidence: medium
+  conditions: "Competitive PvP maps and multi-option combat spaces undergoing iterative blockout tuning."
+  limitations: "Asymmetric spectacle or narrative assault maps can intentionally reject parity; perceived fairness must still be verified with playtests."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-013
+  claim: "Analyze eye-level visibility graphs separately from floor-level permeability graphs: use local visual clustering to separate informationally stable rooms (high clustering) from multidirectional decision junctions where moving sheds sightlines (low clustering), and mean visual step depth to locate spaces likely to concentrate traffic."
+  domain: level_design
+  category: empirically_supported
+  supports: [S-LAYOUT-014]
+  qualifies: [S-LEVEL-012, S-LAYOUT-016]
+  methodology: "Peer-reviewed formalization of Visibility Graph Analysis with empirical Tate Gallery room-occupancy regression (R^2 = 0.63 vs no clear fit for Euclidean distance)."
+  confidence: medium
+  conditions: "Plan-level diagnostic review of hubs, junctions, and interior visibility vs walkable access."
+  limitations: "Empirical validation comes from physical architectural spaces, not game playtests; 2D horizontal slices miss multi-floor vertical visibility and game-specific objectives."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-014
+  claim: "Evaluate multi-level indoor/outdoor maps as full 3D movement and angular-turn networks rather than flattened 2D or 2.5D floor plans, checking floor-to-floor body rotation, correspondence across stacked floors, and indoor-outdoor links directly."
+  domain: level_design
+  category: benchmark_supported
+  supports: [S-LAYOUT-016, S-LAYOUT-007]
+  qualifies: [S-LAYOUT-014]
+  methodology: "Four-representation urban benchmark against N = 17,307 pedestrian flow observations (full 3D hybrid model R^2 ~ 0.72; 2D intelligibility index 0.09) plus multi-level stair study."
+  confidence: medium
+  conditions: "Stacked, multi-floor, or interwoven indoor-outdoor 3D levels where vertical transitions govern navigation."
+  limitations: "Derived from real-world Hong Kong volumetric urbanism and one conference center; transfer to game navigation requires in-engine playtesting."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-LAYOUT-015
+  claim: "Screen procedurally generated room layouts with space-syntax connectivity, axial sightlines, and depth metrics across room-size bounds, and place spawns in rooms with 2-3 exits rather than dead ends or central high-traffic hubs."
+  domain: level_design
+  category: benchmark_supported
+  supports: [S-LAYOUT-015, S-LAYOUT-006]
+  qualifies: [S-LAYOUT-014]
+  methodology: "Peer-reviewed Space Syntax evaluation of BSP-generated 2D game levels across 15x15, 25x25, and 35x35 room sizes plus Dead Cells hybrid-graph production account."
+  confidence: medium
+  conditions: "Procedurally generated dungeons, interiors, or arenas with authored spawn and traversal rules."
+  limitations: "Tested computationally on one 2D BSP game without human playtests; room connectivity alone cannot verify encounter fairness or visual readability."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27

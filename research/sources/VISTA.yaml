@@ -1,0 +1,233 @@
+- id: S-VISTA-001
+  title: "Massing"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/blockout/massing
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Additive and subtractive massing, articulation, continuity and the function of a space. Practitioner text."
+
+- id: S-VISTA-002
+  title: "Composition"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/blockout/massing/composition
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Local contrast, approaches and vistas. Questions claims about leading lines in interactive spaces. Unfinished examples."
+
+- id: S-VISTA-003
+  title: "Environment Art Tips From Anthony Vaccaro"
+  authors: ["Anthony Vaccaro"]
+  year: 2016
+  venue: "80 Level interview"
+  url: https://80.lv/articles/environment-art-tips-from-anthony-vaccaro
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Environment artist describes negative space in an underwater wreck and clusters of detail. Design intent."
+
+- id: S-VISTA-004
+  title: "A Cycle of Violence: Composition and Mood in an Organic Environment"
+  authors: ["Daniel Hinckley"]
+  year: 2020
+  venue: "80 Level interview"
+  url: https://80.lv/articles/a-cycle-of-violence-composition-and-mood-in-an-organic-environment
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Portfolio scene. Frame made with trees and buildings, early directional light and fog behind a middle-distance focal point."
+
+- id: S-VISTA-005
+  title: "Call of the Sea features a beautiful, unconventional take on the Lovecraft formula"
+  authors: ["Tatiana Delgado"]
+  year: 2021
+  venue: "Unreal Engine developer interview"
+  url: https://www.unrealengine.com/developer-interviews/call-of-the-sea-features-a-beautiful-unconventional-take-on-the-lovecraft-formula?lang=en-US
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Color script in preproduction, illumination planning per level, baked and dynamic layers. No causal test of emotion."
+
+- id: S-VISTA-006
+  title: "Connecting Visuals to Gameplay at Valve"
+  authors: ["Jason Mitchell"]
+  year: 2008
+  venue: "MIGS"
+  url: https://cdn.steamstatic.com/apps/valve/2008/MIGS08_ConnectingVisualsToGameplay.pdf
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Slides on simplified lighting, silhouettes, lighter fog behind infected and the flashlight tied to player action."
+
+- id: S-VISTA-007
+  title: "Sky Atmosphere Component in Unreal Engine"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 documentation"
+  url: https://dev.epicgames.com/documentation/en-us/unreal-engine/sky-atmosphere-component-in-unreal-engine
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Mie scattering, anisotropy and aerial perspective distance scale. Engine controls and directionality, no universal art settings."
+
+- id: S-VISTA-008
+  title: "VALORANT Shaders and Gameplay Clarity"
+  authors: ["Brandon Wang"]
+  year: 2020
+  venue: "Riot Games Tech Blog"
+  url: https://www.riotgames.com/en/news/valorant-shaders-and-gameplay-clarity
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Rendering engineer describes omitting dynamic shadows in playable areas to preserve competitive information across settings."
+
+- id: S-VISTA-009
+  title: "Automated Isovist Computation for Minecraft"
+  authors: ["Jean-Baptiste Hervé","Christoph Salge"]
+  year: 2022
+  venue: "FDG 2022, author manuscript arXiv:2204.03752v1"
+  url: https://arxiv.org/html/2204.03752
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Sections 5 and 6. Visibility sampling on standable surfaces for 20 entries on two maps. Correlations with generator ratings, possible polish confound. Author order as in manuscript."
+
+- id: S-VISTA-010
+  title: "Game Design Guided by Visual Attention"
+  authors: ["Li Jie","James J. Clark"]
+  year: 2007
+  venue: "ICEC 2007"
+  url: https://www.cim.mcgill.ca/~clark/vmrl/web-content/papers/jjclark_icec_2007.pdf
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Six graduate students in fixation and pursuit experiment. Flashed target response differs with direction of pursuit. No 3D wayfinding test."
+
+- id: S-VISTA-011
+  title: "Lighting"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/lighting
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Four-pass functional lighting workflow (global, wayfinding, gameplay, mood), D6 spatial lighting patterns vs cinematic three-point lighting, motivated light fixtures, and keeping diffuse albedos in 50-100% brightness so bounced light remains legible."
+
+- id: S-VISTA-012
+  title: "Lighting for darkness"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/lighting/darkness
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "'Hollywood darkness' convention: evoke night with contrast, specular/rim separation, directional ambient, varied cool/purple/yellow shadow hues and brighter horizons rather than pitch-black crush or dark albedos, except when flashlight horror demands true blackness."
+
+- id: S-VISTA-013
+  title: "Wayfinding"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/blockout/wayfinding
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Four-tier wayfinding certainty ladder (subtle, coarse, situational, direct), three gaze/movement observations (players rarely look up unprompted, look where moving, notice contrast), and anti-wayfinding / route-finding tradeoffs."
+
+- id: S-VISTA-014
+  title: "Prospect-refuge"
+  authors: ["The Level Design Book contributors"]
+  year: n.d.
+  venue: "The Level Design Book"
+  url: https://book.leveldesignbook.com/process/blockout/massing/prospect-refuge
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Critique of evolutionary prospect-refuge assumptions in games; replaces vague prospect/refuge labels with sightline/vista, enclosure/cover, and dynamic game-state safety (citing Elden Ring boss arena turning safe post-victory)."
+
+- id: S-VISTA-015
+  title: "Composition in Level Design"
+  authors: ["Mateusz Piaskiewicz"]
+  year: 2014
+  venue: "Game Developer (originally LEVEL-DESIGN.org)"
+  url: https://www.gamedeveloper.com/design/composition-in-level-design
+  evidence_type: community
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Practitioner breakdown of foreground/center-of-interest/background/staffage layers, dominant and counterpoint, sight angle (low/flat/high), composition angle, observation funnels vs open-world multi-angle views, visual weight balance, detail density, and sloped approaches for elevated dominants."
+
+- id: S-VISTA-016
+  title: "Dynamic Lighting for Tension in Games"
+  authors: ["Magy Seif El-Nasr", "Simon Niedenthal", "Igor Knez", "Priya Almeida", "Joseph Zupko"]
+  year: 2007
+  venue: "Game Studies 7(1)"
+  url: https://gamestudies.org/0701/articles/elnasr_niedenthal_knez_almeida_zupko/
+  evidence_type: peer_reviewed
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Identifies 12 spatial/temporal lighting tension patterns (chiaroscuro brightness contrast, warm/cool contrast, sustained saturated color affinity, contrast transitions), links obscurity to darkness + fog + occlusion, and reports informal CHI 2005 demo observations (~100+ players) showing divergence between non-FPS and experienced FPS players."
+
+- id: S-VISTA-017
+  title: "The effects of correlated colour temperature on wayfinding: A study in a virtual airport environment"
+  authors: ["Ozge Kumoglu Suzer", "Nilgun Olgunturk", "Dilek Guvenc"]
+  year: 2018
+  venue: "Displays 51, 9-19"
+  url: https://repository.bilkent.edu.tr/server/api/core/bitstreams/e581b407-d000-4202-86ea-35bb94035496/content
+  doi: "10.1016/j.displa.2018.01.003"
+  evidence_type: peer_reviewed
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Between-subjects desktop VE study (n = 90; 30 per group at 3000 K, 6500 K, 12000 K at constant 200 lx). CCT did not affect time, errors, decision points, or route choice, but 6500 K and 12000 K significantly reduced >3 s hesitations vs 3000 K (chi^2 = 13.17, p = 0.00; driven by males). Decision points correlated with errors (r = 0.64) and hesitations (r = 0.64)."
+
+- id: S-VISTA-018
+  title: "Eye Gaze Information and Game Level Design according to FPS Gameplay Beats"
+  authors: ["GyuHyeok Choi", "Mijin Kim"]
+  year: 2018
+  venue: "Journal of Information and Communication Convergence Engineering 16(3), 189-196"
+  url: https://www.koreascience.or.kr/article/JAKO201831854885770.pdf
+  doi: "10.6109/jicce.2018.16.3.189"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Eye-tracking study (n = 10: 5 novices, 5 experts; 1,500 clips on Counter-Strike: Source de_dust2 across Traverse, Using Object, Be Attacked). Novices lock gaze near center/crosshair along movement direction (~3.0 s target identification); experts decouple gaze from movement, scan flanks/minimap (~1.5 s identification). Small sample, one FPS map."
+
+- id: S-VISTA-019
+  title: "Mapping landscape spaces: Methods for understanding spatial-visual characteristics in landscape design"
+  authors: ["Mei Liu", "Steffen Nijhuis"]
+  year: 2020
+  venue: "Environmental Impact Assessment Review 82, 106376"
+  url: https://repository.tudelft.nl/file/File_658e473d-03eb-414d-a570-fad4919e7bfb
+  doi: "10.1016/j.eiar.2020.106376"
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-27
+  notes: "Framework pairing vertical/plan mapping (compartment analysis, axial space syntax, landscape metrics) with horizontal eye-level mapping (serial vision, 3D viewshed, eye-tracking) across sequence, orientation, continuity, and complexity in Amsterdam's Vondelpark."
+
+- id: S-VISTA-020
+  title: "Functional Lighting"
+  authors: ["Magnar Jenssen"]
+  year: n.d.
+  venue: "Practitioner article (magnarj.net)"
+  url: https://magnarj.net/article_funclight.html
+  evidence_type: community
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Four-function Half-Life 2 lighting walkthrough: exit highlighting, step-by-step path highlighting, enemy presentation (backlighting elevated threats, lighting combat floors for cover readability, light streaks at arrival doors), and subordinate side-passage hinting."
+
+- id: S-VISTA-021
+  title: "Dota 2 Workshop - Character Art Guide"
+  authors: ["Valve Corporation"]
+  year: n.d.
+  venue: "Steam Support official documentation"
+  url: https://help.steampowered.com/en/faqs/view/0688-7692-4D5A-1935
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-27
+  notes: "Official Valve readability rules for overhead gameplay views: base-to-top value gradients, concentrated upper-body value patterning, grayscale verification, non-maxed RGB saturation headroom, areas of rest balancing detail clusters, avoiding dominant map palette hues on actors, and in-context testing across map sides and day/night lighting."

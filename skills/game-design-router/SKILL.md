@@ -10,7 +10,7 @@ description: >-
   match is needed. It performs no design work itself and never overrides an explicit user
   request to use a specific skill.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
   status: candidate
   stage: "any"
   domains: [production, evaluation]
@@ -57,6 +57,16 @@ implement, or evaluate anything itself.
    for GPU or content budgets, and technical for implementation verification.
    Leave an uncertain type empty. Retain the original words for secondary cues.
    Primary task types and defect tags are stronger evidence than genre compatibility.
+   When creating a playable game or a visual slice, include the visual decisions
+   even if the brief says nothing about looks. Once the main action is clear,
+   route a focused `art_direction` pass before building the first playable view.
+   Carry its focal action, shape and light choices into `level` for playable
+   spaces and `ui_ux` for any interfaces in scope. Use the same moment to
+   check them together in the build. Reuse decisions already made in earlier
+   passes. Keep this internal when the user requests a game.
+   For a standalone map or menu, its specialist handles composition directly.
+   Skip unrelated visual work for mechanics, headless tasks, narrow fixes and
+   explicit exclusions. Respect existing styles and user requests for reuse.
    The selector checks complete phrases, including short terms like UI. In unstructured
    prose an isolated single-word trigger usually needs corroboration.
 2. Run the selector with Python and PyYAML. Example using uv:

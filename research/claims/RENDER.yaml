@@ -1,0 +1,167 @@
+- id: C-RENDER-001
+  claim: "For an illustrated volume, remap diffuse light through a painted ramp. Compare a tight transition with retained gradients against hard bands on the same pose."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-RENDER-001]
+  qualifies: []
+  methodology: Production shader breakdown
+  confidence: medium
+  conditions: "A character needs graphic shadow shapes while turning."
+  limitations: "A single production example. No contradictory study found or preferred number of bands established."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-RENDER-002
+  claim: "In tonal art maps, retain lighter strokes as the tone darkens and coarse strokes at finer levels. Blend adjacent samples through changes in scale and lighting."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-RENDER-002]
+  qualifies: []
+  methodology: Published rendering algorithm
+  confidence: medium
+  conditions: "Surface hatching must persist under camera movement."
+  limitations: "Needs suitable surface coordinates. No contrary result found or timing guarantee for current hardware."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-RENDER-003
+  claim: "For geometric ink lines, compare adjacent depth and normal samples to extract silhouettes and creases."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-RENDER-003]
+  qualifies: [S-RENDER-008]
+  methodology: Technical book example
+  confidence: medium
+  conditions: "The renderer provides matching depth and normal buffers."
+  limitations: "Visible samples omit hidden lines. Thin marks can alias. The book describes illustration, not competitive visibility."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-RENDER-004
+  claim: "Set metalness by exposed substance, roughness by reflection spread and coat by a separate surface layer. Follow tangent direction for an anisotropic highlight."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-RENDER-004, S-RENDER-005]
+  qualifies: [S-RENDER-006]
+  methodology: Inspection of engine documentation
+  confidence: medium
+  conditions: "Physically based metal and roughness shading with appropriate lighting."
+  limitations: "Cannot recover missing reflections by changing material values. Stylized and specular workflows differ."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-RENDER-005
+  claim: "Use world triplanar projection across static modules for continuous grain. Compare local mapping on moving parts."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-RENDER-005]
+  qualifies: []
+  methodology: Inspection of engine documentation
+  confidence: medium
+  conditions: "Three-axis sampling is affordable and the surface needs continuity."
+  limitations: "No counterstudy found. World projections can slide on moving geometry and cannot place bespoke markings precisely."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-RENDER-006
+  claim: "Bake lighting for fixed geometry with non-overlapping lightmap UVs. Handle changing lights and reflections separately."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-RENDER-006]
+  qualifies: [S-RENDER-007]
+  methodology: Inspection of engine documentation
+  confidence: medium
+  conditions: "Static indirect light is acceptable and the project can afford bake iteration."
+  limitations: "Godot LightmapGI assumptions. A bake cannot follow a moving light or supply view-dependent reflections."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-RENDER-007
+  claim: "Keep essential signals independent of screen-space reflections. Pan the source out of view and inspect a probe or authored fallback."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-RENDER-007]
+  qualifies: [S-RENDER-006]
+  methodology: Inspection of engine documentation
+  confidence: medium
+  conditions: "A reflective surface conveys state or spatial information."
+  limitations: "A baked probe cannot reproduce arbitrary moving actors. Exact visibility depends on the renderer."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-RENDER-008
+  claim: "Compare highlight separation after exposure and tone mapping. Inspect occlusion from textures and screen space independently before combining."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-RENDER-007, S-RENDER-005]
+  qualifies: []
+  methodology: Inspection of engine documentation
+  confidence: medium
+  conditions: "Post-processing crushes corners or merges lit surfaces and signal colors."
+  limitations: "No contrary result found. Algorithms differ per engine and aesthetic targets are contextual."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-RENDER-009
+  claim: "Distinguish jagged geometry from specular shimmer. Compare multisampling for coverage with temporal resolve in motion and inspect trails."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-RENDER-008]
+  qualifies: []
+  methodology: Inspection of engine documentation
+  confidence: medium
+  conditions: "Testing a 3D renderer with these options."
+  limitations: "No counterstudy found. MSAA alone misses specular shimmer and temporal filtering can smear moving details."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-RENDER-010
+  claim: "When sprite illumination carries gameplay information, use light-responsive normals, specular maps or shadow casters as needed. Reserve additive sprites for effects that can forgo those interactions."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-RENDER-009]
+  qualifies: []
+  methodology: Inspection of engine documentation
+  confidence: medium
+  conditions: "A moving light must reveal relief or occlusion in 2D."
+  limitations: "No contrary result found. Godot's additive sprite approximation cannot cast shadows or respond to normal maps."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-RENDER-011
+  claim: "For a strict pixel grid, test integer viewport scaling and control lighting and shadow sampling independently of texture filtering."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-RENDER-010, S-RENDER-009]
+  qualifies: []
+  methodology: Inspection of engine documentation
+  confidence: medium
+  conditions: "Uniform pixel sizes are a style requirement."
+  limitations: "No contrary result found. Integer scaling can leave bars. Pixel snapping may conflict with deliberately smooth motion."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-RENDER-012
+  claim: "For an open visual brief, compare game-specific alternatives that change construction and player cues. Reject a direction that survives swapping the game premise unchanged."
+  domain: visual_perception
+  category: project_hypothesis
+  supports: []
+  qualifies: []
+  methodology: Proposed cross-brief review
+  confidence: low
+  conditions: "The task leaves the visual solution open."
+  limitations: "No comparative evidence. Familiar conventions and intentional reuse can be valuable. Human judgment remains necessary."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27

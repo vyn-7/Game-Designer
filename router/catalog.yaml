@@ -1,7 +1,7 @@
 # Machine-readable routing catalog for game-design skills.
 # The selector (tools/select_skills.py) returns a minimal sufficient set; it never loads the
 # whole library by default. Skills must still be discoverable via their SKILL.md description.
-version: 6
+version: 8
 entry_skill: game-design-router
 max_skills_default: 3
 min_score: 2.5
@@ -56,17 +56,23 @@ skills:
 
   - id: level-blockout-encounters
     path: skills/level-blockout-encounters/SKILL.md
-    summary: Blockout levels with metrics, navigation cues, encounter pacing, and difficulty checks.
+    summary: Compose playable 2D and 3D maps, vistas, environment art, lighting, camera framing and encounter pacing.
     stages: [preproduction, production, iteration]
     task_types: [level]
     genres: [horror, action, fps, adventure, platformer, puzzle]
     platforms: [any]
     domains: [level_design, difficulty_encounter, visual_perception]
-    defect_triggers: [player_lost, hard_to_navigate, confusing_layout, unfair_encounter, empty_level]
-    query_triggers: [level, layout, paths, spawn, ambushes, flanking, routes, encounter, pacing, cover, jump]
-    strong_triggers: [blockout, greybox, graybox, wayfinding, navigation, sightlines, softlock, route lengths, level layout, level design, encounter design]
+    defect_triggers: [player_lost, hard_to_navigate, confusing_layout, unfair_encounter, empty_level, repetitive_map, weak_vista, blocked_sightline, camera_occlusion, flat_lighting]
+    intent_groups:
+      - [[map, maps, rooms, districts, environments], [generic, repetitive, identical, look the same]]
+      - [[a map, the map, game map, maps, districts, environments], [design, build, create, dress]]
+      - [[vista, vistas, skyline, sightline, sightlines, playable view, playable views], [design, compose, improve, fix, frame, bland, weak, flat, blocked, unreadable]]
+      - [[third person, isometric, overhead, gameplay camera], [occlusion, cutaway, framing, clipped, blocked, aspect ratio, fov]]
+      - [[terrain, landscape, cliffs, roads, foliage, modular kit], [design, sculpt, dress, build, blend, seams, repetitive]]
+    query_triggers: [level, layout, paths, spawn, ambushes, flanking, routes, encounter, pacing, cover, jump, vista, vistas, skyline, terrain, chokepoint, chokepoints, cutaway, occlusion, parallax, isovist, skybox]
+    strong_triggers: [blockout, greybox, graybox, wayfinding, navigation, sightlines, softlock, route lengths, level layout, level design, encounter design, map design, map layout, map visuals, map balance, view design, playable views, spawn view, cover placement, three lane, visibility graph, 3d skybox, camera framing, camera occlusion, camera cutaway, functional lighting, level lighting, serial vision, metrics zoo, terrain layout, environment art, environmental storytelling, set dressing, scene composition]
     requires: []
-    context_tokens_est: 3553
+    context_tokens_est: 3867
     status: candidate
 
   - id: game-feel-juice
@@ -104,32 +110,38 @@ skills:
 
   - id: ui-ux-readability
     path: skills/ui-ux-readability/SKILL.md
-    summary: Audit HUD/UI legibility, contrast, onboarding, and accessibility with measurable checks.
+    summary: Design game interfaces around player decisions and check HUD legibility, controls and accessibility.
     stages: [preproduction, production, testing, iteration]
     task_types: [ui_ux, visual_revision]
     genres: [any]
     platforms: [any]
     domains: [ux_hci, visual_perception]
-    defect_triggers: [unreadable_text, low_contrast, confusing_hud, bad_onboarding, inaccessible_ui]
+    defect_triggers: [unreadable_text, low_contrast, confusing_hud, bad_onboarding, inaccessible_ui, generic_ui]
+    intent_groups:
+      - [[hud, ui, gui, menu, menus, interface], [make, design, redesign, create, build, generic, repetitive, confusing, cluttered]]
     query_triggers: [tutorial, contrast, font, text, clipping, controller, safe area]
-    strong_triggers: [hud, ui, ux, subtitle, subtitles, captions, text size, accessibility, onboarding, menu, menus, readability, screen states, muted, focus, modal, font size, colorblind]
+    strong_triggers: [hud, ui, gui, ux, subtitle, subtitles, captions, text size, accessibility, onboarding, menu, menus, readability, screen states, muted, focus, modal, font size, colorblind, game interface, inventory screen, title screen, pause menu, main menu, skill bar, health bar]
     requires: []
-    context_tokens_est: 3827
+    context_tokens_est: 3829
     status: candidate
 
   - id: art-direction-readability
     path: skills/art-direction-readability/SKILL.md
-    summary: Define and audit visual direction, silhouette/value readability, and asset consistency.
+    summary: Develop game-specific art direction, shading, lighting, materials and readable silhouettes.
     stages: [concept, preproduction, production, iteration]
     task_types: [art_direction, character_npc, visual_revision]
     genres: [any]
     platforms: [any]
     domains: [visual_perception, technical_art]
-    defect_triggers: [inconsistent_art, unreadable_silhouette, muddy_values, style_clash, weak_visual_identity]
+    defect_triggers: [inconsistent_art, unreadable_silhouette, muddy_values, style_clash, weak_visual_identity, generic_visuals]
+    intent_groups:
+      - [[visuals, art, environments, scenery, graphics, materials], [generic, identical, repetitive, bland, flat, muddy, plastic, look the same]]
+      - [[choose, design, improve, stylize, change, compare, try], [shading, lighting, rendering, shaders, materials]]
+      - [[make a, make an, build a, build an, create a, create an], [platformer, roguelike, playable game, game about, game where, game for, fishing game, puzzle game, racing game, adventure game]]
     query_triggers: [character, readability, style, contrast, asset consistency, value]
-    strong_triggers: [art direction, silhouette, silhouettes, palette, visual identity, landmarks, sightlines, signpost]
+    strong_triggers: [art direction, silhouette, silhouettes, palette, visual identity, landmarks, sightlines, signpost, art style, visual style, shading, shaders, rendering, cel shading, toon shading, pixel art, light ramp, rim lighting, material response, lighting design, rendering techniques, shading techniques, hand painted, non photorealistic rendering]
     requires: []
-    context_tokens_est: 3090
+    context_tokens_est: 3854
     status: experimental
 
   - id: asset-pipeline-budgets

@@ -1,0 +1,279 @@
+- id: C-VISTA-001
+  claim: "Organize the large solids and voids around their use. Contrast one mass by height, density, orientation or continuity relative to its neighbors."
+  domain: level_design
+  category: practitioner_heuristic
+  supports: [S-VISTA-001, S-VISTA-002]
+  qualifies: [S-VISTA-003]
+  methodology: "Two chapters of one practitioner text"
+  confidence: medium
+  conditions: "Blockout or redesign with freedom to move geometry."
+  limitations: "A void can be the focus. No optimal shape ratio is established."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-002
+  claim: "Compose a deep view from the actual approach. Frame the playable subject with nearby forms and allow enough distant context to anticipate what comes next."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-VISTA-002, S-VISTA-004]
+  qualifies: [S-VISTA-010]
+  methodology: "Practitioner chapter and scene breakdown"
+  confidence: medium
+  conditions: "An overview can inform a choice or reveal a destination."
+  limitations: "A fixed portfolio view cannot establish gaze or recognition under movement."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-003
+  claim: "Concentrate small detail in groups and test a quieter gap as the focal subject before adding a bright object."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-VISTA-003]
+  qualifies: [S-VISTA-006]
+  methodology: "Environment artist's wreck example"
+  confidence: medium
+  conditions: "An entrance or silhouette is lost in equally dense surroundings."
+  limitations: "Backlighting can be needed in darkness. A void alone may read as blocked."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-004
+  claim: "Explore the bare landscape before adding mission markers. Use an indirect sign of activity to invite investigation of an occluded place."
+  domain: level_design
+  category: professionally_documented
+  supports: [S-TERRAIN-003]
+  qualifies: [S-LEVEL-010]
+  methodology: "Studio interview with two level design directors"
+  confidence: medium
+  conditions: "Exploration is optional and the site delivers on the clue."
+  limitations: "Explicit goals can dominate exploration. A production account cannot predict player behavior."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-005
+  claim: "Plan color and illumination as a sequence of gameplay states, with a reason for each shift and stable interaction cues."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-VISTA-005]
+  qualifies: [S-UX-009]
+  methodology: "Designer interview and accessibility guidance"
+  confidence: medium
+  conditions: "Areas change emotional or narrative function along a route."
+  limitations: "Stable cues are an adaptation. A color script cannot establish an emotional response. Meaning also needs non-color cues."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-006
+  claim: "In a dark scene, simplify competing pools of light and compare a lit background behind a dark middle-distance subject with direct illumination."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-VISTA-006, S-VISTA-004]
+  qualifies: [S-VISTA-008]
+  methodology: "Studio slides and scene breakdown"
+  confidence: medium
+  conditions: "The scene must remain dark while moving silhouettes stay identifiable."
+  limitations: "An art technique from a cooperative shooter may leak information in competitive play."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-007
+  claim: "Check haze both toward and away from the sun. Adjust directional scattering separately from overall density and aerial perspective distance."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-VISTA-007]
+  qualifies: [S-VISTA-006]
+  methodology: "Engine documentation on Mie scattering and aerial perspective"
+  confidence: medium
+  conditions: "An atmospheric renderer with directional scattering is in use."
+  limitations: "Engine-specific controls. A painted backdrop or local fog layer works differently."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-008
+  claim: "Compare exposed information at low and high settings. If a shadow discloses hidden movement on only one tier, equalize or remove that signal."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-VISTA-008]
+  qualifies: [S-VISTA-006]
+  methodology: "Rendering engineer's account of a competitive shooter"
+  confidence: medium
+  conditions: "Competitive views where opponent knowledge must be equivalent."
+  limitations: "Some games deliberately rely on moving light. Preserve the intended information on every tier."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-009
+  claim: "Compare visible space from standable locations at camera height. Use differences to select views for inspection and avoid maximizing visible asset diversity as a quality score."
+  domain: level_design
+  category: benchmark_supported
+  supports: [S-VISTA-009]
+  qualifies: [S-VISTA-002]
+  methodology: "20 GDMC 2021 entrants on two maps, subsampled isovists and rank correlations"
+  confidence: medium
+  conditions: "Reviewing openness, enclosure or proposed visibility changes."
+  limitations: "The study correlated aggregate generators with ratings. Directional camera checks are an adaptation. Polish may explain correlations."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-010
+  claim: "When a moving target competes with a brief cue, compare detection ahead of and behind the tracked direction."
+  domain: visual_perception
+  category: empirically_supported
+  supports: [S-VISTA-010]
+  qualifies: [S-VISTA-002]
+  methodology: "Six participants, flashed target during fixation and pursuit, reaction time"
+  confidence: low
+  conditions: "Players visually pursue a target as a secondary signal appears."
+  limitations: "Eye pursuit differs from avatar velocity. Small laboratory study, no validated lead distance for a game map."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-011
+  claim: "Test a sequence of ordinary moving views, including the unflattering approach. Change the earliest failing view and check the return direction before adding polish."
+  domain: level_design
+  category: project_hypothesis
+  supports: [S-VISTA-001, S-VISTA-002, S-VISTA-003, S-VISTA-009]
+  qualifies: [S-VISTA-010]
+  methodology: "Proposed sequence review"
+  confidence: low
+  conditions: "A scene is visible from multiple playable positions."
+  limitations: "The combined review is untested. Visibility cannot establish attention, preference or comprehension."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-012
+  claim: "Light levels in four passes—global sky/ambient, critical-path exit and route hierarchy, encounter foreshadowing (backlighting elevated threats, lighting combat floor cover, and streaking light at arrival doors), then mood/detail—preferring spatial D6 arrangements and motivated fixtures over static three-point film rigs, and keeping base diffuse albedos in midtone brightness (roughly 50-100%) so indirect bounce stays readable."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-VISTA-011, S-VISTA-020]
+  qualifies: [S-VISTA-008]
+  methodology: "Synthesis of The Level Design Book lighting chapter (citing Epic/Olguin albedo guidance and D6 lighting) with Jenssen's Half-Life 2 functional lighting walkthrough."
+  confidence: medium
+  conditions: "3D spaces where lighting communicates hierarchy, exits, cover, and incoming threats."
+  limitations: "Single-player readability lighting can leak competitive information if applied asymmetrically in PvP; albedo floor depends on color-management pipeline."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-013
+  claim: "Make night or dark views feel dark through contrast, specular/rim edge separation, directional chromatic shadows, and darker silhouettes against brighter horizons rather than crushing shadows to black or darkening base albedos—reserving true pitch darkness for deliberate flashlight-mechanic horror."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-VISTA-012, S-VISTA-006]
+  qualifies: [S-VISTA-016]
+  methodology: "Practitioner lighting-for-darkness principles combined with Valve's Left 4 Dead silhouette/fog presentation."
+  confidence: medium
+  conditions: "Nighttime, subterranean, or shadowy maps where navigation and threat silhouette readability remain required."
+  limitations: "Stylized or experimental games seeking deliberate visual deprivation may invert this convention; no controlled player test."
+  used_by: [level-blockout-encounters, art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-014
+  claim: "Modulate tension across rooms and states with lighting contrast shifts (low-to-high brightness or warm/cool contrast and sustained saturated color affinity) and treat darkness, fog, and architectural occlusion as combined tools of obscurity—testing reactive dynamic lighting with experienced genre players who may reject intrusive or overly informative shifts."
+  domain: visual_perception
+  category: professionally_documented
+  supports: [S-VISTA-016]
+  qualifies: [S-VISTA-017]
+  methodology: "Film/game lighting pattern analysis paired with an informal CHI 2005 Unreal Tournament mod demo (~100+ participants) showing divergent reactions between non-FPS and veteran FPS players."
+  confidence: medium
+  conditions: "Action, thriller, or atmospheric levels using static transitions or real-time state-driven lighting."
+  limitations: "Informal demo without standardized survey or statistical testing; veteran FPS players reported feeling less in control or over-informed under reactive tension lighting."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-015
+  claim: "Do not rely on global ambient color temperature alone to fix wrong turns or route errors: in a virtual wayfinding experiment (n = 90), neutral/cool white light (6500 K and 12000 K) significantly reduced decision-point hesitations compared to warm 3000 K but did not change errors, time, or route choice; reduce ambiguous decision points first, as they strongly correlate with both errors and hesitations."
+  domain: visual_perception
+  category: empirically_supported
+  supports: [S-VISTA-017]
+  qualifies: [S-VISTA-016]
+  methodology: "Between-subjects desktop VE wayfinding study (n = 90) comparing 3000 K, 6500 K, and 12000 K at constant 200 lx; Kruskal-Wallis and Spearman correlations."
+  confidence: medium
+  conditions: "Indoor circulation and wayfinding spaces illuminated by broad ambient lighting."
+  limitations: "Discrete 6 m perspective steps in a virtual airport with university students; hesitation drop was driven primarily by male participants and does not test localized contrast spotlights."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-016
+  claim: "Stage primary first-read landmarks and hazards near the player's forward center travel cone—using upward slopes, stairs, or motion when a focal mass sits above eye level—because novices fixate narrowly near center screen along their movement path and take longer to scan busy scenes, while experts decouple gaze from movement to scan flanks."
+  domain: visual_perception
+  category: empirically_supported
+  supports: [S-VISTA-018]
+  qualifies: [S-VISTA-013, S-VISTA-010]
+  methodology: "Peer-reviewed Tobii eye-tracking study (n = 10: 5 novices vs 5 experts, 1,500 clips on Counter-Strike de_dust2 across Traverse, Using Object, and Be Attacked beats)."
+  confidence: low
+  conditions: "First-person 3D spaces serving both first-time players and experienced repeat players."
+  limitations: "Small sample (10 university students) on a single competitive FPS map; novice/expert gaze gaps may narrow in slower exploration games."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-017
+  claim: "Compose views across four functional layers—dark framing foreground, dominant plus optional counterpoint in the center of interest, calm aerial-perspective background, and scale-anchoring staffage—choosing sight angle (elevated overview vs upward monumentality, avoiding flat ground reveals unless intervening terrain drops) and matching observation funnels to map openness, while testing all framing and leading-line assumptions in free movement."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-VISTA-015, S-VISTA-002]
+  qualifies: [S-VISTA-002, S-VISTA-018]
+  methodology: "Practitioner composition guide balanced directly against The Level Design Book's critique of shot composition and leading lines."
+  confidence: medium
+  conditions: "Authored reveals, landmarks, and multi-approach spaces in 3D games."
+  limitations: "2D framing rules fail when players look away or approach off-axis; static visual balance cannot predict navigation choice without playtesting."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-018
+  claim: "Evaluate landscape and park-scale maps across sequence (serial vision), orientation, continuity, and complexity by pairing top-down plan/network analysis with evenly spaced eye-level view sequences along playable routes, because plan views miss horizontal framing while eye-level views miss global connectivity."
+  domain: level_design
+  category: benchmark_supported
+  supports: [S-VISTA-019, S-VISTA-009]
+  qualifies: [S-VISTA-002]
+  methodology: "Peer-reviewed landscape spatial-visual mapping framework demonstrated on Amsterdam's Vondelpark, combined with Minecraft isovist visibility benchmarks."
+  confidence: medium
+  conditions: "Outdoor maps, parks, open-world basins, and large multi-compartment zones."
+  limitations: "Landscape architecture case study without interactive gameplay objectives or dynamic combat."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-019
+  claim: "Replace generic 'prospect-refuge' labels with explicit sightline, vista, cover, enclosure, and game-state safety checks—since safety in games changes with encounter state—and escalate wayfinding cues along a certainty ladder (subtle worldbuilding -> coarse lighting/ground cues -> situational breadcrumbs/NPCs -> direct barriers/HUD) only when playtests warrant it, preserving anti-wayfinding where wilderness route-finding is the goal."
+  domain: level_design
+  category: practitioner_heuristic
+  supports: [S-VISTA-013, S-VISTA-014]
+  qualifies: [S-LEVEL-007, S-LEVEL-008]
+  methodology: "Practitioner synthesis citing empirical replication doubts on prospect-refuge, Elden Ring state-dependent safety, and route-finding game design."
+  confidence: medium
+  conditions: "Balancing legibility, tension, and player autonomy across linear, open-world, and expedition maps."
+  limitations: "The wayfinding certainty percentages in S-VISTA-013 are explicitly non-scientific practitioner estimates and must be checked via playtest behavior."
+  used_by: [level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-27
+
+- id: C-VISTA-020
+  claim: "Enforce explicit value gradients, grayscale value-patterning checks, non-maxed RGB saturation headroom, and large low-detail areas of rest around small high-detail focal clusters—avoiding dominant map hues on foreground actors and verifying every element in-context across biomes and day/night lighting at the gameplay camera."
+  domain: visual_perception
+  category: professionally_documented
+  supports: [S-VISTA-021, S-VISTA-003, S-SCENE-001]
+  qualifies: [S-VISTA-008]
+  methodology: "Official Valve Dota 2 readability guide combined with environment artist negative-space practice and Valorant map clarity workflow."
+  confidence: medium
+  conditions: "Overhead, third-person, and first-person scenes where foreground subjects and focal landmarks must read cleanly against detailed maps."
+  limitations: "Authored primarily for overhead MOBA readability and stylized action games; hidden-object or camouflage mechanics intentionally invert figure-ground separation."
+  used_by: [level-blockout-encounters, art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-27
