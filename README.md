@@ -2,7 +2,7 @@
 
 # Game Designer Skills
 
-[![CI](https://github.com/vyn-7/game-designer-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/vyn-7/game-designer-skills/actions/workflows/validate.yml)
+[![CI](https://github.com/vyn-7/Game-Designer-Skills/actions/workflows/validate.yml/badge.svg)](https://github.com/vyn-7/Game-Designer-Skills/actions/workflows/validate.yml)
 ![License MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![Python 3.11 and later](https://img.shields.io/badge/Python-3.11%2B-blue.svg)
 
@@ -34,7 +34,7 @@ outside the skill folders, so keep the full checkout in a stable location.
 Already cloned? Open a terminal at the repository root and skip this first block.
 
 ```bash
-git clone https://github.com/vyn-7/game-designer-skills.git "$HOME/game-designer-skills"
+git clone https://github.com/vyn-7/Game-Designer-Skills.git "$HOME/game-designer-skills"
 cd "$HOME/game-designer-skills"
 ```
 
