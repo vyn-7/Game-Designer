@@ -2,7 +2,7 @@
 name: game-design-router
 description: "Use first to build, prototype, or improve a video game. Selects the right game design skills for mechanics, maps, visuals, controls, and UI—even from a brief idea or coding prompt. For one targeted fix, use the matching specialist."
 metadata:
-  version: "0.8.0"
+  version: "0.9.0"
   status: candidate
   stage: "any"
   domains: [production, evaluation]
@@ -15,15 +15,15 @@ User and project instructions override skill defaults. Keep routing internal whe
 
 ## When to use
 
-Run at the start of any playable game build, vertical slice, new mode, or multi-part game redesign. Skip for non-game tasks, narrow single-system fixes (open that specialist directly), or when the user explicitly names a skill.
+Run at the start of any playable game build, vertical slice, new mode, or multi-part game redesign. Skip unrelated work. Honor explicit skill choices. For a narrow fix go straight to the specialist and verify only affected behavior.
 
 ## Specialist directory
 
-Resolve sibling skills relative to this file's real directory (`../<skill>/SKILL.md`). Pick **at most 3** specialists per focused build task (split multi-system asks into sequential passes rather than loading 4+ skills at once).
+Resolve sibling skills relative to this file's real directory (`../<skill>/SKILL.md`). Use the directory as a lookup. Pick up to three specialists for the decision at hand, excluding declared prerequisites. Reuse their conclusions as work moves on.
 
 | If the task needs | Open `../<skill>/SKILL.md` | Also open these key `references/` before coding |
 | --- | --- | --- |
-| Look, style, 2D/3D assets, lighting, shaders, parallax, VFX, logos, signs | `art-direction-readability` | 1–2 medium-matched guides from its top table (e.g., `sprite-craft.md` + `planes.md` for 2D; `area-atmosphere.md` + `realism.md` + `shadows.md` for 3D) |
+| Look, style, 2D/3D assets, lighting, shaders, parallax, VFX, logos, signs | `art-direction-readability` | Choose by surface or action from the art table |
 | Maps, routes, terrain, vistas, cover, encounters, camera framing/occlusion | `level-blockout-encounters` | `map-layout.md`, `playable-views.md`, `camera-composition.md`, or `environment-art.md` |
 | HUD, menus, inventory, subtitles, controls, typography, accessibility | `ui-ux-readability` | `interface-composition.md`, `type-and-controls.md` |
 | Controls, jump feel, hitstop, screen shake, telegraphs, fixed-step timing | `game-feel-juice` | — |
@@ -40,26 +40,30 @@ Resolve sibling skills relative to this file's real directory (`../<skill>/SKILL
 
 ## Workflow
 
-1. **Identify the primary game build bar.** Even when a prompt only states mechanics or a short game brief, include `art-direction-readability` so the first playable build has authored forms, light, contact, and readable state cues instead of flat placeholders.
-2. **Select up to 3 specialists.** Common build sets:
-   - **2D / Canvas / Pixel game:** `art-direction-readability` + `game-feel-juice` + `level-blockout-encounters` (or `ui-ux-readability` if UI-heavy).
-   - **3D world / exploration / shooter:** `art-direction-readability` + `level-blockout-encounters` + `game-feel-juice` (combine cleanly with engine-specific skills like `threejs-*` when present—engine skills own the API/pipeline, while these own art craft, map views, and feel).
-   - **Strategy / puzzle / economy / menu-driven game:** `core-loop-design` + `ui-ux-readability` + `art-direction-readability` (or `progression-economy`).
-3. **Open `SKILL.md` AND the matching `references/*.md` before coding.** Reading only `SKILL.md` leaves the concrete recipes unread.
-4. **Subagent handoff rule (mandatory when delegating).** When spawning subagents to build games or features, pass the **exact absolute paths** to both the assigned `SKILL.md` files AND the 1–2 matching `references/*.md` files in each subagent's prompt, instructing them to read those references before writing code.
-5. **Optional deterministic selector.** If a task is ambiguous and you want programmatic scoring, run `uv run --with pyyaml python tools/select_skills.py --query "<request>" --explain` from the checkout root—never block delivery if `uv`/PyYAML is unavailable.
+For a playable build, move through these decisions as the work reaches them. Skip irrelevant rows. Use one build. Follow the same action through each step. No extra deliverable is required.
+
+| Decision | Open when needed | Apply before moving on |
+| --- | --- | --- |
+| What does the player do and see? | `art-direction-readability`, plus `core-loop-design` for open rules or `level-blockout-encounters` for a space | Preserve fixed mechanics. Choose a distinctive composition and stage the first decision from the play camera. |
+| How does it work in motion? | Matching engine or medium specialist, plus `game-feel-juice` for real-time input or a system specialist above | Implement one complete action, including its visible consequence. Test a boundary case before repeating the pattern. |
+| What needs finishing? | Art guide for the actual asset or material, level guide for the moving view, `ui-ux-readability` for visible counters, prompts or menus | Connect the focal asset, surroundings and interface to the same game state. Check what stays visible when the state changes. |
+| Is it ready? | `implementation-qa`, then the specialist for the weakest result if needed | Play the loop. Compare a matched capture before and after a focused refinement. Check the action still works. |
+
+Use the available specialist that supplies missing craft. For example, pair installed Three.js expertise on rendering with art direction on where reflected light belongs, or pixel-art expertise on clusters with level design on landing visibility. Check availability first. Skip duplicate workflows. If unavailable, proceed with local references and the existing stack.
+
+Before each decision read the relevant section of one or two matching guides, if present. Turn a recommendation into an implementation choice and an observable check. For example, a gate that opens should change both the traversable gap and its visible silhouette. Try walking through it before and after activation. If the guide would change nothing, move on.
+
+For an ambiguous decision the optional selector scores one focused task at a time. Run `uv run python tools/select_skills.py --query "<current decision>" --explain` from the library checkout. Use the directory if unavailable.
+
+When delegating, include the real paths to the relevant skills and guide sections, the design choice to preserve and the playable check to return. Verify the integrated result yourself.
 
 ## Anti-patterns
 
-- **Loading 4+ skills into one turn or pasting all descriptions** -> Cap at 3 specialists per focused pass; keep context sharp.
-- **Delegating to subagents without exact reference paths** -> Always name both `SKILL.md` and the specific `references/*.md` files to read before coding.
-- **Skipping visual craft because the prompt didn't ask for an art style** -> Always run a focused `art-direction-readability` pass for playable builds while preserving any requested style.
-- **Writing routing logs or benchmark paperwork into the user's game repo** -> Keep routing internal and deliver the requested game/artifact.
+- A single shortlist for the whole project can leave the HUD or map unchecked. Revisit the directory when the decision changes.
+- Counting file reads rewards busywork. Look for a changed object, interaction, rule or measured result. Leave unrelated systems alone.
 
 ## Verification
 
-- At most 3 specialists were loaded for the focused task (excluding declared prerequisites).
-- Every loaded specialist's matching `references/*.md` guide was actually read before implementation (including by delegated subagents).
-- Project conventions and user constraints overrode any conflicting skill default.
+Check each applicable decision against the delivered artifact. Keep routing notes internal. Distinguish observed results from assumptions and report missing runtime access. Respect explicit scope and style throughout.
 
 Evidence, host-discovery notes, and study limits: [references/evidence-notes.md](references/evidence-notes.md).

@@ -2,7 +2,7 @@
 name: game-concept-brief
 description: "Turn a rough game idea into a pitch or game design brief. Use to define audience, core fantasy, scope, constraints, and testable pillars. Skip when the user already asked to build a playable game or prototype."
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   status: experimental
   stage: "concept, preproduction"
   domains: [production, motivation_progression]
@@ -23,13 +23,14 @@ Use at concept or preproduction when a game idea is too vague to build against�
 
 ## Workflow
 
-1. **Batch missing intake questions once.** Ask only what the prompt omitted: target player & device, session length, solo/multiplayer, what the player does in minute 1 vs minute 10, hard constraints (team, time, engine, platform), and what differentiates it. Record answers verbatim; carry any unanswered item explicitly as a labeled assumption rather than inventing user intent.
+1. **Find the decision that blocks the pitch.** Check existing material for player, device, session length, player count, team, time, platform, engine and distinguishing promise. Ask once only about gaps that would change the proposal. Preserve supplied answers verbatim. Label any provisional choices.
 2. **Write the one-page brief.**
    - **Goal & core fantasy:** one concrete sentence naming the experience the game delivers (state desired player feelings -> runtime dynamics -> candidate mechanics).
    - **Audience:** one specific player-and-setting sentence (never "everyone").
    - **Core loop & cadence:** state the repeating activity chain and pass length up front—or if linear/arc-driven, explicitly cost the authored content requirement.
    - **Constraints & scope bound:** list hard constraints verbatim plus an explicit **Ships first** vs **Not shipping first** boundary matching the real team and deadline.
-3. **Define 3–5 falsifiable design pillars.** Each pillar must be a sharp one-sentence rule that resolves design tradeoffs—paired with a concrete **falsification probe** (observable playtest behavior, artifact check, or heuristic check that would prove the pillar failed).
+3. **Make 3–5 pillars decide real tradeoffs.** Contrast the first minute with the tenth. Name what the player learns and what choice changes. Pair each one-sentence rule with an observation that would disprove it.
+   - In a tracking game, try “Find animals by reading the ground.” Keep hoofprints that change depth across soil types. Defer the compass arrow. At a fork, ask a new player what informed their choice after they turn. If they guess, expose the trail crossing in the approach view and retest before adding a marker.
 4. **Resolve conflicts directly.** Cluster proposed features under pillars, move pillar-less wishlist items to the not-first list, and flag any pillar that contradicts stated constraints (e.g., solo dev + MMO scope) rather than padding scope.
 
 ## Anti-patterns
@@ -42,7 +43,7 @@ Use at concept or preproduction when a game idea is too vague to build against�
 ## Verification
 
 - Brief fits concisely with goal, specific audience, verbatim constraints, explicit core loop/cadence, and a non-empty "not shipping first" list.
-- Every pillar (3–5 total) has one concrete falsification probe naming how failure would be observed.
+- Every pillar (3–5 total) settles a feature choice and has a concrete failure test. If reversing a pillar changes no decision, rewrite it.
 - Every unanswered intake item is explicitly labeled as an assumption, with zero unflagged scope contradictions.
 
 Evidence, citations, and study limits: [references/evidence-notes.md](references/evidence-notes.md).

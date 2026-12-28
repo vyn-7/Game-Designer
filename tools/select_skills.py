@@ -168,7 +168,7 @@ def select_skills(task: dict, catalog: dict | None = None, max_skills: int | Non
         "max_skills": max_skills,
         "overflow_prerequisites": overflow,
         "estimated_skill_context_tokens": total_tokens,
-        "note": "Load only selected SKILL.md files (plus the entry router); use references on demand.",
+        "note": "Use this shortlist for the current decision. Revisit the router for later decisions and load relevant guide sections as needed.",
     }
 
 

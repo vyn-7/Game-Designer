@@ -29,3 +29,7 @@ Moved out of runtime `SKILL.md` per D-023 so live visual-craft instructions stay
 - Direction comparisons ([C-RENDER-012]), representative-asset finish defaults ([C-CRAFT-007]), palette roles, character cutout checks, and asset checklists are design hypotheses, not empirically validated laws.
 - Applying 3:1 UI luminance contrast ([C-UX-003]) to world actors is practitioner judgment; horror/stealth genres may deliberately invert readability rules.
 - Transfer from film, print, and architecture requires playtesting ([C-LEVEL-016]). No paired controlled evaluation establishes a visual-preference gain in this repository.
+
+The [medium examples](medium-craft.md) combine the surface, sprite, scrolling,
+board and contact guidance above. Their particular constructions are original
+design hypotheses. Compare at play scale before retaining an effect.

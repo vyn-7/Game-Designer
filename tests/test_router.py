@@ -1,4 +1,5 @@
 """Regression tests for the skill selector. Run: python3 -m pytest tests/ -q"""
+import re
 import sys
 from pathlib import Path
 
@@ -224,3 +225,14 @@ def test_lettering_routes_by_surface_and_action():
                   "Sign in with a controller", "Sign the release build"):
         assert not {"art-direction-readability", "ui-ux-readability"}.intersection(
             ids(ss.select_skills({"query": query}))), query
+
+def test_router_directory_covers_catalog_and_resolves_guide_names():
+    catalog = ss.load_catalog()
+    root = Path(__file__).resolve().parents[1] / "skills"
+    router = (root / catalog["entry_skill"] / "SKILL.md").read_text()
+    rows = re.findall(r"^\| [^|]+\| `([a-z-]+)` \| ([^|]+)\|", router, re.MULTILINE)
+    assert sorted(name for name, _ in rows) == sorted(s["id"] for s in catalog["skills"])
+    for name, guidance in rows:
+        assert (root / name / "SKILL.md").is_file()
+        for guide in re.findall(r"`([^`]+\.md)`", guidance):
+            assert (root / name / "references" / guide).is_file(), (name, guide)

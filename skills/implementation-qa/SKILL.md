@@ -2,7 +2,7 @@
 name: implementation-qa
 description: "Test a game build or verify a gameplay fix before shipping. Use after coding features to reproduce bugs, verify win/loss states, inspect captures, and catch regressions. For player confusion or fun questions, use playtest analytics."
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   status: candidate
   stage: "production, testing, iteration"
   domains: [evaluation, technical_art, production]
@@ -23,12 +23,15 @@ Use after implementing or modifying playable game code (features, physics, contr
 
 ## Workflow
 
-1. **List concrete checks from the brief.** Turn every required feature, control, edge case, win state, loss state, and reset rule into a numbered check (`auto` deterministic check or `visual` capture check).
+1. **List concrete checks from the brief.** Map each required behavior to an observable result. Keep the checklist internal unless requested.
 2. **Verify deterministic behavior first.** Run existing project tests/build commands and add or run targeted automated checks for new logic (collision bounds, win/loss triggers, score/inventory math, restart cleanliness, edge inputs, zero console/runtime errors).
 3. **Exercise the live running game and inspect captures.**
    - Launch the actual build (browser, engine, or dev server), drive real keyboard/mouse/touch inputs through the full playable loop (start -> core action -> edge case -> win/loss -> reset), and check for console errors, NaN/stuck states, or softlocks.
    - Capture and visually inspect real screenshots at the target viewport across key moments (opening view, active movement/interaction, busiest state, win/reset) to catch layout overlap, clipping, floating assets, unreadable text, or blank frames that automated assertions miss.
-4. **Check regressions and bound retry loops.** Re-verify untouched features and shared callers after fixes. Fix root causes with minimal diffs; if the same failure persists after two focused fix attempts, stop and report the exact failing output and blocker rather than burning turns in an unbounded loop.
+4. **Review craft separately from correctness for visual builds.** Reuse the art pass and its captures. Hide the title briefly. What identifies this place? Which object explains the next action? Scrub across the action. Does the environment change where contact happens? Pick the weakest answer, even if tests pass.
+   - Make one targeted improvement in the same build. For example, replace a generic spinning pickup with a folded tool that opens on collection and leaves its fitted recess empty. Preserve collision, timing and the requested style. For a locked design, refine only the affected detail.
+   - Repeat the same input at the same viewport, camera and state. Compare the cue at gameplay size and in motion. Reject changes that hide a hazard, obscure the aim point or exceed the performance budget. Avoid extra passes when the existing result already meets the brief. If rendering is unavailable, report that visual quality remains unverified.
+5. **Check regressions and bound retry loops.** Re-verify untouched features and shared callers after fixes. Fix root causes with minimal diffs; if the same failure persists after two focused fix attempts, stop and report the exact failing output and blocker rather than burning turns in an unbounded loop.
 
 ## Anti-patterns
 
@@ -41,7 +44,7 @@ Use after implementing or modifying playable game code (features, physics, contr
 ## Verification
 
 - Build succeeds cleanly with zero uncaught runtime or console errors.
-- Every brief requirement (controls, collisions, objectives, win/loss, reset) is verified in the running build and reported per check (pass/fail + exact evidence).
+- Every brief requirement (controls, collisions, objectives, win/loss, reset) is verified in the running build with evidence. Summarize meaningful results and remaining gaps.
 - Key gameplay screenshots were visually inspected and any visible defect (overlap, clipping, stuck sprite, contrast failure) was fixed and re-captured.
 
 Evidence, citations, and study limits: [references/evidence-notes.md](references/evidence-notes.md).

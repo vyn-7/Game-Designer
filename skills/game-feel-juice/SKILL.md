@@ -2,7 +2,7 @@
 name: game-feel-juice
 description: "Tune game controls, jump timing, and impact feedback. Use when movement feels floaty, attacks lack weight, inputs drop, or hit effects obscure play. Covers coyote time, input buffering, hitstop, camera shake, and telegraphs."
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   status: candidate
   stage: iteration
   domains: [game_feel, technical_art]
@@ -23,14 +23,14 @@ Use when implementing or tuning real-time movement, jumping, steering, combat im
 
 ## Workflow
 
-1. **Lock the simulation loop first.** Poll input without blocking, advance physics/timers on a fixed timestep (`dt` in seconds, strictly longer than worst-case update time, with a max-steps-per-frame clamp), and interpolate rendering between states so feel never drifts across 60/120/144 Hz displays.
+1. **Lock the simulation loop first.** Queue press/release edges between updates. Consume each edge once on the next physics tick, even when a render frame runs multiple ticks. Use the engine's fixed tick or a bounded accumulator in seconds. Interpolate the displayed pose and camera from the same pair of states. If the camera jitters but collision markers stay steady, check their interpolation fractions.
 2. **Tune input forgiveness in seconds (never bare frame counts).**
-   - **Coyote time (ledge grace):** start around `0.10 s` — refills while grounded, decrements only while airborne so late presses just off a ledge still jump cleanly.
-   - **Jump buffer:** start around `0.10–0.12 s` — record early jump presses before landing and consume the buffer **only** inside a state that actually executes the jump.
+   - **Coyote time (ledge grace):** allow a late jump for about `0.10 s` after walking off an edge. A deliberate jump spends this grace immediately.
+   - **Jump buffer:** try `0.10–0.12 s` before landing. On a valid jump, clear both the pending press and ledge grace. Refill grace on confirmed ground contact. Tap twice just after takeoff to catch accidental air jumps.
    - **Variable jump height:** start around `0.20 s` hold sustain (or upward velocity cut on early release) plus crisp acceleration/deceleration and slightly higher falling gravity than rising gravity to eliminate floatiness.
-   - **Steering / coasting / turning:** ensure responsive initial thrust, readable inertia/drag, and wall/bank sliding so collisions deflect smoothly instead of snagging.
+   - **Steering / coasting / turning:** tune release by measuring the stopping distance from cruising speed. For constant braking, try `deceleration = speed² / (2 × desired distance)`. For sliding against a fixed wall with outward unit normal n, remove only inward motion via `v -= min(0, dot(v,n)) × n`. Check a glancing impact and immediate steering away.
 3. **Separate player immediacy from enemy telegraphs.**
-   - Player-critical actions (jump, dodge, parry, fire, turn) respond on the very next simulation tick with zero sluggish windup.
+   - Acknowledge a valid input on the next tick. A charged attack can start winding up immediately and still delay the strike.
    - Put anticipation, volume-preserving squash-and-stretch, and readable windup holds on enemy attacks, hazards, and heavy ability telegraphs so players can read and react cleanly.
 4. **Layer feedback on the instant of action and impact.**
    - Add layers one at a time (audio pitch/layering, hit/landing dust & particles, brief hitstop/impact freeze on heavy contact, micro recoil, squash/stretch, small counter-directional camera kick) and keep every layer independently toggleable so you can verify each actually improves the bare mechanic.
@@ -41,7 +41,7 @@ Use when implementing or tuning real-time movement, jumping, steering, combat im
 
 - **Timers hardcoded in frames ("6 frames") without fixed `dt`** -> Express every window in seconds on a fixed timestep.
 - **Buffered jump eaten by a non-jumping state** -> Consume the input buffer only when a jump actually fires.
-- **Windup lag on player-critical inputs** -> Keep player response immediate; put anticipation on enemy/hazard telegraphs.
+- **Windup lag on player-critical inputs** -> Show immediate response to a press. Preserve deliberate charge and commitment windows.
 - **Heavy shake, long flashes, or bloom hiding play** -> Keep shake brief, small, and counter-directional; keep flashes off the active silhouette.
 - **Cosmetic juice changing physics or outcomes** -> Keep purely visual/audio flourishes outcome-neutral and toggleable.
 

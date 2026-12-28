@@ -2,7 +2,7 @@
 name: ui-ux-readability
 description: "Design game UI, HUDs, menus, buttons, and typography. Use when building a game interface, inventory, or objectives, or fixing generic HUDs, small text, subtitles, focus, and accessibility. For title logos and painted signs, use art direction."
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
   status: candidate
   stage: "preproduction, production, testing, iteration"
   domains: [ux_hci, visual_perception]
@@ -19,7 +19,7 @@ Design every HUD and menu around the player's live decision—never as generic f
 
 ## Read before building
 
-**STOP before coding HUDs, menus, dialogs, or controls:** open the matching guide below using your file-read tool.
+Read the layout section when placing information and the control section when drawing its states. Apply checks for the supported inputs and features.
 
 | What you are building or fixing | Read before implementing |
 | --- | --- |
@@ -33,7 +33,9 @@ Use for any game HUD, overlay, title/pause/win/lose screen, inventory, objective
 ## Workflow
 
 1. **Map information to the live decision.** Mark the action corridor the player watches and keep it unobstructed. Place urgent threshold numbers in a stable fixed HUD (reserve width for max digits so counters never jitter), move inspection-only details onto selection/pause, and place world/tool cues where the eye already sits.
+   - Compare the first action, repeated action and completion. Retire redundant onboarding once learned, keeping controls discoverable on demand. Preserve requested persistent hints and accessibility settings.
 2. **Design game-specific layout and clear control states.** Organize screens by the game's actual relationship (timeline, spatial map, paired comparison, radial wheel) instead of equal generic cards. Clearly differentiate hover, keyboard/controller focus, pressed, active/equipped, and disabled states; keep focus trapped inside active modals and show touch press feedback past the fingertip.
+   - Try replacing the game names. If the HUD still fits anything, bind its form to a mechanic. For a weaving game, show remaining passes as gaps in a woven strip, fill one per confirmed pass and retain a stable count. On completion, expose the next valid action. Trigger it with the supported inputs and confirm reset clears the strip.
 3. **Enforce legibility and contrast floors.**
    - **Rendered text body height:** `>= 26 px` at 1080p (`52 px` at 4K) on console/TV, `>= 18 px` at 1080p on desktop/VR, DPI-scaled on mobile. Never substitute zoom magnification for base size.
    - **Scaling:** support up to `200%` text scaling with single-axis scroll only and zero clipped or overlapping controls.

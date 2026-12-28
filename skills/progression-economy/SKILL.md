@@ -2,7 +2,7 @@
 name: progression-economy
 description: "Balance game XP, rewards, shop prices, and currencies. Use when leveling slows, grinding drags, gold inflates, or upgrades feel unaffordable. Covers loot curves, faucets, sinks, prestige, trading, and battle passes."
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   status: candidate
   stage: preproduction,production,iteration,live_ops
   domains: [economy, motivation_progression, systems]
@@ -29,7 +29,7 @@ Use for XP/level curves, upgrade pricing, loot tables, currency faucets/sinks, p
    - **Fixed-ratio:** creates a post-reward pause that grows as the ratio rises—ramp XP/cost curves smoothly and pair pauses with side activities so players do not hit a grind wall.
    - **Interval:** paces sessions but creates idle gaps—bridge gaps with secondary goals or offline progress.
    - **No sharp reward-rate drops:** never slash reward rates abruptly between phases or patches; phase adjustments gradually.
-3. **Audit inflation and entry affordability.** Project faucet vs sink rates across early (`t0`) and mature (`tN`) progression. In positive-sum or tradeable economies, pair generation with permanent negative-sum sinks (consumables, crafting burns, taxes, repair fees) or generation caps so new players are never priced out.
+3. **Audit inflation and entry affordability.** Run a fresh account and a veteran through the actual reward and purchase rules. At 12 coins earned and 4 spent on repairs per run, a 40-coin tool takes five runs from zero. A repair hike to 8 doubles that wait. If net income is nonpositive the purchase is unreachable through this route. Change the early repair bill or unlock cost and rerun both accounts. For variable payouts, inspect slow earners as well as the median. In trading systems, distinguish transfers from currency destroyed and track prices against newcomer earnings.
 4. **Tune long-horizon curves and prestige.** For exponential/idle progression, pair growing costs and rewards with short spend-and-leave check-ins, offline earning (avoiding stacked appointment timers), and prestige resets whose permanent multipliers make early post-reset growth measurably faster than the prior cycle's end.
 5. **Apply monetization and ethics guardrails.** Default away from paid randomized rewards (loot boxes/gacha) toward deterministic purchases or gameplay-earned randomness; if paid randomness is explicitly requested, require transparent odds disclosure and flag regulatory/jurisdiction review. Cap appointment timers at one session anchor.
 
@@ -43,7 +43,7 @@ Use for XP/level curves, upgrade pricing, loot tables, currency faucets/sinks, p
 ## Verification
 
 - Every persistent resource names both faucets and sinks (or an explicit zero-sum rule), with early (`t0`) and late (`tN`) affordability checked.
-- Reward/XP curves show no sudden reward-rate cliffs or unaddressed dead zones.
+- Test a purchase one coin short, exactly funded and retried after reload. Debit and grant together, once. Check time to the next upgrade on both sides of each tier change.
 - Any paid randomized mechanic either has a deterministic alternative or explicit odds disclosure and jurisdiction notes.
 
 Evidence, citations, and study limits: [references/evidence-notes.md](references/evidence-notes.md).

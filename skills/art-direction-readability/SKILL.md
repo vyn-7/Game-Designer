@@ -2,7 +2,7 @@
 name: art-direction-readability
 description: "Design game visuals or fix generic art and flat lighting. Use when building a game's look, adding props, sprites, or logos, or polishing maps—even if no style was asked. Shapes shaders, shadows, water, parallax, VFX, and signs."
 metadata:
-  version: "0.8.0"
+  version: "0.9.0"
   status: experimental
   stage: concept, preproduction, production, iteration
   domains: [visual_perception, technical_art]
@@ -19,7 +19,7 @@ Stock primitives, flat fills, uniform prop scatter, and neon glow over gray boxe
 
 ## Read before building
 
-**STOP before writing rendering, Canvas, sprite, shader, or scene code:** open the 1–2 matching guides below using your file-read tool. Do not fall back to generic defaults.
+At each stage read the relevant section of one or two guides. Start with the medium, then return for a specific material, movement or lettering decision. Apply a technique to the actual scene before adding another.
 
 | What you are building or fixing | Read these guides before coding |
 | --- | --- |
@@ -36,7 +36,8 @@ Use when creating a game's visual look, authoring 2D sprites or 3D props/foliage
 
 ## Workflow
 
-1. **Anchor on one decisive gameplay moment.** Identify what the player must read at speed (player avatar, goal, hazard, interactive object) and what should stay calm background. Derive one world motif and one unmistakable visual exception for active gameplay states.
+1. **Choose a composition before rendering details.** For a new game or open redesign, sketch two tiny value layouts internally for the same playable moment. Vary the largest shape, negative space or reveal while preserving the brief. Compare at thumbnail size without titles. If only the palette differs, change the staging. Build just the stronger option. For a locked view, work within its silhouette and change the backdrop or material response.
+   - Derive a construction rule from the activity. In a kite workshop, bent spars shape the roof, tool handles and gauge. The taut string straightens only under load. Remove the title and check that the place and active state still read.
 2. **Lock values and silhouettes before detail.**
    - Group the frame into clear dark/mid/light masses with quiet areas of rest behind critical edges; verify the live canvas in grayscale.
    - Keep foreground actors off the dominant ground hue and reserve RGB saturation headroom below 100% so lighting and effects pop cleanly.
@@ -45,11 +46,11 @@ Use when creating a game's visual look, authoring 2D sprites or 3D props/foliage
 3. **Author real forms, contact, and physical consistency.**
    - Replace bare primitives with layered silhouettes, resolved structural joins, scale cues (human-scale doors, rails, planks, trim), and deliberate surface texture (grain, brushwork, masonry, dither, or roughness contrast).
    - Ground every object where it meets land or water: contact shadows, AO/darkened bases, waterline foam/ripples, wakes, or cast shadows aligned to one consistent light direction.
-   - Finish one representative hero/prop/tile in context at actual play scale before multiplying assets across the map.
+   - Finish one representative focal asset at play scale before making variants. Use the matching [medium construction example](references/medium-craft.md) when the scene still looks generic. Verify one moving connection between the actor and its surroundings.
 4. **Differentiate districts and craft visible lettering.**
    - Separate neighboring zones by combined massing, material, and temperature rather than paint swaps alone; cluster natural dressing asymmetrically (anchor + medium + scatter).
    - Give titles a deliberate silhouette wordmark and attach in-world signs to believable surfaces; keep interactive affordances distinct from scenery.
-5. **Inspect the running build, not code.** Capture the actual game at target resolution (idle, moving, interacting, edge states). Fix the weakest visible surface—floating contact, tangled silhouettes, flat lighting, scrolling seams, or unreadable accents—and re-capture.
+5. **Refine the running build.** Inspect a still, a movement and a state change. Find the largest area that looks interchangeable with another game. Change its structure, material behavior or response to play. Compare the same camera and state again. Keep the clearer result, preserving performance and readability. Share this pass with QA. Skip cosmetic churn on a narrow repair.
 
 ## Anti-patterns
 

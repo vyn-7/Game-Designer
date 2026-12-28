@@ -1,7 +1,7 @@
 # Machine-readable routing catalog for game-design skills.
 # The selector (tools/select_skills.py) returns a minimal sufficient set; it never loads the
 # whole library by default. Skills must still be discoverable via their SKILL.md description.
-version: 13
+version: 14
 entry_skill: game-design-router
 max_skills_default: 3
 min_score: 2.5
@@ -21,7 +21,7 @@ skills:
     query_triggers: [brief, concept, pitch, audience, scope, constraints, one-page, one pager]
     strong_triggers: [concept brief, pillars, target audience, game pitch, one-pager]
     requires: []
-    context_tokens_est: 919
+    context_tokens_est: 973
     status: experimental
 
   - id: core-loop-design
@@ -36,7 +36,7 @@ skills:
     query_triggers: [verb, choice, decision, each time, every turn, system, mechanic, loop]
     strong_triggers: [core loop, gameplay loop, tradeoff, trade-off, dominant strategy, meaningful choice, state machine, state machines]
     requires: []
-    context_tokens_est: 1004
+    context_tokens_est: 1103
     status: candidate
 
   - id: progression-economy
@@ -51,7 +51,7 @@ skills:
     query_triggers: [faucet, sink, reward, xp, upgrade, payouts, coin, unlocks, leveling, level curve, battle pass, wallet, ledger, credits, debits]
     strong_triggers: [xp curve, skill tree, upgrade costs, economy, currency, currencies, pricing, monetization, inflation, progression, sinks, loot, rewards, inventory credit, shop, payout, gold sink]
     requires: [core-loop-design]
-    context_tokens_est: 982
+    context_tokens_est: 1069
     status: candidate
 
   - id: level-blockout-encounters
@@ -72,7 +72,7 @@ skills:
     query_triggers: [level, layout, paths, spawn, ambushes, flanking, routes, encounter, pacing, cover, jump, vista, vistas, skyline, terrain, chokepoint, chokepoints, cutaway, occlusion, parallax, isovist, skybox]
     strong_triggers: [blockout, greybox, graybox, wayfinding, navigation, sightlines, softlock, route lengths, level layout, level design, encounter design, map design, map layout, map visuals, map balance, view design, playable views, spawn view, cover placement, three lane, visibility graph, 3d skybox, camera framing, camera occlusion, camera cutaway, functional lighting, level lighting, serial vision, metrics zoo, terrain layout, environment art, environmental storytelling, set dressing, scene composition]
     requires: []
-    context_tokens_est: 1714
+    context_tokens_est: 1738
     status: candidate
 
   - id: game-feel-juice
@@ -90,7 +90,7 @@ skills:
       - [[attack], [pulse]]
     strong_triggers: [hitstop, hit pause, screen shake, camera shake, rumble, input buffering, input buffer, input forgiveness, jump forgiveness, coyote time, game feel, input lag, input window, input windows, early input, late input, recoil, parry, follow camera, wall jump, jump press, jump taps, windup, feint, telegraph, telegraphs, input pulse]
     requires: []
-    context_tokens_est: 1181
+    context_tokens_est: 1263
     status: candidate
 
   - id: horror-suspense-design
@@ -105,7 +105,7 @@ skills:
     query_triggers: [horror, scare, scares, fear, tension, monster, threat, stealth, chase]
     strong_triggers: [horror game, horror level, survival horror, suspense, dread, jumpscare, jump scare, haunted, stinger, stingers, pursuer, stalker, suspicion]
     requires: []
-    context_tokens_est: 1137
+    context_tokens_est: 1209
     status: candidate
 
   - id: ui-ux-readability
@@ -124,7 +124,7 @@ skills:
     query_triggers: [tutorial, contrast, font, text, clipping, controller, safe area]
     strong_triggers: [hud, ui, gui, ux, subtitle, subtitles, captions, text size, create a button, design a button, add a button, button layout, button design, button styling, game typography, game fonts, text styling, accessibility, onboarding, menu, menus, readability, screen states, muted, focus, modal, font size, colorblind, game interface, inventory screen, title screen, pause menu, main menu, skill bar, health bar]
     requires: []
-    context_tokens_est: 1380
+    context_tokens_est: 1526
     status: candidate
 
   - id: art-direction-readability
@@ -160,7 +160,7 @@ skills:
     query_triggers: [character, readability, style, contrast, asset consistency, value]
     strong_triggers: [art direction, visual design, game logo, title logo, title lettering, neon sign, street sign, shop sign, map labels, map text, in world text, wordmark, signage, visual realism, make it more realistic, game more realistic, game look real, look more realistic, look realistic, contact shadows, cast shadows, soft shadows, ambient occlusion, shadow bias, shadow acne, light leaks, screen space reflections, water shader, glass shader, foot sliding, sliding feet, prop design, sprite art, asset quality, asset polish, map visuals, map atmosphere, environment lighting, color grading, colour grading, environment shaders, surface shaders, parallax, volumetric fog, foliage wind, silhouette, silhouettes, palette, visual identity, landmarks, sightlines, signpost, art style, visual style, shading, shaders, rendering, cel shading, toon shading, pixel art, light ramp, rim lighting, material response, lighting design, rendering techniques, shading techniques, hand painted, non photorealistic rendering]
     requires: []
-    context_tokens_est: 1594
+    context_tokens_est: 1771
     status: experimental
 
   - id: asset-pipeline-budgets
@@ -175,7 +175,7 @@ skills:
     query_triggers: [asset, vfx, particles, profiling, pbr, pipeline, blender, budget, performance, modular kit, low detail, high detail, mip, mips, atlas, residency, gutter]
     strong_triggers: [mesh, meshes, textures, texture, lod, draw calls, triangle budget, uv, polycount, texel, triangles, level of detail]
     requires: []
-    context_tokens_est: 862
+    context_tokens_est: 924
     status: experimental
 
   - id: multiplayer-social-design
@@ -190,7 +190,7 @@ skills:
     query_triggers: [networking, server, client, authority, social]
     strong_triggers: [multiplayer, co-op, coop, matchmaking, griefing, pvp, latency compensation, disconnect, disconnects, reconnect, player trading, online multiplayer, lobby, online co-op]
     requires: []
-    context_tokens_est: 1088
+    context_tokens_est: 1178
     status: candidate
 
   - id: playtest-analytics
@@ -205,7 +205,7 @@ skills:
     query_triggers: [test plan, sample size, session, first-time players, instrument, metric, experiment]
     strong_triggers: [telemetry events, retention rate, event logging, playtest, playtesting, playtests, external playtest, telemetry, analytics, test script, playtesters, think aloud, survey, trials, usability study, user testing, measurement window]
     requires: []
-    context_tokens_est: 947
+    context_tokens_est: 1066
     status: candidate
 
   - id: production-iteration
@@ -220,7 +220,7 @@ skills:
     query_triggers: [production, scope, milestones, demo, roadmap, iteration, postmortem, timeline, risk]
     strong_triggers: [scope creep, vertical slice, milestone, backlog, cuts, non-goals, cut list, production plan, release plan]
     requires: []
-    context_tokens_est: 950
+    context_tokens_est: 1033
     status: candidate
 
   - id: procedural-generation
@@ -237,7 +237,7 @@ skills:
     requires: []
     requires_when:
       level-blockout-encounters: [dungeon, dungeons, level, levels, map, maps, terrain, floor, floors, spawn, walkable, rooms, maze, mazes, paths, reachability]
-    context_tokens_est: 1128
+    context_tokens_est: 1209
     status: candidate
 
   - id: implementation-qa
@@ -252,5 +252,5 @@ skills:
     query_triggers: [implement, fix, test, verify, build, screenshot, recording, qa, engine, roblox]
     strong_triggers: [regression, tests, failing test, bug, bug fix, reproduce, debugging, smoke test, patch, tick, event traces, save transaction, regression test, regression checks]
     requires: []
-    context_tokens_est: 931
+    context_tokens_est: 1156
     status: candidate

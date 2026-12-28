@@ -362,3 +362,18 @@ remain hypotheses pending comparative artifact and player evidence.
   four comparison briefs remain untouched.
 - Revisit: Re-run matched game builds with the lean skills and inspect both
   actual `references/*.md` reads and blinded visual/play quality deltas.
+
+## D-024 · Select specialists at the point of use
+
+- Date: 2026-12-29
+- The router limits a focused decision to three specialists plus declared
+  prerequisites. A whole build can revisit the directory for later work.
+  Reuse the same interaction for art, controls, camera, interface and QA.
+  Engine-specific guidance can supply missing implementation detail.
+- For open visual work, compare two rough compositions internally and
+  implement one. Reuse captures for one focused refinement. A narrow fix
+  preserves surrounding design. Worked techniques are examples to test.
+- The [paired protocol](visual-comparison/README.md) varies availability
+  of this collection alone. Keep other skills available and selection
+  automatic. File reads, application and visual preference are separate
+  observations. One pair cannot establish general effectiveness.

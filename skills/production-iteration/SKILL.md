@@ -2,7 +2,7 @@
 name: production-iteration
 description: "Plan game milestones, cut scope, or rescue a slipping build. Use to scope a vertical slice, set done criteria, diagnose schedule slips, or run a game postmortem. For an initial game pitch, use game concept brief."
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   status: candidate
   stage: "preproduction, production, iteration"
   domains: [production, evaluation]
@@ -23,13 +23,14 @@ Use when scoping a game or vertical slice, defining milestone done criteria and 
 
 ## Workflow
 
-1. **Triage scope by demonstrable player outcome.** Tag every feature `Must`, `Should`, or `Cut`, and write the exact playable demo proving each `Must` works. Any feature without a concrete player-facing demo is a cut candidate.
-2. **Scope one true vertical slice.** Pick **one** representative path through the entire core loop end-to-end at shippable quality (gameplay, art, audio, UI)—never a horizontal tech demo with no playable loop. Gate the slice on: installs/runs cleanly on target platform, an external player finishes the loop unassisted, and the slice answers one written design question.
+1. **Protect the promised outcome.** Separate required behavior from optional work. Name the shortest playable demonstration of each requirement. For a direct build, use this order internally and skip sprint paperwork. Preserve requested features.
+2. **Finish one path before scaling up.** For a glider race, fly through one gate into a crosswind, miss, recover, finish and restart. Test the hardest bank first. If the next gate leaves the frame, fix camera lead or course spacing before laying out the remaining gates. Finish the gate silhouette, sound, scoring feedback and missed-gate cue together. Cut optional liveries first.
+   - For a milestone review, check a clean launch on target hardware and whether a new external player can finish unaided. Record the design question and observation. If no player is available, keep this criterion open and continue independent build work.
 3. **Plan short, shippable milestones with cut lines.** End each sprint with a runnable build. Every milestone names: (a) its playable demo, (b) its **highest-risk item scheduled first**, and (c) its **cut line** (first optional items dropped if time tightens).
 4. **Enforce trade-in scope control and crunch triggers.**
    - Track weekly **backlog delta** (items added minus closed) and **overtime hours**.
    - If a new request enters an active milestone, require trading an equal-sized item out rather than silently absorbing it.
-   - If the same feature slips twice, cut it from the milestone for review rather than dragging the date.
+   - After two slips, propose deferring the feature or split required work into testable steps. Surface any change to commitments before applying it.
    - If overtime recurs two weeks running (or pairs with a slip), apply the ladder in order: **cut scope -> move date -> automate recurring manual load** (lightweight fallback: nightly build + 1-page smoke checklist + 1 external playtest per sprint).
 5. **Run a brief postmortem after every milestone.** Record planned vs shipped dates, top 3 process defects with evidence, owners for fixes, and one concrete target carried into the next sprint.
 

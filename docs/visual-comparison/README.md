@@ -11,16 +11,21 @@ and style while leaving the rendering choices open.
 | [Cinder Run](03-cinder-run.md) | Side-view pixel art, Canvas 2D | Cross the bridge, jump the first pit and land. Record the scrolling view. |
 | [Buttonwood](04-buttonwood.md) | Orthographic clay miniature, Three.js | Move left, up, up. Capture the first crate on a mat, then undo. |
 
-## Run a pair
+## Two runs per game
 
-1. Use two empty projects and fresh sessions. Disable this collection for
-   one run and enable it for the other. Keep other skills, model version,
-   tools, asset access, time and token limits identical. Keep the collection
-   outside the control workspace. Record which skills and guides were
-   actually loaded when the harness exposes that information.
-2. Paste the same brief into each session. Save the first attempt from each.
-   Record launch failures or missing features separately. If allowing fixes,
-   set the same retry rule in advance and retain the original results.
+1. Use two isolated workspaces and fresh sessions. Make this collection
+   unavailable in A and available in B. Leave every other skill available
+   on the same terms. Hold the model version, effort, harness, tools,
+   permitted assets, time and token budget fixed. Neither session should
+   see the other build, conversation, comparison notes or reference images.
+   Reuse a saved A run if its conditions match. Record any unknowns.
+2. Paste only the identical game brief in each session. Let the agent
+   decide what to load. Give neither run skill names, extra instructions,
+   a rubric nor corrective follow-ups. Keep the first completed attempt,
+   including any internal refinement. Record failures. Afterward, check
+   available traces for actual reads. Mark hidden activity unknown and
+   distinguish self-reports from observed loads. Keep B even if it skipped
+   the collection.
 3. Use the same browser, display scale and 1280 × 720 game viewport.
    Compare the same actions with the HUD visible. Save stills and a short
    recording. Check movement, objective, win and restart separately.
@@ -39,6 +44,7 @@ and style while leaving the rendering choices open.
 
 Judge each pair within its requested style. A painted shadow can score as
 well as a simulated one. Keep a preference separate from task completion.
-One pair per game is exploratory. Repeat with fresh sessions to check
-whether a difference persists. See the [assessment procedure](../VISUAL_GAMEPLAY_ASSESSMENT.md)
+One pair tests availability under automatic selection. It cannot isolate
+the effect of an individual skill or establish a repeatable gain.
+See the [assessment procedure](../VISUAL_GAMEPLAY_ASSESSMENT.md)
 for stronger evidence requirements.

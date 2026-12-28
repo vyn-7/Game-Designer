@@ -2,7 +2,7 @@
 name: level-blockout-encounters
 description: "Build game maps, level layouts, and combat encounters. Use for routes, terrain, landmarks, vistas, cover, spawns, and camera framing, or when players get lost, views block, or fights feel unfair. For seed algorithms, use procedural generation."
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
   status: candidate
   stage: preproduction, production, iteration
   domains: [level_design, difficulty_encounter, visual_perception]
@@ -19,7 +19,7 @@ Design the map and the player's moving view together—never as a flat top-down 
 
 ## Read before building
 
-**STOP before laying out maps, terrain, lighting, or cameras:** open the 1–2 matching guides below using your file-read tool.
+Open the relevant guide section when setting scale, framing the route or dressing the space. Keep locked maps intact.
 
 | What you are building or fixing | Read before implementing |
 | --- | --- |
@@ -40,13 +40,13 @@ Use for 2D or 3D maps, traversal metrics, routes, shortcuts, terrain, architectu
    - Frame one clear spatial question per map. Cap primary competitive lanes at `1–3` with asymmetric risk/reward, chunk local combat verticality to `<= 3` readable floor planes matched to input device, and distribute `3–4` non-overlapping chokepoints.
    - For loops/shortcuts/multi-floor maps, preview closed returns early, persist unlock states, and check arrival orientation in 3D (floor-to-floor body rotation and visibility vs floor permeability).
    - For generated layouts, pin required links/clearances first and place spawns in `2–3`-exit rooms—never dead ends or central crossfire hubs.
-3. **Compose the moving view and 4-pass lighting.**
-   - Stage 4 depth layers (framing foreground, dominant + counterpoint center of interest, calm aerial-perspective background, human-scale staffage) with primary first-read cues inside the forward travel cone (use upward slopes, stairs, or motion for elevated landmarks).
-   - Light in 4 passes: (1) global sky/ambient with midtone albedos so bounce lives, (2) critical-path exits brighter than dead ends, (3) encounter foreshadowing (backlight elevated threats, light combat floors for cover silhouettes, streak light at arrival doors), (4) mood/D6 motivated fixtures.
-   - Keep night/dark spaces readable via contrast, rim light, and brighter horizons unless flashlight horror requires pitch black.
+3. **Compose a sequence of views.**
+   - Check arrival, last safe decision and destination from the actual camera. Trace what first catches the eye at each. For example, frame a distant kiln chimney through a split roof, repeat its ribbed outline at the fork and reveal the firing door around the bend. If the chimney merges with a tower, shift the backdrop or clear a gap before adding a marker.
+   - For a fixed view, compare initial, crowded and resolved states. Project the tallest object onto adjacent cells. Shorten its near edge or open its silhouette if it hides another move. For scrolling, ensure the landing enters view before commitment at full speed.
+   - Establish ambient values, separate route edges, reveal threats, then add motivated fixtures. Try silhouetting a dark exit against mist when a bright exit would break the mood. Recheck after effects and HUD.
 4. **Sculpt terrain, dress broadly, and protect sightlines.**
    - Resolve drainage, macro landforms (plateaus, terraces, bowls, hollows), path cross-sections (ledge, cutting, ridge, switchback), and crossings before erosion or scatter.
-   - Art-pass broadly to ~50% first with consistent functional dressing codes, quiet walkable floors/backdrops, asymmetrical prop clusters, multi-axis district grammars (material + form + temperature), separate cliff vs ground textures, and simplified 3D skyboxes.
+   - Dress the route in large masses first. Trace a cause across the space, such as wheel ruts converging on a loading door and scraped paint at axle height. Keep decision surfaces quieter. Check the reverse approach before placing small scatter.
 5. **Stage landmarks, encounters, spawns, and camera clearance.**
    - Place a distinct landmark (unique silhouette + backdrop contrast) visible before every key turn; simplify ambiguous junctions before adding more UI/markers, escalating wayfinding along subtle -> coarse -> situational -> direct only when needed.
    - Match cover to movement (around/with/through), standardize cover height bands where systems require clarity (`>=1.75 m` high, `1.0–1.25 m` low, `<=0.5 m` non-cover), favor low cover for flanking visibility, pair directional lane cover with 360° site cover, and bias cover denser in PvE than PvP.
@@ -63,7 +63,7 @@ Use for 2D or 3D maps, traversal metrics, routes, shortcuts, terrain, architectu
 
 ## Verification
 
-- Traverse every route forward and backward at real gameplay camera, FOV, HUD, and speed—including the worst approach edge and narrowest/widest supported aspect ratios.
+- Traverse routes in each allowed direction at real gameplay camera, FOV, HUD, and speed—including the worst approach edge and narrowest/widest supported aspect ratios.
 - Confirm every jump/drop/turn is comfortably clear, every shortcut/return survives state/floor/checkpoint changes, and no unintended softlock exists.
 - Pair top-down layout/visibility review with evenly spaced eye-level frames along the route; inspect props and biomes side by side for scale and palette drift.
 

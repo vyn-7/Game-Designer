@@ -2,7 +2,7 @@
 name: procedural-generation
 description: "Generate game maps, dungeons, terrain, or loot from seeds. Use when runs should vary, random levels softlock, or procgen outputs repeat. Covers generation constraints, reachability, fairness, and reproducibility across seeds."
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
   status: candidate
   stage: "preproduction, production, testing"
   domains: [systems, level_design, evaluation]
@@ -30,11 +30,11 @@ Use when choosing or implementing seeded generation for levels, dungeons, terrai
    - **Offline vs online:** generate complex environments offline and review before ship; reserve online generation for runtime replayability or adaptive intensity pacing.
 2. **Define two constraint tiers and four quality bars.**
    - **Local constraints:** tile adjacency, geometry clearance, style/motif legality.
-   - **Global constraints:** spawn-to-goal reachability, critical-path length bounds, safe spawn rooms (2–3 exits, no dead ends/crossfire hubs), resource/enemy fairness, entity budgets.
-   - **Quality bars:** quality, variety (distribution spread across runs), creativity, and believability ("generated content should not look generated").
-3. **Lock deterministic reproducibility from day one.** Derive all randomness strictly from a seeded PRNG keyed by `(seed, generator_version, param_hash)`—ban wall-clock time, unordered map iteration, and thread races in generation code.
+   - **Global constraints:** spawn-to-goal reachability, critical-path length bounds, safe spawn rooms (try 2–3 exits for contested starts, verify escape under pressure), resource/enemy fairness, entity budgets.
+   - **Variation:** compare route decisions, landmark silhouettes and resource order. If seeds change only dressing, vary the branch graph or room roles within the allowed constraints.
+3. **Lock deterministic reproducibility from day one.** Derive all randomness strictly from a seeded PRNG keyed by `(seed, generator_version, param_hash)`—keep iteration order stable. Split layout, loot and decoration into named random streams. Adding a cosmetic draw should leave progression and collision unchanged.
 4. **Verify every seed and measure batch variety.**
-   - Run automated per-seed validation (reachability, connectivity, budgets, constraints) with bounded repair (e.g., corridor stitching) or bounded retry—never ship unverified seeds.
+   - Use the player's movement rules. For reusable keys, search states `(room, ownedKeys)`, following a locked edge only with its key. Revisit a room with newly acquired keys. A plain flood fill can accept a key behind its own door. Move that key into the reachable region and validate again. Bound retries, then use a validated fallback or reject the seed explicitly.
    - Evaluate a fixed batch of `N` seeds and inspect distributions (path length, room count, loot mix, difficulty) plus visual sample review for seams or repetition; update downstream economy/encounter tables to match the real output distribution.
 
 ## Anti-patterns

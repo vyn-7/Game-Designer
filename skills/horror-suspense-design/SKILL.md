@@ -2,7 +2,7 @@
 name: horror-suspense-design
 description: "Design horror games, monster encounters, and scare pacing. Use when chases lose tension, jump scares feel predictable, or threats stop scaring players. Covers dread, audio cues, agency, and recovery. For eerie lighting alone, use art direction."
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   status: candidate
   stage: "concept, preproduction, production, iteration"
   domains: [horror, game_feel]
@@ -32,7 +32,7 @@ Use for survival horror, stealth horror, monster encounters, chase tension, scar
    - Space scares widely across prolonged quiet; reserve stingers for moments after sustained anticipation so the startle response stays sharp instead of numbing players.
    - Place save/regroup points so each segment forms one complete tension-and-release arc; release must discharge tension even when the mystery stays unresolved.
 4. **Lead with audio, then light for dread.**
-   - Design sound before visual polish: low unsettling ambience, rich spatial threat audio (unseen sounds scare harder than fully lit monster models), and a mix that ducks ambience when danger nears; reserve music for punctuation.
+   - Stage an approach behind a frosted partition. Pan a scrape along the threat's path and interrupt a strip of light as it passes the frame. Duck the ambient bed before the latch rattles. Bind each cue to the creature's location so retreat or interruption cancels stale cues. Leave time to reach cover before exposure. With sound muted, check the silhouette or caption still signals the decision in time.
    - Light with small pools, dark crossings, constrained sightlines, and low-key palettes—while keeping interactive controls and safety-critical UI legible.
 5. **Apply targeted vagueness, uncanny tuning, and replay variation.**
    - Keep threat rules slightly opaque (e.g., coarse health/sanity states, optional dark detours) without ever making basic controls confusing.
@@ -45,11 +45,11 @@ Use for survival horror, stealth horror, monster encounters, chase tension, scar
 - **Full combat mastery inside a dread game** -> Constrain weapons/resources or clearly re-scope as action-horror.
 - **Showing the monster brightly and repeatedly** -> Keep threat presence audio-led, partially occluded, and rare.
 - **Vague or unresponsive basic controls** -> Keep controls and essential UI crisp; confine ambiguity to threat systems.
-- **Exploitable safe corners or AI pathing stalls** -> Fix safe-spot glitches immediately before tuning scares.
+- **Unintended safe corners or AI pathing stalls** -> Repair navigation around obstacles while preserving authored refuges.
 
 ## Verification
 
-- Beat sheet maps valleys, ramps, surprises, sparse stingers, and recovery/save arcs with no stacked jump scares.
+- Walk, sprint, stop and backtrack through a trigger. If a stinger repeats on every crossing, latch it to the encounter state. Rearm only after a distinct recovery beat. Confirm an intentional refuge still works.
 - Sandbox/edge-case test confirms monster pathing stays consistent across vents/doors/furniture with zero trivial safe-spot exploits.
 - Audio cues telegraph danger cleanly before full visual reveal, controls remain responsive in darkness, and coping/intensity options work.
 
