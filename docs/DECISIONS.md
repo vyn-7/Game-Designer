@@ -204,3 +204,79 @@ remain hypotheses pending comparative artifact and player evidence.
   proposals pending paired evaluation and playtests.
 - Revisit: After running comparative artifact or playtest evaluations on map-visual and view-design
   benchmark cases.
+
+## D-017 · Choose visual techniques by the action and camera
+
+- Date: 2026-12-28
+- Status: experimental
+- Decision: Keep one art-direction entry point. Select a section from PLANES,
+  FXART, BOARDART or WORLDART for a specific view. Preserve the existing
+  rendering guide for shader and material decisions. Catalog version 9 adds
+  visual intents without making genre alone a request for art direction.
+- Reason: Scrolling layers, projectile footprints, command zoom and roadside
+  motion require different checks. They share focal hierarchy, verification
+  and fallback decisions. Separate skills would repeat those instructions.
+  The choice of packaging is an engineering hypothesis.
+- Cost: The repository character heuristic estimates 1,825 tokens for the
+  entry point, down from 3,854. Each complete new guide adds about 590–680
+  when opened. The selector estimates entry points only.
+- Verification: Strict validation, 188 regression tests and 14 routing probes
+  passed. Two informal text exercises selected the intended guide. A delivery
+  platformer used camera travel for scenery and relative travel for the bike.
+  A paper fan attack showed the whole damage disk and skipped impact on cancel.
+  Neither exercise rendered a game or compared player preference.
+- Revisit: Compare matched scenes with the same gameplay and art budget using
+  the tests in the four syntheses. Check visual preference separately from
+  missed cues, motion stability, rendering cost and actual model token usage.
+
+## D-018 · Coordinate area lighting, color and surface response
+
+- Date: 2026-12-28
+- Status: experimental
+- Decision: Extend D-017 with three optional references under art direction.
+  Map design links to the same studies. Catalog version 10 distinguishes area
+  mood and shader tasks from unrelated mechanics. Keep the 15 existing skills.
+- Reason: A dark hall can fail because the light misses the tread, exposure
+  adapts too slowly, or a wet reflection obscures the step. Diagnose these
+  separately. Replace the general albedo floor in C-VISTA-012 with material
+  references [C-ATMOS-008]. Preserve the four lighting passes.
+- Cost: The art entry point is about 2,638 tokens and the level entry point
+  about 3,885 by the character heuristic. The full optional guides add about
+  1,452 for atmosphere, 958 for color or 1,100 for surfaces when selected.
+- Verification: Strict validation, 189 tests and 14 routing probes passed.
+  Two informal exercises distinguished adjacent rooms using one brick kit
+  and isolated exposure loss at a bright exit. Arithmetic checks covered
+  shelter, pooling, slope masks and neutral inputs to normal blending.
+- Revisit: Render matched approaches, reversals and low-tier fallbacks. Check
+  mood recognition, cue visibility, transition behavior and GPU cost. The
+  studies and shader recipes have no rendered quality or performance result.
+
+## D-019 · Finish game assets at the intended play scale
+
+- Date: 2026-12-28
+- Status: experimental
+- Decision: Keep visual craft in art direction and cost analysis in asset
+  pipeline budgets. Route standalone assets to art direction and check a
+  representative piece before propagating it through a map. Open the relevant
+  construction guide on demand. Preserve requested blockouts and deliberate
+  geometric styles. The default finish policy [C-CRAFT-007] is a hypothesis.
+- Reason: A proxy can establish fit while leaving silhouette, joins and
+  material response unresolved. More detail can also make a repeated prop
+  compete with the action [C-CRAFT-002] [C-CRAFT-005]. Review at play size.
+- Routing: Catalog 11 recognizes direct requests for named objects separately
+  from compound tasks. Untyped queries use a limited vocabulary. Use the
+  art_direction task type for other asset creation. A performance-only spell
+  VFX request exposed over-selection in catalog 10, so effect topics now
+  need an artistic intent. Distinct silhouette requests also gain a cue.
+- Checks: Informal trials produced a two-state pixel mailbox on a pier and
+  a low-poly watering can. The neutral prop render left map fit unresolved.
+  A rooftop study exposed a near-tangent with a planter and a size-label
+  mismatch. The revised scene separated the handle and corrected the label.
+  Neither exercise establishes player recognition, runtime cost or quality
+  gains. Repeat B-ART-001 and B-ART-002 with blinded reviewers for that
+  visual assessment.
+- Regression: 191 tests passed. Raw routes were clean on 14/14 probes,
+  13/16 replication, 7/16 transfer and 11/12 final. The committed catalog
+  scored 14/14, 13/16, 6/16 and 11/12 on the same prompts. These prompts
+  informed revisions and are regression checks only. Remaining misses and
+  extra selections require separate intake and routing work.

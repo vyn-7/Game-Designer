@@ -63,6 +63,15 @@ def select_skills(task: dict, catalog: dict | None = None, max_skills: int | Non
             for match in re.finditer(f" {phrase}(?= )", normalized)
         )
 
+    # Only infer a bare object from a direct request. "Make a skill tree"
+    # and "create a chest loot table" name different deliverables.
+    request = re.match(
+        r"(?:please )?(?:add|make|create|draw|paint|model|sculpt|build|design) "
+        r"(?:(?:a|an|the|some) )?(.+?)(?= (?:for|in|to|with|on|at|beside|near) |$)",
+        normalized.strip(),
+    )
+    requested_object = request.group(1) if request else None
+
     # Resolve per request. Never mutate the shared catalog between tasks.
     requirements = {}
     scored = []
@@ -100,6 +109,9 @@ def select_skills(task: dict, catalog: dict | None = None, max_skills: int | Non
         if dmatches:
             score += 3.0 + 0.5 * (len(dmatches) - 1)
             reasons.append("defects=" + ",".join(sorted(dmatches)))
+        if requested_object in s.get("object_triggers", []):
+            score += 3.0
+            reasons.append("object=" + requested_object)
         for groups in s.get("intent_groups", []):
             # Require one cue from each group so timing alone cannot imply input feel.
             hits = [next(filter(matches, group), None) for group in groups]

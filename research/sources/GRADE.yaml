@@ -1,0 +1,54 @@
+- id: S-GRADE-001
+  title: Auto Exposure in Unreal Engine
+  authors: [Epic Games]
+  year: n.d.
+  venue: Unreal Engine 5.9 documentation
+  url: https://dev.epicgames.com/documentation/en-us/unreal-engine/auto-exposure-in-unreal-engine
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Manual and histogram modes, metering masks, exposure compensation, adaptation speed and local exposure. Engine behavior only."
+
+- id: S-GRADE-002
+  title: Automatic Exposure
+  authors: [Krzysztof Narkowicz]
+  year: 2016
+  venue: Graphics programming article
+  url: https://knarkowicz.wordpress.com/2016/01/09/automatic-exposure/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "First-person account of metering choices, reflectance bias, sky and adaptation. Includes proposed alternatives. No performance or perceptual claims transferred."
+
+- id: S-GRADE-003
+  title: Color Grading and the Filmic Tonemapper in Unreal Engine
+  authors: [Epic Games]
+  year: n.d.
+  venue: Unreal Engine 5.9 documentation
+  url: https://dev.epicgames.com/documentation/unreal-engine/color-grading-and-the-filmic-tonemapper-in-unreal-engine?lang=en-US
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Project film controls, white balance, tonal ranges, scene-referred color correction and limitations of display-specific LDR LUTs."
+
+- id: S-GRADE-004
+  title: Color Curves
+  authors: [Unity Technologies]
+  year: n.d.
+  venue: High Definition RP 14.0.12 manual
+  url: https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@14.0/manual/Post-Processing-Color-Curves.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Inputs and outputs for Master, Hue Vs Sat, Sat Vs Sat and Lum Vs Sat curves. No guarantee that a given engine exposes these controls."
+
+- id: S-GRADE-005
+  title: Post Process Effects in Unreal Engine
+  authors: [Epic Games]
+  year: n.d.
+  venue: Unreal Engine 5.9 documentation
+  url: https://dev.epicgames.com/documentation/unreal-engine/post-process-effects-in-unreal-engine?lang=en-US
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Volume priority, blend radius and weight. Equal-priority overlap order is undefined."

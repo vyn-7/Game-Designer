@@ -50,6 +50,8 @@ Keep repeated parts that explain construction. Vary how they enclose space. The 
 
 ## 5. Repair surfaces from far to near
 
+For pooled water, snow retention, repeating grain or layered normals, use the matching [surface shader recipe](../../art-direction-readability/references/surface-shaders.md).
+
 | View | Diagnose | Intervention |
 |---|---|---|
 | Across the valley | The same pale rock repeats like a stamp. | Suppress the signature mark in the repeating base. Paint broad exposure or moisture zones across multiple pieces and restore the mark only where it matters. |

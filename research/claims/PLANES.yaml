@@ -1,0 +1,55 @@
+- id: C-PLANES-001
+  claim: "For Tiled-style layers, multiply inherited factors and apply camera translation once. Compensate a world layer by the complement of its effective factor if the viewport already scrolls it."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-PLANES-001]
+  qualifies: [S-CAMERA-004]
+  methodology: "Tiled positioning example and algebra for a translating viewport."
+  confidence: high
+  conditions: "Fixed scale, common origin, Tiled convention, no rotation."
+  limitations: "Godot Parallax2D already applies scroll_scale. Adding viewport compensation again would double the correction."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-PLANES-002
+  claim: "Check the scaled repeat cell and its origin before adding copies for zoom-out. Give each independent view its own parallax transform."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-CAMERA-004]
+  qualifies: []
+  methodology: "Godot Parallax2D repeat and split-screen examples."
+  confidence: medium
+  conditions: "Repeating artwork or independent scrolling cameras in 2D."
+  limitations: "No contradictory finding. Godot's positive repeat canvas and viewport masks are engine-specific. Extra copies cannot repair mismatched artwork."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-PLANES-003
+  claim: "For whole-pixel sprite motion, snap at render time while retaining fractional positions in the simulation."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-PLANES-002]
+  qualifies: [S-RENDER-010]
+  methodology: "Unity sprite renderer behavior compared with Godot output scaling."
+  confidence: medium
+  conditions: "The intended look allows discrete steps and the rendering mode supports snapping."
+  limitations: "Output scaling and world snapping solve different problems. Slow motion can look uneven. Unity 5.0.3 of the Pixel Perfect package limits compatible modes."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-PLANES-004
+  claim: "Use differences in surface marks, palette, local animation and scroll to imply depth while preserving a distinct treatment for playable edges and combatants."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-PLANES-003, S-PLANES-004]
+  qualifies: [S-PLANES-005]
+  methodology: "Two art direction accounts compared with a game where depth switching is a mechanic."
+  confidence: medium
+  conditions: "Side views with one active play plane and decorative scenery."
+  limitations: "No measured preference or readability benefit. A destination in a depth-switch puzzle may need equal prominence before the switch."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28

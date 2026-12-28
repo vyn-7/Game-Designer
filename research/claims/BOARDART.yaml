@@ -1,0 +1,69 @@
+- id: C-BOARDART-001
+  claim: "On strategic zoom, switch between a selective map and live detail only where the player's current vision permits it."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-BOARDART-001]
+  qualifies: [S-UX-009]
+  methodology: "Developer account of the map-to-world transition in Factorio."
+  confidence: medium
+  conditions: "A strategy or simulation map has distinct overview and inspection tasks."
+  limitations: "The game determines which data may persist outside vision. Pair essential map colors with redundant marks. RTS transfer is untested."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-BOARDART-002
+  claim: "Compare scaled icons at actual output sizes and author small variants selectively where filtering loses defining features."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-BOARDART-002]
+  qualifies: []
+  methodology: "Developer comparison of manually controlled mip levels and a single scaled image."
+  confidence: medium
+  conditions: "Small raster symbols at multiple display scales."
+  limitations: "Same account reports little difference at some scales. GUI example only. No independent comparison found."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-BOARDART-003
+  claim: "Prototype an in-world puzzle panel's materials, supports and assembly in base colors against its local architecture before detailing it."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-BOARDART-003]
+  qualifies: []
+  methodology: "Artist account of panel exploration and architectural collaboration."
+  confidence: medium
+  conditions: "A puzzle object is built into a fictional place."
+  limitations: "No comparative outcome or contrary study found. The prototype does not establish legibility."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-BOARDART-004
+  claim: "Distinguish solid movable pieces from walkable goals by outline weight and test traversal in an introductory move."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-BOARDART-004]
+  qualifies: []
+  methodology: "Block puzzle developer retrospective including informal playtests."
+  confidence: medium
+  conditions: "A goal is part of the floor and the player can walk across it."
+  limitations: "Players still needed practice. No controlled comparison found. Retain a visible goal at small scales."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-BOARDART-005
+  claim: "Account for board dimensions and tile-type count separately when comparing single-match search times. Larger boards and fewer tile types were associated with longer searches."
+  domain: visual_perception
+  category: empirically_supported
+  supports: [S-BOARDART-005]
+  qualifies: []
+  methodology: "Mixed-model analysis of a single-target match-3 task with 52 adults in three age groups."
+  confidence: medium
+  conditions: "Generated colored polygon grids with exactly one legal match, dimensions and type counts ranging from four to eight."
+  limitations: "Missing combinations including 8 by 8 with four types. No contrary study inspected. Multi-match cascades and aesthetic preference were outside the task."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28

@@ -153,18 +153,18 @@
   last_verified: 2026-12-27
 
 - id: C-VISTA-012
-  claim: "Light levels in four passes—global sky/ambient, critical-path exit and route hierarchy, encounter foreshadowing (backlighting elevated threats, lighting combat floor cover, and streaking light at arrival doors), then mood/detail—preferring spatial D6 arrangements and motivated fixtures over static three-point film rigs, and keeping base diffuse albedos in midtone brightness (roughly 50-100%) so indirect bounce stays readable."
+  claim: "Light levels in four passes—global sky/ambient, critical-path exit and route hierarchy, encounter foreshadowing (backlighting elevated threats, lighting combat floor cover, and streaking light at arrival doors), then mood/detail—preferring spatial D6 arrangements and motivated fixtures over static three-point film rigs, and checking indirect bounce with material-appropriate albedos."
   domain: technical_art
   category: practitioner_heuristic
   supports: [S-VISTA-011, S-VISTA-020]
-  qualifies: [S-VISTA-008]
+  qualifies: [S-VISTA-008, S-ATMOS-010]
   methodology: "Synthesis of The Level Design Book lighting chapter (citing Epic/Olguin albedo guidance and D6 lighting) with Jenssen's Half-Life 2 functional lighting walkthrough."
   confidence: medium
   conditions: "3D spaces where lighting communicates hierarchy, exits, cover, and incoming threats."
-  limitations: "Single-player readability lighting can leak competitive information if applied asymmetrically in PvP; albedo floor depends on color-management pipeline."
+  limitations: "Single-player readability lighting can leak competitive information if applied asymmetrically in PvP; the source brightness heuristic is not a universal physical reflectance floor."
   used_by: [level-blockout-encounters]
   tested_in_repo: false
-  last_verified: 2026-12-27
+  last_verified: 2026-12-28
 
 - id: C-VISTA-013
   claim: "Make night or dark views feel dark through contrast, specular/rim edge separation, directional chromatic shadows, and darker silhouettes against brighter horizons rather than crushing shadows to black or darkening base albedos—reserving true pitch darkness for deliberate flashlight-mechanic horror."

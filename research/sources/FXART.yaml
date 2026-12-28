@@ -1,0 +1,43 @@
+- id: S-FXART-001
+  title: "Diablo IV Quarterly Update—December 2021"
+  authors: ["Blizzard Entertainment", "Daniel Briggs (visual effects section)"]
+  year: 2021
+  venue: Blizzard News
+  url: https://news.blizzard.com/en-gb/article/23746639/diablo-iv-quarterly-updatedecember-2021
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Development account, Visual Effects in Diablo IV. Covers animated damage volumes, skill variants, lit and emissive effects. Pre-release examples only."
+
+- id: S-FXART-002
+  title: "Visual Effects"
+  authors: ["Riot Games"]
+  year: n.d.
+  venue: Riot Games Art Education, episode 7
+  url: https://www.riotgames.com/en/artedu/visual-effects
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Written introduction on restraint and identity across kits. Embedded talk not evaluated."
+
+- id: S-FXART-003
+  title: "How the VALORANT Arsenal was built"
+  authors: ["Sean Marino"]
+  year: 2020
+  venue: Riot Games, VALORANT Dev
+  url: https://playvalorant.com/en-gb/news/dev/how-the-valorant-arsenal-was-built/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Weapon recognition across perspectives, differentiated muzzle flashes and animation beats signaling readiness in a tactical shooter."
+
+- id: S-FXART-004
+  title: "How we brought the Sentinels of Light to VALORANT"
+  authors: ["Chris Stone"]
+  year: 2021
+  venue: Riot Games, VALORANT Dev
+  url: https://playvalorant.com/en-us/news/dev/how-we-brought-the-sentinels-of-light-to-valorant/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Shared painted texture across weapon material and FX, matching intensities at equip and reload, faceted normals with flowing texture. Cosmetic examples."

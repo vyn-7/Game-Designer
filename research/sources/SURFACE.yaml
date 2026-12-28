@@ -1,0 +1,87 @@
+- id: S-SURFACE-001
+  title: "Using Texture Masks in Unreal Engine"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 documentation"
+  url: https://dev.epicgames.com/documentation/en-us/unreal-engine/using-texture-masks-in-unreal-engine
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Mask packing, linear sampling and sampler mismatch. Does not prescribe channel semantics."
+
+- id: S-SURFACE-002
+  title: "Water drop 3b – Physically based wet surfaces"
+  authors: ["Sébastien Lagarde"]
+  year: 2013
+  venue: "Author's wet surface rendering series"
+  url: https://seblagarde.wordpress.com/2013/04/14/water-drop-3b-physically-based-wet-surfaces/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Implementation retrospective and approximation comparing porous diffuse response, metallic exclusions, thin films and flooded normals. No universal wet coefficient."
+
+- id: S-SURFACE-003
+  title: "Creating Layered Materials in Unreal Engine"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 documentation"
+  url: https://dev.epicgames.com/documentation/unreal-engine/creating-layered-materials-in-unreal-engine?application_version=5.9
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Chrome and snow layers with an upward world-aligned blend. The orientation test alone does not model shelter."
+
+- id: S-SURFACE-004
+  title: "Weathering and aging effects in the hand of artists"
+  authors: ["Sébastien Lagarde"]
+  year: 2014
+  venue: "Dontnod weathering implementation retrospective"
+  url: https://seblagarde.wordpress.com/2014/05/03/weathering-and-aging-effects/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Shadowed weather masks, moving occluder artifacts, deferred renderer tradeoffs and lack of deformable snow."
+
+- id: S-SURFACE-005
+  title: "Procedural Stochastic Texturing in Unity"
+  authors: ["Thomas Deliot"]
+  year: 2019
+  venue: "Unity Labs"
+  url: https://unity.com/blog/engine-platform/procedural-stochastic-texturing-in-unity
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Author's research prototype, preprocessing and limitations for precise shapes. No current package compatibility assumed."
+
+- id: S-SURFACE-006
+  title: "High-Performance By-Example Noise using a Histogram-Preserving Blending Operator"
+  authors: ["Eric Heitz", "Fabrice Neyret"]
+  year: 2018
+  venue: "High-Performance Graphics"
+  url: https://eheitzresearch.wordpress.com/722-2/
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-28
+  notes: "Author summary of random patches on triangles and distribution loss in linear blends. No benchmark or implementation claim taken from the abstract."
+
+- id: S-SURFACE-007
+  title: "Procedural Stochastic Textures by Tiling and Blending"
+  authors: ["Thomas Deliot", "Eric Heitz"]
+  year: n.d.
+  venue: "GPU Zen 2, author prepublication page"
+  url: https://eheitzresearch.wordpress.com/738-2/
+  evidence_type: book
+  read_depth: abstract
+  accessed: 2026-12-28
+  notes: "Authors describe color drift at coarse mip levels and lookup prefiltering. Used as a caution only."
+
+- id: S-SURFACE-008
+  title: "Blending in Detail"
+  authors: ["Colin Barré-Brisebois", "Stephen Hill"]
+  year: 2012
+  venue: "Self Shadow"
+  url: https://blog.selfshadow.com/publications/blending-in-detail/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Practitioner comparison and derivation of detail normal transforms. Read the shortest arc formula, alternatives and singularity discussion."

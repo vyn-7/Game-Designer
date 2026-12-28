@@ -10,7 +10,7 @@ description: >-
   match is needed. It performs no design work itself and never overrides an explicit user
   request to use a specific skill.
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
   status: candidate
   stage: "any"
   domains: [production, evaluation]
@@ -38,7 +38,7 @@ implement, or evaluate anything itself.
 - Whatever the request states about production stage, genre, platform, and known defects;
   infer the rest and say what you inferred.
 - `router/catalog.yaml` (the vocabulary: task_types, stages, genres, defect_triggers,
-  query_triggers, strong_triggers, intent_groups, requires_when) and `tools/select_skills.py`.
+  query_triggers, strong_triggers, object_triggers, intent_groups, requires_when) and `tools/select_skills.py`.
 - The project's own conventions when working inside an existing project; deliverable
   paths and filenames always come from the task or project, never from this skill or the
   catalog [C-BENCH-009].
@@ -64,7 +64,11 @@ implement, or evaluate anything itself.
    spaces and `ui_ux` for any interfaces in scope. Use the same moment to
    check them together in the build. Reuse decisions already made in earlier
    passes. Keep this internal when the user requests a game.
-   For a standalone map or menu, its specialist handles composition directly.
+   For standalone asset creation or polish use `art_direction`, including
+   terse object requests. For maps that need new art, run the same focused
+   pass on a representative asset before repeating it [C-CRAFT-007].
+   A short prompt sets no blockout limit. Honor explicit proxies and reuse.
+   For layout alone or a standalone menu, use the relevant specialist.
    Skip unrelated visual work for mechanics, headless tasks, narrow fixes and
    explicit exclusions. Respect existing styles and user requests for reuse.
    The selector checks complete phrases, including short terms like UI. In unstructured

@@ -37,6 +37,17 @@ covered. It is intentionally blunt; consult it before citing this repository.
   interactive play. Blocked/unavailable candidate sources (SpringerOpen 503, ACM 403, Godot 429,
   JS-only Unreal pages) were excluded and logged rather than inferred.
 
+- **2026-12-28 asset craft and area-art additions (`CRAFT`, `MODEL`, `NATURE`, `SPRITE`, `ATMOS`, `SURFACE`, `GRADE`):**
+  Sources are mostly primary developer manuals and single-project production accounts, not
+  controlled asset-quality studies. Modeling, foliage-card, shader, wetness and grade recipes
+  have not been performance-tested in target game engines. Two generated asset scenes and a
+  mailbox sprite exercise were inspected at representative camera views, with corrections to
+  projected spacing and a scale label. They were not playtested. The default rule to finish a
+  short asset request is an agent-behavior hypothesis [C-CRAFT-007]. The first exercise-based
+  routing edits were compared against the existing 14/16/12 prompt suites. Gains on those same
+  prompts are regression results, not held-out evidence. Broader transfer classification remains
+  unresolved.
+
 ## Evaluation status
 
 - 124 cases are authored; coverage *counts* now meet the mandate targets (>=100 cases, 10 per

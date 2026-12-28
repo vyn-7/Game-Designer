@@ -1,0 +1,76 @@
+- id: S-NATURE-001
+  title: "Branch generator properties"
+  authors: ["Unity Technologies"]
+  year: n.d.
+  venue: "SpeedTree Modeler 10"
+  url: https://docs.unity.com/en-us/speedtree-modeler/10/branch-generator-properties
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Radius relative to the parent at the junction, weld spread and bark and normal blending. Controls are modeler-specific."
+
+- id: S-NATURE-002
+  title: "Clusters"
+  authors: ["Unity Technologies"]
+  year: n.d.
+  venue: "SpeedTree Modeler 10"
+  url: https://docs.unity.com/en-us/speedtree-modeler/10/clusters
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Orthographic capture, origin placement, overlapping leaves and loss of lighting variation through filtering."
+
+- id: S-NATURE-003
+  title: "Lighting leaves and fronds"
+  authors: ["Unity Technologies"]
+  year: n.d.
+  venue: "SpeedTree Modeler 10"
+  url: https://docs.unity.com/en-us/speedtree-modeler/10/lighting-leaves-and-fronds
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Global and local normal edits relative to plant anatomy or a guide mesh. No universal normal direction."
+
+- id: S-NATURE-004
+  title: "Chapter 4. Next-Generation SpeedTree Rendering"
+  authors: ["Alexander Kharlamov","Iain Cantlay","Yury Stepanenko"]
+  year: 2007
+  venue: "GPU Gems 3, NVIDIA"
+  url: https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-4-next-generation-speedtree-rendering
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Card orientation mismatch between view and shadow passes in a historical billboard implementation. No current cost estimates."
+
+- id: S-NATURE-005
+  title: "Technical Challenges of Game Environment Production"
+  authors: ["Ghislain Girardot","Kirill Tokarev"]
+  year: 2017
+  venue: "80 Level interview"
+  url: https://80.lv/articles/technical-challenges-of-game-environment-production
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Artist describes stylized cliff modules, trimming and groups of cutout branch planes for a particular project."
+
+- id: S-NATURE-006
+  title: "Creating Fantasy Story-Rich Scene Using ZBrush & UE5"
+  authors: ["Jurij Andreev","Emma Collins"]
+  year: 2025
+  venue: "80 Level interview"
+  url: https://80.lv/articles/creating-fantasy-story-rich-scene-using-zbrush-ue5
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Artist explains silhouette blockout, Boolean cutters and macro maps over rock material with procedural moss in a portfolio scene."
+
+- id: S-NATURE-007
+  title: "Approaching Organic Environment Building"
+  authors: ["Casper Wermuth","Kirill Tokarev"]
+  year: 2018
+  venue: "80 Level interview"
+  url: https://80.lv/articles/approaching-organic-environment-building
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Rock shape chosen for directional composition, baked normal plus tiling and world-oriented vegetation with vertex masking. Class project."

@@ -1,0 +1,69 @@
+- id: C-MODEL-001
+  claim: "Use a visible reference unit to set proportions. Develop the identifying profile before adding thickness and finishing the surfaces."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-MODEL-001, S-MODEL-002]
+  qualifies: [S-FXART-003]
+  methodology: "Two first-person artist breakdowns and a studio recognition example."
+  confidence: medium
+  conditions: "A rigid prop viewed in play or inspection."
+  limitations: "Portfolio methods do not demonstrate player preference. Check whether the identifying feature survives every required view."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-MODEL-002
+  claim: "Control bevel width, segments and smoothing independently. Check for inverted corners when width approaches local feature size."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-003]
+  qualifies: [S-MODEL-002]
+  methodology: "Maya bevel manual and a bevel bake example."
+  confidence: medium
+  conditions: "Meshes with beveled edges."
+  limitations: "A baked bevel may suffice away from the silhouette. Width semantics vary by tool."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-MODEL-003
+  claim: "For a tangent-space high-to-low bake, split and pad UVs at hard edges, preserve triangle diagonals, match tangent basis and handedness, and isolate moving parts from fixed occlusion."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-004, S-MODEL-005]
+  qualifies: [S-MODEL-006]
+  methodology: "Android UV guidance and Toolbag projection troubleshooting compared with importer behavior."
+  confidence: medium
+  conditions: "Baked normal maps on a triangulated low mesh."
+  limitations: "Exporter triangulation may differ. These UV prescriptions concern unique bakes, not deliberate tiled material overlaps."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-MODEL-004
+  claim: "Set the pivot for the intended transform or grid snap and provide collision that preserves traversable openings. Verify both after import."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-006]
+  qualifies: [S-TERRAIN-006]
+  methodology: "Epic static mesh FBX workflow with modular level production context."
+  confidence: medium
+  conditions: "Rigid moving parts and kit pieces."
+  limitations: "Pivot conventions depend on the importer. Modular snap origins and hinge axes may require separate components."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-MODEL-005
+  claim: "Keep silhouette-defining geometry at each playable distance, transfer smaller relief to texture where helpful and inspect transitions in the actual use case."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-007]
+  qualifies: [S-MODEL-004]
+  methodology: "Mobile geometry and texture examples."
+  confidence: medium
+  conditions: "View-dependent mesh detail or level-of-detail switching."
+  limitations: "Normal maps cost resources too. The examples establish no universal triangle, resolution or distance targets."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28

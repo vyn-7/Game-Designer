@@ -23,8 +23,8 @@ four passes—global sky/ambient, critical-path exit and route hierarchy,
 encounter foreshadowing (backlighting elevated threats, lighting combat floor
 cover, streaking light through arrival doors), then detail/mood—preferring
 spatial D6 lighting patterns and motivated fixtures over static film rigs, and
-keeping base diffuse albedos in midtone brightness (roughly 50–100%) so bounced
-GI does not crush shadows [C-VISTA-012]. Make dark or night scenes feel dark via
+checking bounce separately from material reflectance [C-VISTA-012].
+Measured dark surfaces rule out a universal brightness floor [C-ATMOS-008]. Make dark or night scenes feel dark via
 contrast, rim highlights, chromatic cool shadows, and darker silhouettes against
 brighter horizons or mist rather than pitch-black crush, except in deliberate
 flashlight horror [C-VISTA-006] [C-VISTA-013]. Check directional scattering both

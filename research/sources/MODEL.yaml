@@ -1,0 +1,76 @@
+- id: S-MODEL-001
+  title: "Bench Grinder: Workflow Tips for Hard-Surface Prop Production"
+  authors: ["Parth Naik"]
+  year: 2021
+  venue: "80 Level, artist breakdown"
+  url: https://80.lv/articles/bench-grinder-workflow-tips-for-hard-surface-prop-production
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Reference scale and construction in a personal prop study. No in-game comparison."
+
+- id: S-MODEL-002
+  title: "Hard-Surface Prop Production For Games"
+  authors: ["Jack Williams"]
+  year: 2019
+  venue: "80 Level, artist breakdown"
+  url: https://80.lv/articles/001agt-002mrs-004adk-hard-surface-prop-production-for-games
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Orthographic profile, extrusion, subdivision, silhouette preservation and a simplified bevel bake. Portfolio project."
+
+- id: S-MODEL-003
+  title: "Bevel Options"
+  authors: ["Autodesk"]
+  year: n.d.
+  venue: "Maya 2026 documentation"
+  url: https://help.autodesk.com/cloudhelp/2026/ENU/Maya-Modeling/files/GUID-A1C5EC72-AD48-4A7D-8577-1823B3832E14.htm
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Absolute and fractional widths, inside-out faces, segments and smoothing angle."
+
+- id: S-MODEL-004
+  title: "Textures"
+  authors: ["Android Developers"]
+  year: 2026
+  venue: "Android game development"
+  url: https://developer.android.com/games/optimize/textures
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "UV cuts, island spacing, linear normal data and detail at mobile scale. Year reflects page update."
+
+- id: S-MODEL-005
+  title: "The Toolbag Baking Tutorial"
+  authors: ["Joe Wilson"]
+  year: n.d.
+  venue: "Marmoset Toolbag documentation"
+  url: https://marmoset.co/posts/toolbag-baking-tutorial/
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Cage offset and skew, separating animated parts, triangulation, tangent space and handedness. No assumption of identical controls in other tools."
+
+- id: S-MODEL-006
+  title: "FBX Static Mesh Pipeline in Unreal Engine"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 documentation"
+  url: https://dev.epicgames.com/documentation/en-us/unreal-engine/fbx-static-mesh-pipeline-in-unreal-engine
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Pivot placement, triangle control and custom collision for concave geometry. FBX workflow only."
+
+- id: S-MODEL-007
+  title: "Geometry"
+  authors: ["Android Developers"]
+  year: 2026
+  venue: "Android game development"
+  url: https://developer.android.com/games/optimize/geometry
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Silhouette, normal maps, LOD distance and visible transitions on mobile. Year reflects page update."

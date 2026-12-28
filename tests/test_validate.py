@@ -75,11 +75,13 @@ skills:
     requires: []
     requires_when: {missing: [maze]}
     intent_groups: [[[]]]
+    object_triggers: [null]
 """)
     report = v.Report()
     v.check_catalog(report, {"router": {}, "pcg": {"meta": {"requires": []}}})
     assert any("missing" in message for message in errors(report))
     assert any("intent_groups" in message for message in errors(report))
+    assert any("object_triggers" in message for message in errors(report))
 
 
 def test_skill_h1_char_cap_catalog_drift_and_tested_in_repo(tmp_path, monkeypatch):

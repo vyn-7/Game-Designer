@@ -1,0 +1,111 @@
+- id: C-ATMOS-001
+  claim: "Give each area a dominant color family and edit competing detail in relation to its intended mood."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-ATMOS-001]
+  qualifies: [S-ATMOS-006]
+  methodology: "Art director interview compared with a biome remaster."
+  confidence: medium
+  conditions: "Areas intended to feel different within one world."
+  limitations: "Some views benefit from richer foliage. No hue or density guarantees a particular emotion."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-ATMOS-002
+  claim: "When time or biome changes, test a shared sky and key-light response before painting a shadow tint into every asset."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-ATMOS-002]
+  qualifies: [S-ATMOS-001]
+  methodology: "Studio account of revising an illustrative shader."
+  confidence: medium
+  conditions: "Shared assets under changing lights."
+  limitations: "Hand-authored tints can work in fixed scenes. Lighting changes may require per-material adjustment."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-ATMOS-003
+  claim: "Stage horror around the visible task and the shape of the concealed region. Check flashlight and fog states across viewing conditions."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-ATMOS-003, S-ATMOS-004]
+  qualifies: [S-ATMOS-005]
+  methodology: "Horror developer accounts and side-view interview."
+  confidence: medium
+  conditions: "Navigation or action remains necessary in darkness."
+  limitations: "The amount of light depends on the view and what must remain hidden. No universal darkness threshold."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-ATMOS-004
+  claim: "Compare a biome to its intended image after a material upgrade. Add geometry selectively where a flat surface fails to describe the form and recheck local bounce."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-ATMOS-006]
+  qualifies: [S-ATMOS-001]
+  methodology: "Remaster production breakdown."
+  confidence: medium
+  conditions: "A playable view exposes missing relief or a material change."
+  limitations: "Richer detail can weaken the composition. Baking controls and budgets vary."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-ATMOS-005
+  claim: "Use a shared spatial wind field across cloth and particles, tapering the influence into shelter."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-ATMOS-007]
+  qualifies: [S-ATMOS-003]
+  methodology: "Northlight engineering overview."
+  confidence: medium
+  conditions: "Wind crosses a visible boundary in a simulated scene."
+  limitations: "Direction and strength can differ locally. The cited signed-distance implementation is optional."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-ATMOS-006
+  claim: "Use a projected intensity mask for moving light patterns and verify both mobility and render cost."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-ATMOS-009]
+  qualifies: [S-ATMOS-008]
+  methodology: "Unreal light function documentation and separate engine example of light bounds."
+  confidence: medium
+  conditions: "Supported dynamic lights."
+  limitations: "A projected pattern cannot model arbitrary wall occlusion. Unreal static lightmaps cannot bake a light function."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-ATMOS-007
+  claim: "Check light leakage from adjacent rooms. If available, restrict the light volume where a wall must stop spill."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-ATMOS-008]
+  qualifies: [S-ATMOS-009]
+  methodology: "Engine author describes masking in a custom renderer."
+  confidence: medium
+  conditions: "Local lights leaking through walls."
+  limitations: "A box cannot represent occlusion by moving props. A projection mask may also require dynamic lighting."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-ATMOS-008
+  claim: "Use material-specific reflectance references for physically based base color. Diagnose indirect lighting independently of display brightness."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-ATMOS-010]
+  qualifies: [S-ATMOS-006]
+  methodology: "Measured nonmetal examples and a production relighting account."
+  confidence: medium
+  conditions: "Physically based nonmetal surfaces."
+  limitations: "Input intensity is distinct from encoded texture brightness. Stylized palettes may depart deliberately."
+  used_by: [art-direction-readability, level-blockout-encounters]
+  tested_in_repo: false
+  last_verified: 2026-12-28

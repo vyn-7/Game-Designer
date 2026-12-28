@@ -1,0 +1,65 @@
+- id: S-CRAFT-001
+  title: "God of War: How Santa Monica Studio Defined the Game’s Norse Direction"
+  authors: ["John Wie"]
+  year: 2017
+  venue: "PlayStation Blog, Santa Monica Studio"
+  url: https://blog.playstation.com/2017/06/23/god-of-war-how-santa-monica-studio-defined-the-games-norse-direction/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "A concept painting served as a reference through environment, enemy and color revisions. Single production."
+
+- id: S-CRAFT-002
+  title: "Balinese Temple: Telling a powerful story through UE4 environments"
+  authors: ["Brian Lesiangi"]
+  year: 2019
+  venue: "Unreal Engine Tech Blog"
+  url: https://www.unrealengine.com/tech-blog/balinese-temple-telling-a-powerful-story-through-ue4-environments
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "A student project used modular proxies, revised the sculpt, then cleaned and baked scans. A production example, no prescription for scanning."
+
+- id: S-CRAFT-003
+  title: "The making of Horizon Zero Dawn’s machines, as told by Guerrilla Games"
+  authors: ["Gillen McAllister"]
+  year: 2017
+  venue: "PlayStation Blog, Guerrilla Games interview"
+  url: https://blog.playstation.com/archive/2017/02/24/the-making-of-horizon-zero-dawns-machines-as-told-by-guerrilla-games
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Prototypes exposed thin targets. The team explored layered detachable components and combined animal references."
+
+- id: S-CRAFT-004
+  title: "The Craft and Fantasy of VALORANT Weapon Skins"
+  authors: ["Preeti Khanolkar","Sean Marino"]
+  year: 2020
+  venue: "Riot Games, VALORANT development blog"
+  url: https://playvalorant.com/en-gb/news/dev/the-craft-and-fantasy-of-valorant-weapon-skins/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Checks for held, observed and dropped item identity and playtest feedback on misleading effects."
+
+- id: S-CRAFT-005
+  title: "Friday Facts #351 - Beacon re-redesign & Simplified fluid mixing"
+  authors: ["V453000","Rseding"]
+  year: 2020
+  venue: "Factorio development blog"
+  url: https://www.factorio.com/blog/post/fff-351
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Beacon redesign section by V453000. Repetition, intensity and legibility at two zoom levels led to changes in shape and saturation."
+
+- id: S-CRAFT-006
+  title: "Explore En Garde! a 17th century, action-packed UE4 student game"
+  authors: ["Supinfogame Rubika students"]
+  year: 2019
+  venue: "Unreal Engine Tech Blog"
+  url: https://www.unrealengine.com/tech-blog/explore-engarde-seventeenth-century-action-packed-ue4-student-game
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Stylized prop simplification, shared materials, masks, vertex paint and localized decals. Student team account, including setup costs."

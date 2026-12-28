@@ -75,6 +75,60 @@ def test_visual_creation_and_revision():
         assert specialist in ids(ss.select_skills({"query": query})), query
 
 
+def test_visual_techniques_route_to_art_without_extra_skills():
+    for query in [
+        "Add parallax to my 2D platformer",
+        "Our scrolling backgrounds look flat",
+        "Make bullet hell trails easier to read",
+        "Design strategy map icons at two zoom levels",
+        "Improve match-3 tile art",
+        "Improve the sense of speed in my racer",
+        "Fix volumetric fog trails in a haunted harbor",
+    ]:
+        assert ids(ss.select_skills({"query": query})) == ["art-direction-readability"], query
+
+
+def test_short_asset_requests_and_visible_quality_defects_select_art():
+    for query in [
+        "Add a tree", "Make a chest for the flooded foundry", "Create some game assets",
+        "Make assets", "Polish these 3D assets",
+        "Keep the crate silhouette readable at a distance", "Design combat VFX for a mage",
+        "Draw a sprite sheet for the shopkeeper", "Model a low-poly street lamp",
+        "The props look like primitives", "Our sprites look pasted on",
+    ]:
+        assert ids(ss.select_skills({"query": query})) == ["art-direction-readability"], query
+    assert ids(ss.select_skills({"defects": ["unfinished_assets"]})) == ["art-direction-readability"]
+
+
+def test_object_names_do_not_route_unrelated_tasks_to_art():
+    for query in [
+        "Make a skill tree", "Create a chest loot table", "Build a tree traversal algorithm",
+        "Add a stamina bar to the HUD", "Make a blockout of a chest", "Balance sword damage",
+    ]:
+        assert "art-direction-readability" not in ids(ss.select_skills({"query": query})), query
+    for query in ["Set a triangle budget for 3D props", "Profile the GPU budget for spell VFX"]:
+        assert ids(ss.select_skills({"query": query})) == ["asset-pipeline-budgets"], query
+
+
+def test_area_art_routing_separates_mood_and_shading_from_mechanics():
+    for query in [
+        "Make this cave darker",
+        "Make this area feel dark and scary",
+        "Improve overall map visual quality",
+        "Make the environment look AAA",
+        "Make the ruined station feel eerie and more vibrant",
+        "Design a wet brick shader",
+        "Fix color grading across doorways",
+    ]:
+        assert ids(ss.select_skills({"query": query})) == ["art-direction-readability"], query
+    assert set(ids(ss.select_skills({"query": "Improve map visuals and atmosphere"}))) == {
+        "art-direction-readability", "level-blockout-encounters"
+    }
+    for query in ["Fix a dark mode menu", "Implement a snow damage timer",
+                  "Balance the level for a scary difficulty spike", "Measure atmospheric pressure"]:
+        assert "art-direction-readability" not in ids(ss.select_skills({"query": query})), query
+
+
 def test_visual_routing_respects_narrow_tasks():
     assert "level-blockout-encounters" not in ids(ss.select_skills(
         {"query": "Design a warning and map each requirement to a test"}))
@@ -85,7 +139,7 @@ def test_visual_routing_respects_narrow_tasks():
         "ui-ux-readability"
     ]
     for query in ["Build a save system for my game", "Profile GPU time for smoke particles",
-                  "No cel shading", "Calculate a crafting recipe for my platformer"]:
+                  "No cel shading", "No parallax", "Balance projectile damage", "Fix strategy save files", "Calculate a crafting recipe for my platformer"]:
         assert "art-direction-readability" not in ids(ss.select_skills({"query": query})), query
 
 

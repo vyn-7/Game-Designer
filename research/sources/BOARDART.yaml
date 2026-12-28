@@ -1,0 +1,55 @@
+- id: S-BOARDART-001
+  title: "Friday Facts #183 - Aiming for the release date"
+  authors: [kovarex]
+  year: 2017
+  venue: Factorio developer blog
+  url: https://www.factorio.com/blog/post/fff-183
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Map improvements section. The developer describes switching representations on zoom, constraining live detail to radar or player coverage and assigning selective map colors. Historical implementation."
+
+- id: S-BOARDART-002
+  title: "Friday Facts #291 - New Campaign, MP stress testing, HR Icons II"
+  authors: [Abregado, Twinsen, Albert, posila]
+  year: 2019
+  venue: Factorio developer blog
+  url: https://www.factorio.com/blog/post/fff-291
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Albert and posila compare filtered 64px art with authored mip levels for GUI icons. They report small differences and describe mixing both approaches."
+
+- id: S-BOARDART-003
+  title: Panel Art Update
+  authors: [Luis Antonio]
+  year: 2012
+  venue: The Witness development blog
+  url: https://the-witness.net/news/2012/04/panel-art-update/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Artist describes panel construction and narrative research, base-color models and technical tradeoffs during development. Prototypes."
+
+- id: S-BOARDART-004
+  title: The Visual Design of Puzzledorf
+  authors: [Stuart Burfield]
+  year: 2022
+  venue: Game Developer, developer blog
+  url: https://www.gamedeveloper.com/game-platforms/the-visual-design-of-puzzledorf
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Designer explains framing with shadows, contrasting block and goal outlines, and teaching target traversal through an actual move. Informal playtest observations."
+
+- id: S-BOARDART-005
+  title: "Search and Match Task: Development of a Taskified Match-3 Puzzle Game to Assess and Practice Visual Search"
+  authors: [Alvin Chesham, Stephan Moreno Gerber, Narayan Schütz, Hugo Saner, Klemens Gutbrod, René Martin Müri, Tobias Nef, Prabitha Urwyler]
+  year: 2019
+  venue: JMIR Serious Games 7(2)
+  url: https://games.jmir.org/2019/2/e13620/
+  doi: 10.2196/13620
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "52 adults across three age groups searched single-solution boards. Mixed models linked search time to board size and tile variety. Some combinations could not be generated."

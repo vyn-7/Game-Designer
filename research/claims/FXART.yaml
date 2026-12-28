@@ -1,0 +1,55 @@
+- id: C-FXART-001
+  claim: "Allocate contrast by what players can still do and what they risk. Keep the danger boundary visible from warning onset and suppress competing flourishes."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-CAMERA-009, S-FXART-001]
+  qualifies: [S-CAMERA-009]
+  methodology: "League developer revisions to opening borders and critique of false dodge cues alongside Diablo combat priorities."
+  confidence: medium
+  conditions: "Players can act on an area warning amid competing effects."
+  limitations: "A conspicuous dodge circle can mislead for unavoidable hits. Transfer to bullet patterns is untested."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-FXART-002
+  claim: "Match the visible active front of a sweep or wave to the damaging region over time, including modified variants."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-FXART-001]
+  qualifies: []
+  methodology: "Development comparison of a periodically damaging cylinder with an animated sector and discussion of skill modifiers."
+  confidence: medium
+  conditions: "Damage moves through space over multiple frames."
+  limitations: "No counterexample in this sample. Instant damage over the whole area requires a different cue. No timing tolerance was measured."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-FXART-003
+  claim: "Let secondary dust or smoke receive scene light. Where darkness hides the attack, trial emission on the critical accent and compare across exposures."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-FXART-001]
+  qualifies: [S-FXART-001]
+  methodology: "Studio comparison of lit and unlit particles across daylight and interiors."
+  confidence: medium
+  conditions: "Lighting varies across combat spaces and the renderer supports lit effects."
+  limitations: "Unlit art can overpower a dungeon. Emission alone may wash out in daylight and need not illuminate surroundings."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-FXART-004
+  claim: "Connect weapon material and effects through a shared shape or texture. Keep the weapon identifiable across views and align animation beats with readiness."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-FXART-002, S-FXART-003, S-FXART-004]
+  qualifies: [S-CAMERA-009]
+  methodology: "Compare Riot art education principles with production accounts for base weapons and cosmetics."
+  confidence: medium
+  conditions: "Distinct weapons with visible state changes and cosmetic variants."
+  limitations: "Cosmetic motion can compromise identity. The sources do not establish a required number of beats or show an advantage in reaction time."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28

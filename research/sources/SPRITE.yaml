@@ -1,0 +1,54 @@
+- id: S-SPRITE-001
+  title: "PIXEL ART TUTORIAL: BASICS"
+  authors: ["Derek Yu"]
+  year: n.d.
+  venue: "Make Games, illustrated practitioner tutorial"
+  url: https://www.derekyu.com/makegames/pixelart.html
+  evidence_type: opinion
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Artist demonstrates contour cleanup, consistent light, clusters and dithering in a sprite. Worked example, no user study."
+
+- id: S-SPRITE-002
+  title: "Broken Sword – the Shadow of the Templars: Reforged launches on PS5 Sept 19"
+  authors: ["Charles Cecil"]
+  year: 2024
+  venue: "Revolution Software, PlayStation.Blog"
+  url: https://blog.playstation.com/2024/08/15/broken-sword-the-shadow-of-the-templars-reforged-launches-on-ps5-sept-19/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Restoration account covering pencil layouts, character sheets, animation refinement and disagreements between artwork and dialogue."
+
+- id: S-SPRITE-003
+  title: "Friday Facts #320 - Color correction"
+  authors: ["Albert", "V453000"]
+  year: 2019
+  venue: "Factorio development blog"
+  url: https://www.factorio.com/blog/post/fff-320
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Individual sprite repairs after global grading, terrain contrast and palette changes at night."
+
+- id: S-SPRITE-004
+  title: "Friday Facts #214 - Concrete rendering"
+  authors: ["Posila"]
+  year: 2017
+  venue: "Factorio development blog"
+  url: https://www.factorio.com/blog/post/fff-214
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Layered ground material and detail sprites, terrain transition masks. Specific to the engine and concrete rendering experiment."
+
+- id: S-SPRITE-005
+  title: "Friday Facts #424 - Gleba Pentapod Enemies"
+  authors: ["Earendel"]
+  year: 2024
+  venue: "Factorio development blog"
+  url: https://www.factorio.com/blog/post/fff-424
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Large rotating sprite cost, projection and lighting of assembled legs, and overlapping transparency failure. Alternative hand animation for another creature."

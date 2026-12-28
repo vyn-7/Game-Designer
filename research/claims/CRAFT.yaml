@@ -1,0 +1,97 @@
+- id: C-CRAFT-001
+  claim: "Compare new assets to a shared visual reference through final lighting and color review."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-CRAFT-001]
+  qualifies: [S-CRAFT-006]
+  methodology: "Studio account of concept-led reviews."
+  confidence: medium
+  conditions: "A collection shares visual direction."
+  limitations: "A reference can be simplified to preserve the action. No measured similarity threshold."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-CRAFT-002
+  claim: "Treat proxy geometry as a test of mass and placement. Resolve or replace it for the intended viewing distance and fidelity."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-CRAFT-002]
+  qualifies: [S-CRAFT-006]
+  methodology: "Environment project compared with a deliberately simplified production."
+  confidence: medium
+  conditions: "Designing final assets after a spatial mockup."
+  limitations: "Neither scans nor detailed sculpts are universal requirements. A deliberate graphic silhouette can be complete."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-CRAFT-003
+  claim: "Prototype the part the player acts on at actual size and in motion. Revise proportions or layering if the action fails."
+  domain: visual_perception
+  category: professionally_documented
+  supports: [S-CRAFT-003]
+  qualifies: [S-CRAFT-004]
+  methodology: "Interview describing target geometry failures."
+  confidence: medium
+  conditions: "A visible component is aimed at or removed."
+  limitations: "Changes to collision or game balance require separate authority. Locked silhouettes constrain redesign."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-CRAFT-004
+  claim: "Check a variant in each relevant ownership state and preserve the identifying contour and readable use area."
+  domain: visual_perception
+  category: professionally_documented
+  supports: [S-CRAFT-004]
+  qualifies: [S-CRAFT-003]
+  methodology: "Competitive equipment production account."
+  confidence: medium
+  conditions: "Equipment appears in hand, on the ground or to another player."
+  limitations: "New objects can explore proportions more freely. Competitive restrictions depend on the game."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-CRAFT-005
+  claim: "Judge repeated assets together at normal zoom and remove competing accents without erasing their function."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-CRAFT-005]
+  qualifies: [S-CRAFT-004]
+  methodology: "Developer comparison of rejected tower, submerged revision and restored slim tower."
+  confidence: medium
+  conditions: "Support objects repeat near other gameplay targets."
+  limitations: "A single focal object can deserve strong contrast. Random variation is not always desirable."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-CRAFT-006
+  claim: "Build shared material responses first and apply local wear or leaks selectively through masks, vertex paint or decals."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-CRAFT-006]
+  qualifies: [S-CRAFT-002]
+  methodology: "Stylized production account compared with a scanned environment."
+  confidence: medium
+  conditions: "A kit shares surfaces but instances need localized changes."
+  limitations: "Setup can outweigh reuse on small projects. Painted marks may suffice."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-CRAFT-007
+  claim: "When the brief is short, test a finished asset in context and revise visible proxy features before handing it off."
+  domain: agent_skills
+  category: project_hypothesis
+  supports: [S-CRAFT-001, S-CRAFT-002, S-CRAFT-005]
+  qualifies: [S-CRAFT-006]
+  methodology: "Proposed authoring policy derived from production examples."
+  confidence: low
+  conditions: "A finished visual is requested with limited art direction."
+  limitations: "No controlled agent study. A requested mockup or deliberate primitive style changes the target."
+  used_by: [art-direction-readability, game-design-router]
+  tested_in_repo: false
+  last_verified: 2026-12-28

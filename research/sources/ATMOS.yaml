@@ -1,0 +1,109 @@
+- id: S-ATMOS-001
+  title: "Arise: A Simple Story uses its art direction to tie its story and gameplay together"
+  authors: ["Jimmy Thang"]
+  year: 2020
+  venue: "Unreal Engine, Piccolo Studio interview"
+  url: https://www.unrealengine.com/developer-interviews/arise-a-simple-story-uses-its-art-direction-to-tie-its-story-and-gameplay-together
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Dominant palette per chapter and restraint in bleak areas. An artistic intention, no audience comparison."
+
+- id: S-ATMOS-002
+  title: "Creating the illustrative look of Season using Unreal Engine"
+  authors: ["Scavengers Studio"]
+  year: 2021
+  venue: "Unreal Engine Tech Blog"
+  url: https://www.unrealengine.com/tech-blog/creating-the-illustrative-look-of-season-using-unreal-engine
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Individually tinted shadows made changes across time and location expensive. Describes a lighting-driven revision."
+
+- id: S-ATMOS-003
+  title: "PS5 Creators: How Resident Evil 4 harnesses PS5’s power"
+  authors: ["Takao Uehara"]
+  year: 2023
+  venue: "PlayStation Blog, Capcom interview"
+  url: https://blog.playstation.com/2023/03/22/ps5-creators-how-resident-evil-4-harnesses-ps5s-power/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Hirofumi Nakaoka on silhouettes, shadow, wind and fog. Platform promotion excluded from conclusions."
+
+- id: S-ATMOS-004
+  title: "The struggle between Light and Dark"
+  authors: ["Thomas Grip"]
+  year: 2009
+  venue: "Frictional Games"
+  url: https://frictionalgames.com/2009-11-the-struggle-between-light-and-dark/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Practical observations across flashlight states, display conditions and room sizes. No experimental fear claims."
+
+- id: S-ATMOS-005
+  title: "How Little Nightmares II plumbs the depths of adolescent angst"
+  authors: ["Brian Crecente"]
+  year: 2021
+  venue: "Unreal Engine, Tarsier Studios interview"
+  url: https://www.unrealengine.com/developer-interviews/how-little-nightmares-ii-plumbs-the-depths-of-adolescent-angst
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Per Bergman discusses side-view atmosphere and lighting important elements first."
+
+- id: S-ATMOS-006
+  title: "Horizon Zero Dawn Remastered: A deep dive into its enhancements"
+  authors: ["Julian Huijbregts"]
+  year: 2024
+  venue: "PlayStation Blog, Nixxes"
+  url: https://blog.playstation.com/2024/10/17/horizon-zero-dawn-remastered-a-deep-dive-into-its-enhancements/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Environment and lighting teams describe revisiting biome references, individual terrain materials, relief geometry and local light bakes."
+
+- id: S-ATMOS-007
+  title: "How Northlight makes Alan Wake 2 shine"
+  authors: ["Remedy Entertainment"]
+  year: 2023
+  venue: "Northlight"
+  url: https://www.remedygames.com/article/how-northlight-makes-alan-wake-2-shine
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Wind regions, smooth boundaries, cloth, particles and foliage. No assumption that other renderers expose the same system."
+
+- id: S-ATMOS-008
+  title: "Tech feature: Light Masking"
+  authors: ["Thomas Grip"]
+  year: 2010
+  venue: "Frictional Games"
+  url: https://frictionalgames.com/2010-11-tech-feature-light-masking/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Light bounds for cross-wall leaks in an in-house renderer. No comparative cost data."
+
+- id: S-ATMOS-009
+  title: "Using Light Functions in Unreal Engine"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 documentation"
+  url: https://dev.epicgames.com/documentation/en-us/unreal-engine/using-light-functions-in-unreal-engine
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Projected intensity masks, mobility, volumetric fog and GPU constraints."
+
+- id: S-ATMOS-010
+  title: "Physically Based Materials in Unreal Engine"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 documentation"
+  url: https://dev.epicgames.com/documentation/en-us/unreal-engine/physically-based-materials-in-unreal-engine
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Table of measured nonmetal base color intensities. These are material inputs, not on-screen targets."

@@ -1,0 +1,69 @@
+- id: C-SURFACE-001
+  claim: "Pack compatible scalar masks into separate channels, disable sRGB conversion for those data and check the material sampler."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-SURFACE-001]
+  qualifies: []
+  methodology: "Epic mask authoring and import documentation."
+  confidence: medium
+  conditions: "Masks share coordinates, filtering and resolution in a linear material pipeline."
+  limitations: "No contradictory guidance found for data-only masks. Color textures may require decoding and compression can contaminate channels."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-SURFACE-002
+  claim: "Vary diffuse darkening by substrate absorption and distinguish it from standing water, which increasingly suppresses the underlying surface normal."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-SURFACE-002]
+  qualifies: [S-SURFACE-004]
+  methodology: "Wet material rendering breakdown compared with weather masking limitations."
+  confidence: medium
+  conditions: "Damp porous surfaces, smooth metals and shallow puddles."
+  limitations: "The simplified response is not a layered optical solution. Shelter and temporal accumulation require separate controls."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-SURFACE-003
+  claim: "Gate world-up snow coverage with shelter information for persistent deposits. Check whether moving blockers erase the deposit."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-SURFACE-003, S-SURFACE-004]
+  qualifies: [S-SURFACE-004]
+  methodology: "Combine an engine snow example with a retrospective on projected weather masks."
+  confidence: medium
+  conditions: "Mostly vertical snowfall on static environment geometry."
+  limitations: "A mask has no snow volume. Wind transport, changing roofs and footprints may need history or geometry."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-SURFACE-004
+  claim: "Reserve stochastic tiling for irregular, tileable substrates. Inspect distribution changes at patch joins and across mip levels."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-SURFACE-005, S-SURFACE-006]
+  qualifies: [S-SURFACE-007]
+  methodology: "Prototype operating limits plus author abstracts on blending and coarse-scale errors."
+  confidence: medium
+  conditions: "Large fields of moss, sand, granite or similar weakly structured detail."
+  limitations: "Precise repeated motifs can fragment. Abstracts inform diagnostics only. No current platform cost measured."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-SURFACE-005
+  claim: "For additive surface detail, rotate a decoded detail normal to follow the base normal. Test both neutral-map cases."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-SURFACE-008]
+  qualifies: []
+  methodology: "Technical derivation and comparisons with simpler blending methods."
+  confidence: medium
+  conditions: "Unit tangent-space inputs with a common basis and upper-hemisphere base normals."
+  limitations: "No conflicting derivation found. The shortest rotation is singular at negative Z. Less expensive alternatives may suffice."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28

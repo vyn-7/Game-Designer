@@ -1,0 +1,69 @@
+- id: C-NATURE-001
+  claim: "Size a branch from its parent at attachment and inspect the weld under side light, separating junction geometry from bark and normal blending."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-NATURE-001]
+  qualifies: []
+  methodology: "Inspection of branch radius and weld controls."
+  confidence: medium
+  conditions: "A joined tree mesh viewed close enough to resolve the junction."
+  limitations: "No contrary source found. A hidden junction may need no weld. The lighting test is a diagnostic proposal."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-NATURE-002
+  claim: "Build a leaf cluster around an attached twig, checking projected overlap and the origin before duplicating the cluster."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-NATURE-002, S-NATURE-005]
+  qualifies: [S-NATURE-004]
+  methodology: "Cluster creation documentation and an artist account of grouped branch planes."
+  confidence: medium
+  conditions: "Foliage using texture cutouts on geometry."
+  limitations: "Camera-facing cards can disagree with the shadow pass. A close view may require real leaf geometry."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-NATURE-003
+  claim: "Check foliage normals and projected gaps at reduced texture resolution. Compare camera-facing foliage with its shadow during rotation."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-NATURE-002, S-NATURE-003, S-NATURE-004]
+  qualifies: [S-NATURE-005]
+  methodology: "Normal editing and filtering guidance plus historical shadow artifact analysis."
+  confidence: medium
+  conditions: "Foliage cards or cluster meshes under dynamic lighting."
+  limitations: "Fixed branch planes need not rotate. The shadow mismatch depends on billboard orientation in each pass."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-NATURE-004
+  claim: "Determine the directional silhouette of a rock in context, then carve selected breaks using a cutter or trimming pass."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-NATURE-006, S-NATURE-007]
+  qualifies: [S-NATURE-005]
+  methodology: "Comparison of first-person rock modeling accounts."
+  confidence: medium
+  conditions: "A ledge or boulder has a visible profile."
+  limitations: "A distant shaded cliff can rely on a tiled plane and occasional modules. No general detail threshold."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-NATURE-005
+  claim: "Preserve asset-specific facets separately from repeated grain. Constrain vegetation buildup with a local mask."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-NATURE-006, S-NATURE-007]
+  qualifies: [S-NATURE-005]
+  methodology: "Artist descriptions of layered rock materials."
+  confidence: medium
+  conditions: "Layered rock shading with repeated samples and local control."
+  limitations: "A distant backdrop may only justify a simpler tiled material. No frame timing or aesthetic comparison."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28

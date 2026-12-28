@@ -157,9 +157,11 @@ the second view mean something because of the first [C-VISTA-005].
 **Run functional lighting in four passes** [C-VISTA-012]:
 
 1. **Global sky and ambient.** Set time of day, bounce fill and overall
-   value range. Keep base diffuse albedos in **midtone brightness (roughly
-   50-100%)** so indirect bounce lighting remains legible instead of dying
-   in dark materials.
+   value range. Check base color against material references [C-ATMOS-008].
+   Test bounce with a known neutral surface. If the whole room stays dark,
+   inspect light transport, exposure and openings before repainting assets.
+   For a change of mood, compare the [area studies](../../art-direction-readability/references/area-atmosphere.md).
+   For brightness shifts during a crossing, isolate [exposure and grading](../../art-direction-readability/references/color-grade.md).
 2. **Critical-path hierarchy.** Light exits, primary doorways and forward
    turns more distinctly than dead ends or background alcoves.
 3. **Encounter foreshadowing.** Backlight elevated threats against brighter

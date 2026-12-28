@@ -453,6 +453,8 @@ def check_catalog(rep, skills):
             for dep, terms in conditional.items():
                 if dep not in expected or dep == sid or not cues(terms):
                     rep.err(where, f"{sid}: invalid conditional dependency {dep!r}")
+        if "object_triggers" in row and not cues(row["object_triggers"]):
+            rep.err(where, f"{sid}: invalid object_triggers")
         groups = row.get("intent_groups", [])
         if not isinstance(groups, list) or any(
                 not isinstance(g, list) or not g or not all(map(cues, g)) for g in groups):

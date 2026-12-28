@@ -1,0 +1,54 @@
+- id: S-PLANES-001
+  title: "Working with Layers"
+  authors: ["Tiled contributors"]
+  year: n.d.
+  venue: "Tiled 1.12.2 documentation"
+  url: https://doc.mapeditor.org/en/stable/manual/layers/
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Parallax origin, view center, inherited factors and viewport compensation. Other importers may use different conventions."
+
+- id: S-PLANES-002
+  title: "2D Pixel Perfect"
+  authors: ["Unity Technologies"]
+  year: n.d.
+  venue: "Unity 2D Pixel Perfect 5.0.3"
+  url: https://docs.unity3d.com/Packages/com.unity.2d.pixel-perfect@5.0/manual/index.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Render-time sprite snapping preserves transforms. This version excludes snapping when Upscale Render Texture is enabled."
+
+- id: S-PLANES-003
+  title: "Convergence: A League of Legends Story reimagining Zaun"
+  authors: ["Eric Angelillo"]
+  year: 2023
+  venue: "Double Stallion Games, PlayStation.Blog"
+  url: https://blog.playstation.com/2023/05/02/convergence-a-league-of-legends-story-reimagining-zaun/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Pre-release retrospective by the creative director on city depth, foreground halftones and ambient motion. No player comparison."
+
+- id: S-PLANES-004
+  title: "A behind-the-scenes look at Ninja Gaiden: Ragebound’s art direction"
+  authors: ["David Jaumandreu"]
+  year: 2025
+  venue: "The Game Kitchen, PlayStation.Blog"
+  url: https://blog.playstation.com/2025/07/24/a-behind-the-scenes-look-at-ninja-gaiden-ragebounds-art-direction/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Pre-release account of production decisions. Art director Jesús Campos discusses palette, tiling and decorative parallax alongside recognizable combatants and platform geometry."
+
+- id: S-PLANES-005
+  title: "Poncho Brings Parallax Platforming to PS4 Today"
+  authors: ["Tyrone Walcott"]
+  year: 2015
+  venue: "Rising Star Games, PlayStation.Blog"
+  url: https://blog.playstation.com/2015/11/03/poncho-brings-parallax-platforming-to-ps4-today/
+  evidence_type: opinion
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Publisher describes a depth-switch mechanic. Qualifying example only, no evidence of effectiveness."
