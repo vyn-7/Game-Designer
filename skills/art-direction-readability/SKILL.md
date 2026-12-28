@@ -1,8 +1,8 @@
 ---
 name: art-direction-readability
-description: "Design or refine a game's look, even from a mechanic alone. Create or polish game assets, 3D props, foliage, sprites and tiles. Use for realism, shadows, water, reflections, weight, map atmosphere, color grading, environment shaders, 2D parallax, pixel art, combat VFX, puzzle and strategy visuals, 3D lighting, shading, silhouettes and audits of screenshots or generated assets. Draw logos, wordmarks, signage and map labels. Send controls and reading text to UI/UX."
+description: "Design game visuals or fix generic art and flat lighting. Use when building a game's look, adding props, sprites, or logos, or polishing maps—even if no style was asked. Shapes shaders, shadows, water, parallax, VFX, and signs."
 metadata:
-  version: "0.7.0"
+  version: "0.7.1"
   status: experimental
   stage: concept, preproduction, production, iteration
   domains: [visual_perception, technical_art]

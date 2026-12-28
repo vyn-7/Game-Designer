@@ -1,14 +1,8 @@
 ---
 name: game-feel-juice
-description: >-
-  Tunes real-time control responsiveness and feedback (juice) for action-adjacent
-  games such as platformers, shooters, and roguelites: loop verification,
-  input-forgiveness timers from a shipped-code primary probe, layer-by-layer effect
-  ablation, and frame-budget checks. Use when controls feel floaty or sluggish,
-  inputs drop at ledges, feedback hides gameplay or costs frames, or a new mechanic
-  needs feel tuning before playtesting.
+description: "Tune game controls, jump timing, and impact feedback. Use when movement feels floaty, attacks lack weight, inputs drop, or hit effects obscure play. Covers coyote time, input buffering, hitstop, camera shake, and telegraphs."
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   status: candidate
   stage: iteration
   domains: [game_feel, technical_art]

@@ -86,6 +86,23 @@ environment. Check for a project skill with the same name masking the
 personal one. If the installer reports a conflict, inspect the named entry.
 It preserves existing folders and links to other checkouts.
 
+**Automatic activation across hosts.** Every skill description stays under
+250 characters (about 3,400 characters across all 15 skills) with a complete
+first sentence in the first 60 characters and explicit boundaries between
+specialists. Three host settings can still block automatic matching on
+unhinted prompts:
+
+- **Codex CLI (>= 0.176.0)** omits skill descriptions from the initial catalog
+  by default (`omit_skill_descriptions = true`), showing only names and paths.
+  To include descriptions automatically, add `[features]` with
+  `omit_skill_descriptions = false` in `~/.codex/config.toml` and restart Codex.
+- **Hermes Agent** truncates index descriptions at 60 characters by default
+  (`skills.index_desc_limit`). The first sentence of each skill fits within 60
+  characters; raise `skills.index_desc_limit` (up to 1024) for full triggers.
+- **Claude Code** caps the combined skill listing at 1% of the context window
+  (`skillListingBudgetFraction`) and drops least-used descriptions on overflow.
+  Run `/doctor`, `/skill-doctor`, or `/context` if a skill stops auto-triggering.
+
 ### 4. Check routing and update
 
 The selector needs PyYAML. If you have `uv`, run this from the checkout
@@ -158,7 +175,7 @@ Experimental project.
 Skills carry candidate or experimental status.
 No released skills exist yet.
 
-The library currently has 15 skills, 350 research source records, 313 claims and 124 benchmark cases.
+The library currently has 15 skills, 359 research source records, 319 claims and 124 benchmark cases.
 
 No controlled evaluation has shown better output from these skills.
 Read [LIMITATIONS](docs/LIMITATIONS.md) before making claims.

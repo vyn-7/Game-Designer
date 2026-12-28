@@ -1,15 +1,8 @@
 ---
 name: progression-economy
-description: >-
-  Designs and audits progression pacing, reward schedules, and currency economies
-  as explicit faucet/sink/trading inventories with inflation and new-player
-  affordability checks, idle/prestige curve patterns, and a paid-randomness
-  guardrail. Use when tuning XP or level curves, reward cadence, currency
-  generation or sinks, loot boxes, battle passes, or monetised rewards; when
-  progression flattens, prices drift up, or quitting spikes follow reward-rate
-  drops.
+description: "Balance game XP, rewards, shop prices, and currencies. Use when leveling slows, grinding drags, gold inflates, or upgrades feel unaffordable. Covers loot curves, faucets, sinks, prestige, trading, and battle passes."
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   status: candidate
   stage: preproduction,production,iteration,live_ops
   domains: [economy, motivation_progression, systems]

@@ -131,3 +131,13 @@ inform design trials. Their exact specifications do not transfer directly
 to games. Reading distance, script coverage and control recognition remain
 untested in the four browser briefs. Styling defects cannot establish
 whether a human or a model made an interface.
+
+## Automatic discovery
+
+`DISCOVER` combines official harness docs (Codex CLI, Claude Code, Hermes
+Agent, Gemini CLI, Agent Skills) with external benchmarks (Zhang et al. 2026
+20K-skill BM25 routing stress test; Lin et al. 2026 10K-skill S1Skills
+look-alike benchmark; Yin et al. 2026 resident slot analysis). Host defaults
+and budgets change across client releases. No live cross-host activation trial
+comparing old versus revised descriptions on unhinted game-design prompts has
+been executed in this repository yet.

@@ -24,7 +24,9 @@ It is a plan, not evidence of completion.
 The subsequent map, visual design and asset studies brought the register to
 299 source records and 279 claims. The realism studies in D-020 bring it
 to 333 records and 302 claims. Title lettering, signs and control design
-in D-021 bring the totals to 350 records and 313 claims.
+in D-021 bring the totals to 350 records and 313 claims. Cross-host skill
+discovery research (`DISCOVER`) in D-022 brings the totals to 359 records
+and 319 claims.
 The [four browser briefs](visual-comparison/README.md)
 are ready for exploratory comparisons. Controlled evaluation remains open.
 

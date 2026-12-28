@@ -1,14 +1,8 @@
 ---
 name: core-loop-design
-description: >-
-  Specifies and audits a game's core loop as nested activity chains with cadences,
-  skill atoms, legible multi-channel feedback, and system interactions, then checks
-  every interaction for intention and perceivable consequence and runs a GameFlow
-  heuristic review. Use when creating or revising a core loop, system spec, or
-  mechanic set; when choices feel meaningless, the loop feels flat, or a design
-  must be made testable before content is added on top.
+description: "Design game mechanics or fix boring, repetitive gameplay. Use when defining core loops, player choices, risk-reward tradeoffs, rules, and state machines, or when play feels flat. For XP or shops, use progression economy."
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   status: candidate
   stage: concept,preproduction,production,iteration
   domains: [core_loop, systems]

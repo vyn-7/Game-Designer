@@ -1,16 +1,8 @@
 ---
 name: horror-suspense-design
-description: >-
-  Designs and diagnoses horror and suspense in games: threat encounters, scare pacing and
-  spacing, audio-first fear design, disempowerment with retained agency, coping and intensity
-  options, VR presence factors, and replay-decay countermeasures. Use when creating or revising
-  a horror game, mode, or level (monster and threat behavior, scare placement, dread
-  verification) on any platform, including Roblox. Provides beat-sheet pacing, failure symptoms
-  such as jump-scare spam, flat tension by minute ten, or players laughing at the monster, and
-  evidence-ranked corrections. Not for non-horror encounter pacing or asymmetric multiplayer
-  horror; no register claims cover those (see Limitations).
+description: "Design horror games, monster encounters, and scare pacing. Use when chases lose tension, jump scares feel predictable, or threats stop scaring players. Covers dread, audio cues, agency, and recovery. For eerie lighting alone, use art direction."
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   status: candidate
   stage: "concept, preproduction, production, iteration"
   domains: [horror, game_feel]

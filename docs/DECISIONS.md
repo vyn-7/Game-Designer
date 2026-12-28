@@ -305,3 +305,29 @@ remain hypotheses pending comparative artifact and player evidence.
   design trials. Evaluate spelling, missed turns and incorrect activation
   separately from preference. Revisit shared motifs if they make scenery
   appear interactive or slow down reading.
+
+## D-022 · Optimize skill descriptions for cross-host automatic discovery
+
+- Date: 2026-12-28
+- Status: experimental
+- Decision: Add the `DISCOVER` research stream (9 sources, 6 claims covering
+  Codex CLI, Claude Code, Hermes Agent, Gemini CLI, Agent Skills guidance,
+  Zhang et al. 2026 138K `SKILL.md` routing stress test, Lin et al. 2026
+  S1Skills look-alike benchmark, and Yin et al. 2026 resident slot analysis).
+  Rewrite all 15 `SKILL.md` descriptions to stay strictly `<= 250` characters
+  (3,407 characters / ~851 tokens across all 15 skills), front-load a complete
+  game-anchored task sentence within 60 characters, use imperative
+  `[Verb] [what]. Use when/for ...` user-intent triggers covering implicit
+  build/code prompts without bidding-war bloat, and state explicit boundaries
+  between adjacent specialists and non-game tasks (max pairwise Jaccard 0.14).
+  Cite `C-DISCOVER-001..006` in `game-design-router` and document host
+  visibility flags (`omit_skill_descriptions`, `skills.index_desc_limit`,
+  `skillListingBudgetFraction`) in `README.md`. Leave the four browser
+  comparison briefs (`docs/visual-comparison/`) completely unchanged.
+- Reason: Agents skip vague or jargon-heavy descriptions, truncate or drop
+  bloated listings under tight host budgets, and mis-select overlapping
+  look-alikes; meanwhile Codex CLI >= 0.176.0 hides descriptions by default
+  unless configured.
+- Revisit: After running repeated fresh-session activation trials across hosts
+  on separate unhinted positives and near-miss negatives, scoring activation
+  rate separately from downstream task quality.

@@ -1,8 +1,8 @@
 ---
 name: game-concept-brief
-description: Turns a vague game brief into goals, constraints, audience, scope, and testable design pillars. Use when a request underspecifies the concept (no audience, no scope, no success test) and the agent must produce a one-page brief plus a pillar table before production work, with every pillar falsifiable by a defined playtest or artifact check.
+description: "Turn a rough game idea into a pitch or game design brief. Use to define audience, core fantasy, scope, constraints, and testable pillars. Skip when the user already asked to build a playable game or prototype."
 metadata:
-  version: 0.1.1
+  version: "0.1.2"
   status: experimental
   stage: "concept, preproduction"
   domains: [production, motivation_progression]

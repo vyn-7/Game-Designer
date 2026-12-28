@@ -1,13 +1,8 @@
 ---
 name: production-iteration
-description: >-
-  Scopes game production work, defines the vertical slice and its acceptance gate, plans
-  milestones, detects scope creep and crunch from concrete triggers, and runs the
-  build-test-change iteration cycle with postmortems. Use it when a project needs scope
-  decisions, a slice or milestone plan, diagnosis of slipped milestones or rising overtime,
-  or a retrospective after an iteration.
+description: "Plan game milestones, cut scope, or rescue a slipping build. Use to scope a vertical slice, set done criteria, diagnose schedule slips, or run a game postmortem. For an initial game pitch, use game concept brief."
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   status: candidate
   stage: "preproduction, production, iteration"
   domains: [production, evaluation]

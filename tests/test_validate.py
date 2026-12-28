@@ -117,3 +117,21 @@ skills:
     v.check_claims_tested(treport, {"C-X-001": {"_file": "x.yaml", "tested_in_repo": ["B-MISSING-001"]},
                                     "C-X-002": {"_file": "x.yaml", "tested_in_repo": []}}, {})
     assert len(errors(treport)) == 2
+
+
+def test_all_skill_descriptions_meet_cross_host_discovery_budget():
+    import re
+    descs = {}
+    for skill_md in sorted(Path("skills").glob("*/SKILL.md")):
+        text = skill_md.read_text()
+        m = re.match(r"^---\n(.*?)\n---", text, re.S)
+        assert m, f"Missing YAML frontmatter in {skill_md}"
+        fm = yaml.safe_load(m.group(1))
+        desc = fm.get("description", "")
+        assert 30 <= len(desc) <= 250, f"{skill_md}: len={len(desc)} outside [30, 250]"
+        first_sentence = desc.split(".")[0] + "."
+        assert len(first_sentence) <= 60, f"{skill_md}: first sentence exceeds 60 chars ({len(first_sentence)})"
+        assert "use " in desc.lower(), f"{skill_md}: missing imperative trigger ('use ...')"
+        descs[fm["name"]] = desc
+    assert len(descs) == 15
+    assert sum(len(d) for d in descs.values()) <= 4000

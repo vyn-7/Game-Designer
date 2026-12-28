@@ -1,8 +1,8 @@
 ---
 name: implementation-qa
-description: "Verifies implemented game features with executable checks and engine artifact inspection. Use when an agent has written or changed game code and must prove the change works before handoff: restate acceptance criteria as a graded check battery, run deterministic verifiers instead of model opinion, capture screenshots or recordings when an engine is available, record cost, and run a regression review before merge."
+description: "Test a game build or verify a gameplay fix before shipping. Use after coding features to reproduce bugs, verify win/loss states, inspect captures, and catch regressions. For player confusion or fun questions, use playtest analytics."
 metadata:
-  version: 0.1.1
+  version: "0.1.2"
   status: candidate
   stage: "production, testing, iteration"
   domains: [evaluation, technical_art, production]

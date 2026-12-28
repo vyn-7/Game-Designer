@@ -1,12 +1,8 @@
 ---
 name: procedural-generation
-description: >-
-  Selects a procedural content generation method from a taxonomy decision table, specifies
-  generator constraints, seeds and reproducibility, and verifies generated output per seed for
-  reachability, fairness, and variety. Use it when a project must generate levels, maps, terrain,
-  items, or pacing population and the output has to be checked rather than trusted.
+description: "Generate game maps, dungeons, terrain, or loot from seeds. Use when runs should vary, random levels softlock, or procgen outputs repeat. Covers generation constraints, reachability, fairness, and reproducibility across seeds."
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
   status: candidate
   stage: "preproduction, production, testing"
   domains: [systems, level_design, evaluation]

@@ -1,12 +1,8 @@
 ---
 name: level-blockout-encounters
-description: >-
-  Design or revise playable 2D and 3D maps, routes, terrain, architecture and encounters.
-  Use for vistas, spawn views, skyline, sightlines, environment art, lighting, camera
-  framing, occlusion, repeated scenery, weak landmarks, confusing paths or unfair fights.
-  Check the view in motion from the player's position.
+description: "Build game maps, level layouts, and combat encounters. Use for routes, terrain, landmarks, vistas, cover, spawns, and camera framing, or when players get lost, views block, or fights feel unfair. For seed algorithms, use procedural generation."
 metadata:
-  version: "0.5.1"
+  version: "0.5.2"
   status: candidate
   stage: preproduction, production, iteration
   domains: [level_design, difficulty_encounter, visual_perception]

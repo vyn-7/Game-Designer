@@ -1,16 +1,8 @@
 ---
 name: game-design-router
-description: >-
-  Routes a game-design task to a minimal sufficient set of specialist skills from
-  router/catalog.yaml using tools/select_skills.py. It builds a task spec (task_type,
-  stage, genre, platform, defects, free-text query), runs the selector, caps the routed
-  set at max_skills_default=3, and loads only the selected SKILL.md files. Use it as the
-  entry point for any game-design task, whenever it is unclear which
-  specialist skill applies, or when the selector returns nothing and a manual catalog
-  match is needed. It performs no design work itself and never overrides an explicit user
-  request to use a specific skill.
+description: "Use first to build, prototype, or improve a video game. Selects the right game design skills for mechanics, maps, visuals, controls, and UI—even from a brief idea or coding prompt. For one targeted fix, use the matching specialist."
 metadata:
-  version: "0.7.1"
+  version: "0.7.2"
   status: candidate
   stage: "any"
   domains: [production, evaluation]
@@ -106,6 +98,7 @@ implement, or evaluate anything itself.
 
 Check in this order:
 
+- Skill never auto-triggered on a natural game request: inspect what names, descriptions, and flags actually reach the model on the active host before rewriting wording—Codex CLI >=0.176.0 omits descriptions by default (`omit_skill_descriptions=true`), Claude Code drops least-used descriptions past its 1% budget or on malformed YAML, and Hermes truncates index descriptions at 60 characters [C-DISCOVER-001] [C-DISCOVER-004] [C-DISCOVER-006].
 - `"selected": []` (or every reason is a weak stage/genre-only match at ~3.5): the task
   spec vocabulary did not match the catalog, or the task genuinely needs no specialist.
 - Two selected skills give conflicting instructions for the same decision.
@@ -139,6 +132,12 @@ Check in this order:
   drop it, correct the task spec, rerun; keep the mis-route in the routing record.
 - Repeated manual fallbacks across tasks: the catalog's query_triggers need revision;
   report to the maintainer instead of patching around it per task.
+- Missed automatic skill discovery: verify host visibility first [C-DISCOVER-001], then keep
+  every skill description under 250 characters with a complete task clause in the first 60
+  characters, imperative user-intent triggers covering implicit prompts without bidding-war bloat,
+  distinct sibling boundaries, and valid YAML [C-DISCOVER-002] [C-DISCOVER-004] [C-DISCOVER-005]
+  [C-DISCOVER-006]. Re-test on untouched unhinted prompts and near-miss negatives in fresh
+  sessions [C-DISCOVER-003].
 
 ## Outputs
 
@@ -185,6 +184,9 @@ Check in this order:
   absent from query_triggers will miss even when a skill fits.
 - Descriptions steer behavior before any load [C-BENCH-012]; keeping catalog summaries
   accurate is part of routing correctness, but their osmosis effect here is unmeasured.
+- Automatic activation depends on host-specific visibility, truncation, and model judgment
+  [C-DISCOVER-001] [C-DISCOVER-005]; no controlled cross-host activation trial has run on these
+  descriptions yet [C-DISCOVER-003].
 
 ## Evidence
 
@@ -196,3 +198,9 @@ Check in this order:
 | [C-BENCH-009] | Task/project instructions take precedence; no hard-coded deliverable paths; conflict resolution order. Benchmark supported, high confidence. |
 | [C-BENCH-010] | Applicability boundary (single focused task) and lightweight fallback (manual catalog match) for the heavyweight selector procedure. Benchmark supported, high confidence. |
 | [C-BENCH-013] | Anti-pattern rules kept as compact condition -> do/don't rules. Benchmark supported, medium confidence. |
+| [C-DISCOVER-001] | Verify host metadata visibility, config flags (Codex `omit_skill_descriptions`), and listing budgets before diagnosing missed activation. Technically verified, high confidence. |
+| [C-DISCOVER-002] | Distinctive task names, imperative `[Verb] [what]. Use when [trigger].` openings, and explicit boundaries. Professionally documented, medium confidence. |
+| [C-DISCOVER-003] | Measure implicit loading on untouched unhinted prompts and near-miss negatives in fresh sessions; score quality separately. Practitioner heuristic, medium confidence. |
+| [C-DISCOVER-004] | Front-load core task in <=60 chars, keep total description <=250 chars, and keep routing cues in frontmatter. Benchmark supported, medium confidence. |
+| [C-DISCOVER-005] | Name implicit use cases to counter undertriggering while avoiding bloated bidding-war descriptions. Professionally documented, medium confidence. |
+| [C-DISCOVER-006] | Separate sibling descriptions to reduce look-alike mis-selection and enforce valid YAML frontmatter. Benchmark supported, medium confidence. |

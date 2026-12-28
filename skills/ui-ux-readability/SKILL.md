@@ -1,8 +1,8 @@
 ---
 name: ui-ux-readability
-description: "Designs and reviews game UI, GUI, HUDs, in-world displays, menus, inventories, tutorials, subtitles, chat and notifications. Use when creating interfaces, styling buttons and text, replacing generic layouts, or fixing readability and accessibility. Derive composition, typography and control feedback from gameplay, then audit size, scaling, contrast, focus, motion, interaction and color-independent status."
+description: "Design game UI, HUDs, menus, buttons, and typography. Use when building a game interface, inventory, or objectives, or fixing generic HUDs, small text, subtitles, focus, and accessibility. For title logos and painted signs, use art direction."
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
   status: candidate
   stage: "preproduction, production, testing, iteration"
   domains: [ux_hci, visual_perception]

@@ -1,14 +1,8 @@
 ---
 name: playtest-analytics
-description: >-
-  Plans playtests and game analytics around explicit design questions: a written purpose before
-  scheduling, external players for any design decision, heuristic inspection as the complement to
-  user tests, telemetry event schemas fixed before implementation, metric definitions with
-  explicit windows and pitfalls, and data-blinded guardrails against overclaiming. Use when
-  scheduling playtests, defining metrics, instrumenting telemetry, or interpreting playtest or
-  analytics evidence for iteration.
+description: "Plan game playtests or analyze player behavior and drop-off. Use to test mechanic clarity, pick telemetry events, define retention metrics, or interpret player feedback. For functional bug or build verification, use implementation QA."
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   status: candidate
   stage: testing through live_ops
   domains: [analytics_playtest, evaluation]

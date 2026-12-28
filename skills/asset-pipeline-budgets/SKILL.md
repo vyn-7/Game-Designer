@@ -1,13 +1,8 @@
 ---
 name: asset-pipeline-budgets
-description: >-
-  Plans mesh, texture, animation, and VFX asset work against an explicit per-frame
-  millisecond budget derived from the target frame rate, with profile-before/after
-  verification and reproducible pipeline records; use when scoping asset production,
-  when a batch or effect pass is suspected of missing the frame budget, or when asset
-  motion needs the animation-principle baseline written into briefs.
+description: "Budget game assets or diagnose FPS drops from art and VFX. Use for mesh, texture, animation, and particle costs, LODs, draw calls, profiling, and frame budgets. For visual polish or unfinished art, use art direction."
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   status: experimental
   stage: production
   domains: [technical_art, production]

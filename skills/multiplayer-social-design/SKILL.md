@@ -1,13 +1,8 @@
 ---
 name: multiplayer-social-design
-description: >-
-  Chooses and specifies the multiplayer layer of a game: the netcode authority model by genre,
-  per-action latency budgets, matchmaking, ranking and queueing as separate systems, session flow
-  with reconnect behavior, and conservative social-safety defaults. Use when a brief or feature
-  adds co-op, PvP, lobbies, matchmaking, networked simulation, or shared-session systems, on any
-  platform or engine.
+description: "Design co-op, PvP, and online multiplayer game systems. Use for lobbies, matchmaking, ranked play, reconnects, lag compensation, network authority, and anti-griefing. Only for multiplayer games, not general web apps or social sites."
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   status: candidate
   stage: concept through live_ops
   domains: [multiplayer_social, systems]

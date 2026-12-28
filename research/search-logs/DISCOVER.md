@@ -1,0 +1,41 @@
+# DISCOVER search log
+
+2026-12-28. Which metadata is visible at selection time across agent harnesses,
+why do agents undertrigger installed skills, and what evidence-backed description
+and catalog practices improve automatic activation without biasing evaluation
+prompts?
+
+| Direct URL | Screened | Included | Reason or source |
+| --- | ---: | ---: | --- |
+| https://developers.openai.com/codex/skills/ | 1 | 1 | S-DISCOVER-001 (full read; Codex 0.176.0 `omit_skill_descriptions`, 2% budget, `openai.yaml`). |
+| https://code.claude.com/docs/en/skills | 1 | 1 | S-DISCOVER-002 (partial read; 1% `skillListingBudgetFraction`, 1,536-char cap, least-used dropping, YAML parse failure, `/doctor`). |
+| https://agentskills.io/skill-creation/optimizing-descriptions | 1 | 1 | S-DISCOVER-003 (full read; undertriggering, imperative "Use when...", pushy triggers, ~20-query evals). |
+| https://developers.openai.com/blog/eval-skills | 1 | 1 | S-DISCOVER-004 (partial read; trace vs outcome checks). |
+| https://hermesagent.com/docs/user-guide/features/skills | 1 | 1 | S-DISCOVER-005 (partial read; `skills.index_desc_limit` default 60 chars, range 60-1024). |
+| https://geminicli.com/docs/cli/skills/ | 1 | 1 | S-DISCOVER-006 (full read; startup injection, `activate_skill`, `.agents/skills/` precedence). |
+| https://arxiv.org/abs/2608.08453 | 1 | 1 | S-DISCOVER-007 (partial HTML read; 138K SKILL.md study, 20K routing stress test, guidelines G1-G3). |
+| https://arxiv.org/abs/2612.33864 | 1 | 1 | S-DISCOVER-008 (partial HTML read; S1Skills 10K-library look-alike selection benchmark). |
+| https://arxiv.org/abs/2608.12610 | 1 | 1 | S-DISCOVER-009 (partial HTML read; resident attention budget <100 slots, standing tax, bidding-war inflation). |
+| https://agentskills.io/specification | 1 | 0 | Already registered as S-TOOL-007; re-read for cross-check only. |
+| https://agentskills.io/client-implementation/adding-skills-support | 1 | 0 | Client builder guide; host behaviors already captured from primary vendor docs. |
+| https://code.visualstudio.com/docs/agent-customization/agent-skills | 1 | 0 | General Copilot/VS Code overview; overlaps S-DISCOVER-003 without distinct budget numbers. |
+| https://arxiv.org/abs/2606.20631 | 1 | 0 | Reference architecture survey for skill harnesses; deferred in favor of empirical discovery/routing studies. |
+| https://arxiv.org/abs/2612.22756 | 1 | 0 | Active tool discovery framework; focused on runtime search loops rather than SKILL.md description authoring. |
+
+Discovery queries included:
+- `"agent skills" automatic triggering OR activation OR description optimization benchmark OR paper 2025 2026 arxiv`
+- `"omit_skill_descriptions" codex skills OR "skills" description truncation budget "Claude Code" OR "agentskills.io"`
+- `"Hermes Agent" skills description 60 characters OR "hermes-agent.nousresearch.com" skills discovery`
+- `"Cursor" OR "GitHub Copilot" OR "Gemini CLI" "SKILL.md" agent skills automatic discovery description`
+- arXiv API: `ti:"Agent Skills" OR ti:"SKILL.md" OR abs:"SKILL.md"` and `all:"SKILL.md" AND (all:"description" OR all:"trigger" OR all:"discovery" OR all:"activation")`
+
+## Coverage and gaps
+
+Fourteen distinct primary docs and papers were screened across two passes,
+retaining 9 new DISCOVER sources (plus S-TOOL-007 and BENCH sources reused by
+reference). Empirical studies quantify routing defects (20K BM25 stress test)
+and look-alike confusion (10K library on SkillsBench), while vendor docs pin
+down exact harness defaults (Codex 0.176.0 `omit_skill_descriptions`, Hermes
+60-char index cap, Claude Code 1% budget & least-used dropping, Gemini CLI
+`activate_skill`). No live controlled A/B trial comparing old vs revised
+descriptions on unhinted game-design prompts has been run in this repository yet.

@@ -1,0 +1,83 @@
+- id: C-DISCOVER-001
+  claim: "Check which skill names, descriptions, and config flags actually reach the model on the target host before diagnosing a missed activation (for example, Codex CLI >=0.176.0 omits descriptions by default via omit_skill_descriptions=true, Claude Code drops least-used descriptions past its 1% listing budget, and Hermes truncates index descriptions at 60 characters by default)."
+  domain: evaluation
+  category: technically_verified
+  supports: [S-DISCOVER-001, S-DISCOVER-002, S-DISCOVER-005, S-DISCOVER-006]
+  qualifies: [S-DISCOVER-003]
+  methodology: "Cross-check of primary documentation for Codex CLI, Claude Code, Hermes Agent, and Gemini CLI."
+  confidence: high
+  conditions: "Any agent harness exposing an initial skill catalog prior to loading SKILL.md bodies."
+  limitations: "Host defaults, context budgets, user config overrides, and client updates change over time; verify on the active host version."
+  used_by: [game-design-router]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-DISCOVER-002
+  claim: "Give every skill a distinctive task-oriented directory/skill name, lead its description with an imperative '[Verb] [what]. Use when [trigger].' clause focused on natural user intent, and add explicit boundaries against plausible neighboring confusions."
+  domain: agent_skills
+  category: professionally_documented
+  supports: [S-DISCOVER-001, S-DISCOVER-002, S-DISCOVER-003, S-DISCOVER-007]
+  qualifies: [S-DISCOVER-009]
+  methodology: "Cross-host authoring documentation paired with 138K-skill empirical defect analysis (guideline G1, affecting 52.3% of public skills)."
+  confidence: medium
+  conditions: "Skill name or description is visible before the agent decides whether to load the skill."
+  limitations: "No controlled game-design activation trial establishes a guaranteed trigger rate; agents may still bypass skills on simple one-step tasks."
+  used_by: [game-design-router]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-DISCOVER-003
+  claim: "Measure implicit skill loading on natural, unhinted user requests and near-miss negatives in fresh sessions with repeated trials, keeping evaluation prompts untouched and scoring downstream task quality separately from activation rate."
+  domain: evaluation
+  category: practitioner_heuristic
+  supports: [S-DISCOVER-003, S-DISCOVER-004]
+  qualifies: [S-DISCOVER-001]
+  methodology: "Agent Skills description-evaluation protocol combined with OpenAI trace-and-outcome evaluation guidance."
+  confidence: medium
+  conditions: "Comparable sessions with observable skill-load or file-read events and a fixed installed skill library."
+  limitations: "Explicit /skill or $skill invocations verify installation only, not automatic triggering; deterministic selector tests cannot substitute for live model choice."
+  used_by: [game-design-router]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-DISCOVER-004
+  claim: "Front-load the primary task and domain anchor within the first 60 characters, keep the full description compact (under 250 characters and at least 30 characters), and place all routing cues in frontmatter rather than the body so skills survive aggressive host truncation and catalog budgets."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-DISCOVER-007, S-DISCOVER-005, S-DISCOVER-002]
+  qualifies: [S-DISCOVER-009, S-DISCOVER-001]
+  methodology: "20,000-skill routing stress test (R1-clean 88.5% Hit@1 / 0.906 MRR vs R1-defective 82.6% / 0.855) and guidelines G1-G3 paired with Hermes 60-char and Claude Code 1% listing budget docs."
+  confidence: medium
+  conditions: "Multi-skill packs installed alongside other user skills across harnesses with per-skill or collective metadata caps."
+  limitations: "The 20,000-skill stress test used deterministic BM25 retrieval rather than live LLM agent runs; 60-char and 250-char thresholds reflect current harness defaults and corpus heuristics rather than universal psychophysical optima."
+  used_by: [game-design-router]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-DISCOVER-005
+  claim: "Counter agent undertriggering by explicitly naming implicit use cases (such as brief build or coding prompts that omit design jargon), while avoiding bloated multi-paragraph 'bidding war' descriptions that raise standing prompt tax and cause catalog truncation or dilution."
+  domain: agent_skills
+  category: professionally_documented
+  supports: [S-DISCOVER-003, S-DISCOVER-009, S-DISCOVER-002]
+  qualifies: [S-DISCOVER-001, S-BENCH-011]
+  methodology: "Synthesis of Agent Skills 'pushy' trigger guidance with resident prompt-slot scarcity analysis (50-280 tokens/skill standing tax, <100 reliable auto-trigger slots) and Claude Code budget-overflow behavior."
+  confidence: medium
+  conditions: "Balancing recall against false-positive activation and context overhead in a multi-skill catalog."
+  limitations: "Resident slot bounds (<100) and description-inflation tradeoffs come from architectural analysis and measurements outside game design; verify actual precision/recall per host."
+  used_by: [game-design-router]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-DISCOVER-006
+  claim: "Differentiate sibling skill descriptions cleanly with non-overlapping keywords and explicit handoff boundaries to reduce look-alike mis-selection, and validate frontmatter YAML parsing because malformed frontmatter silently breaks automatic matching even when explicit invocation still works."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-DISCOVER-008, S-DISCOVER-002, S-DISCOVER-007]
+  qualifies: [S-DISCOVER-003]
+  methodology: "S1Skills 10,000-skill library benchmark (BM25 dropped to 59.8% top-1 and chose wrong-body look-alikes on 19.5% of tasks; clean selection reached 74.7% and +13-23% reward) combined with Claude Code YAML parse-failure docs."
+  confidence: medium
+  conditions: "Libraries containing multiple domain-adjacent skills (such as art direction, level design, UI/UX, and procedural generation)."
+  limitations: "S1Skills tested a 10,000-skill noisy marketplace library rather than a 15-skill curated pack; smaller curated packs still face look-alike confusion between adjacent specialists."
+  used_by: [game-design-router]
+  tested_in_repo: false
+  last_verified: 2026-12-28

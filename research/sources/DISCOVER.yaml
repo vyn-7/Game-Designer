@@ -1,0 +1,101 @@
+- id: S-DISCOVER-001
+  title: "Build skills"
+  authors: ["OpenAI"]
+  year: n.d.
+  venue: "OpenAI Codex / ChatGPT Learn documentation"
+  url: https://developers.openai.com/codex/skills/
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-28
+  notes: "Codex CLI 0.176.0 switched the initial model catalog to names and locations only by default (omit_skill_descriptions=true). Opt-in via [features] omit_skill_descriptions = false in ~/.codex/config.toml. Initial catalog budget is 2% of context window (8,000-char fallback; customizable up to 10,000 tokens via skills.max_context_tokens), shortening descriptions before omitting skills. Also documents agents/openai.yaml policy.allow_implicit_invocation (default true)."
+
+- id: S-DISCOVER-002
+  title: "Extend Claude with skills"
+  authors: ["Anthropic"]
+  year: n.d.
+  venue: "Claude Code Docs"
+  url: https://code.claude.com/docs/en/skills
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Documents automatic invocation, 1% context-window listing budget (skillListingBudgetFraction), 1,536-character per-skill cap across description + when_to_use, least-used description dropping when over budget, silent metadata loss on malformed YAML frontmatter (where /skill-name still runs but auto-matching breaks), and /doctor, /skill-doctor, /context, and --debug diagnostics."
+
+- id: S-DISCOVER-003
+  title: "Optimizing skill descriptions"
+  authors: ["Agent Skills maintainers"]
+  year: n.d.
+  venue: "Agent Skills"
+  url: https://agentskills.io/skill-creation/optimizing-descriptions
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-28
+  notes: "Explains progressive disclosure undertriggering (agents skip skills for tasks they believe basic tools can handle), imperative 'Use when...' framing focused on user intent over implementation, explicit 'pushy' trigger coverage for prompts that omit domain terms, 1,024-char spec cap, and ~20-query train/validation evaluation with realistic near-miss negatives."
+
+- id: S-DISCOVER-004
+  title: "Testing Agent Skills Systematically with Evals"
+  authors: ["Dominik Kundel", "Gabriel Chua"]
+  year: 2026
+  venue: "OpenAI Developers"
+  url: https://developers.openai.com/blog/eval-skills
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Separate process, outcome and trace checks. Earlier description visibility assumptions require checking the active host version."
+
+- id: S-DISCOVER-005
+  title: "Skills System"
+  authors: ["Nous Research"]
+  year: n.d.
+  venue: "Hermes Agent documentation"
+  url: https://hermesagent.com/docs/user-guide/features/skills
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Progressive disclosure compatible with agentskills.io. Documents skills.index_desc_limit defaulting to 60 characters (configurable 60-1024) in the model's skill index without truncating full SKILL.md bodies after load."
+
+- id: S-DISCOVER-006
+  title: "Agent Skills"
+  authors: ["Google"]
+  year: 2026
+  venue: "Gemini CLI documentation"
+  url: https://geminicli.com/docs/cli/skills/
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-28
+  notes: "Last updated Apr 30, 2026. Injects name and description of enabled skills at session start; model triggers via activate_skill tool with user consent. Documents precedence across built-in, extension, user (~/.agents/skills/ over ~/.gemini/skills/), and workspace tiers, plus /skills list and /skills reload."
+
+- id: S-DISCOVER-007
+  title: "What Keeps Agent Skills from Being Reusable? Evidence from 138K SKILL.md Files"
+  authors: ["Chi Zhang", "Yimin Liu", "Xinze Chen", "Ping Ji"]
+  year: 2026
+  venue: "First Workshop on Agent Skills (San Jose, CA) / arXiv:2608.08453"
+  url: https://arxiv.org/abs/2608.08453
+  evidence_type: benchmark
+  version: "arXiv:2608.08453v1"
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Analyzed 138,133 public SKILL.md files (20,556 repos); 91.8% contained >=1 defect. In a 20,000-skill routing stress test over frontmatter descriptions, R1-clean skills reached 88.5% Hit@1 / 0.906 MRR vs 82.6% Hit@1 / 0.855 MRR for R1-defective (26.7% vs 24.3% on name/path-only). Guidelines G1-G3: >=30 chars '[Verb] [what]. Use when [trigger].' (52.3% affected), routing in description not body (5.2%), keep under 250 chars and front-load use case (14.3%)."
+
+- id: S-DISCOVER-008
+  title: "S1Skills: Selecting Agent Skills with LLM-Judge Accuracy at Retrieval Speed"
+  authors: ["Lang Lin", "Yang Zhao", "Xinyang Liu", "Chengzhong Wang", "Tianyu Chen", "Mingyuan Zhou"]
+  year: 2026
+  venue: "arXiv:2612.33864"
+  url: https://arxiv.org/abs/2612.33864
+  evidence_type: benchmark
+  version: "arXiv:2612.33864v1"
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Evaluated skill selection across 87 SkillsBench tasks inside a 10,000-skill noisy library containing overlapping, generic, and near-duplicate skills. Lexical retrieval (BM25) fell to 59.8% top-1 and selected wrong-body look-alike copies on 19.5% of tasks; clean candidate selection raised top-1 to 74.7% and end-to-end agent reward by 13-23%."
+
+- id: S-DISCOVER-009
+  title: "@skills: Attention Is All You Have"
+  authors: ["Li Yin", "Zhi Li", "Zhan Shi", "Haoran Zhang", "Haebin Seong", "Zhangyang Wang"]
+  year: 2026
+  venue: "arXiv:2608.12610"
+  url: https://arxiv.org/abs/2608.12610
+  evidence_type: open_source
+  version: "arXiv:2608.12610v1"
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Analyzes resident prompt-slot scarcity for installed auto-triggering skills: conservatively bounds reliable resident auto-trigger slots below 100 per agent, measures 50-280 tokens standing tax per installed description, and documents distance decay, dilution, and 'bidding war' description inflation (~150-word trigger rules) harming collective catalog reliability."
