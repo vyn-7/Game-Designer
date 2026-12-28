@@ -31,3 +31,5 @@ Base register: `research/claims/UX.yaml` (15 claims, last_verified 2026-12-25):
 - [C-UX-013] HUD layout A/B, benchmark_supported, low; snippet depth.
 - [C-UX-014] three failure points, empirically_supported (UAIS 2011), medium; 2010-era survey.
 - [C-UX-015] AGI tag reconciliation, technically_verified, medium; partial source depth.
+- Interface composition (`interface-composition.md`): [C-INTERFACE-001], [C-INTERFACE-002], [C-INTERFACE-003], [C-INTERFACE-004], [C-INTERFACE-005], [C-INTERFACE-006].
+- Typography and interactive controls (`type-and-controls.md`): [C-CONTROL-001], [C-CONTROL-002], [C-CONTROL-003], [C-CONTROL-004].

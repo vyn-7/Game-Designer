@@ -54,7 +54,35 @@ Cross-host documentation and 2026 empirical studies converge on four rules:
    pipeline budgets; title logos/signs -> art direction vs HUDs/buttons ->
    UI/UX), and validate YAML strictly.
 
-## 3. How to test a revision without biasing prompts
+## 3. Why loaded skills still fail or get ignored in execution
+
+Loading `SKILL.md` is only half the problem. Controlled 2026 evaluations show
+why agents read a skill and still ignore its references or produce the same
+output as no skill:
+
+- **Procedural anchors beat prose and fact dumps** [C-DISCOVER-007]: Across
+  8,135 controlled trials (*Demystifying Agent Skills*), skills succeeded
+  **65.7%** via procedural anchoring (stabilizing concrete build order, setup,
+  and checks) versus **4.5%** via explicit fact injection, and SkillsBench
+  found compact/standard skills (+19.0–21.5 pp) beat comprehensive prose
+  (+0.7 pp). Stronger models especially ignore generic reminders (Cortex:
+  +5.6 pts on Sonnet 5 vs +55.0 on Haiku 4.5).
+- **Buried or passive references get skipped** [C-DISCOVER-008]: Hand-written
+  skills without explicit contextual hooks were opened in **0/90** held-out
+  rollouts (Cortex), and unprompted on-demand skills matched zero docs in
+  Vercel's Next.js 16 evals (vs 100% with a compressed 8 KB retrieval index).
+  Put a compact, task-mapped `## Read before building` table right at the top
+  of `SKILL.md` (one level deep, minimal file fragmentation) with explicit
+  stop-and-read gating, and pass exact `SKILL.md` + `references/*.md` paths
+  whenever delegating to subagents.
+- **Externalize academic and benchmark clutter** [C-DISCOVER-009]: Inline
+  `[C-XXX-NNN]` citation tags, sample-size tables, Gate-5 evaluation hooks,
+  and repeated "untested hypothesis" disclaimers consume 20–43% of a skill's
+  body and train strong models to discount its rules. Move all traceability,
+  confidence ratings, and study limits into `references/evidence-notes.md`
+  linked in one line at the bottom of `SKILL.md`.
+
+## 4. How to test a revision without biasing prompts
 
 - Never edit evaluation prompts to hint at a skill; keep held-out comparison
   briefs untouched [C-DISCOVER-003] [C-BENCH-018].

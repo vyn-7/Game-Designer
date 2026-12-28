@@ -2,7 +2,7 @@
 name: implementation-qa
 description: "Test a game build or verify a gameplay fix before shipping. Use after coding features to reproduce bugs, verify win/loss states, inspect captures, and catch regressions. For player confusion or fun questions, use playtest analytics."
 metadata:
-  version: "0.1.2"
+  version: "0.2.0"
   status: candidate
   stage: "production, testing, iteration"
   domains: [evaluation, technical_art, production]
@@ -11,64 +11,37 @@ metadata:
 
 # Implementation QA
 
-Precedence: explicit task and project instructions override every default in this skill, including its check lists, gate order, and artifact formats. Deliverable paths, test locations, and commands come from the task or the project; this skill hard-codes none of them [C-BENCH-009].
+Project test commands, build scripts, and acceptance criteria override skill defaults. Never invent acceptance criteria that contradict the brief.
+
+## Core bar
+
+Never declare a game build or fix done from code reading alone. Run deterministic checks for rules/states, drive real inputs in the running build, inspect actual gameplay screenshots/captures across key states, and verify nothing else regressed.
 
 ## When to use
-An agent has written or modified game code (feature, fix, tuning change) inside a runnable project and must show the change works before handoff. Use it for implementation, technical, and regression tasks in production or iteration stages. Do not use it for pure design artifacts (briefs, specs, rubrics): those are verified by their own skills. Applicability boundary: the full pipeline below assumes an engine or build that can run the deliverable and at least ~5 checkable criteria. Lightweight fallback for a trivial change or a headless environment: run whichever deterministic checks exist, add one screenshot if a build runs, and state explicitly which checks were skipped and why. Load at most ~3 specialist modules alongside this one for a single task [C-BENCH-005].
 
-## Inputs
-- The task statement with acceptance criteria, or the bench case rubric; if criteria are absent, ask for them or record the assumption. Never invent acceptance criteria.
-- The diff or new code under review, plus the code it touches (callers, shared systems, data files).
-- The project's existing test command, build command, lint command, and engine availability (Roblox Studio, Godot, Unity, browser, Blender).
-- The previous known-good state (commit, build, or baseline run) to regress against, and the known-defects list.
-- For bench tasks: the case's checks with their kinds (auto, visual, playtest, human), since the kind decides what evidence counts.
+Use after implementing or modifying playable game code (features, physics, controls, UI, rendering, bug fixes) before handoff. Use `playtest-analytics` for human player-experience or fun questions.
 
-## Procedure
-1. Restate every acceptance criterion as a numbered check before touching code. Each check gets an id, a pass condition observable in a test result or artifact, and a kind: auto (deterministic executable test), visual (screenshot or recording), human (playtest or review). Score code and artifact deliverables with deterministic verifiers, never with a model's opinion of the code [C-BENCH-003].
-2. Write or extend the executable checks for the changed behavior first, then implement against them. Keep the project's existing tests green alongside the new ones.
-3. Run the battery as a graded result: the fraction of independent checks passed per requirement, not one binary flag [C-BENCH-004]. Keep per-check results; a ratio alone can hide one always-failing critical check.
-4. Inspect the artifact, not just the code. Where an engine is available, capture screenshots from viewpoints the task prescribes (or a short recording of the feature running) and compare against intent: placement, readability, animation, visible state (practitioner method, unanchored). A green battery verifies only what the checks encode; engine output can still contradict it [C-BENCH-003].
-5. Record cost next to the pass record: tokens, wall time, tool calls, and changed lines for the task [C-BENCH-011]. Efficiency regressions outnumber functional failures in skill evaluations, so unbounded verification loops are themselves defects.
-6. Regression review before merge: rerun the previous state's passing checks against the new code (pass-to-pass), and diff user-visible behavior beyond the feature scope. A graded battery is what makes partial regressions visible [C-BENCH-004].
-7. Gate order before handoff: (a) the task's and project's own checks; (b) repo knowledge gates, meaning tools/validate.py for content files, and for changed skill files skillevaluator tier 1 plus harness-check [C-TOOL-001, C-TOOL-002, C-TOOL-005]; (c) paired with/without evaluation only where the task defines one, such as a bench implementation case [C-TOOL-007]. A static or structural pass is necessary hygiene and never evidence that the change or the skill improved anything [C-TOOL-003].
-Anti-pattern rules, condition form: if the only check for code is a model's judgment, replace it with a deterministic executable check [C-BENCH-003]; if a fix touches shared code, read every caller and rerun their checks before declaring done; if a check has never failed on any input, treat it as unfalsified and break it deliberately once; if the verification loop passes a fixed tool-call budget without new information, stop and report (practitioner budget; the failure class is documented [C-BENCH-011]).
+## Workflow
 
-## Failure detection
-Symptom to diagnosis:
-- Battery green but the capture shows the feature broken or misplaced: checks encode implementation details, not the requirement; recheck criteria against the artifact, not the code.
-- Every check passes on its first run: the battery contains no falsifying check; it has not tested anything yet.
-- Checks cover only the success path: missing failure modes (empty input, denied permission, network loss, boundary values) were never enumerated.
-- A correct-looking solution is rejected: the check is over-specified relative to the stated requirement, the documented verifier defect class; audit the check, not the solution [C-BENCH-003, C-BENCH-016].
-- Cost or time exploded through repeated captures, re-review, or re-running heavy suites on unchanged code: heavyweight pipeline ran without its applicability check [C-BENCH-010, C-BENCH-011].
-- Passes locally, fails under the grader or another harness: environment, version, or path drift; pin versions and use task-given paths [C-TOOL-007].
+1. **List concrete checks from the brief.** Turn every required feature, control, edge case, win state, loss state, and reset rule into a numbered check (`auto` deterministic check or `visual` capture check).
+2. **Verify deterministic behavior first.** Run existing project tests/build commands and add or run targeted automated checks for new logic (collision bounds, win/loss triggers, score/inventory math, restart cleanliness, edge inputs, zero console/runtime errors).
+3. **Exercise the live running game and inspect captures.**
+   - Launch the actual build (browser, engine, or dev server), drive real keyboard/mouse/touch inputs through the full playable loop (start -> core action -> edge case -> win/loss -> reset), and check for console errors, NaN/stuck states, or softlocks.
+   - Capture and visually inspect real screenshots at the target viewport across key moments (opening view, active movement/interaction, busiest state, win/reset) to catch layout overlap, clipping, floating assets, unreadable text, or blank frames that automated assertions miss.
+4. **Check regressions and bound retry loops.** Re-verify untouched features and shared callers after fixes. Fix root causes with minimal diffs; if the same failure persists after two focused fix attempts, stop and report the exact failing output and blocker rather than burning turns in an unbounded loop.
 
-## Corrective actions
-In order: (1) fix a wrong check before fixing code, because a green suite over a bad check hides real defects; (2) fix code for genuinely failing checks with the smallest diff, rerunning the whole battery rather than only the failed check; (3) if the artifact contradicts a green battery, add the missing observable check instead of trusting either signal alone; (4) after two focused attempts on the same failure, stop and report the blocker with the failing output instead of looping verification [C-BENCH-011]; (5) if fixing revealed scope growth, record it and hand it to production planning instead of absorbing it silently; (6) when a heavyweight step (engine capture, full regression suite) does not apply, switch to the lightweight fallback in When to use and record what was skipped [C-BENCH-010].
+## Anti-patterns
 
-## Outputs
-- The implemented change plus the graded battery result: per-check pass/fail with evidence pointers and the pass ratio per requirement [C-BENCH-004].
-- Artifact captures (screenshots, recordings) at task-specified locations, or an explicit statement that no engine was available and which checks were therefore not run.
-- A cost line: tokens, wall time, tool calls [C-BENCH-011].
-- A merge note: criteria covered, criteria deferred, regressions found and fixed, known open defects.
-Every output path comes from the task or project convention; this skill fixes none.
+- **Declaring a build working from static code inspection alone** -> Run the build, exercise real inputs, and inspect actual captures.
+- **Testing only the happy path** -> Explicitly test boundaries: wall/corner collisions, rapid repeated input, wrong order, zero/max counters, failure recovery, and `R`/reset state cleanup.
+- **Assuming green unit tests mean good visuals** -> Inspect real rendered screenshots; unit tests cannot catch clipped HUDs, broken layering, or unreadable contrast.
+- **Over-specified tests that check internal implementation instead of player behavior** -> Assert observable outcomes and state invariants.
+- **Unbounded debug/capture loops** -> Cap focused retries and report concrete evidence cleanly.
 
 ## Verification
-Self-checks on the QA result: every criterion id from the Procedure appears exactly once with a pass/fail and an evidence pointer; at least one check demonstrably can fail (falsified once on a deliberately broken build when in doubt); the cost line is present. Claims that this skill improves implementation outcomes require a paired with-skill vs without-skill comparison on identical tasks, environments, model, and harness [C-BENCH-001], classified from per-skill deltas rather than self-assessment [C-TOOL-004], retested per model-harness configuration before any generalization [C-BENCH-007]. Until such runs exist this skill stays candidate.
 
-## Failure recovery
-- No engine or runnable build: fall back to the deterministic battery plus static review, mark visual and gameplay criteria unverified in the merge note, and never report them as passed.
-- No test infrastructure: write the minimal runnable check for the changed behavior; do not build a framework mid-task.
-- Verifier and stated requirement genuinely conflict: flag the bench case or task as possibly over-specified (the Verified defect class) [C-BENCH-016] rather than contorting the implementation.
-- Regression outside the feature scope: revert the increment and re-land smaller, or isolate the regression behind an explicit task decision; do not widen the diff to hide it.
+- Build succeeds cleanly with zero uncaught runtime or console errors.
+- Every brief requirement (controls, collisions, objectives, win/loss, reset) is verified in the running build and reported per check (pass/fail + exact evidence).
+- Key gameplay screenshots were visually inspected and any visible defect (overlap, clipping, stuck sprite, contrast failure) was fixed and re-captured.
 
-## Limitations
-- Deterministic verifiers cover only encoded properties; feel, fun, atmosphere, and readability need rubric, playtest, or human gates that this skill only schedules, never substitutes [C-BENCH-003, C-TOOL-004].
-- No paired evaluation of this skill exists yet; per D-004 it remains candidate regardless of how sound the procedure reads.
-- Cost figures and pass deltas are model- and harness-specific and must be re-measured per configuration [C-BENCH-007, C-BENCH-011].
-- Artifact capture specifics (viewpoints, formats) are practitioner method from software and game QA practice, not benchmark findings.
-
-## Evidence
-- Benchmark-supported: C-BENCH-001 (paired evaluation), C-BENCH-003 (deterministic verifiers, verifier defect classes), C-BENCH-004 (graded battery, regression visibility), C-BENCH-005 (module focus), C-BENCH-007 (per-configuration testing), C-BENCH-009 (precedence, no hard-coded paths), C-BENCH-010 (applicability boundaries and fallbacks), C-BENCH-011 (cost recording), C-BENCH-016 (task/verifier human validation).
-- Technically verified: C-TOOL-001 and C-TOOL-005 (skillevaluator tier 1 and harness-check probe), C-TOOL-002 (validate.py as knowledge-quality authority).
-- Benchmark-supported, evaluation honesty: C-TOOL-003 (static pass is not effectiveness), C-TOOL-004 (paired classification before effectiveness claims), C-TOOL-007 (bench construction pattern).
-- Unanchored content, labeled: artifact-capture practice, corrective-action ordering, and tool-call budgets are practitioner method from game and software QA, not from a studied source.
+Evidence, citations, and study limits: [references/evidence-notes.md](references/evidence-notes.md).

@@ -135,3 +135,14 @@ def test_all_skill_descriptions_meet_cross_host_discovery_budget():
         descs[fm["name"]] = desc
     assert len(descs) == 15
     assert sum(len(d) for d in descs.values()) <= 4000
+
+
+def test_runtime_skills_are_lean_and_keep_citations_in_evidence_notes():
+    for skill_md in sorted(Path("skills").glob("*/SKILL.md")):
+        text = skill_md.read_text()
+        assert len(text) <= 7500, f"{skill_md}: bloated runtime SKILL.md ({len(text)} chars > 7500)"
+        assert len(text.splitlines()) <= 120, f"{skill_md}: too many lines ({len(text.splitlines())})"
+        assert not v.CLAIM_REF_RE.findall(text), f"{skill_md}: inline claim tags belong in references/evidence-notes.md"
+        ev = skill_md.parent / "references/evidence-notes.md"
+        assert ev.exists(), f"{skill_md}: missing references/evidence-notes.md"
+        assert v.CLAIM_REF_RE.findall(ev.read_text()), f"{ev}: cites no claims"

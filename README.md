@@ -175,7 +175,8 @@ Experimental project.
 Skills carry candidate or experimental status.
 No released skills exist yet.
 
-The library currently has 15 skills, 359 research source records, 319 claims and 124 benchmark cases.
+The library currently has 15 skills, 363 research source records, 322 claims and 124 benchmark cases.
+Each runtime `SKILL.md` stays compact (~45–70 lines of imperative procedure and top-of-file reference routing), while claim citations, confidence ratings, and study limits live in each skill's `references/evidence-notes.md`.
 
 No controlled evaluation has shown better output from these skills.
 Read [LIMITATIONS](docs/LIMITATIONS.md) before making claims.

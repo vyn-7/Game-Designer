@@ -135,9 +135,12 @@ whether a human or a model made an interface.
 ## Automatic discovery
 
 `DISCOVER` combines official harness docs (Codex CLI, Claude Code, Hermes
-Agent, Gemini CLI, Agent Skills) with external benchmarks (Zhang et al. 2026
-20K-skill BM25 routing stress test; Lin et al. 2026 10K-skill S1Skills
-look-alike benchmark; Yin et al. 2026 resident slot analysis). Host defaults
-and budgets change across client releases. No live cross-host activation trial
-comparing old versus revised descriptions on unhinted game-design prompts has
-been executed in this repository yet.
+Agent, Gemini CLI, Agent Skills, Vercel) with external benchmarks (Zhang et al.
+2026 20K-skill BM25 routing stress test; Lin et al. 2026 10K-skill S1Skills
+look-alike benchmark; Yin et al. 2026 resident slot analysis; Jiang et al. 2026
+8,135-trial procedural anchoring study; Gautam et al. 2026 SkillAxe; Cortex
+2026 harness pruning). Host defaults and budgets change across client releases.
+An informal single-prompt matched comparison (`games/` vs `games-with-skills/`)
+exposed reference-skipping and runtime bloat before D-023; controlled re-runs
+measuring whether the lean D-023 architecture improves reference opening and
+output quality have not yet been executed.

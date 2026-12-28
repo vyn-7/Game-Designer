@@ -331,3 +331,34 @@ remain hypotheses pending comparative artifact and player evidence.
 - Revisit: After running repeated fresh-session activation trials across hosts
   on separate unhinted positives and near-miss negatives, scoring activation
   rate separately from downstream task quality.
+
+## D-023 · Separate lean runtime SKILL.md procedures from evidence-notes audit files
+
+- Date: 2026-12-28
+- Status: experimental
+- Decision: Refactor all 15 `skills/*/SKILL.md` bodies into compact procedural
+  anchors (~45–70 lines, ~3.4–6.9 KB each; total across all 15 skills reduced
+  from ~176.5 KB / ~44.1K tokens to ~69.0 KB / ~17.3K tokens). Move all inline
+  `[C-XXX-NNN]` citation tags, confidence tables, sample-size notes, Gate-5
+  evaluation hooks, and academic caveats into per-skill
+  `references/evidence-notes.md` files (15/15 skills). Put compressed,
+  stop-and-read `## Read before building` reference tables near the top of
+  every multi-guide skill, add a direct 14-specialist routing table and
+  explicit subagent `SKILL.md` + `references/*.md` handoff contract to
+  `game-design-router`, and update `tools/validate.py` `REQUIRED_SKILL_SECTIONS`
+  to `["When to use", "Workflow", "Anti-patterns", "Verification"]` while
+  enforcing mandatory `references/evidence-notes.md` traceability and warning on
+  inline `[C-XXX-NNN]` clutter inside runtime `SKILL.md`.
+- Reason: A live matched build test (`games/` vs `games-with-skills/`) showed
+  the agent loaded several 10–15 KB `SKILL.md` files, skipped `tools/select_skills.py`,
+  and opened zero `references/*.md` guides (whereas it opened `references/` in
+  a 45-line `threejs-aaa-graphics-builder` skill). Primary 2026 studies
+  (`S-DISCOVER-010..013`: Demystifying Agent Skills 65.7% procedural anchoring
+  vs 4.5% fact injection; SkillAxe compliance refinement; Cortex 0/90 opens for
+  unhooked skills; Vercel 100% compressed index vs unprompted skills) explain
+  why bloated, hedged, citation-heavy `SKILL.md` bodies dilute compliance.
+- Consequences: Runtime skills stay sharp and actionable without losing a
+  single claim citation or limitation in `references/evidence-notes.md`. All
+  four comparison briefs remain untouched.
+- Revisit: Re-run matched game builds with the lean skills and inspect both
+  actual `references/*.md` reads and blinded visual/play quality deltas.

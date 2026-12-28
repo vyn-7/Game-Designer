@@ -81,3 +81,45 @@
   used_by: [game-design-router]
   tested_in_repo: false
   last_verified: 2026-12-28
+
+- id: C-DISCOVER-007
+  claim: "Write runtime SKILL.md bodies as compact, imperative procedural anchors (concrete build order, quality bars, and checks) rather than verbose encyclopedic prose; controlled trajectory analysis shows skills help primarily by anchoring execution order (65.7% vs 4.5% for fact injection) and compact skills strongly outperform comprehensive prose."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-DISCOVER-010, S-BENCH-001, S-DISCOVER-007]
+  qualifies: [S-DISCOVER-012]
+  methodology: "Synthesis of Jiang et al. 2026 (8,135 controlled trials; 65.7% procedural anchoring vs 4.5% knowledge injection), SkillsBench size ablation (compact +19.0 / standard +21.5 vs comprehensive +0.7 pp), and 138K SKILL.md guideline G5."
+  confidence: high
+  conditions: "Runtime SKILL.md files read by coding and design agents during active task execution."
+  limitations: "Stronger frontier models show smaller marginal gains from generic reminders (Cortex: +5.6 on Sonnet 5 vs +55.0 on Haiku 4.5), so instructions must encode non-obvious concrete craft checks."
+  used_by: [game-design-router]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-DISCOVER-008
+  claim: "Place a compressed, task-mapped reference index near the top of SKILL.md with explicit read-before-building gates (one level deep, avoiding fragmented micro-files), and pass exact SKILL.md and reference paths when delegating to subagents so agents do not skip references and fall back to pretraining defaults."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-DISCOVER-012, S-DISCOVER-013, S-BENCH-009]
+  qualifies: [S-DISCOVER-010]
+  methodology: "Cortex held-out rollouts (0/90 opens for unhooked hand-written skills), Vercel Next.js 16 evals (100% compressed passive index vs 79% prompted / no gain unprompted skills), and Anthropic one-level-deep progressive disclosure docs."
+  confidence: medium
+  conditions: "Skills with supporting reference guides or coordinator-to-subagent delegation workflows."
+  limitations: "Vercel and Cortex evaluated software framework and repo-convention tasks rather than game visual/design tasks; effectiveness of top-of-file gating in game builds requires paired re-testing."
+  used_by: [game-design-router]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-DISCOVER-009
+  claim: "Keep benchmark metadata, claim-ID citations, confidence tables, and repository evaluation boilerplate out of runtime SKILL.md bodies by externalizing them to references/evidence-notes.md, preserving full audit traceability without diluting live agent compliance."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-DISCOVER-007, S-DISCOVER-011, S-BENCH-009]
+  qualifies: [S-BENCH-012]
+  methodology: "138K SKILL.md defect guidelines G5/G8 (removing non-operational repo metadata), SkillAxe instruction-compliance refinement (+28% relative SkillsBench gain), and Anthropic 'Concise is key' best practices."
+  confidence: medium
+  conditions: "Research-backed skill repositories that need both strict claim auditability and lean runtime execution prompts."
+  limitations: "Separating evidence notes from runtime instructions is an architectural transfer from empirical conciseness/compliance findings; direct before/after game-build lift remains untested in this repository."
+  used_by: [game-design-router]
+  tested_in_repo: false
+  last_verified: 2026-12-28

@@ -99,3 +99,50 @@
   read_depth: partial
   accessed: 2026-12-28
   notes: "Analyzes resident prompt-slot scarcity for installed auto-triggering skills: conservatively bounds reliable resident auto-trigger slots below 100 per agent, measures 50-280 tokens standing tax per installed description, and documents distance decay, dilution, and 'bidding war' description inflation (~150-word trigger rules) harming collective catalog reliability."
+
+- id: S-DISCOVER-010
+  title: "Demystifying Agent Skills: Why They Work—Until They Don't"
+  authors: ["Zhiyuan Jiang", "Fangrui Huang", "Hanwen Xing", "Xander Wu", "Yipeng Gao", "Rui Cao", "Mengdi Wang", "Shilong Liu", "Yijiang Li"]
+  year: 2026
+  venue: "arXiv:2608.14036"
+  url: https://arxiv.org/abs/2608.14036
+  evidence_type: benchmark
+  version: "arXiv:2608.14036v1"
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Normalized 8,135 controlled trial records across benchmarks, harnesses, and LLMs. Skills succeed 65.7% via procedural anchoring (stabilizing action order and checks) vs 4.5% via explicit knowledge injection (+6.06 pp over Workflow Memory). As candidate pools grow from 5 to 100, actual-use precision drops from 29.6% to 3.3%. Skills fail under brittle assumptions, incompatible contexts, or insufficient adaptation."
+
+- id: S-DISCOVER-011
+  title: "SkillAxe: Sharpening LLM-Authored Agent Skills Through Evaluation-Guided Self-Refinement"
+  authors: ["Srishti Gautam", "Arjun Radhakrishna", "Sumit Gulwani"]
+  year: 2026
+  venue: "Microsoft / arXiv:2606.10546"
+  url: https://arxiv.org/abs/2606.10546
+  evidence_type: benchmark
+  version: "arXiv:2606.10546v2"
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Shows fluent LLM-authored skills give no measurable SkillsBench gain vs +16.2 pp for human-authored skills; diagnosing and refining skills across quality impact, trigger precision, instruction compliance, and solution-path coverage yields +28% relative pass-rate improvement (closing 47-67% of the gap) and raises SpreadsheetBench pass rate from 16.0% to 52.0% with 22 skills."
+
+- id: S-DISCOVER-012
+  title: "Cortex: Measurement-Gated Evolution and Pruning of Coding-Agent Skills and Rules"
+  authors: ["Cortex authors"]
+  year: 2026
+  venue: "arXiv:2610.14216"
+  url: https://arxiv.org/abs/2610.14216
+  evidence_type: benchmark
+  version: "arXiv:2610.14216v1"
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Replicated coding-agent harness evaluation: hand-written always-on skills listed in all 90 held-out rollouts were opened in 0/90 rollouts, whereas contextual rules entering context automatically beat no harness by +55.0 points on Haiku 4.5 (95% CI [+34.1, +74.1]) and +5.6 points on Sonnet 5 (95% CI [-2.8, +13.9]), showing stronger models ignore generic reminders."
+
+- id: S-DISCOVER-013
+  title: "AGENTS.md outperforms skills in our agent evals"
+  authors: ["Jude Gao"]
+  year: 2026
+  venue: "Vercel Engineering Blog"
+  url: https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals
+  evidence_type: postmortem
+  read_depth: full
+  accessed: 2026-12-28
+  notes: "Next.js 16 agent evals: a compressed 8 KB structured docs index in passive context hit 100% pass rate, while on-demand skills reached 79% only with explicit prompting and performed no better than no docs when unprompted. Recommends aggressive compression and explicit retrieval-led file indexes."

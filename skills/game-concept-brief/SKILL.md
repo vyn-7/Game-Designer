@@ -2,7 +2,7 @@
 name: game-concept-brief
 description: "Turn a rough game idea into a pitch or game design brief. Use to define audience, core fantasy, scope, constraints, and testable pillars. Skip when the user already asked to build a playable game or prototype."
 metadata:
-  version: "0.1.2"
+  version: "0.2.0"
   status: experimental
   stage: "concept, preproduction"
   domains: [production, motivation_progression]
@@ -11,58 +11,38 @@ metadata:
 
 # Game concept brief
 
-Precedence: the user's stated constraints and answers override this skill's defaults, including its interview: if the task or brief already answers a question, do not ask it again. Deliverable location and format come from the task; this skill fixes no path [C-BENCH-009].
+User constraints and answers always override defaults. Skip the full interview if the brief is already specific (audit pillar testability and scope bounds only), and skip this skill entirely when the user asked to build a playable prototype directly.
+
+## Core bar
+
+A useful game brief fits on one page, names one concrete player-and-setting audience, binds scope tightly to real team/time limits with an explicit "not shipping first" list, and defines 3–5 falsifiable design pillars that actually arbitrate later cuts.
 
 ## When to use
-A brief or request describes a game too vaguely to design against: no named audience, no scope bound, no way to tell success from failure. Use it at concept or preproduction, before any system, level, or content work. Applicability boundary: the full interview-plus-audit is for genuinely vague briefs. Lightweight fallback when a brief is already specific: run only the pillar testability audit and the scope-bound check, and return margin notes instead of a rewrite. Route at most ~3 follow-up specialist modules per task afterward [C-BENCH-005].
 
-## Inputs
-- The brief text exactly as given, plus constraints the task states: platform, engine, team size, deadline, budget, rating, monetization.
-- Team and time reality: who builds this, for how long, with which tools. Scope must bind to this; unbounded concepts are unshippable by definition (practitioner method, unanchored).
-- Any existing artifacts the user supplies (references, prior pitches, mood notes).
-- Nothing else: do not research competitors or market data before intake is answered; findings found online are not the client's intent (practitioner method, unanchored).
+Use at concept or preproduction when a game idea is too vague to build against—missing audience, core loop, hard constraints, or testable success criteria.
 
-## Procedure
-1. Intake interview, one batched round, asked not assumed: who plays this, on what device, in what session length, alone or together; what the player does in the first minute and what has changed by the tenth; what this game asks or gives that a nearby genre would not; the hard constraints (team, time, engine, rating, money); what exists that it must differ from and why anyone picks it. Record answers verbatim; anything unanswered is carried as a labeled assumption, never silently filled.
-2. Write the one-page brief: goal statement (the experience the game exists to deliver), audience as a concrete player-and-setting sentence, constraints verbatim from intake, and a scope bound that names what ships first and what explicitly does not. Keep mechanics tied to intent by naming aesthetics (target emotional outcomes) before dynamics, and dynamics before candidate mechanics; use that vocabulary as shared language, not as a validation tool [C-LOOP-006].
-3. State the primary repeated activity chain and its cadence before any feature or meta list [C-LOOP-001]. If the concept has no repeatable loop by design (linear or arc-driven product), say so in the brief and cost the content treadmill explicitly instead of pretending the loop exists [C-LOOP-013].
-4. Draft 3 to 5 design pillars: one-sentence rules that later decisions can be checked against. Fewer and sharper beats more and vaguer (practitioner method, unanchored).
-5. Pillar testability audit: for each pillar, write its falsification probe, the playtest question, artifact check, or measurable condition that would prove the pillar wrong, and name the probe's evidence kind. A tension pillar becomes testable as "in a 10-minute session an external playtester describes planning around an anticipated threat, citing the moment". Define each player-dependent probe now and defer its execution to playtest planning, where the test's purpose is written before the test runs [C-SOCIAL-006]. A structured heuristic pass (for example the GameFlow element set) may pre-check loop-quality pillars before players exist, and never replaces playtesting [C-LOOP-005].
+## Workflow
 
-## Failure detection
-Symptom to diagnosis:
-- A pillar no playtest or artifact check could falsify ("fun", "immersive", "polished"): it is a value word, not a pillar; it survives any evidence and arbitrates nothing.
-- The brief lists many features and no goals: the brief became a feature wishlist; scope replaced intent.
-- Audience reads "everyone" or a bare demographic: no later decision can be checked against it.
-- No explicit "not shipping" list: the brief cannot fail, so it cannot steer cuts.
-- Pillars contradict a stated constraint (solo developer, 3 months, MMO-scale systems): the concept is unshippable as written.
-- Intake answers the agent invented: assumptions were dressed as user intent, the honesty failure this skill exists to prevent.
+1. **Batch missing intake questions once.** Ask only what the prompt omitted: target player & device, session length, solo/multiplayer, what the player does in minute 1 vs minute 10, hard constraints (team, time, engine, platform), and what differentiates it. Record answers verbatim; carry any unanswered item explicitly as a labeled assumption rather than inventing user intent.
+2. **Write the one-page brief.**
+   - **Goal & core fantasy:** one concrete sentence naming the experience the game delivers (state desired player feelings -> runtime dynamics -> candidate mechanics).
+   - **Audience:** one specific player-and-setting sentence (never "everyone").
+   - **Core loop & cadence:** state the repeating activity chain and pass length up front—or if linear/arc-driven, explicitly cost the authored content requirement.
+   - **Constraints & scope bound:** list hard constraints verbatim plus an explicit **Ships first** vs **Not shipping first** boundary matching the real team and deadline.
+3. **Define 3–5 falsifiable design pillars.** Each pillar must be a sharp one-sentence rule that resolves design tradeoffs—paired with a concrete **falsification probe** (observable playtest behavior, artifact check, or heuristic check that would prove the pillar failed).
+4. **Resolve conflicts directly.** Cluster proposed features under pillars, move pillar-less wishlist items to the not-first list, and flag any pillar that contradicts stated constraints (e.g., solo dev + MMO scope) rather than padding scope.
 
-## Corrective actions
-In order: (1) rewrite non-falsifiable pillars as falsifiable questions, each with a probe naming who does what and how it is observed, or delete the pillar; (2) cut the wishlist by clustering features under pillars, moving pillar-less features to an explicit not-first list rather than dropping them silently; (3) narrow the audience to one concrete player-and-setting sentence and recheck every pillar against it; (4) rebind scope to the stated team and time, shrinking the loop itself before cutting the quality of the core moment; (5) re-ask unanswered intake questions once, keeping anything still unanswered labeled as assumption; (6) if pillars and constraints still conflict after one revision round, present the trade-off to the user instead of resolving it silently. Condition rules: if a pillar cannot name its probe, do not ship it as a pillar; if the user gave a constraint, design inside it or flag the conflict, never soften it; if intake is unanswered, fill gaps only as labeled assumptions (practitioner method, unanchored).
+## Anti-patterns
 
-## Outputs
-- A one-page brief: goal, audience sentence, constraints verbatim, scope bound with an explicit not-first list, and the core loop statement with cadence [C-LOOP-001].
-- A pillar table: pillar, the decision it arbitrates, its falsification probe, and the probe's kind (playtest, artifact check, heuristic pass).
-- An assumptions list: every intake question left unanswered, labeled as assumption.
-Paths and file format follow the task; this skill fixes none.
+- **Vague value words as pillars ("fun", "immersive", "polished")** -> Rewrite as falsifiable rules with concrete probes, or delete them.
+- **Feature wishlist masquerading as a brief** -> Anchor on goal, core loop, and pillars first; demote unaligned features to "not shipping first."
+- **Silently inventing answers to missing constraints** -> Label every filled gap explicitly as an assumption.
+- **Over-scoping for a jam or tiny team** -> Shrink the core loop and content scope before cutting the quality of the core moment.
 
 ## Verification
-Check the brief, not the game: each pillar has exactly one falsification probe and each probe names its evidence kind and source [C-SOCIAL-006]; every stated constraint appears verbatim in the constraints section; every unanswered intake question appears in assumptions; the not-first list is non-empty unless the task says otherwise; loop-quality claims may cite a heuristic pass but never a passed heuristic as player evidence [C-LOOP-005]. Any future claim that this skill produces better briefs requires paired with/without evaluation on identical brief tasks [C-BENCH-001] with rubric or human gates, since concept quality has no deterministic verifier [C-TOOL-004]. Until then, treat the method as unvalidated.
 
-## Failure recovery
-- User cannot answer intake: build the smallest coherent concept around the answered parts, mark the rest as assumptions, and define the cheapest probe that would retire the largest assumption.
-- Pillars conflict with each other: rank them in the brief, let the top pillar arbitrate, and record the ranking decision.
-- Concept is unshippable within constraints: present two shrunken variants (narrower loop, smaller audience) rather than one padded scope.
-- Jam or 48-hour setting: collapse the interview to three questions (verb, player, win/lose condition), keep pillars, skip audience research.
+- Brief fits concisely with goal, specific audience, verbatim constraints, explicit core loop/cadence, and a non-empty "not shipping first" list.
+- Every pillar (3–5 total) has one concrete falsification probe naming how failure would be observed.
+- Every unanswered intake item is explicitly labeled as an assumption, with zero unflagged scope contradictions.
 
-## Limitations
-- Status experimental: this repository has no dedicated concept-brief research stream. The intake set, pillar format, audit, and corrective order are practitioner method from game-design practice and repo decisions; claim anchors cover only loop-first documentation [C-LOOP-001], loops-versus-arcs costing [C-LOOP-013], MDA vocabulary [C-LOOP-006], purposeful playtest definition [C-SOCIAL-006], and GameFlow pre-checks [C-LOOP-005].
-- No studied evidence connects one-page briefs or pillar lists to better shipped games; that requires paired evaluation with rubric or human gates [C-BENCH-001, C-TOOL-004].
-- Tuned for small teams and agent-driven projects; studio greenlight processes, market sizing, and pitch decks are out of scope.
-
-## Evidence
-- Professionally documented: C-LOOP-001 (document the loop with cadence before meta-features), C-LOOP-006 (aesthetics-dynamics-mechanics traversal, with the recorded critique that MDA is vocabulary, not a testable model), C-LOOP-005 (GameFlow heuristic review as a pre-playtest structured pass).
-- Practitioner heuristic: C-LOOP-013 (loops versus arcs, content-treadmill costing).
-- Benchmark-supported: C-SOCIAL-006 (write the playtest's purpose before the method; used for falsification-probe definition), C-BENCH-005 (route at most ~3 modules), C-BENCH-001 (paired evaluation is the only effectiveness evidence), C-TOOL-004 (no deterministic verifier exists for concept quality; rubric or human gates required).
-- Unanchored content, labeled inline: intake questions, pillar count guidance, scope-bound format, and all corrective ordering are practitioner method, not findings from a studied source.
+Evidence, citations, and study limits: [references/evidence-notes.md](references/evidence-notes.md).

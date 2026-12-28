@@ -21,21 +21,30 @@ prompts?
 | https://code.visualstudio.com/docs/agent-customization/agent-skills | 1 | 0 | General Copilot/VS Code overview; overlaps S-DISCOVER-003 without distinct budget numbers. |
 | https://arxiv.org/abs/2606.20631 | 1 | 0 | Reference architecture survey for skill harnesses; deferred in favor of empirical discovery/routing studies. |
 | https://arxiv.org/abs/2612.22756 | 1 | 0 | Active tool discovery framework; focused on runtime search loops rather than SKILL.md description authoring. |
+| https://arxiv.org/abs/2608.14036 | 1 | 1 | S-DISCOVER-010 (partial HTML read; Demystifying Agent Skills: 8,135 trials, 65.7% procedural anchoring vs 4.5% fact injection, precision drop 29.6%->3.3%). |
+| https://arxiv.org/abs/2606.10546 | 1 | 1 | S-DISCOVER-011 (partial HTML read; SkillAxe: human +16.2 pp vs fluent LLM 0 pp, 4-dimension refinement +28% relative). |
+| https://arxiv.org/abs/2610.14216 | 1 | 1 | S-DISCOVER-012 (partial HTML read; Cortex: 0/90 opens for unhooked skills vs +55.0 pts Haiku / +5.6 pts Sonnet for contextual rules). |
+| https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals | 1 | 1 | S-DISCOVER-013 (full read; Vercel Next.js 16 evals: 100% compressed 8 KB index vs 79% prompted / no gain unprompted skills). |
 
 Discovery queries included:
 - `"agent skills" automatic triggering OR activation OR description optimization benchmark OR paper 2025 2026 arxiv`
 - `"omit_skill_descriptions" codex skills OR "skills" description truncation budget "Claude Code" OR "agentskills.io"`
 - `"Hermes Agent" skills description 60 characters OR "hermes-agent.nousresearch.com" skills discovery`
 - `"Cursor" OR "GitHub Copilot" OR "Gemini CLI" "SKILL.md" agent skills automatic discovery description`
-- arXiv API: `ti:"Agent Skills" OR ti:"SKILL.md" OR abs:"SKILL.md"` and `all:"SKILL.md" AND (all:"description" OR all:"trigger" OR all:"discovery" OR all:"activation")`
+- `why AI agents ignore SKILL.md instructions OR skip references files "SKILL.md" optimization empirical OR blog 2025 2026`
+- `"SkillsBench" OR "SWE-Skills-Bench" OR "Agent Skills" why skills fail OR bloat OR "compact" OR "references" OR "no difference" arxiv 2026`
+- `"Vercel" OR "Anthropic" OR "OpenAI" "SKILL.md" agents ignore skills OR passive context vs skills OR instruction following degradation 2026`
+- arXiv API: `ti:"Agent Skills" OR ti:"SKILL.md" OR abs:"SKILL.md"`, `ti:"Demystifying Agent Skills" OR abs:"procedural anchors"`, and `ti:"Agent Skills" AND (abs:"harmful" OR abs:"bloat" OR abs:"compliance" OR abs:"concise")`
 
 ## Coverage and gaps
 
-Fourteen distinct primary docs and papers were screened across two passes,
-retaining 9 new DISCOVER sources (plus S-TOOL-007 and BENCH sources reused by
-reference). Empirical studies quantify routing defects (20K BM25 stress test)
-and look-alike confusion (10K library on SkillsBench), while vendor docs pin
-down exact harness defaults (Codex 0.176.0 `omit_skill_descriptions`, Hermes
-60-char index cap, Claude Code 1% budget & least-used dropping, Gemini CLI
-`activate_skill`). No live controlled A/B trial comparing old vs revised
-descriptions on unhinted game-design prompts has been run in this repository yet.
+Eighteen distinct primary docs and papers were screened across three passes,
+retaining 13 DISCOVER sources (plus S-TOOL-007 and BENCH sources reused by
+reference). Empirical studies quantify routing defects (20K BM25 stress test),
+look-alike confusion (10K library on SkillsBench), why skills fail after load
+(8,135 trials showing 65.7% procedural anchoring vs 4.5% fact injection; SkillAxe
+instruction compliance; Cortex 0/90 unhooked skill opens; Vercel compressed index
+vs unprompted skills), and exact harness defaults (Codex 0.176.0
+`omit_skill_descriptions`, Hermes 60-char index cap, Claude Code 1% budget &
+least-used dropping, Gemini CLI `activate_skill`). No controlled paired A/B game
+build has re-tested the refactored lean SKILL.md architecture yet.

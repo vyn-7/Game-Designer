@@ -36,8 +36,7 @@ CONFIDENCE = {"high", "medium", "low"}
 DOMAINS = {"core_loop", "systems", "level_design", "horror", "ux_hci", "game_feel", "visual_perception",
            "motivation_progression", "multiplayer_social", "economy", "difficulty_encounter",
            "analytics_playtest", "technical_art", "production", "agent_skills", "evaluation"}
-REQUIRED_SKILL_SECTIONS = ["When to use", "Inputs", "Procedure", "Failure detection", "Corrective actions",
-                           "Outputs", "Verification", "Failure recovery", "Limitations", "Evidence"]
+REQUIRED_SKILL_SECTIONS = ["When to use", "Workflow", "Anti-patterns", "Verification"]
 # Agent Skills spec guidance: keep SKILL.md body < ~5000 tokens / 500 lines; references loaded on demand.
 SKILL_MAX_LINES = 500
 SKILL_MAX_TOKENS = 5000
@@ -231,12 +230,26 @@ def check_skills(rep: Report, claims: dict) -> dict:
             content = re.sub(r"\s+", " ", m.group(2)).strip()
             if len(content) < 40:
                 rep.err(where, f"section '## {m.group(1)}' is a stub (<40 chars)")
-        refs = set(CLAIM_REF_RE.findall(text))
-        for r in sorted(refs):
+        inline_refs = set(CLAIM_REF_RE.findall(text))
+        if inline_refs:
+            rep.warn(where, f"inline claim tags in runtime SKILL.md ({len(inline_refs)}); move citations to references/evidence-notes.md")
+        ref_files = sorted((d / "references").glob("*.md")) if (d / "references").exists() else []
+        ev_file = d / "references/evidence-notes.md"
+        if not ev_file.exists():
+            rep.err(where, "missing references/evidence-notes.md for evidence traceability")
+        all_refs = set(inline_refs)
+        for rf in ref_files:
+            r_refs = set(CLAIM_REF_RE.findall(rf.read_text()))
+            for r in sorted(r_refs):
+                if r not in claims:
+                    rep.err(rel(rf), f"cites unknown claim {r}")
+            all_refs |= r_refs
+        for r in sorted(inline_refs):
             if r not in claims:
                 rep.err(where, f"cites unknown claim {r}")
-        if not refs:
-            rep.err(where, "cites no claims: evidence traceability missing")
+        if not all_refs:
+            rep.err(where, "cites no claims across SKILL.md and references/*.md: evidence traceability missing")
+        refs = all_refs
         lines = text.count("\n") + 1
         toks = est_tokens(text)
         if not re.search(r"^#\s+\S", body, flags=re.M):
