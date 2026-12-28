@@ -12,94 +12,95 @@ evaluation tools for AI assisted game design and development.
 
 </div>
 
-Try [four browser game prompts](docs/visual-comparison/README.md) to compare
-the same brief with the skills disabled and enabled. The games cover realistic
-3D, watercolor, pixel art and clay miniatures.
-
 ## Install the skills
 
-Use one checkout for all 15 skills. The router needs the catalog and selector
-outside the skill folders, so keep the full checkout in a stable location.
+### 1. Get the full checkout
 
-| Local agent | Personal discovery path | Setup below |
-| --- | --- | --- |
-| [Codex](https://developers.openai.com/codex/skills/) | `~/.agents/skills/` | Shared links |
-| [Antigravity](https://antigravity.google/docs/skills/) | `~/.agents/skills/` or `~/.gemini/config/skills/` | Shared links |
-| [OpenCode](https://opencode.ai/docs/skills/) | `~/.agents/skills/` or `~/.config/opencode/skills/` | Shared links |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/` | Claude links |
-| [Hermes Agent](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills) | `skills.external_dirs` in `~/.hermes/config.yaml` | Hermes configuration |
-
-### Link local agents on Linux or macOS
-
-Already cloned? Open a terminal at the repository root and skip this first block.
+Use Git and Python 3.11+ on the machine where your agent runs. These
+commands use a Linux or macOS terminal. If you already have this repository,
+open a terminal in its root and skip the clone.
 
 ```bash
 git clone https://github.com/vyn-7/Game-Designer-Skills.git "$HOME/game-designer-skills"
 cd "$HOME/game-designer-skills"
 ```
 
-Run this in Bash from the checkout. The first destination covers Codex,
-Antigravity and OpenCode. Omit the second destination if you do not use
-Claude Code. OpenCode also discovers Claude skills, so it can see both
-paths to the same files. Existing entries are preserved.
+### 2. Run the command for your harness
+
+Choose a row below and run its command from the checkout. The installer
+uses only the Python standard library. It links the 15 skill folders into
+your personal library, including the router and 14 specialists. Keep the
+checkout in place so the links, references and routing tools stay available.
+
+| Harness | Run in the terminal | Default destination |
+| --- | --- | --- |
+| Codex | `python3 tools/install_skills.py codex` | `~/.agents/skills/` |
+| Antigravity | `python3 tools/install_skills.py antigravity` | `~/.gemini/config/skills/` |
+| Hermes Agent | `python3 tools/install_skills.py hermes` | `~/.hermes/skills/` |
+| OpenCode | `python3 tools/install_skills.py opencode` | `~/.config/opencode/skills/` |
+| Claude Code | `python3 tools/install_skills.py claude` | `~/.claude/skills/` |
+| DeepSeek Harness | `python3 tools/install_skills.py deepseek` | `~/.dsh/skills/` |
+| Pi | `python3 tools/install_skills.py pi` | `~/.pi/agent/skills/` |
+| Gemini CLI | `python3 tools/install_skills.py gemini` | `~/.gemini/skills/` |
+| GitHub Copilot CLI | `python3 tools/install_skills.py copilot` | `~/.copilot/skills/` |
+| VS Code with local Copilot chat | `python3 tools/install_skills.py vscode` | `~/.copilot/skills/` |
+| Cursor | `python3 tools/install_skills.py cursor` | `~/.cursor/skills/` |
+| Cline | `python3 tools/install_skills.py cline` | `~/.cline/skills/` |
+| Kiro IDE or CLI | `python3 tools/install_skills.py kiro` | `~/.kiro/skills/` |
+| goose | `python3 tools/install_skills.py goose` | `~/.agents/skills/` |
+
+Codex and goose share a destination. So do Copilot CLI and VS Code.
+Several agents also read `~/.agents/skills/`. If a skill is already visible
+there, skip a second installation. Personal links can be visible to other
+agents on the same account.
+
+- **DeepSeek Harness** uses `DSH_HOME` when set. For a DeepSeek model
+  running inside Pi or OpenCode, use the command for that host.
+- **Pi** uses `PI_CODING_AGENT_DIR` when set. For a single session without
+  installing, run `pi --skill "$PWD/skills"` from this checkout.
+- **Hermes** uses `HERMES_HOME` when set. If the checkout is already in
+  `skills.external_dirs`, skip the install. Hermes can edit linked files.
+  Review local changes before updating.
+
+### 3. Check discovery in your game project
+
+The installer prints the destination and number of links created. Restart
+the agent or reload the editor, open your game project and start a new chat.
+
+| Harness | Check |
+| --- | --- |
+| Codex | Type `$game-design-router` in chat and select the skill. |
+| Claude Code and DeepSeek Harness | Type `/game-design-router Improve the harbor signs` in chat. |
+| Pi | Type `/skill:game-design-router Improve the harbor signs` in chat. |
+| Gemini CLI and GitHub Copilot CLI | Run `/skills list` in chat and find `game-design-router`. |
+| Hermes and goose | Run `hermes skills list` or `goose skills list` in a terminal. |
+| Antigravity, OpenCode, VS Code, Cursor, Cline and Kiro | Use the check below in agent chat and inspect the skill or file read. |
+
+> Use game-design-router to select skills for a rainy harbor map. Show the
+> selected skill names and the path of each SKILL.md you actually read.
+> Leave project files unchanged.
+
+If nothing loads, check that the agent runs under the same account and
+can read the checkout. For remote sessions, install inside the remote
+environment. Check for a project skill with the same name masking the
+personal one. If the installer reports a conflict, inspect the named entry.
+It preserves existing folders and links to other checkouts.
+
+### 4. Check routing and update
+
+The selector needs PyYAML. If you have `uv`, run this from the checkout
+to provision the dependency and check routing independently of your agent.
 
 ```bash
-(
-  set -eu
-  root="$(pwd -P)"
-  test -f "$root/skills/game-design-router/SKILL.md" || {
-    echo "Run from the game-designer-skills checkout" >&2
-    exit 1
-  }
-  for dest in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
-    mkdir -p "$dest"
-    for source_dir in "$root"/skills/*; do
-      test -f "$source_dir/SKILL.md" || continue
-      target="$dest/${source_dir##*/}"
-      if [ -e "$target" ] || [ -L "$target" ]; then
-        printf 'Kept existing %s\n' "$target"
-      else
-        ln -s "$source_dir" "$target"
-      fi
-    done
-  done
-  printf 'Hermes external directory: %s/skills\n' "$root"
-)
+uv run python tools/select_skills.py --query "Improve map visuals" --explain
 ```
 
-### Configure Hermes Agent
+Look for `art-direction-readability` in the selection. If the agent cannot
+run tools, request that specialist directly.
 
-Merge the printed directory into `skills.external_dirs` in
-`~/.hermes/config.yaml`. Preserve other settings and existing list entries.
-For the default clone location, the relevant section is
-
-```yaml
-skills:
-  external_dirs:
-    - ~/game-designer-skills/skills
-```
-
-Hermes can edit writable external skills. Review local changes before
-updating. A local Hermes skill of the same name takes precedence.
-
-### Verify and update
-
-Start a fresh session. In Hermes, check `hermes skills list`. In Claude Code,
-try `/game-design-router`. In Codex, try `$game-design-router`. In any agent,
-ask “Use game-design-router to select skills for a rainy harbor map.
-Report the selected names and where you loaded them from.” Check the
-reported paths if an older copy appears. Discovery alone does not guarantee
-that a model invokes a skill.
-
-The optional selector needs Python 3.11+ and PyYAML. With
-[uv](https://docs.astral.sh/uv/) installed, test it from the checkout with
-`uv run python tools/select_skills.py --query "Improve map visuals" --explain`.
-If an agent cannot access the checkout or run commands, request the relevant
-specialist directly, such as `art-direction-readability`.
-
-To update, run `git pull --ff-only` in the checkout, rerun the link block
-for newly added skills and restart your sessions. For a fair visual
-comparison, keep the control session isolated from these personal skills.
+To update, run `git pull --ff-only` in the checkout. Existing links follow
+the updated files. Repeat your installation command to pick up new skills,
+then start a fresh session.
 
 ## Creating game assets
 
