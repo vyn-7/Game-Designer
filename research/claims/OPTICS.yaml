@@ -1,0 +1,69 @@
+- id: C-OPTICS-001
+  claim: "Separate resolved surface displacement from fine normal perturbation. Filter waves against mesh spacing and reduce displacement at fixed banks."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-OPTICS-001, S-OPTICS-002]
+  qualifies: [S-OPTICS-007]
+  methodology: "Water production chapter and far mesh controls."
+  confidence: medium
+  conditions: "An outdoor surface with a known bed or shoreline."
+  limitations: "Depth damping is a staging shortcut. Floating objects may need matching wave heights. Breaking surf needs additional treatment."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-OPTICS-002
+  claim: "For a smooth water surface viewed from air, vary the balance of reflection and transmission with angle and the optical indices."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-OPTICS-003, S-REAL-003, S-OPTICS-004]
+  qualifies: [S-OPTICS-007]
+  methodology: "Dielectric theory, Filament Schlick approximation and a planar water implementation in GPU Gems 2."
+  confidence: medium
+  conditions: "Single smooth interface with a known normal and view direction."
+  limitations: "Rough surfaces require a distribution of normals. An art-directed reflection can trade accuracy for clarity."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-OPTICS-003
+  claim: "For a sampled scene behind a refractor, reject distorted lookups that escape the visible refractive region."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-OPTICS-004]
+  qualifies: [S-OPTICS-005]
+  methodology: "Production example of masked screen-space perturbation."
+  confidence: medium
+  conditions: "A single visible layer refracting an opaque scene."
+  limitations: "A visibility mask cannot reconstruct hidden surfaces or solve overlapping volumes."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-OPTICS-004
+  claim: "Distinguish thin panes from solid volumes. Preserve reflections with transmission and control tint by distance in a volume."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-OPTICS-005, S-OPTICS-006]
+  qualifies: [S-OPTICS-003]
+  methodology: "Compared Filament absorption equations and Three.js attenuation units."
+  confidence: medium
+  conditions: "A supported transmissive material with calibrated scale."
+  limitations: "Transmission direction depends on the interface. A path-length estimate omits multiple internal reflections and scattering."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-OPTICS-005
+  claim: "Localize foam with intersection masks, confine projected caustics to submerged receivers and synchronize floating props with visible waves."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-OPTICS-007]
+  qualifies: [S-OPTICS-001, S-OPTICS-002]
+  methodology: "Artist breakdown compared with authored bed depth and engine water queries."
+  confidence: medium
+  conditions: "Stylized water with known interactions and visible submerged surfaces."
+  limitations: "Depth-based foam can cover the obstacle. Projected caustics imitate focused light without tracing it."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28

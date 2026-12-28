@@ -196,3 +196,31 @@ def test_intake_bypass_still_counts_a_missed_game_task():
     result = evaluate([probe], ss.load_catalog(), {"level": "outside"})
     assert result["with_misses"] == 1
     assert result["clean"] == result["tokens_est"] == 0
+
+
+def test_visual_realism_includes_short_requests_and_concrete_defects():
+    for query in ("Make a game", "Make it more realistic", "Make the map more realistic",
+                  "Make my game more realistic",
+                  "Fix shadows", "Fix shadow acne on the pier",
+                  "Give the water realistic reflections", "Fix sliding feet on stairs",
+                  "Build a browser game about collecting shells"):
+        assert "art-direction-readability" in ids(ss.select_skills({"query": query})), query
+
+
+def test_realism_alone_does_not_make_rules_an_art_task():
+    for query in ("Make inflation more realistic", "Balance realistic weapon damage",
+                  "Make the physics more realistic"):
+        assert "art-direction-readability" not in ids(ss.select_skills({"query": query})), query
+
+
+def test_lettering_routes_by_surface_and_action():
+    for query in ("Make a sign for the tavern", "Draw the game logo",
+                  "Fix the neon sign", "The text on the map looks generic"):
+        assert "art-direction-readability" in ids(ss.select_skills({"query": query})), query
+    for query in ("Make my GUI text more interesting", "The buttons are plain text",
+                  "Improve button layout", "Create a button", "Make the font less boring"):
+        assert "ui-ux-readability" in ids(ss.select_skills({"query": query})), query
+    for query in ("Map the jump button to space", "Fix missed button presses",
+                  "Sign in with a controller", "Sign the release build"):
+        assert not {"art-direction-readability", "ui-ux-readability"}.intersection(
+            ids(ss.select_skills({"query": query}))), query

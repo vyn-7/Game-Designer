@@ -1,6 +1,6 @@
 # Roadmap and coverage targets
 
-Updated: 2026-12-27. This roadmap separates completed work, work in progress, and planned work.
+Updated: 2026-12-28. This roadmap separates completed work, work in progress, and planned work.
 It is a plan, not evidence of completion.
 
 ## Phase 0: Foundations (completed in this snapshot)
@@ -20,6 +20,13 @@ It is a plan, not evidence of completion.
   >=120 claims target; quality caveats are recorded in `docs/LIMITATIONS.md`.
 - Skills evidence integration: D-003 finalized from SkillsBench/SWE-Skills-Bench findings;
   D-005 finalized from the live SkillEvaluator probe.
+
+The subsequent map, visual design and asset studies brought the register to
+299 source records and 279 claims. The realism studies in D-020 bring it
+to 333 records and 302 claims. Title lettering, signs and control design
+in D-021 bring the totals to 350 records and 313 claims.
+The [four browser briefs](visual-comparison/README.md)
+are ready for exploratory comparisons. Controlled evaluation remains open.
 
 ## Phase 2: Specialist skills and routing (in progress)
 

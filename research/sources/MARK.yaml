@@ -1,0 +1,54 @@
+- id: S-MARK-001
+  title: "N++ on PS4: Graphics ++"
+  authors: ["Mare Sheppard"]
+  year: 2014
+  venue: "PlayStation Blog, Metanet"
+  url: https://blog.playstation.com/2014/05/14/n-on-ps4-graphics/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Changing the geometry of a modular logo after an early version felt derivative. Single studio account."
+
+- id: S-MARK-002
+  title: "Inside Colossi: Creating a Game Logo"
+  authors: ["Team Colossi"]
+  year: 2021
+  venue: "Colossi Games on Medium"
+  url: https://medium.com/%40colossigames/inside-colossi-creating-a-game-logo-9ea77e50c133
+  evidence_type: postmortem
+  read_depth: snippet
+  accessed: 2026-12-28
+  notes: "Indexed passages on matching symbol to theme, testing backgrounds and separate textured and plain treatments. Direct request returned 403."
+
+- id: S-MARK-003
+  title: "Kerning and tracking"
+  authors: ["Adobe"]
+  year: 2018
+  venue: "InCopy User Guide"
+  url: https://helpx.adobe.com/incopy/desktop/format-text/character-formatting/kerning-tracking.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Metrics pairs, shape-based optical spacing, manual adjustments and tracking. Latin examples."
+
+- id: S-MARK-004
+  title: "Store Graphical Assets"
+  authors: ["Valve"]
+  year: n.d.
+  venue: "Steamworks Documentation"
+  url: https://partner.steamgames.com/doc/store/assets/standard
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Small capsule logo readability at the smallest rendition and permission to vary artwork by format. Store scope."
+
+- id: S-MARK-005
+  title: "Requiem Fonts - How to Use"
+  authors: ["Hoefler&Co."]
+  year: n.d.
+  venue: "Typography.com"
+  url: https://www.typography.com/fonts/requiem/how-to-use
+  evidence_type: official_docs
+  read_depth: snippet
+  accessed: 2026-12-28
+  notes: "Indexed foundry guidance on separate optical drawings and spacing for smaller settings. Specific to this family."

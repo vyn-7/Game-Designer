@@ -1,0 +1,88 @@
+- id: S-SHADOW-001
+  title: "Moving cast shadows induce apparent motion in depth"
+  authors: ["Daniel Kersten","Pascal Mamassian","David C. Knill"]
+  year: 1997
+  venue: "Perception 26(2), 171–192"
+  url: https://pubmed.ncbi.nlm.nih.gov/9274752/
+  doi: "10.1068/p260171"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-28
+  notes: "Psychophysical study of moving shadows in synthetic scenes. Only the abstract was read."
+
+- id: S-SHADOW-002
+  title: "Cast shadows, motion, and depth"
+  authors: ["Computational Vision Lab, University of Minnesota"]
+  year: 2022
+  venue: "Laboratory demonstration notes"
+  url: https://kerstenlab.psych.umn.edu/demos/shadows/
+  evidence_type: opinion
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Text describes contrasting ball trajectories, light motion and conflicts with stereo disparity. Videos were not analyzed."
+
+- id: S-SHADOW-003
+  title: "Percentage-Closer Soft Shadows"
+  authors: ["Randima Fernando"]
+  year: n.d.
+  venue: "NVIDIA technical sketch"
+  url: https://developer.download.nvidia.com/shaderlibrary/docs/shadow_PCSS.pdf
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Blocker search, parallel-plane approximation and variable kernel filtering. Historical sample costs excluded."
+
+- id: S-SHADOW-004
+  title: "LightShadow"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js documentation"
+  url: https://threejs.org/docs/pages/LightShadow.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Normalized depth bias, offsets along normals and map size trade-offs. Defaults and numerical tuning vary by renderer."
+
+- id: S-SHADOW-005
+  title: "Common Techniques to Improve Shadow Depth Maps"
+  authors: ["Microsoft"]
+  year: 2020
+  venue: "Microsoft Learn, Win32"
+  url: https://learn.microsoft.com/en-us/windows/win32/dxtecharts/common-techniques-to-improve-shadow-depth-maps
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Light bounds, sampling, depth precision, slope bias and snapping to texel increments."
+
+- id: S-SHADOW-006
+  title: "Cascaded Shadow Maps"
+  authors: ["Microsoft"]
+  year: n.d.
+  venue: "Microsoft Learn, Win32"
+  url: https://learn.microsoft.com/en-us/windows/win32/dxtecharts/cascaded-shadow-maps
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Stable split intervals and blending two shadow tests over a transition region."
+
+- id: S-SHADOW-007
+  title: "Contact Shadows in Unreal Engine"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 documentation"
+  url: https://dev.epicgames.com/documentation/en-us/unreal-engine/contact-shadows-in-unreal-engine
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Per-light screen-space traces and increasing noise with longer rays at a fixed sample count."
+
+- id: S-SHADOW-008
+  title: "3D lights and shadows"
+  authors: ["Godot Engine contributors"]
+  year: n.d.
+  venue: "Godot Engine stable documentation"
+  url: https://docs.godotengine.org/en/stable/tutorials/3d/lights_and_shadows.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Contact shadow visibility, depth eligibility and thickness trade-offs. Also documents cost and use cases for PCSS."

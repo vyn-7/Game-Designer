@@ -1,8 +1,8 @@
 ---
 name: ui-ux-readability
-description: "Designs and reviews game UI, GUI, HUDs, in-world displays, menus, inventories, tutorials, subtitles, chat and notifications. Use when creating interfaces, replacing generic layouts, or fixing readability and accessibility. Derive composition, typography and control feedback from gameplay, then audit size, scaling, contrast, focus, motion, interaction and color-independent status."
+description: "Designs and reviews game UI, GUI, HUDs, in-world displays, menus, inventories, tutorials, subtitles, chat and notifications. Use when creating interfaces, styling buttons and text, replacing generic layouts, or fixing readability and accessibility. Derive composition, typography and control feedback from gameplay, then audit size, scaling, contrast, focus, motion, interaction and color-independent status."
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   status: candidate
   stage: "preproduction, production, testing, iteration"
   domains: [ux_hci, visual_perception]
@@ -29,7 +29,7 @@ Apply whenever building a game includes a player-facing interface, even if the r
 
 ### Compose new or redesigned interfaces
 
-Read [Interface composition](references/interface-composition.md) for the relevant screen. Work through the following choices internally when the deliverable is a build. For a narrow fix, preserve the surrounding design and apply the affected checks directly.
+Use [interface composition](references/interface-composition.md) for layout. For visible text, apply [type and controls](references/type-and-controls.md). Separate names, values, verbs and reasons. Build a working control with a recognizable target and input states before repeating it. Check the result without color. Give featured titles a [wordmark](../art-direction-readability/references/wordmarks.md) and use [world lettering](../art-direction-readability/references/world-lettering.md) for physical signs. Keep studies internal for builds and narrow fixes local.
 
 1. Name the player's immediate decision, the place they must watch and the cost of a missed cue. Prioritize facts needed now, on selection or only on request. Choose a display per fact. For example, compare weapon-mounted ammunition with a fixed counter and try numeric HUD health for precise escape thresholds in a shooter [C-INTERFACE-001].
 2. If the layout is open, sketch two arrangements that differ in how players act or compare information. Tie one to the game's particular spatial or temporal relationship. Changing color, borders or texture alone leaves the same arrangement. Choose by input, legibility and fit to the brief [C-INTERFACE-002] [C-INTERFACE-003]. Preserve requested patterns.
@@ -99,6 +99,8 @@ Re-measure on fresh screenshots at output resolution over worst-case backgrounds
 - Full caveats: [references/evidence-notes.md](references/evidence-notes.md).
 
 ## Evidence
+
+Control treatment and glyph checks [C-CONTROL-001] [C-CONTROL-002] [C-CONTROL-003] [C-CONTROL-004].
 
 The [interface synthesis](../../research/syntheses/INTERFACE.md) distinguishes FPS task results [C-INTERFACE-001], production examples [C-INTERFACE-002] [C-INTERFACE-003] [C-INTERFACE-004], archived focus guidance [C-INTERFACE-005] and a touch demonstration [C-INTERFACE-006]. The creative examples are untested design proposals.
 

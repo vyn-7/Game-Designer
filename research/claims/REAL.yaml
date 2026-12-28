@@ -1,0 +1,97 @@
+- id: C-REAL-001
+  claim: "Compare a human or player scale anchor and a repeated object from the play camera before detailing the space."
+  domain: level_design
+  category: practitioner_heuristic
+  supports: [S-LAYOUT-011, S-REAL-001]
+  qualifies: [S-MODEL-001]
+  methodology: "Level design metrics and a reference study."
+  confidence: medium
+  conditions: "A navigable scene with a recognizable size reference."
+  limitations: "Wider clearance may be essential for movement. A matched still cannot prove the camera works in play."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-REAL-002
+  claim: "Assign texture encoding by meaning, light in linear space and convert for display once."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-REAL-002]
+  qualifies: [S-REAL-005]
+  methodology: "Three.js color and material documentation."
+  confidence: medium
+  conditions: "A linear rendering pipeline with conventional color and data maps."
+  limitations: "Loaders or final passes may already perform conversion. Check the actual renderer."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-REAL-003
+  claim: "Compare a local point source at two distances under fixed exposure and equal incidence to detect implausible falloff."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-REAL-003]
+  qualifies: [S-REAL-001]
+  methodology: "Filament punctual light derivation and a lighting production example."
+  confidence: medium
+  conditions: "Direct light on diffuse samples outside the emitter and before any range cutoff affects intensity."
+  limitations: "Area lights, bounce, camera response and artistic falloff affect the visible ratio."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-REAL-004
+  claim: "Isolate direct and indirect light. Investigate missing or leaking occluders before lifting global fill."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-REAL-006, S-REAL-007]
+  qualifies: [S-RENDER-006]
+  methodology: "Production GI account and engine debugging guide."
+  confidence: medium
+  conditions: "Interiors, especially around windows and thin partitions."
+  limitations: "Distance fields are specific to certain pipelines. Baked states cannot follow arbitrary movement."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-REAL-005
+  claim: "Match environment illumination and reflection capture to the visible room and verify the transition in motion."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-REAL-004, S-REAL-005, S-REAL-010]
+  qualifies: [S-RENDER-007]
+  methodology: "Renderer manuals and irradiance integration example."
+  confidence: medium
+  conditions: "Image based lighting in distinct interior and exterior regions."
+  limitations: "Probe parallax is approximate. Diffuse irradiance and specular reflections may use different systems."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-REAL-006
+  claim: "Coordinate changes in wind, precipitation and accumulated surface water across exposed and covered regions."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-REAL-008]
+  qualifies: [S-WORLDART-004]
+  methodology: "Developer weather system examples and vegetation animation guidance."
+  confidence: medium
+  conditions: "Weather that changes while the player can observe its consequences."
+  limitations: "Authored states can suffice. No universal wetting or drying rates."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-REAL-007
+  claim: "Preserve distant form when baking detail and place moving clouds at a depth consistent with intervening terrain."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-REAL-009]
+  qualifies: [S-VISTA-007]
+  methodology: "Open world rendering breakdown and atmosphere manual."
+  confidence: medium
+  conditions: "Long views with cloud banks and terrain silhouettes."
+  limitations: "A sky behind every peak needs no foreground cloud treatment. No transferable GPU cost."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28

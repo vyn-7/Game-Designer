@@ -1,7 +1,7 @@
 # Machine-readable routing catalog for game-design skills.
 # The selector (tools/select_skills.py) returns a minimal sufficient set; it never loads the
 # whole library by default. Skills must still be discoverable via their SKILL.md description.
-version: 11
+version: 13
 entry_skill: game-design-router
 max_skills_default: 3
 min_score: 2.5
@@ -72,7 +72,7 @@ skills:
     query_triggers: [level, layout, paths, spawn, ambushes, flanking, routes, encounter, pacing, cover, jump, vista, vistas, skyline, terrain, chokepoint, chokepoints, cutaway, occlusion, parallax, isovist, skybox]
     strong_triggers: [blockout, greybox, graybox, wayfinding, navigation, sightlines, softlock, route lengths, level layout, level design, encounter design, map design, map layout, map visuals, map balance, view design, playable views, spawn view, cover placement, three lane, visibility graph, 3d skybox, camera framing, camera occlusion, camera cutaway, functional lighting, level lighting, serial vision, metrics zoo, terrain layout, environment art, environmental storytelling, set dressing, scene composition]
     requires: []
-    context_tokens_est: 3916
+    context_tokens_est: 3956
     status: candidate
 
   - id: game-feel-juice
@@ -110,7 +110,7 @@ skills:
 
   - id: ui-ux-readability
     path: skills/ui-ux-readability/SKILL.md
-    summary: Design game interfaces around player decisions and check HUD legibility, controls and accessibility.
+    summary: Design game interfaces, typography and buttons around player decisions. Check HUD legibility and accessibility.
     stages: [preproduction, production, testing, iteration]
     task_types: [ui_ux, visual_revision]
     genres: [any]
@@ -118,16 +118,18 @@ skills:
     domains: [ux_hci, visual_perception]
     defect_triggers: [unreadable_text, low_contrast, confusing_hud, bad_onboarding, inaccessible_ui, generic_ui]
     intent_groups:
+      - [[font, fonts, typography], [boring, generic, plain, bland, ugly, unstyled]]
+      - [[hud, ui, gui, menu, menus, interface, buttons, button], [text, fonts, font, typography, labels, lettering, plain, generic, boring, styling]]
       - [[hud, ui, gui, menu, menus, interface], [make, design, redesign, create, build, generic, repetitive, confusing, cluttered]]
     query_triggers: [tutorial, contrast, font, text, clipping, controller, safe area]
-    strong_triggers: [hud, ui, gui, ux, subtitle, subtitles, captions, text size, accessibility, onboarding, menu, menus, readability, screen states, muted, focus, modal, font size, colorblind, game interface, inventory screen, title screen, pause menu, main menu, skill bar, health bar]
+    strong_triggers: [hud, ui, gui, ux, subtitle, subtitles, captions, text size, create a button, design a button, add a button, button layout, button design, button styling, game typography, game fonts, text styling, accessibility, onboarding, menu, menus, readability, screen states, muted, focus, modal, font size, colorblind, game interface, inventory screen, title screen, pause menu, main menu, skill bar, health bar]
     requires: []
-    context_tokens_est: 3829
+    context_tokens_est: 3939
     status: candidate
 
   - id: art-direction-readability
     path: skills/art-direction-readability/SKILL.md
-    summary: Create and finish game assets, sprites and props. Direct map atmosphere, shaders, color, 2D depth, combat effects and board art.
+    summary: Direct game visuals, wordmarks, signage, realism, shadow and motion cues, assets, shaders, lighting, color and 2D depth.
     stages: [concept, preproduction, production, iteration]
     task_types: [art_direction, character_npc, visual_revision]
     genres: [any]
@@ -135,9 +137,14 @@ skills:
     domains: [visual_perception, technical_art]
     defect_triggers: [inconsistent_art, unreadable_silhouette, muddy_values, style_clash, weak_visual_identity, generic_visuals, placeholder_art, unfinished_assets]
     # Bare object names are ambiguous in compound requests such as "skill tree".
-    object_triggers: [asset, assets, tree, trees, boulder, rock, rocks, barrel, crate, chest, lamp, lantern, cart, bench, fountain, statue, sword, shield, windmill]
+    object_triggers: [game, sign, signs, logo, asset, assets, tree, trees, boulder, rock, rocks, barrel, crate, chest, lamp, lantern, cart, bench, fountain, statue, sword, shield, windmill]
     intent_groups:
       - [[create, make, draw, paint, model, sculpt, build, design, generate, polish, refine, redraw, remake], [prop, props, sprite, sprites, sprite sheet, tileset, 2d asset, 3d asset, 2d assets, 3d assets, game asset, game assets, art assets, environment assets, 3d model, low poly, foliage]]
+      - [[map, maps, in world, on walls, shop, storefront, streets, environment], [lettering, text, signs, typography, fonts, signage, labels]]
+      - [[design, draw, create, make, style, redesign, improve, polish], [logo, wordmark, signage, signboard, lettering]]
+      - [[realism, realistic, photoreal, photorealistic, believable, lifelike], [visuals, graphics, environment, map, lighting, shadows, water, glass, reflections, scenery, materials, textures, motion, animation, terrain, rain, weather, scene, sky, fog]]
+      - [[fix, improve, add, repair, soften, stabilize], [shadows, reflections]]
+      - [[light, lighting, shadows, shadow, reflections, glass, water], [flat, fake, leaking, leaks, flicker, shimmering, detached, jagged, missing, crawling, unrealistic]]
       - [[assets, asset, props, prop, models, sprites, trees, rocks], [generic, blocky, primitive, primitives, too simple, cheap, unfinished, placeholders, out of place, pasted on, style mismatch]]
       - [[area, areas, zone, biome, biomes, map, maps, level, environment, environments, scene, room, rooms, cave, forest, dungeon, corridor, village, ruins, station], [atmosphere, atmospheric, mood, eerie, vibrant, vibrancy, desaturated, washed out, too dark, darker, gloomy, ominous, cozy, lighting, texture detail, visual quality, look aaa]]
       - [[area, zone, map, level, scene, environment, room, cave, forest, dungeon], [scary, dark], [make, feel, look, light, mood]]
@@ -149,11 +156,11 @@ skills:
       - [[puzzle, match 3, rts, strategy, factory], [visuals, board art, tile art, map icons, unit icons]]
       - [[visuals, art, environments, scenery, graphics, materials, backgrounds], [generic, identical, repetitive, bland, flat, muddy, plastic, look the same]]
       - [[choose, design, improve, stylize, change, compare, try], [shading, lighting, rendering, shaders, materials]]
-      - [[make a, make an, build a, build an, create a, create an], [platformer, roguelike, playable game, game about, game where, game for, fishing game, puzzle game, racing game, adventure game]]
+      - [[make a, make an, build a, build an, create a, create an], [platformer, roguelike, playable game, browser game, game about, game where, game for, fishing game, puzzle game, racing game, adventure game]]
     query_triggers: [character, readability, style, contrast, asset consistency, value]
-    strong_triggers: [art direction, visual design, prop design, sprite art, asset quality, asset polish, map visuals, map atmosphere, environment lighting, color grading, colour grading, environment shaders, surface shaders, parallax, volumetric fog, foliage wind, silhouette, silhouettes, palette, visual identity, landmarks, sightlines, signpost, art style, visual style, shading, shaders, rendering, cel shading, toon shading, pixel art, light ramp, rim lighting, material response, lighting design, rendering techniques, shading techniques, hand painted, non photorealistic rendering]
+    strong_triggers: [art direction, visual design, game logo, title logo, title lettering, neon sign, street sign, shop sign, map labels, map text, in world text, wordmark, signage, visual realism, make it more realistic, game more realistic, game look real, look more realistic, look realistic, contact shadows, cast shadows, soft shadows, ambient occlusion, shadow bias, shadow acne, light leaks, screen space reflections, water shader, glass shader, foot sliding, sliding feet, prop design, sprite art, asset quality, asset polish, map visuals, map atmosphere, environment lighting, color grading, colour grading, environment shaders, surface shaders, parallax, volumetric fog, foliage wind, silhouette, silhouettes, palette, visual identity, landmarks, sightlines, signpost, art style, visual style, shading, shaders, rendering, cel shading, toon shading, pixel art, light ramp, rim lighting, material response, lighting design, rendering techniques, shading techniques, hand painted, non photorealistic rendering]
     requires: []
-    context_tokens_est: 2638
+    context_tokens_est: 3313
     status: experimental
 
   - id: asset-pipeline-budgets

@@ -1,6 +1,6 @@
 # Known limitations and gaps
 
-Updated: 2026-12-27. This register records what is not done, not validated, or only partially
+Updated: 2026-12-28. This register records what is not done, not validated, or only partially
 covered. It is intentionally blunt; consult it before citing this repository.
 
 ## Research corpus
@@ -40,13 +40,25 @@ covered. It is intentionally blunt; consult it before citing this repository.
 - **2026-12-28 asset craft and area-art additions (`CRAFT`, `MODEL`, `NATURE`, `SPRITE`, `ATMOS`, `SURFACE`, `GRADE`):**
   Sources are mostly primary developer manuals and single-project production accounts, not
   controlled asset-quality studies. Modeling, foliage-card, shader, wetness and grade recipes
-  have not been performance-tested in target game engines. Two generated asset scenes and a
+  have not been performance-tested in target game engines. A watering can scene and a
   mailbox sprite exercise were inspected at representative camera views, with corrections to
   projected spacing and a scale label. They were not playtested. The default rule to finish a
   short asset request is an agent-behavior hypothesis [C-CRAFT-007]. The first exercise-based
   routing edits were compared against the existing 14/16/12 prompt suites. Gains on those same
   prompts are regression results, not held-out evidence. Broader transfer classification remains
   unresolved.
+
+- **Realism and motion (2026-12-28).** REAL, SHADOW, OPTICS and KINETIC
+  combine physical models, engine documentation, perception research and
+  production accounts. The browser adaptations and stylized examples have
+  no measured performance or visual preference results. The four comparison
+  prompts are separate from the benchmark inventory.
+- **Source access (2026-12-28).** Of 330 distinct registered URLs, 289
+  returned a successful HTTP status directly. A second lookup identified
+  18 more. For the remaining 23 older links, Crossref matched 19 titles
+  and indexed results identified the other four. Direct access to those
+  23 pages remains unconfirmed. Metadata and reachability checks cannot
+  confirm a claim or establish full-text review.
 
 ## Evaluation status
 
@@ -109,3 +121,13 @@ covered. It is intentionally blunt; consult it before citing this repository.
 - Do skills help beyond strong baseline models, and do benefits transfer across harnesses?
 - How much of observed improvement comes from procedure vs generic reminder effects?
 - What sample sizes/repeat counts are feasible for detecting meaningful quality deltas?
+
+## Lettering and controls
+
+The earlier URL audit covers the 333 records preceding MARK, SIGN and
+CONTROL. The 17 additional sources include two indexed excerpts in MARK.
+Store artwork, built-environment signs and enterprise button conventions
+inform design trials. Their exact specifications do not transfer directly
+to games. Reading distance, script coverage and control recognition remain
+untested in the four browser briefs. Styling defects cannot establish
+whether a human or a model made an interface.

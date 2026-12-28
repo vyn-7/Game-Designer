@@ -1,0 +1,83 @@
+- id: C-SHADOW-001
+  claim: "Check that cast-shadow motion describes the intended support or lift. Compare grounded travel with a jump and a moving light."
+  domain: visual_perception
+  category: project_hypothesis
+  supports: [S-SHADOW-001, S-SHADOW-002]
+  qualifies: [S-SHADOW-008]
+  methodology: "Psychophysics abstract and accompanying lab descriptions motivate this proposed game check."
+  confidence: low
+  conditions: "A viewer uses relative displacement between an object and a surface to infer depth."
+  limitations: "Light motion can look like object motion. Screen-space shadows may vanish. No test of jumping accuracy."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-SHADOW-002
+  claim: "For a finite area light, narrow the transition at contact and broaden it with blocker separation."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-SHADOW-003, S-SHADOW-008]
+  qualifies: [S-SHADOW-006]
+  methodology: "PCSS geometry from NVIDIA and Godot implementation notes."
+  confidence: medium
+  conditions: "Blocker and receiver distances are known and an area source motivates soft edges."
+  limitations: "The estimate assumes parallel planes. Filtering can show seams between different map resolutions."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-SHADOW-003
+  claim: "Fit the light volume and depth range first. Balance bias against both self-shadow artifacts and loss of contact."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-SHADOW-004, S-SHADOW-005]
+  qualifies: [S-SHADOW-006]
+  methodology: "Three.js property semantics and Microsoft depth comparison guidance."
+  confidence: medium
+  conditions: "Rasterized shadow maps."
+  limitations: "Bias convention depends on the renderer. Broad filtering complicates comparison."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-SHADOW-004
+  claim: "Stabilize directional shadow coverage in light space and blend depth partitions when split seams show."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-SHADOW-005, S-SHADOW-006]
+  qualifies: [S-SHADOW-004]
+  methodology: "Microsoft directional shadow map and cascade examples."
+  confidence: medium
+  conditions: "A camera crosses a wide exterior with directional shadow maps."
+  limitations: "Snapping cannot remove all aliasing. Extra texels and overlapping lookups cost time."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-SHADOW-005
+  claim: "Compare mapped shadows, screen-space contact detail and ambient occlusion separately. Shorten noisy contact rays and check offscreen dependencies."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-SHADOW-007, S-SHADOW-008, S-RENDER-007]
+  qualifies: [S-SHADOW-005]
+  methodology: "Engine documentation on screen-space visibility and ambient contribution."
+  confidence: medium
+  conditions: "Dynamic contact effects are available."
+  limitations: "An underlying map gap may come from bias. Increasing trace length has engine-specific costs."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-SHADOW-006
+  claim: "For 2D contact, fit light blockers to the casting outline or try a ground-constrained painted patch when projection is unavailable."
+  domain: technical_art
+  category: project_hypothesis
+  supports: [S-RENDER-009, S-SHADOW-001]
+  qualifies: [S-SHADOW-008]
+  methodology: "Godot occluder instructions plus a proposed fallback inspired by laboratory shadow motion."
+  confidence: low
+  conditions: "Flat gameplay layers and simplified shadows."
+  limitations: "A patch cannot reproduce arbitrary occlusion. Grade and test the movement cue separately."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28

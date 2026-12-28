@@ -4,6 +4,8 @@ Code inspection and passing unit tests are insufficient for claims about visuals
 game feel, or player experience. These procedures define how this repository collects and evaluates
 artifact evidence, and what it must not claim when human or player evidence is unavailable.
 
+For a small manual trial, use the [four browser game briefs and capture points](visual-comparison/README.md).
+
 ## 1. Evidence levels for artifact claims
 
 1. **Automated/static**: tests, assertions, frame timings, contrast calculations, asset metrics.

@@ -1,0 +1,55 @@
+- id: C-SIGN-001
+  claim: "Give each sign maker a repeatable graphic identity. Carry a motif across different surfaces while keeping background messages subordinate."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-SIGN-001, S-SIGN-002]
+  qualifies: []
+  methodology: "Art director account and environment artist example."
+  confidence: medium
+  conditions: "A recurring institution, faction or shop has multiple graphics in view."
+  limitations: "An anonymous or contested setting may call for inconsistent markings. Neither account measures recognition."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-SIGN-002
+  claim: "Place luminous signs as competing light sources and mask their emitting parts. Inspect their projection on nearby geometry."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-SIGN-002, S-SIGN-003, S-KINETIC-008]
+  qualifies: []
+  methodology: "Two portfolio breakdowns plus engine documentation on decal receivers."
+  confidence: medium
+  conditions: "Graphics applied to an environment with visible light response."
+  limitations: "An emissive texture may need separate lighting to affect neighbors. Display brightness varies."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-SIGN-003
+  claim: "Check a directional sign at the last useful decision distance under glare, motion and oblique views. Repeat critical directions with another cue."
+  domain: level_design
+  category: project_hypothesis
+  supports: [S-SIGN-004, S-VISTA-013]
+  qualifies: []
+  methodology: "Proposed game test combining physical sign visibility factors with level design guidance."
+  confidence: low
+  conditions: "Players are intended to find the route while moving."
+  limitations: "Physical dimensions do not transfer directly to screens. Deliberate route finding can require withholding cues."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-SIGN-004
+  claim: "Resolve competing map labels by priority and ordered alternative anchors before letting labels overlap."
+  domain: ux_hci
+  category: professionally_documented
+  supports: [S-SIGN-005]
+  qualifies: []
+  methodology: "Mapbox label placement documentation adapted to a game map."
+  confidence: medium
+  conditions: "Projected map labels have multiple viable positions."
+  limitations: "Mapbox ordering rules are specific to its renderer. The game's selection priorities require separate testing."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28

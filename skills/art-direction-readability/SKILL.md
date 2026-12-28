@@ -1,8 +1,8 @@
 ---
 name: art-direction-readability
-description: "Design or refine a game's look, even from a mechanic alone. Create or polish game assets, 3D props, foliage, sprites and tiles. Use for map atmosphere, color grading, environment shaders, 2D parallax, pixel art, combat VFX, puzzle and strategy visuals, 3D lighting, shading, silhouettes and audits of screenshots or generated assets. Send interface layout and text to UI/UX."
+description: "Design or refine a game's look, even from a mechanic alone. Create or polish game assets, 3D props, foliage, sprites and tiles. Use for realism, shadows, water, reflections, weight, map atmosphere, color grading, environment shaders, 2D parallax, pixel art, combat VFX, puzzle and strategy visuals, 3D lighting, shading, silhouettes and audits of screenshots or generated assets. Draw logos, wordmarks, signage and map labels. Send controls and reading text to UI/UX."
 metadata:
-  version: "0.5.0"
+  version: "0.7.0"
   status: experimental
   stage: concept, preproduction, production, iteration
   domains: [visual_perception, technical_art]
@@ -70,6 +70,35 @@ For construction use just the matching guide below. For a new kit, an
 unfinished result or a style mismatch, apply the [worked finish and repair
 checks](references/asset-finish.md).
 
+### Finish the lettering
+
+For each visible name, action or sign, decide who made it and where it
+must read. Implement the treatment in the build even on a short brief.
+
+- Give a featured title or brand a recognizable [wordmark](references/wordmarks.md).
+  Check the silhouette in one color and proofread at the smallest size.
+- Attach [world lettering](references/world-lettering.md) to a believable
+  surface. Check the approaching view, lighting changes and map zoom.
+- Use [type and controls](../ui-ux-readability/references/type-and-controls.md)
+  for menus and HUDs. Carry one motif across the title, environment and
+  controls. Keep commands distinguishable from readouts. Avoid adding
+  unnecessary screens or labeling every object.
+
+### Check physical consistency in play
+
+For every new game or map, choose a moment that exposes contact, scale
+and light. Follow one object through it. Ask what supports it, what lights
+it, what it blocks or reflects, how it moves and what changes after it
+passes. Carry these relationships into the chosen style, including painted
+and pixel scenes. Honor deliberate exceptions such as floating architecture.
+
+For “make it more realistic”, find the first observable contradiction.
+Check proportions and camera, grounded shadows and bounce, material response,
+motion and weather. Compare a still, a pan and an interaction from the same
+route. Repair the cause in the game and recheck with optional effects off.
+Prioritize what is visible at play scale. Keep control response, collision
+and information boundaries intact. Use the relevant section below.
+
 ### Choose by the problem
 
 For a new area or map polish, start with one playable view in the atmosphere
@@ -79,6 +108,10 @@ affected section. Open shader or grading details only when needed.
 
 | Visual problem | Where to start |
 | --- | --- |
+| Toy scale, flat lighting, light leaks, reflections, weather or distant scenery | [Realism from camera to horizon](references/realism.md) |
+| Floating objects, missing shadows, crawling edges or black seams | [Cast shadows and contact](references/shadows.md) |
+| Waterline, foam, refraction, windows or tinted glass | [Water and glass](references/water-glass.md) |
+| Sliding feet, weightless movement, rolling, impacts or tracks | [Physical motion](references/physical-motion.md) |
 | 3D props, machinery, equipment or architecture | [Prop construction, baking and assembly](references/prop-modeling.md) |
 | Trees, plants or rocks | [Natural forms and variation](references/natural-assets.md) |
 | 2D sprites, painted props, tiles or moving figures | [Sprite craft](references/sprite-craft.md) |
@@ -166,6 +199,12 @@ are design hypotheses. Transfer from other media needs playtesting
 
 Guide claims by topic, with scope and counterexamples in the research registers.
 
+- Title lettering [C-MARK-001] [C-MARK-002] [C-MARK-003].
+- Signs and map labels [C-SIGN-001] [C-SIGN-002] [C-SIGN-003] [C-SIGN-004].
+- Scale and light [C-REAL-001] [C-REAL-002] [C-REAL-003] [C-REAL-004] [C-REAL-005] [C-REAL-006] [C-REAL-007].
+- Shadows [C-SHADOW-001] [C-SHADOW-002] [C-SHADOW-003] [C-SHADOW-004] [C-SHADOW-005] [C-SHADOW-006].
+- Optics [C-OPTICS-001] [C-OPTICS-002] [C-OPTICS-003] [C-OPTICS-004] [C-OPTICS-005].
+- Physical motion [C-KINETIC-001] [C-KINETIC-002] [C-KINETIC-003] [C-KINETIC-004] [C-KINETIC-005].
 - Asset fit [C-CRAFT-001] [C-CRAFT-002] [C-CRAFT-003] [C-CRAFT-004] [C-CRAFT-005] [C-CRAFT-006].
 - Props [C-MODEL-001] [C-MODEL-002] [C-MODEL-003] [C-MODEL-004] [C-MODEL-005].
 - Nature [C-NATURE-001] [C-NATURE-002] [C-NATURE-003] [C-NATURE-004] [C-NATURE-005].

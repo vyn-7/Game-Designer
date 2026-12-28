@@ -12,6 +12,95 @@ evaluation tools for AI assisted game design and development.
 
 </div>
 
+Try [four browser game prompts](docs/visual-comparison/README.md) to compare
+the same brief with the skills disabled and enabled. The games cover realistic
+3D, watercolor, pixel art and clay miniatures.
+
+## Install the skills
+
+Use one checkout for all 15 skills. The router needs the catalog and selector
+outside the skill folders, so keep the full checkout in a stable location.
+
+| Local agent | Personal discovery path | Setup below |
+| --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/skills/) | `~/.agents/skills/` | Shared links |
+| [Antigravity](https://antigravity.google/docs/skills/) | `~/.agents/skills/` or `~/.gemini/config/skills/` | Shared links |
+| [OpenCode](https://opencode.ai/docs/skills/) | `~/.agents/skills/` or `~/.config/opencode/skills/` | Shared links |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/` | Claude links |
+| [Hermes Agent](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills) | `skills.external_dirs` in `~/.hermes/config.yaml` | Hermes configuration |
+
+### Link local agents on Linux or macOS
+
+Already cloned? Open a terminal at the repository root and skip this first block.
+
+```bash
+git clone https://github.com/vyn-7/game-designer-skills.git "$HOME/game-designer-skills"
+cd "$HOME/game-designer-skills"
+```
+
+Run this in Bash from the checkout. The first destination covers Codex,
+Antigravity and OpenCode. Omit the second destination if you do not use
+Claude Code. OpenCode also discovers Claude skills, so it can see both
+paths to the same files. Existing entries are preserved.
+
+```bash
+(
+  set -eu
+  root="$(pwd -P)"
+  test -f "$root/skills/game-design-router/SKILL.md" || {
+    echo "Run from the game-designer-skills checkout" >&2
+    exit 1
+  }
+  for dest in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
+    mkdir -p "$dest"
+    for source_dir in "$root"/skills/*; do
+      test -f "$source_dir/SKILL.md" || continue
+      target="$dest/${source_dir##*/}"
+      if [ -e "$target" ] || [ -L "$target" ]; then
+        printf 'Kept existing %s\n' "$target"
+      else
+        ln -s "$source_dir" "$target"
+      fi
+    done
+  done
+  printf 'Hermes external directory: %s/skills\n' "$root"
+)
+```
+
+### Configure Hermes Agent
+
+Merge the printed directory into `skills.external_dirs` in
+`~/.hermes/config.yaml`. Preserve other settings and existing list entries.
+For the default clone location, the relevant section is
+
+```yaml
+skills:
+  external_dirs:
+    - ~/game-designer-skills/skills
+```
+
+Hermes can edit writable external skills. Review local changes before
+updating. A local Hermes skill of the same name takes precedence.
+
+### Verify and update
+
+Start a fresh session. In Hermes, check `hermes skills list`. In Claude Code,
+try `/game-design-router`. In Codex, try `$game-design-router`. In any agent,
+ask “Use game-design-router to select skills for a rainy harbor map.
+Report the selected names and where you loaded them from.” Check the
+reported paths if an older copy appears. Discovery alone does not guarantee
+that a model invokes a skill.
+
+The optional selector needs Python 3.11+ and PyYAML. With
+[uv](https://docs.astral.sh/uv/) installed, test it from the checkout with
+`uv run python tools/select_skills.py --query "Improve map visuals" --explain`.
+If an agent cannot access the checkout or run commands, request the relevant
+specialist directly, such as `art-direction-readability`.
+
+To update, run `git pull --ff-only` in the checkout, rerun the link block
+for newly added skills and restart your sessions. For a fair visual
+comparison, keep the control session isolated from these personal skills.
+
 ## Creating game assets
 
 Even a request like “add a tree” should produce a tree that fits the map.
@@ -34,6 +123,13 @@ describes the mechanic. Use the guides directly for a single screen or scene.
 
 | Design decision | Guide |
 | --- | --- |
+| Why does the map feel miniature or the rain look pasted on? | [Scale, light, reflections and weather](skills/art-direction-readability/references/realism.md) |
+| Why do feet float or fence shadows crawl when the camera moves? | [Cast shadows and contact](skills/art-direction-readability/references/shadows.md) |
+| How should ripples meet a pier or a lens distort a dial? | [Water and glass](skills/art-direction-readability/references/water-glass.md) |
+| How do I plant feet on a ferry, roll wheels or time a dusty impact? | [Physical motion](skills/art-direction-readability/references/physical-motion.md) |
+| How do I draw a recognizable title or shop logo that still reads at small sizes? | [Wordmarks and lettering](skills/art-direction-readability/references/wordmarks.md) |
+| How do painted, raised and illuminated signs belong to the map? | [World lettering and map labels](skills/art-direction-readability/references/world-lettering.md) |
+| How do I turn a wall of text into readable controls with clear states? | [Interface typography and buttons](skills/ui-ux-readability/references/type-and-controls.md) |
 | How should light, color and wear change between a frightening hall and a refuge? | [Area atmosphere and detail](skills/art-direction-readability/references/area-atmosphere.md) |
 | How do I keep night dark, preserve vibrant accents and cross into daylight? | [Exposure and color grading](skills/art-direction-readability/references/color-grade.md) |
 | How do I shade wet masonry, drifting snow, moss and layered rock? | [Environment shaders](skills/art-direction-readability/references/surface-shaders.md) |
@@ -61,7 +157,7 @@ Experimental project.
 Skills carry candidate or experimental status.
 No released skills exist yet.
 
-The library currently has 15 skills, 299 registered research sources, 279 claims and 124 benchmark cases.
+The library currently has 15 skills, 350 research source records, 313 claims and 124 benchmark cases.
 
 No controlled evaluation has shown better output from these skills.
 Read [LIMITATIONS](docs/LIMITATIONS.md) before making claims.
@@ -81,7 +177,7 @@ The bench suite has 78 deterministic oracle cases, 16 artifact grader cases, 2 f
 
 Deterministic cases test constraint reasoning. They do not test player experience. The decision pilot hit a ceiling in every condition.
 
-## Quick start
+## Development checks
 
 Requires Python 3.11 or later.
 

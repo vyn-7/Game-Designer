@@ -1,0 +1,76 @@
+- id: S-OPTICS-001
+  title: "Chapter 1. Effective Water Simulation from Physical Models"
+  authors: ["Mark Finch"]
+  year: 2004
+  venue: "GPU Gems, NVIDIA"
+  url: https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Cyan Worlds production method. Geometric and texture waves, mesh filtering, shoreline depth. Historical GPU details excluded."
+
+- id: S-OPTICS-002
+  title: "Water Body Actors in Unreal Engine"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 documentation"
+  url: https://dev.epicgames.com/documentation/en-us/unreal-engine/water-body-actors-in-unreal-engine
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Depth and flow data, horizon coverage and simplified far mesh. Specific engine water system."
+
+- id: S-OPTICS-003
+  title: "Specular Reflection and Transmission"
+  authors: ["Matt Pharr","Wenzel Jakob","Greg Humphreys"]
+  year: 2023
+  venue: "Physically Based Rendering, fourth edition, section 9.3"
+  url: https://www.pbr-book.org/4ed/Reflection_Models/Specular_Reflection_and_Transmission
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Optical indices for water and glass and dielectric interface equations. Contents page checked for attribution."
+
+- id: S-OPTICS-004
+  title: "Chapter 19. Generic Refraction Simulation"
+  authors: ["Tiago Sousa"]
+  year: 2005
+  venue: "GPU Gems 2, NVIDIA"
+  url: https://developer.nvidia.com/gpugems/gpugems2/part-ii-shading-lighting-and-shadows/chapter-19-generic-refraction-simulation
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Crytek screen-space displacement, foreground leakage mask and clipped planar reflection pass. This is an approximate rendering technique."
+
+- id: S-OPTICS-005
+  title: "Materials"
+  authors: ["Google Filament contributors"]
+  year: n.d.
+  venue: "Filament material documentation, sections 3.2.32–33"
+  url: https://google.github.io/filament/main/materials.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Exponential volume absorption and the distinction between thin shells and solid thickness. No API portability assumed."
+
+- id: S-OPTICS-006
+  title: "MeshPhysicalMaterial"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js documentation"
+  url: https://threejs.org/docs/pages/MeshPhysicalMaterial.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Transmission and opacity, attenuation distance, object-space thickness and cost. A browser renderer example."
+
+- id: S-OPTICS-007
+  title: "Cartoon Water Shader in UE4"
+  authors: ["Adam Homoki"]
+  year: 2019
+  venue: "80 Level artist breakdown"
+  url: https://80.lv/articles/cartoon-water-shader-in-ue4
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Single artist compares depth and distance-field foam, projected caustics and matching surface height for buoyancy. Platform limits excluded."

@@ -1,0 +1,55 @@
+- id: C-CONTROL-001
+  claim: "Give available actions and stored items distinct treatments. In a menu with one preferred action, emphasize its verb and subordinate alternatives."
+  domain: ux_hci
+  category: practitioner_heuristic
+  supports: [S-CONTROL-001, S-CONTROL-002]
+  qualifies: [S-INTERFACE-002]
+  methodology: "Production example and transferred enterprise design guidance."
+  confidence: medium
+  conditions: "A discrete decision with a clear priority."
+  limitations: "Equal choices and repeated inventory actions may need equal emphasis. No measured preference for these shapes."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-CONTROL-002
+  claim: "Use distinctive glyphs against a quiet field for quick reads. Check fallback coverage and alignment in the actual font stack."
+  domain: ux_hci
+  category: professionally_documented
+  supports: [S-CONTROL-003, S-CONTROL-004]
+  qualifies: [S-INTERFACE-004]
+  methodology: "Game accessibility guidance and renderer documentation."
+  confidence: medium
+  conditions: "Mixed display and functional text with a supported fallback path."
+  limitations: "Glyph coverage alone cannot ensure correct shaping, reading speed or stylistic fit."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-CONTROL-003
+  claim: "When an illustrated control must resize, preserve corner art and vary the edge and center spans separately."
+  domain: ux_hci
+  category: technically_verified
+  supports: [S-CONTROL-005]
+  qualifies: []
+  methodology: "Documented nine-slice behavior."
+  confidence: medium
+  conditions: "Rectangular artwork with separable borders and sufficient interior space."
+  limitations: "A continuous illustration or irregular contour may need a redrawn variant."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-CONTROL-004
+  claim: "Draw press and disabled feedback from control state. Navigate neighboring actions predictably and keep the selected value visible when focus leaves."
+  domain: ux_hci
+  category: practitioner_heuristic
+  supports: [S-CONTROL-006, S-CONTROL-007]
+  qualifies: [S-INTERFACE-005]
+  methodology: "Input and drawing contracts combined with platform navigation guidance."
+  confidence: medium
+  conditions: "Selectable controls with a visible focus path."
+  limitations: "The combined styling is a proposal. Pointer-only actions have no directional path."
+  used_by: [ui-ux-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28

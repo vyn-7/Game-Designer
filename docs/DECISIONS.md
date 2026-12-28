@@ -280,3 +280,28 @@ remain hypotheses pending comparative artifact and player evidence.
   scored 14/14, 13/16, 6/16 and 11/12 on the same prompts. These prompts
   informed revisions and are regression checks only. Remaining misses and
   extra selections require separate intake and routing work.
+
+## D-020 · Check realism through one playable action
+
+- Date: 2026-12-28
+- Keep a physical consistency check in art direction and link it from map
+  design. A believable action depends on shared scale, lighting and contact
+  even in painted scenes. Deliberate stylization remains part of the brief.
+- Put camera and weather, shadows, water and glass, and motion in separate
+  optional guides. The art entry point grows from an estimated 2,638 to
+  3,082 tokens. Read only the relevant guides for a given defect.
+- REAL, SHADOW, OPTICS and KINETIC add 34 source records and 23 claims.
+  The [browser comparison](visual-comparison/README.md) separates appearance
+  from completion. Revisit the default check if repeated trials find lost
+  style fidelity, slower play or no visible benefit.
+
+## D-021 · Separate title art, signs and interactive type
+
+- Date: 2026-12-28
+- A name must survive a thumbnail, a sign an approach and a control a
+  change of input state. Keep the first two guides in art direction and
+  the control guide in UI/UX. Reuse one visual motif where helpful.
+- MARK, SIGN and CONTROL add 17 records and 11 claims. The examples are
+  design trials. Evaluate spelling, missed turns and incorrect activation
+  separately from preference. Revisit shared motifs if they make scenery
+  appear interactive or slow down reading.

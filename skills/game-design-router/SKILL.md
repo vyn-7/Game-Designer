@@ -5,12 +5,12 @@ description: >-
   router/catalog.yaml using tools/select_skills.py. It builds a task spec (task_type,
   stage, genre, platform, defects, free-text query), runs the selector, caps the routed
   set at max_skills_default=3, and loads only the selected SKILL.md files. Use it as the
-  entry point for any game-design task in this repository, whenever it is unclear which
+  entry point for any game-design task, whenever it is unclear which
   specialist skill applies, or when the selector returns nothing and a manual catalog
   match is needed. It performs no design work itself and never overrides an explicit user
   request to use a specific skill.
 metadata:
-  version: "0.5.0"
+  version: "0.7.1"
   status: candidate
   stage: "any"
   domains: [production, evaluation]
@@ -25,7 +25,7 @@ overrides that [C-BENCH-009]. Route at most ~3 specialist modules per task [C-BE
 
 ## When to use
 
-Use at the start of any game-design task in this repository to decide which specialist
+Use at the start of any game-design task to decide which specialist
 skills to load. Applicability boundary: one routing pass covers one focused task. A
 multi-system request (e.g. "add multiplayer horror progression") is several tasks: split
 it into sequential focused task specs and route each; the <=3-module cap applies per
@@ -64,6 +64,13 @@ implement, or evaluate anything itself.
    spaces and `ui_ux` for any interfaces in scope. Use the same moment to
    check them together in the build. Reuse decisions already made in earlier
    passes. Keep this internal when the user requests a game.
+   For visible text, use art direction for title marks, physical signage
+   and map labels, UI/UX for button layout, HUD typography and prompts.
+   Keep names and symbols consistent across both. Check action states
+   and spelling in the build even if the brief omits typography.
+   Route visual realism to `art_direction`. For a new game or map check
+   physical consistency within its style. For physics rules, economy or
+   historical accuracy alone, route the actual subject.
    For standalone asset creation or polish use `art_direction`, including
    terse object requests. For maps that need new art, run the same focused
    pass on a representative asset before repeating it [C-CRAFT-007].
@@ -73,7 +80,11 @@ implement, or evaluate anything itself.
    explicit exclusions. Respect existing styles and user requests for reuse.
    The selector checks complete phrases, including short terms like UI. In unstructured
    prose an isolated single-word trigger usually needs corroboration.
-2. Run the selector with Python and PyYAML. Example using uv:
+2. Resolve this skill directory through any symlinks. Its parent is
+   `skills/` and the next parent is the library checkout. Resolve tool,
+   catalog and selected skill paths there. Keep game edits in the user's
+   project. Run the selector from the checkout with Python and PyYAML.
+   Example using uv:
    `uv run --with pyyaml python tools/select_skills.py --task-type <type> --stage <stage> --genre <genre> --platform <platform> --defects <tag,tag> --query "<request words>" --explain`
    or pass a JSON file with `--task-json task.json`. Exit 0 with `"selected": []` means
    nothing reached `min_score` (2.5).

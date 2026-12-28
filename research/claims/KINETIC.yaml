@@ -1,0 +1,69 @@
+- id: C-KINETIC-001
+  claim: "Match stride to realized motion and keep planted heel or ball contacts fixed during their own stance intervals. Blend correction around each interval."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-KINETIC-001, S-KINETIC-002]
+  qualifies: [S-SPRITE-005]
+  methodology: "Motion cleanup algorithm compared with real-time stride warping controls."
+  confidence: medium
+  conditions: "A nonsliding gait on a support with a known transform and identifiable contact intervals."
+  limitations: "Motion capture cleanup assumes contact information. Layered sprites can need redrawn poses. No universal correction tolerance."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-KINETIC-002
+  claim: "Show which support bears weight during a reach. Layer delayed settling on flexible parts after the primary action is readable."
+  domain: game_feel
+  category: practitioner_heuristic
+  supports: [S-KINETIC-003, S-KINETIC-004]
+  qualifies: [S-FEEL-001]
+  methodology: "Studio climbing retrospective and animator demonstration, qualified by direct control needs."
+  confidence: medium
+  conditions: "Visible weight transfers and flexible accessories."
+  limitations: "Visual delay on an aimed or controlled part may harm response. No preferred duration established."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-KINETIC-003
+  claim: "For a wheel rolling without slip, accumulate angle in radians from signed travel along the rolling direction divided by rolling radius."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-KINETIC-005]
+  qualifies: []
+  methodology: "Rigid-body kinematic relation with sign chosen for the viewing convention."
+  confidence: medium
+  conditions: "Grounded rigid wheel of positive constant radius in pure rolling."
+  limitations: "No contradiction in scope. Locked wheels, slip, airborne rotation and deformed tires need their own spin state."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-KINETIC-004
+  claim: "Trigger an impact accent from a confirmed hit above a closing speed threshold and place it at the reported contact. Check reconstruction lag."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-KINETIC-006]
+  qualifies: [S-FEEL-002]
+  methodology: "Box2D hit event contract and fixed-step rendering comparison."
+  confidence: medium
+  conditions: "Collision system provides hit events and approach speed or equivalent data."
+  limitations: "Reconstructed points can trail moving bodies. Solver conventions vary. Speed does not encode mass."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-KINETIC-005
+  claim: "Choose marks by receiving material and control their lifetime. Where a substance transfers to the actor, let its buildup and removal follow exposure."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-KINETIC-007, S-KINETIC-008, S-KINETIC-009]
+  qualifies: [S-VISTA-008]
+  methodology: "Surface and decal manuals plus a studio account of weathering on equipment."
+  confidence: medium
+  conditions: "Contact with a markable surface or visible substance."
+  limitations: "Cosmetic marks can reveal concealed movement. Actual tracking mechanics require consistent persistence and visibility."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28

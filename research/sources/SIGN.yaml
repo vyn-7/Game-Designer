@@ -1,0 +1,54 @@
+- id: S-SIGN-001
+  title: "CounterSpy: Designing the Propaganda of the Upcoming Espionage Thriller"
+  authors: ["Mark Holmes"]
+  year: 2014
+  venue: "PlayStation.Blog"
+  url: https://blog.playstation.com/?p=137019
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Dynamighty art director describes deriving opposing poster systems from related flag shapes, color and direction. Small-screen background constraints."
+
+- id: S-SIGN-002
+  title: "Megaplex 42: Working on Cyberpunk Environments"
+  authors: ["Travis O'Connor", "Ellie Harisova"]
+  year: 2020
+  venue: "80 Level"
+  url: https://80.lv/articles/megaplex-42-working-on-cyberpunk-environments
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Artist describes repeated identity on a terminal and shutters, plus a logo as an emissive decal. Student work."
+
+- id: S-SIGN-003
+  title: "Creating ‘Cyberpunk Alley’ in Real-Time Engine"
+  authors: ["Brandon Woodsford", "Kirill Tokarev"]
+  year: 2017
+  venue: "80 Level"
+  url: https://80.lv/articles/creating-cyberpunk-alley-in-real-time-engine
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Portfolio environment. Early placement of competing neon light sources and use of a mask to limit emission."
+
+- id: S-SIGN-004
+  title: "Chapter 7: Signs"
+  authors: ["U.S. Access Board"]
+  year: n.d.
+  venue: "Guide to the ADA Accessibility Standards"
+  url: https://www.access-board.gov/ada/guides/chapter-7-signs/
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Physical signage guidance on visual character height, approach distance, contrast and glare. Building requirements do not define game pixel sizes."
+
+- id: S-SIGN-005
+  title: "Optimize map label placement"
+  authors: ["Mapbox"]
+  year: n.d.
+  venue: "Mapbox Help"
+  url: https://docs.mapbox.com/help/dive-deeper/optimize-map-label-placement/
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Label hierarchy, collision handling and ordered candidate anchors for map symbols. Implementation order is renderer dependent."

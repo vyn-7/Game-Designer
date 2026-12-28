@@ -80,5 +80,5 @@ scope restrictions in `docs/DECISIONS.md`. Current status for all skills is trac
 ```bash
 python3 tools/validate.py --strict
 python3 -m pytest tests/ -q
-python3 tools/url_check.py --manifest research/sources/index.yaml  # if a URL manifest is generated
+python3 tools/url_check.py --stream REAL  # omit --stream for the full register
 ```

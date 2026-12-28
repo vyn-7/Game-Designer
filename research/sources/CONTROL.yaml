@@ -1,0 +1,76 @@
+- id: S-CONTROL-001
+  title: "Friday Facts #289 - Character GUI"
+  authors: ["Albert", "Aleš", "twinsen", "kovarex", "Klonan"]
+  year: 2019
+  venue: "Wube Software"
+  url: https://www.factorio.com/blog/post/fff-289
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Active tabs become panel headings. Item storage and crafting buttons receive different frames. Design in progress."
+
+- id: S-CONTROL-002
+  title: "Button"
+  authors: ["IBM"]
+  year: n.d.
+  venue: "Carbon Design System"
+  url: https://www.carbondesignsystem.com/building-blocks/core/components/button/guidelines
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Hierarchy, emphasis and action wording. Enterprise interface guidance transferred cautiously to discrete game menus."
+
+- id: S-CONTROL-003
+  title: "Use simple clear text formatting"
+  authors: ["Game Accessibility Guidelines contributors"]
+  year: n.d.
+  venue: "Game Accessibility Guidelines"
+  url: https://gameaccessibilityguidelines.com/use-simple-clear-text-formatting/
+  evidence_type: community
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Distinct glyphs, clear fields and alternative faces. Individual preferences differ."
+
+- id: S-CONTROL-004
+  title: "Using Fonts"
+  authors: ["Godot contributors"]
+  year: n.d.
+  venue: "Godot Engine manual"
+  url: https://docs.godotengine.org/en/stable/tutorials/ui/gui_using_fonts.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Bitmap and dynamic font rendering, fallback glyph coverage and local overrides."
+
+- id: S-CONTROL-005
+  title: "NinePatchRect"
+  authors: ["Godot contributors"]
+  year: n.d.
+  venue: "Godot Engine manual"
+  url: https://docs.godotengine.org/en/stable/classes/class_ninepatchrect.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Fixed corners with separately tiled or stretched regions."
+
+- id: S-CONTROL-006
+  title: "BaseButton"
+  authors: ["Godot contributors"]
+  year: n.d.
+  venue: "Godot Engine manual"
+  url: https://docs.godotengine.org/en/stable/classes/class_basebutton.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Draw modes, disabled activation and toggle state."
+
+- id: S-CONTROL-007
+  title: "XBOX Accessibility Guideline 112: UI navigation"
+  authors: ["Microsoft"]
+  year: 2026
+  venue: "Microsoft Learn"
+  url: https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/112
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Predictable order across input methods, including two-dimensional grids."

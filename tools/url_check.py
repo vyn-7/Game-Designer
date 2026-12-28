@@ -42,7 +42,9 @@ def main(argv=None) -> int:
     checked = 0
     files = sorted((ROOT / "research/sources").glob("*.yaml"))
     if args.stream:
-        files = [f for f in files if f.stem == args.stream.lower()]
+        files = [f for f in files if f.stem.casefold() == args.stream.casefold()]
+        if not files:
+            ap.error(f"unknown research stream: {args.stream}")
     for f in files:
         try:
             entries = yaml.safe_load(f.read_text()) or []

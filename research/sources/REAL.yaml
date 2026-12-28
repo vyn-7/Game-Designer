@@ -1,0 +1,109 @@
+- id: S-REAL-001
+  title: "Environment artist explains how he created near photo-realistic train station using UE5"
+  authors: ["Lorenzo Drago"]
+  year: 2022
+  venue: "Unreal Engine Tech Blog"
+  url: https://www.unrealengine.com/tech-blog/environment-artist-explains-how-he-created-near-photo-realistic-train-station-using-ue5
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Reference-driven brightness, sky and flashlight, nighttime instability. Rendered portfolio sequence."
+
+- id: S-REAL-002
+  title: "Color Management"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js manual"
+  url: https://threejs.org/manual/pages/color-management.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Color textures, non-color data, linear working space and output conversion."
+
+- id: S-REAL-003
+  title: "Filament"
+  authors: ["Romain Guy","Mathias Agopian"]
+  year: n.d.
+  venue: "Filament rendering reference"
+  url: https://google.github.io/filament/main/filament.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Punctual illumination and microfacet reflectance model. Check falloff and material assumptions per renderer."
+
+- id: S-REAL-004
+  title: "Reflection probes"
+  authors: ["Godot Engine contributors"]
+  year: n.d.
+  venue: "Godot stable manual"
+  url: https://docs.godotengine.org/en/stable/tutorials/3d/global_illumination/reflection_probes.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Interior probe placement, box projection and screen-space fallback."
+
+- id: S-REAL-005
+  title: "MeshStandardMaterial"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js material reference"
+  url: https://threejs.org/docs/pages/MeshStandardMaterial.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Metal and roughness shading and prefiltered environment maps."
+
+- id: S-REAL-006
+  title: "Lumen Technical Details in Unreal Engine"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 manual"
+  url: https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-technical-details-in-unreal-engine
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Distance field and surface cache debugging for missing bounce and leaks. Engine-specific."
+
+- id: S-REAL-007
+  title: "Assassin’s Creed Shadows: Ubisoft deep dives into PS5 Pro updates"
+  authors: ["Pierre Fortin"]
+  year: 2025
+  venue: "PlayStation Blog, Ubisoft"
+  url: https://blog.playstation.com/2025/04/11/assassins-creed-shadows-ubisoft-deep-dives-into-ps5-pro-updates/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Direct and indirect lighting in a production game, including changing light. No console performance transfer."
+
+- id: S-REAL-008
+  title: "Inside Anvil: The Technology Powering Assassin’s Creed Shadows"
+  authors: ["Ubisoft"]
+  year: 2026
+  venue: "Ubisoft Anvil studio feature"
+  url: https://www.ubisoft.com/en-us/game/assassins-creed/news/3aw71nNlR7kZJzoCATuNtm/inside-anvil-the-technology-powering-assassins-creed-shadows
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Weather variables couple precipitation, wind and drying. Descriptive examples, no implementation timings."
+
+- id: S-REAL-009
+  title: "Ghost of Yōtei – tech deep dive"
+  authors: ["Adrian Bentley"]
+  year: 2025
+  venue: "PlayStation Blog, Sucker Punch Productions"
+  url: https://blog.playstation.com/2025/10/23/ghost-of-yotei-tech-deep-dive/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Baked mountain detail, cloud depth, disturbed vegetation and snow development."
+
+- id: S-REAL-010
+  title: "Diffuse irradiance"
+  authors: ["Joey de Vries"]
+  year: n.d.
+  venue: "LearnOpenGL, PBR chapter"
+  url: https://learnopengl.com/PBR/IBL/Diffuse-irradiance
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Diffuse irradiance, single capture origin and indoor approximation limits."

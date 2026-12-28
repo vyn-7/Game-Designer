@@ -1,0 +1,98 @@
+- id: S-KINETIC-001
+  title: "Footskate Cleanup for Motion Capture Editing"
+  authors: ["Lucas Kovar","Michael Gleicher","John Schreiner"]
+  year: 2002
+  venue: "ACM SIGGRAPH Symposium on Computer Animation"
+  url: https://graphics.cs.wisc.edu/Papers/2002/KSG02/cleanup.pdf
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Annotated heel and ball constraints, leg reach and smooth correction in motion capture editing. Offline method."
+
+- id: S-KINETIC-002
+  title: "Pose Warping in Unreal Engine"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 documentation"
+  url: https://dev.epicgames.com/documentation/en-us/unreal-engine/pose-warping-in-unreal-engine
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Stride scale from locomotion and root motion speeds, limits and interpolation."
+
+- id: S-KINETIC-003
+  title: "Naughty Dog breaks down Uncharted 4’s climbing evolution as Uncharted: Legacy of Thieves Collection launches on PC this week"
+  authors: ["Jonathon Dornbush"]
+  year: 2022
+  venue: "PlayStation Blog, Naughty Dog"
+  url: https://blog.playstation.com/2022/10/18/naughty-dog-breaks-down-uncharted-4s-climbing-evolution-as-uncharted-legacy-of-thieves-collection-launches-on-pc-this-week/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Design and animation leads describe climbing references, the role of foot support and player control of reach."
+
+- id: S-KINETIC-004
+  title: "Tutorial: How to Animate Overlap and Follow-Through"
+  authors: ["Animation Mentor"]
+  year: 2025
+  venue: "Animation Mentor, Nathaniel Seymour demonstration"
+  url: https://www.animationmentor.com/blog/tutorial-animate-overlap-and-follow-through/
+  evidence_type: practitioner_talk
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Read the written breakdown of the feature animator’s tutorial on delaying appendages. Embedded video excluded."
+
+- id: S-KINETIC-005
+  title: "11.1 Rolling Motion"
+  authors: ["OpenStax"]
+  year: n.d.
+  venue: "University Physics Volume 1"
+  url: https://openstax.org/books/university-physics-volume-1/pages/11-1-rolling-motion
+  evidence_type: book
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Rigid rolling displacement, resting contact, rolling versus slipping. No simulated terrain or wheel deformation."
+
+- id: S-KINETIC-006
+  title: "Box2D: Events"
+  authors: ["Box2D"]
+  year: n.d.
+  venue: "Box2D 3.2.0 documentation"
+  url: https://box2d.org/documentation/group__events.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Hit speed threshold, impulse confirmation for speculative contacts and reconstructed point limitations."
+
+- id: S-KINETIC-007
+  title: "Physical Materials Reference for Unreal Engine"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 documentation"
+  url: https://dev.epicgames.com/documentation/unreal-engine/physical-materials-reference-for-unreal-engine
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Surface types inform effects including decal selection."
+
+- id: S-KINETIC-008
+  title: "Decal Materials in Unreal Engine"
+  authors: ["Epic Games"]
+  year: n.d.
+  venue: "Unreal Engine 5.9 documentation"
+  url: https://dev.epicgames.com/documentation/unreal-engine/decal-materials-in-unreal-engine?lang=en-US
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Decal projection, receiving surfaces, overlapping marks and fade options."
+
+- id: S-KINETIC-009
+  title: "Star Wars Battlefront: Creating the Iconic Hoth Maps"
+  authors: ["Mathew Everett"]
+  year: 2015
+  venue: "PlayStation Blog, DICE interview"
+  url: https://blog.playstation.com/2015/11/05/star-wars-battlefront-creating-the-iconic-hoth-maps/
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-28
+  notes: "Pontus Ryman describes accumulation on clothing and equipment, transfer on impact and melting inside."

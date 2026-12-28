@@ -6,7 +6,7 @@ description: >-
   framing, occlusion, repeated scenery, weak landmarks, confusing paths or unfair fights.
   Check the view in motion from the player's position.
 metadata:
-  version: "0.4.1"
+  version: "0.5.1"
   status: candidate
   stage: preproduction, production, iteration
   domains: [level_design, difficulty_encounter, visual_perception]
@@ -27,7 +27,7 @@ Use the objective, mood, camera, supported viewports, movement limits and any re
 
 ### Design the map and the view together
 
-Run this pass for new maps even without a style request. For a revision enter at the affected decision. Read the relevant sections of the linked guides as each decision comes up. Keep working sketches internal unless requested.
+Run this pass for new maps even without a style request. Check [scale, light and weather](../art-direction-readability/references/realism.md) along a route. Place [signs and map labels](../art-direction-readability/references/world-lettering.md) where players can read them before committing to a turn. For revisions read only affected sections. Keep sketches internal unless requested.
 
 1. **Plan and section.** Use [map layout](references/map-layout.md). Pick the spatial question and compare arrangements with different playable consequences [C-LAYOUT-001]. Separate diegetic from formal circulation, cap primary lanes at 1-3 with asymmetric risk/reward, and chunk local verticality to <=3 planes matched to input [C-LAYOUT-010]. Draw links, a side cut through the hardest overlap, and separate eye-level visibility from floor permeability graphs to check clustering and step depth [C-LAYOUT-013]. Check high ground, blocked rotations and 3-4 distributed chokepoints balancing utility, cost and info [C-LAYOUT-002] [C-LAYOUT-003] [C-LAYOUT-012]. For generated maps pin required links, screen space-syntax connectivity/depth and place spawns in 2-3-exit rooms [C-LAYOUT-006] [C-LAYOUT-015].
 2. **First view and reveal.** Use [playable views](references/playable-views.md) before props. Shape solids and gaps around an action or feeling [C-VISTA-001]. Compose four layers (foreground frame, dominant + counterpoint, calm background, staffage), pick overview vs upward sight angles, match funnels to map freedom and test leading lines in free movement [C-VISTA-002] [C-VISTA-003] [C-VISTA-017]. Stage primary first-read cues near the forward travel cone (using slopes/stairs/motion for elevated landmarks) [C-VISTA-016]. Check grayscale value gradients, saturation headroom and quiet rest areas around focal clusters [C-VISTA-020], and preview effects before causes [C-VISTA-004].

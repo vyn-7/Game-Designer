@@ -1,0 +1,41 @@
+- id: C-MARK-001
+  claim: "Explore distinct constructions for the title lettering and compare how each reflects a recognizable feature of the game."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-MARK-001, S-MARK-002]
+  qualifies: [S-MARK-004]
+  methodology: "Two teams describe iteration on letter geometry and symbolism."
+  confidence: medium
+  conditions: "An original display mark with creative latitude."
+  limitations: "Existing branding can constrain changes. No evidence establishes a preferred number of drafts or motifs."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-MARK-002
+  claim: "Use kerning to correct a local spacing problem between adjacent letters and tracking to adjust a run."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-MARK-003]
+  qualifies: [S-MARK-005]
+  methodology: "Typography tool definitions and foundry advice."
+  confidence: medium
+  conditions: "Display lettering with adjustable pairs or outlines."
+  limitations: "Latin pair examples cannot determine spacing in connected scripts or prescribe a universal amount."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
+
+- id: C-MARK-003
+  claim: "Check title recognition on its actual background at the smallest intended display size. Try a simplified drawing if details merge."
+  domain: visual_perception
+  category: practitioner_heuristic
+  supports: [S-MARK-004, S-MARK-005, S-MARK-002]
+  qualifies: [S-MARK-001]
+  methodology: "Transfer from storefront requirements, optical sizes and a studio application test."
+  confidence: medium
+  conditions: "The name must remain readable across multiple settings."
+  limitations: "A platform rule applies to its own store. Specific reductions and color choices need testing in the game."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-28
