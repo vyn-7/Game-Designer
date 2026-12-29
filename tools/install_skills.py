@@ -1,11 +1,10 @@
-"""Link this checkout's skill directories into a local agent's personal library
+"""Link this checkout's skill directories into one or more agents' personal libraries
 and optionally print the ready-to-paste MCP server config for game-forge.
 """
 
 import argparse
 import json
 import os
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,10 +53,26 @@ def agent_rules_snippet() -> str:
     )
 
 
+def link_status(target, source):
+    if target.is_symlink():
+        try:
+            if target.samefile(source):
+                return "linked"
+        except OSError:
+            # Broken, looping and inaccessible links must never be replaced.
+            return "conflicting"
+        return "conflicting"
+    return "conflicting" if target.exists() else "missing"
+
+
 def main(argv=None):
     paths = destinations()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("agent", choices=sorted(paths), nargs="?")
+    parser.add_argument("agents", nargs="*", metavar="AGENT", help="One or more of " + ", ".join(sorted(paths)))
+    parser.add_argument("--list-agents", action="store_true", help="List agent names and skill directories, then exit.")
+    parser.add_argument("--check", action="store_true",
+                        help="Report linked, missing and conflicting skills as JSON. Exit 1 if incomplete.")
+    parser.add_argument("--dry-run", action="store_true", help="Check all destinations and preview link counts without writing.")
     parser.add_argument(
         "--print-mcp",
         action="store_true",
@@ -69,7 +84,17 @@ def main(argv=None):
         help="Print a drop-in AGENTS.md / CLAUDE.md / .cursorrules snippet that activates the Forge MCP loop.",
     )
     args = parser.parse_args(argv)
-    if (args.print_mcp or args.print_rules) and not args.agent:
+    if args.check and (not args.agents or args.list_agents or args.dry_run or args.print_mcp or args.print_rules):
+        parser.error("Use --check with agent names only.")
+    if args.list_agents:
+        if args.agents or args.dry_run or args.print_mcp or args.print_rules:
+            parser.error("Use --list-agents on its own.")
+        for name, path in sorted(paths.items()):
+            print(f"{name}\t{path.expanduser()}")
+        return
+    if args.dry_run and not args.agents:
+        parser.error("Provide at least one agent for --dry-run.")
+    if (args.print_mcp or args.print_rules) and not args.agents:
         if args.print_mcp:
             print(json.dumps(mcp_config_snippet(), indent=2))
         if args.print_rules:
@@ -77,26 +102,66 @@ def main(argv=None):
                 print()
             print(agent_rules_snippet())
         return
-    if not args.agent:
-        parser.error("Provide an agent name (e.g. claude, codex, cursor, antigravity), --print-mcp, or --print-rules.")
-    dest = paths[args.agent].expanduser()
-    if not dest.is_absolute():
-        parser.error(f"Expected an absolute skills directory, got {dest}")
+    if not args.agents:
+        parser.error("Provide agent names, --list-agents, --print-mcp, or --print-rules.")
     sources = sorted(p.parent for p in (ROOT / "skills").glob("*/SKILL.md"))
     if ROOT / "skills/game-design-router" not in sources:
         parser.error("Missing game-design-router. Use the full repository checkout.")
-    pending = []
-    for source in sources:
-        target = dest / source.name
-        if target.is_symlink() and target.resolve() == source.resolve():
+
+    # Check every destination first. Some agents share a skills directory.
+    plans = {}
+    reports = {}
+    for agent in dict.fromkeys(args.agents):
+        if agent not in paths:
+            parser.error(f"Unknown agent {agent!r}. Use --list-agents to see supported names.")
+        dest = paths[agent].expanduser()
+        if not dest.is_absolute():
+            parser.error(f"Expected an absolute skills directory, got {dest}")
+        blocked = next((directory for directory in (dest, *dest.parents)
+                        if (directory.exists() or directory.is_symlink()) and not directory.is_dir()), None)
+        if args.check:
+            report = {"linked": [], "missing": [], "conflicting": []}
+            for source in sources:
+                status = "conflicting" if blocked else link_status(dest / source.name, source)
+                report[status].append(source.name)
+            reports[agent] = report
             continue
-        if target.exists() or target.is_symlink():
-            parser.error(f"Existing entry at {target}. Inspect it before installing.")
-        pending.append((target, source))
-    dest.mkdir(parents=True, exist_ok=True)
-    for target, source in pending:
-        target.symlink_to(source, target_is_directory=True)
-    print(f"{len(sources)} skills linked in {dest} ({len(pending)} new)")
+        if blocked:
+            parser.error(f"Expected a directory at {blocked}. Inspect it before installing.")
+        dest = dest.resolve()
+        if dest in plans:
+            continue
+        pending = []
+        for source in sources:
+            target = dest / source.name
+            status = link_status(target, source)
+            if status == "linked":
+                continue
+            if status == "conflicting":
+                parser.error(f"Existing entry at {target}. Inspect it before installing.")
+            pending.append((target, source))
+        plans[dest] = pending
+
+    if args.check:
+        print(json.dumps(reports, indent=2))
+        if any(report["missing"] or report["conflicting"] for report in reports.values()):
+            raise SystemExit(1)
+        return
+
+    # A new skill symlink must never redirect a later install into this checkout.
+    new_links = {target for pending in plans.values() for target, _ in pending}
+    for dest in plans:
+        if new_links.intersection((dest, *dest.parents)):
+            parser.error(f"Skills directory {dest} overlaps a planned skill link.")
+
+    for dest, pending in plans.items():
+        if args.dry_run:
+            print(f"Would link {len(pending)} new skills in {dest} ({len(sources)} total)")
+            continue
+        dest.mkdir(parents=True, exist_ok=True)
+        for target, source in pending:
+            target.symlink_to(source, target_is_directory=True)
+        print(f"{len(sources)} skills linked in {dest} ({len(pending)} new)")
     if args.print_mcp:
         print("\nAdd this MCP server to give your agent direct access to CC0 libraries, Blender forge_bpy, bloom VFX & Roblox audits:")
         print(json.dumps(mcp_config_snippet(), indent=2))

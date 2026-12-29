@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="252" viewBox="0 0 1120 252" role="img" aria-labelledby="title">
+  <title id="title">Game Forge — Game design, art and tools</title>
+  <defs>
+    <radialGradient id="sky" cx="78%" cy="70%" r="66%">
+      <stop stop-color="#7545c6"/><stop offset=".49" stop-color="#342664"/><stop offset="1" stop-color="#14132c"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffdf8b"/><stop offset="1" stop-color="#ff729e"/>
+    </linearGradient>
+    <pattern id="stars" width="172" height="113" patternUnits="userSpaceOnUse">
+      <path fill="#b7a4ff" d="M24 10h3v3h-3zM106 56h2v2h-2zM54 87h2v2h-2zM148 18h4v4h-4z"/>
+    </pattern>
+    <path id="spark" d="M-2-10h4v6h2v2h6v4H4v2H2v6h-4V4h-2V2h-6v-4h6v-2h2z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1120v252H0z"/>
+  <path fill="url(#stars)" opacity=".65" d="M0 0h1120v252H0z"/>
+  <circle cx="877" cy="142" r="94" fill="url(#sun)"/>
+  <path stroke="#58378d" stroke-width="5" d="M782 150h190m-190 16h190m-184 16h180m-174 16h160"/>
+  <path fill="#422b78" d="M496 252v-18h48v-14h64v-24h38v-18h28v-20h28v20h28v16h40v14h42v18h128v-33h36v-20h28v-24h24v-16h30v24h62v120z"/>
+  <path fill="#211c45" d="M565 252v-12h50v-12h30v-19h38v-12h21v-74h-6v-23h10v9h9v-9h10v9h9v-9h10v23h-6v86h28v12h30v14h178v-19h60v-40h18v-45h-8l24-55 24 55h-8v39h34v82z"/>
+  <path fill="#ffbe87" d="M718 138h6v13h-6zm350 7h6v13h-6z"/>
+  <g transform="translate(825 174) rotate(40)" stroke="#15132d" stroke-width="7" stroke-linejoin="miter">
+    <path fill="#ab83fb" d="M-9 0H9v48H-9z"/>
+    <path fill="#ffb957" d="M-14 42h28v17h-28z"/>
+    <path fill="#fff" d="M-20 0v-143l20-38 20 38V0z"/>
+    <path fill="#95dcff" stroke="none" d="M0-173l16 31V0H0z"/>
+    <path fill="#ffbd52" d="M-49-17h14v8h70v-8h14V9H17v9h-34V9h-32z"/>
+    <path fill="#ac6aff" stroke-width="5" d="M0-15L15 0 0 15-15 0z"/>
+  </g>
+  <g fill="#fff4b6">
+    <use href="#spark" x="663" y="68"/><use href="#spark" x="995" y="87"/><use href="#spark" x="768" y="106"/>
+  </g>
+  <text x="58" y="145" font-family="Verdana,DejaVu Sans,sans-serif" font-weight="bold" font-size="94" letter-spacing="-5" fill="#fffaf3">Game <tspan fill="#ffcb75">Forge</tspan></text>
+  <text x="65" y="193" font-family="DejaVu Sans Mono,monospace" font-size="21" letter-spacing="4" fill="#c0afff">GAME DESIGN / ART / TOOLS</text>
+</svg>

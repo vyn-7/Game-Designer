@@ -50,32 +50,58 @@ def _add_pixel_outline(rgba: Image.Image, outline_rgb: tuple[int, int, int] = (2
     return out
 
 
+def _shade_sprite(rgba: Image.Image, *, pixel: bool) -> Image.Image:
+    """Lift dark materials, separate cel values and pick out the lit silhouette."""
+    tile = rgba.copy()
+    src, dst = rgba.load(), tile.load()
+    w, h = tile.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = src[x, y]
+            if not a or (pixel and a < 110):
+                dst[x, y] = (0, 0, 0, 0)
+                continue
+            value = (r * 54 + g * 183 + b * 19) / 256
+            # Keep the hue of each material when stepping its luminance.
+            light = value + 0.65 * value * (1 - value / 255)
+            if not pixel:
+                light = 0.25 * light + 0.75 * round(light / 42) * 42
+            rim = x > 0 and y > 0 and src[x - 1, y - 1][3] < 110
+            gain = min(1.9, light / max(1, value)) * 1.12
+            rim_color = (54, 67, 79) if rim else (0, 0, 0)
+            rgb = tuple(max(0, min(255, round(light + (c - value) * gain + edge)))
+                        for c, edge in zip((r, g, b), rim_color))
+            dst[x, y] = (*rgb, 255 if pixel else a)
+    return tile
+
+
+def _pixel_tiles(frames: list[Image.Image], target_px: int, palette_colors: int) -> list[Image.Image]:
+    """Share a palette across directions, without spending colors on empty space."""
+    frames = [_shade_sprite(f.resize((target_px, target_px), Image.Resampling.BOX), pixel=True)
+              for f in frames]
+
+    def visible_pixels():
+        for frame in frames:
+            pixels = frame.load()
+            for y in range(target_px):
+                for x in range(target_px):
+                    if pixels[x, y][3]:
+                        yield pixels, (x, y)
+
+    colors = [pixels[pos][:3] for pixels, pos in visible_pixels()]
+    if not colors:
+        return frames
+    swatches = Image.new("RGB", (len(colors), 1))
+    swatches.putdata(colors)
+    palette = swatches.quantize(colors=max(8, min(64, palette_colors)), method=Image.Quantize.MEDIANCUT)
+    reduced = palette.convert("RGB").load()
+    for i, (pixels, pos) in enumerate(visible_pixels()):
+        pixels[pos] = (*reduced[i, 0], 255)
+    return [_add_pixel_outline(frame) for frame in frames]
+
+
 def _quantize_pixel_sprite(rgba: Image.Image, target_px: int, palette_colors: int = 24) -> Image.Image:
-    """Downscale strictly via nearest/box crisp alpha thresholding, quantize colors, and add 1px outline."""
-    # Downscale with slight supersample averaging for clean silhouette, then hard alpha threshold
-    small = rgba.resize((target_px, target_px), Image.Resampling.BILINEAR)
-    w, h = small.size
-    px = small.load()
-    # Hard alpha snap -> zero blurry semi-transparent anti-aliased pixel fringes!
-    rgb_for_quant = Image.new("RGB", (w, h), (0, 0, 0))
-    qpx = rgb_for_quant.load()
-    mask = [[False] * w for _ in range(h)]
-    for y in range(h):
-        for x in range(w):
-            r, g, b, a = px[x, y]
-            if a >= 110:
-                mask[y][x] = True
-                qpx[x, y] = (r, g, b)
-    quant = rgb_for_quant.quantize(colors=max(8, min(64, palette_colors)), method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-    qp = quant.load()
-    crisp = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    cp = crisp.load()
-    for y in range(h):
-        for x in range(w):
-            if mask[y][x]:
-                r, g, b = qp[x, y]
-                cp[x, y] = (r, g, b, 255)
-    return _add_pixel_outline(crisp, outline_rgb=(20, 16, 28), width_px=1)
+    return _pixel_tiles([rgba], target_px, palette_colors)[0]
 
 
 def _make_sprite_preview(sheet: Image.Image, normal_sheet: Image.Image | None, title: str, pixel_zoom: bool) -> Image.Image:
@@ -303,14 +329,14 @@ def render_sprite_sheet(
             return {"ok": False, "reason": (err or out)[-400:]}
 
         sheet = Image.new("RGBA", (cell_size * directions, cell_size), (0, 0, 0, 0))
-        for idx, fpath in enumerate(meta["color_frames"]):
-            raw = Image.open(fpath).convert("RGBA")
-            if mode == "pixel_art":
-                tile = _quantize_pixel_sprite(raw, target_px=cell_size, palette_colors=palette_colors)
-            elif mode == "cel_hd":
-                tile = _add_pixel_outline(raw.resize((cell_size, cell_size), Image.Resampling.LANCZOS), width_px=2)
-            else:
-                tile = raw.resize((cell_size, cell_size), Image.Resampling.LANCZOS)
+        frames = [Image.open(path).convert("RGBA") for path in meta["color_frames"]]
+        if mode == "pixel_art":
+            frames = _pixel_tiles(frames, cell_size, palette_colors)
+        for idx, tile in enumerate(frames):
+            if mode != "pixel_art":
+                tile = tile.resize((cell_size, cell_size), Image.Resampling.LANCZOS)
+            if mode == "cel_hd":
+                tile = _add_pixel_outline(_shade_sprite(tile, pixel=False), width_px=2)
             sheet.paste(tile, (idx * cell_size, 0))
 
         sheet_path = out_dir / f"{stem}_{mode}_sheet.png"

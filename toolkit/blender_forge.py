@@ -21,7 +21,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from .blender_bridge import find_blender
 
@@ -169,12 +169,40 @@ print('FORGE_JSON:' + json.dumps({{'ok': True, 'original_triangles': orig_tris, 
     return {"ok": False, "reason": (err or out)[-350:]}
 
 
+class _StudioRig(NamedTuple):
+    # Linear RGB values for Blender's scene-referred lighting.
+    sky: tuple[float, float, float]
+    key: tuple[float, float, float]
+    fill: tuple[float, float, float]
+    rim: tuple[float, float, float]
+
+
+_NEUTRAL = _StudioRig((0.055, 0.065, 0.095), (1.0, 0.95, 0.88), (0.68, 0.84, 1.0), (1.0, 0.86, 0.68))
+_STUDIO_RIGS = {
+    "realistic_industrial": _StudioRig((.075, .095, .12), (1, .83, .64), (.52, .74, 1), (1, .47, .18)),
+    "anime_action": _StudioRig((.22, .36, .59), (1, .94, .87), (.62, .77, 1), (1, .33, .55)),
+    "dark_fantasy": _StudioRig((.036, .023, .08), (.69, .78, 1), (.54, .24, .76), (1, .28, .06)),
+    "cyberpunk_neon": _StudioRig((.018, .036, .085), (.48, .94, 1), (1, .06, .53), (.03, .82, 1)),
+    "stylized_adventure": _StudioRig((.19, .32, .34), (1, .86, .63), (.48, .85, .88), (1, .72, .23)),
+    "lowpoly_vibrant": _StudioRig((.15, .33, .52), (1, .97, .83), (.35, .67, 1), (1, .53, .12)),
+    "retro_psx_horror": _StudioRig((.027, .043, .037), (.73, .95, .78), (.28, .39, .46), (1, .16, .06)),
+    "voxel_craft": _StudioRig((.18, .27, .39), (1, .84, .61), (.53, .76, 1), (1, .45, .12)),
+    "mecha_scifi": _StudioRig((.043, .073, .13), (.81, .91, 1), (.2, .59, 1), (.1, .98, 1)),
+    "cel_cartoon": _StudioRig((.34, .26, .46), (1, .97, .89), (.68, .73, 1), (1, .46, .19)),
+    "pixel_3d_hd2d": _StudioRig((.19, .14, .21), (1, .76, .41), (.43, .54, 1), (1, .58, .11)),
+    "medieval_fantasy": _StudioRig((.14, .21, .32), (1, .87, .63), (.51, .68, 1), (1, .7, .31)),
+    "mythic_eastern": _StudioRig((.09, .21, .19), (1, .91, .73), (.42, .86, .76), (.18, 1, .67)),
+    "desert_nomad": _StudioRig((.31, .17, .09), (1, .71, .42), (.59, .74, 1), (1, .39, .13)),
+}
+
+
 def render_mesh_preview(
     mesh_path: Path,
     output_png: Path,
     resolution: int = 512,
     label: str | None = None,
     closeup: bool = False,
+    style: str | None = None,
 ) -> dict[str, Any]:
     """Render a 2-angle (or 3-panel with upper-body/head close-up) studio 3D beauty sheet with real PBR shading."""
     mesh_path = Path(mesh_path).resolve()
@@ -182,6 +210,9 @@ def render_mesh_preview(
     output_png.parent.mkdir(parents=True, exist_ok=True)
     ext = mesh_path.suffix.lower()
     title = (label or mesh_path.stem).upper()
+    rig = _STUDIO_RIGS.get((style or "").strip().lower(), _NEUTRAL)
+    floor_rgb = (0.11, 0.125, 0.155) if rig is _NEUTRAL else tuple(0.045 + c * 0.75 for c in rig.sky)
+    rim_power = 56 if rig is _NEUTRAL else 105
 
     with tempfile.TemporaryDirectory() as tmp:
         img_a = Path(tmp) / "view_a.png"
@@ -203,7 +234,7 @@ scene.world = world
 world.use_nodes = True
 bg = world.node_tree.nodes.get('Background')
 if bg:
-    bg.inputs[0].default_value = (0.055, 0.065, 0.095, 1.0)
+    bg.inputs[0].default_value = {(*rig.sky, 1.0)!r}
     bg.inputs[1].default_value = 0.85
 
 src = {str(mesh_path)!r}
@@ -258,15 +289,15 @@ floor = bpy.context.active_object
 fmat = bpy.data.materials.new('FloorMat')
 fmat.use_nodes = True
 fbsdf = fmat.node_tree.nodes['Principled BSDF']
-fbsdf.inputs['Base Color'].default_value = (0.11, 0.125, 0.155, 1.0)
+fbsdf.inputs['Base Color'].default_value = {(*floor_rgb, 1.0)!r}
 fbsdf.inputs['Roughness'].default_value = 0.72
 floor.data.materials.append(fmat)
 
-# Calibrated 3-point warm-key / cool-fill / golden-rim studio rig
+# Three-point studio rig scaled to the model radius
 for loc, energy, col in [
-    ((center.x + radius * 2.4, center.y - radius * 2.4, center.z + radius * 2.2), radius * radius * 84, (1.0, 0.95, 0.88)),
-    ((center.x - radius * 2.6, center.y - radius * 1.4, center.z + radius * 1.2), radius * radius * 36, (0.68, 0.84, 1.0)),
-    ((center.x - radius * 0.8, center.y + radius * 2.8, center.z + radius * 1.8), radius * radius * 56, (1.0, 0.86, 0.68)),
+    ((center.x + radius * 2.4, center.y - radius * 2.4, center.z + radius * 2.2), radius * radius * 84, {rig.key!r}),
+    ((center.x - radius * 2.6, center.y - radius * 1.4, center.z + radius * 1.2), radius * radius * 36, {rig.fill!r}),
+    ((center.x - radius * 0.8, center.y + radius * 2.8, center.z + radius * 1.8), radius * radius * {rim_power}, {rig.rim!r}),
 ]:
     ldata = bpy.data.lights.new('StudioLight', 'AREA')
     ldata.energy = energy
@@ -1095,7 +1126,7 @@ if not OUT_GLB.is_file():
     meta["glb"] = str(out_glb)
     if make_preview:
         use_closeup = role in ("npc", "monster")
-        prev = render_mesh_preview(out_glb, out_dir / f"{asset_name}_preview.png", label=asset_name, closeup=use_closeup)
+        prev = render_mesh_preview(out_glb, out_dir / f"{asset_name}_preview.png", label=asset_name, closeup=use_closeup, style=style)
         if prev.get("ok"):
             meta["files"]["preview"] = f"{asset_name}_preview.png"
             meta["preview"] = str(out_dir / f"{asset_name}_preview.png")

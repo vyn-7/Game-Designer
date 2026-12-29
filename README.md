@@ -1,8 +1,8 @@
 <div align="center">
 
-# Game Forge
+<h1><img src="docs/assets/game-forge.svg" alt="Game Forge" width="100%"></h1>
 
-**AI game asset, Blender 3D/VFX, 2D sprite, and Roblox Studio production toolkit.**
+**Design a game loop, build 3D assets, render sprites and effects, or scaffold a Roblox project with your coding agent.**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/vyn-7/game-forge/validate.yml?branch=main&style=flat-square&label=CI&labelColor=18181B)](https://github.com/vyn-7/game-forge/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563EB?style=flat-square&labelColor=18181B)](LICENSE)
@@ -10,96 +10,78 @@
 [![Blender 4.x](https://img.shields.io/badge/Blender-4.x-EA7600?style=flat-square&labelColor=18181B)](toolkit/forge_bpy.py)
 [![MCP Server](https://img.shields.io/badge/MCP-6%20Tools-0D9488?style=flat-square&labelColor=18181B)](mcp/roblox_forge_mcp.py)
 
-[Capabilities](#capabilities) · [Quickstart](#quickstart) · [MCP & Skills](#mcp-server--agent-skills) · [Visual Styles](#visual-styles-14) · [Layout](#repository-layout)
+[Quickstart](#quickstart) · [14 agent clients](#supported-clients) · [Connect MCP](#connect-mcp) · [Examples](#examples) · [Style guide](#visual-styles-14)
 
 </div>
 
----
+<p align="center">
+  <a href="#build-models-sprites-and-vfx"><img src="docs/assets/paladin_knight_preview.png" width="60%" alt="Paladin model from the front, close up and behind"></a>
+  <a href="#build-models-sprites-and-vfx"><img src="docs/assets/paladin_knight_pixel_art_preview.png" width="38%" alt="Four pixel art views of the paladin with matching normal maps"></a>
+</p>
 
-Local production toolkit for AI coding agents. Ships a CLI (`gds.py`), a 6-tool multimodal MCP server (`game-forge`), `--!strict` Roblox Luau/Rojo 7.7.1+ kits, and 17 evidence-backed agent skills.
-
-## Capabilities
-
-| Module | What it provides | Requirements |
-| --- | --- | --- |
-| **Rigged Characters & CC0 Libraries** (`forge_cc0`) | On-demand fetch from OpenGame Character DB (2,375 Mixamo-rigged NPCs/monsters + 168 animations across 15 art styles), Quaternius CC0 (1,545 modular `.glb` buildings, dungeons, sci-fi & props), Poly Haven (878+ PBR packs, 522+ 3D props), and ambientCG (2,000+ PBR materials). UV-preserving decimation to `<=9,500` tris. | Network on first fetch (cached locally; third-party assets are never committed to this repo) |
-| **Blender 4.5 Modeling Engine** (`forge_blender` / `forge_bpy`) | Programmable modeling for monsters, NPCs, props, and modular maps with 32 glTF-packable PNG PBR presets (`pbr_mat`), Voxel-Remesh organic welding (`weld_organic`), headless Cycles CPU Ambient Occlusion (`bake_ao_vertex_dirt`), automated 3D BVH floating-part auditing (`audit_geometry`), 12 starter recipes, `apply_style` transforms, automatic `*_lod1.glb` export, and 3-panel close-up AgX previews. | Local Blender 4.x |
-| **3D-to-2D Sprite Sheets** (`render_sprite`) | Renders any rigged or custom `.glb` across 4 or 8 compass angles into `pixel_art` (nearest-neighbor + 1px outline), `cel_hd`, or `isometric_rpg` sprite sheets with synchronized camera-space normal-map sheets (`*_normal.png`). | Local Blender 4.x |
-| **Blender 3D Shader & Pixel VFX** (`forge_vfx`) | 9 Blender EEVEE Next optical-bloom and pixel VFX presets (`fire_burst_4x4`, `energy_explosion_4x4`, `vortex_portal_4x4`, `pixel_explosion_4x4`, `lightning_strike_4x4`, `smoke_impact_4x4`, `anime_slash`, `magic_circle`, `ground_crack_decal`) across 10 palettes. | Local Blender 4.x |
-| **Roblox Studio Kits, Auditor & MCP** | Rojo 7.7.1+ scaffolding with `--!strict` `LightingRig` (18 moods), `StyleKit` (14 styles), `VfxKit` (10 palettes), `PbrBinder`, `CameraFeel`, and `StudioInspect`; deterministic static + live Studio telemetry auditor (`forge_audit`); 6-tool stdio MCP server returning inline PNG `ImageContent`. | Python 3.11+ |
+<p align="center"><a href="#build-models-sprites-and-vfx">Recreate this paladin and its sprite sheet in two commands</a></p>
 
 ## Quickstart
 
-Requires Python 3.11+ (`pyyaml`, `pillow`; handled automatically by `uv`) and Blender 4.x for local 3D modeling, sprite rendering, and VFX.
+Clone once and keep the checkout in place. Run the commands below from its root.
 
 ```bash
 git clone https://github.com/vyn-7/game-forge.git
 cd game-forge
-
-# Verify local environment and inspect available styles
-uv run python gds.py doctor
-uv run python gds.py list-styles
 ```
 
-### Fetch Rigged Characters & CC0 Assets
+| Start with | What you get | Requirements |
+| --- | --- | --- |
+| [Agent skills](#install-skills) | 17 skills for game design, art direction, implementation and playtesting | Python 3.11+ and directory symlinks |
+| [MCP server](#connect-mcp) | Six tools your agent can call directly, with inline PNG previews | [uv](https://docs.astral.sh/uv/) and a local stdio client |
+| [CLI](#examples) | The same asset workflows from a terminal or scripts | uv and Python 3.11+ |
+
+**Try it without installing skills.** Open the checkout in a coding agent and paste this prompt.
+
+> Read skills/game-design-router/SKILL.md and choose the relevant specialists. Design a two-minute dungeon run where each turn I can bank my loot or risk another room. Show one worked turn and one playtest that could reveal a dominant strategy. Leave the project files unchanged.
+
+## Install skills
+
+For Codex, run the following command. Replace `codex` with any [supported client](#supported-clients), or pass several names together.
 
 ```bash
-# Search and fetch Mixamo-rigged 3D characters/monsters (auto-decimated <=9,500 tris + 3-panel preview)
-uv run python gds.py search-characters "knight" --style Painterly
-uv run python gds.py fetch-character istra-bastion-of-tideland -o ./assets/npcs --max-tris 9500
-uv run python gds.py list-animations "sword"
-
-# Search and fetch Quaternius CC0 buildings/props or Poly Haven / ambientCG PBR & models
-uv run python gds.py search-quaternius "tower house"
-uv run python gds.py fetch-quaternius real_time_strategy_pack/TowerHouse_FirstAge.glb -o ./assets/maps
-uv run python gds.py fetch-pbr mossy_sandstone -o ./assets/pbr/mossy_sandstone
-uv run python gds.py fetch-style dark_fantasy -o ./assets/dark_fantasy_cc0
+python3 tools/install_skills.py codex
 ```
 
-### Author Custom Blender Assets, Sprites & VFX
+**Setting up multiple clients?** Preview the changes, install the skills, then verify the links.
 
 ```bash
-# Run built-in PBR + Cycles-AO + BVH-audited recipes (or pass a custom .py script)
-uv run python gds.py blender-exec --recipe abyss_demon_boss -o ./assets/monsters --name abyss_demon --export-lod
-uv run python gds.py blender-exec --recipe paladin_knight_npc -o ./assets/npcs --name paladin_knight --export-lod
-uv run python gds.py blender-exec --recipe fortress_gatehouse_map -o ./assets/maps --name fortress_gatehouse
-
-# Restyle any build into voxel, cel-shaded, low-poly, or PSX geometry
-uv run python gds.py blender-exec --recipe paladin_knight_npc --style voxel_craft -o ./assets/npcs --name paladin_voxel
-
-# Render 4/8-direction 2D sprite sheet + synchronized normal map from any .glb
-uv run python gds.py render-sprite ./assets/npcs/istra-bastion-of-tideland.glb -o ./assets/sprites --mode pixel_art --cell-size 64 --directions 4 --normals
-
-# Render Blender shader / pixel VFX sheets
-uv run python gds.py blender-vfx anime_slash -o ./assets/vfx --palette sakura
-uv run python gds.py blender-vfx pixel_explosion_4x4 -o ./assets/vfx --palette fire
+python3 tools/install_skills.py codex claude cursor --dry-run
+python3 tools/install_skills.py codex claude cursor
+python3 tools/install_skills.py codex claude cursor --check
 ```
 
-### Scaffold & Audit a Roblox Project
+The installer checks all requested folders for conflicts before linking. Repeated installs skip matching links. Start a new agent session to try the [game design router](skills/game-design-router/SKILL.md).
+
+<details>
+<summary><strong>Check an installation or troubleshoot missing skills</strong></summary>
 
 ```bash
-uv run python gds.py init-roblox -o ./my-game --name SunlitKeep --style medieval_fantasy --source cc0
-uv run python gds.py audit-roblox --project ./my-game
+python3 tools/install_skills.py --list-agents
+python3 tools/install_skills.py codex --check
 ```
 
-## MCP Server & Agent Skills
+The read-only check returns JSON keyed by client name. It checks local links, so it can run without opening the client.
 
-### 1. Connect the MCP server and project rules
+| Result | What to do |
+| --- | --- |
+| `linked` | Each listed skill points to this checkout. If the client cannot find it, check the folder with `--list-agents` and restart the client. |
+| `missing` | Run the install command for that client to add the missing links. |
+| `conflicting` | Inspect the existing file, directory or link before making changes. The installer will leave it in place. |
 
-```bash
-python3 tools/install_skills.py --print-mcp --print-rules
-```
+For automation, exit code `0` means all links match, `1` means at least one is missing or conflicting, and `2` indicates a usage or configuration error.
 
-The `game-forge` stdio MCP server exposes:
-- **6 consolidated tools:** `forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`.
-- **Inline multimodal previews:** 3D close-up sheets, 2D sprite sheets, PBR contact sheets, and VFX renders return inline as base64 PNG `ImageContent`.
-- **MCP primitives:** `InitializeResult.instructions`, 4 Resources (`forge://api/forge_bpy`, `forge://styles/catalog`, `forge://recipes/list`, `forge://kits/studio-inspect`), and 3 Prompts (`forge_hero_asset`, `forge_vfx_suite`, `forge_roblox_scene`).
+</details>
 
-Pairs directly with Roblox Studio's built-in MCP server (`execute_luau`, `screen_capture`, `generate_mesh`, `upload_image`).
+### Supported clients
 
-### 2. Install all 17 skills into your agent harness
-
-Links [blender-3d-vfx-forge](skills/blender-3d-vfx-forge/SKILL.md), [roblox-studio-forge](skills/roblox-studio-forge/SKILL.md), [game-design-router](skills/game-design-router/SKILL.md), and 14 game-design specialist skills:
+<details>
+<summary><strong>Show all 14 install commands and default folders</strong></summary>
 
 | Harness | Command | Default destination |
 | --- | --- | --- |
@@ -118,15 +100,152 @@ Links [blender-3d-vfx-forge](skills/blender-3d-vfx-forge/SKILL.md), [roblox-stud
 | Kiro IDE / CLI | `python3 tools/install_skills.py kiro` | `~/.kiro/skills/` |
 | goose | `python3 tools/install_skills.py goose` | `~/.agents/skills/` |
 
-<details>
-<summary>Host discovery notes (Codex, Hermes, Claude Code)</summary>
-
-All 17 skill descriptions stay under 250 characters with a first sentence within 60 characters (`3,726 / 4,000` chars combined):
-- **Codex CLI (>= 0.176.0):** Set `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml`.
-- **Hermes Agent:** First sentences fit the default 60-char `skills.index_desc_limit`; raise it to expose full triggers.
-- **Claude Code:** Run `/doctor`, `/skill-doctor`, or `/context` if skill listing budgets prune entries.
+The installer respects `DSH_HOME`, `HERMES_HOME` and `PI_CODING_AGENT_DIR`. Run `--list-agents` to see the paths on your machine.
 
 </details>
+
+### Agents without skill discovery
+
+Run the selector from the checkout. Give your agent the returned paths to read, even when it works in another project.
+
+```bash
+uv run python tools/select_skills.py --paths --query "Design a core loop with a meaningful choice every turn"
+```
+
+This prints the absolute paths to the [router](skills/game-design-router/SKILL.md) and [core loop skill](skills/core-loop-design/SKILL.md), one per line. Omit `--paths` for JSON with scores and context estimates.
+
+## Connect MCP
+
+Pick one option below. These commands use the checkout’s absolute path so your agent can work in another project. The server runs locally and can execute Blender scripts. Review scripts from unfamiliar sources before running them.
+
+**[Codex CLI](https://developers.openai.com/codex/mcp/)** · Run in Bash or Zsh.
+
+```bash
+codex mcp add game-forge -- uv run --project "$PWD" python "$PWD/mcp/roblox_forge_mcp.py"
+```
+
+**[Claude Code](https://code.claude.com/docs/en/mcp)** · Register for your user across projects.
+
+```bash
+claude mcp add --transport stdio --scope user game-forge -- uv run --project "$PWD" python "$PWD/mcp/roblox_forge_mcp.py"
+```
+
+**Clients with an `mcpServers` JSON config** · Print the config, then merge the `game-forge` entry into your existing server list.
+
+```bash
+python3 tools/install_skills.py --print-mcp
+```
+
+**Check the connection** by asking your agent to run this read-only task. Expect three monster recipes, including `abyss_demon_boss`.
+
+> Use the game-forge MCP server to call forge_recipe with action "list" and category "monster". Return the recipe IDs without rendering anything.
+
+<details>
+<summary><strong>Tool directory, resources and optional project rules</strong></summary>
+
+| Tool | Use it to |
+| --- | --- |
+| `forge_recipe` | Browse 12 starting points for monsters, NPCs, props and maps. |
+| `forge_cc0` | Search OpenGame and Quaternius, or fetch Poly Haven and ambientCG assets. First downloads need a network connection. |
+| `forge_blender` | Model with [forge_bpy](toolkit/forge_bpy.py), bake ambient occlusion, check floating parts, export GLBs and render directional sprites with normal maps. |
+| `forge_vfx` | Generate a texture pack or render Blender effects in 10 palettes. |
+| `forge_project` | Check your environment, browse styles or scaffold a Rojo project. |
+| `forge_audit` | Inspect project files or a live StudioInspect JSON export. |
+
+Clients with resource support can open `forge://api/forge_bpy`, `forge://styles/catalog`, `forge://recipes/list` and `forge://kits/studio-inspect`. The server also offers `forge_hero_asset`, `forge_vfx_suite` and `forge_roblox_scene` prompts.
+
+Run `python3 tools/install_skills.py --print-rules` to review optional project instructions. This prints text without editing your files.
+
+</details>
+
+## Examples
+
+[Effects](#generate-an-effect-pack) · [Asset libraries](#fetch-characters-and-cc0-assets) · [Blender](#build-models-sprites-and-vfx) · [Roblox](#scaffold-and-audit-a-roblox-project)
+
+### Generate an effect pack
+
+```bash
+uv run python gds.py gen-vfx --palette arcane --size 256 -o ./generated_assets/arcane
+```
+
+| Magic circle | Crescent slash | Lightning flipbook |
+| :---: | :---: | :---: |
+| ![Violet rune circle](docs/assets/magic_rune_circle.png) | ![Violet crescent trail](docs/assets/slash_crescent.png) | ![Sixteen frames of lightning](docs/assets/lightning_arc_4x4.png) |
+
+The pack contains 12 PNGs and a `vfx_manifest.json` with filenames, flipbook padding and Roblox playback settings. Try `--palette fire` or `--palette jade` with a new output folder to compare colors.
+
+### Match effects to a game style
+
+| Anime action | Cyberpunk neon | Dark fantasy |
+| :---: | :---: | :---: |
+| ![Sakura petal seal](docs/assets/anime_action.png) | ![Segmented cyan targeting ring](docs/assets/cyberpunk_neon.png) | ![Violet thorn seal](docs/assets/dark_fantasy.png) |
+
+```bash
+uv run python gds.py gen-vfx --style anime_action --size 192 -o ./generated_assets/anime
+uv run python gds.py gen-vfx --style cyberpunk_neon --palette jade -o ./generated_assets/jade
+```
+
+The [14 profiles](#visual-styles-14) select spell geometry, shockwaves and a default palette. Use `--palette` to recolor a pack while keeping its shapes. Roblox scaffolds with assets use the same profiles. For MCP, pass `style` to `forge_vfx` with `action="gen_flipbook_pack"`.
+
+For a Blender effect, `blender-vfx --style` chooses the palette. To try different lighting on an existing model, use `render-preview` after building the [paladin](#build-models-sprites-and-vfx).
+
+```bash
+uv run python gds.py render-preview ./assets/npcs/paladin_knight.glb --style cyberpunk_neon --closeup -o ./generated_assets/cyber.png
+```
+
+### Check your environment
+
+```bash
+uv run python gds.py doctor
+uv run python gds.py list-styles
+uv run python gds.py recipe list --category monster
+```
+
+### Fetch characters and CC0 assets
+
+```bash
+# Search and fetch Mixamo-rigged 3D characters/monsters (auto-decimated <=9,500 tris + 3-panel preview)
+uv run python gds.py search-characters "knight" --style Painterly
+uv run python gds.py fetch-character istra-bastion-of-tideland -o ./assets/npcs --max-tris 9500
+uv run python gds.py list-animations "sword"
+
+# Search and fetch Quaternius CC0 buildings/props or Poly Haven / ambientCG PBR & models
+uv run python gds.py search-quaternius "tower house"
+uv run python gds.py fetch-quaternius real_time_strategy_pack/TowerHouse_FirstAge.glb -o ./assets/maps
+uv run python gds.py fetch-pbr mossy_sandstone -o ./assets/pbr/mossy_sandstone
+uv run python gds.py fetch-style dark_fantasy -o ./assets/dark_fantasy_cc0
+```
+
+### Build models, sprites and VFX
+
+```bash
+uv run python gds.py blender-exec --recipe paladin_knight_npc -o ./assets/npcs --name paladin_knight --export-lod
+uv run python gds.py render-sprite ./assets/npcs/paladin_knight.glb -o ./assets/sprites --mode pixel_art --cell-size 64 --directions 4 --normals
+```
+
+With Blender 4.x installed, the first command builds the knight and a lower-detail model. The second renders four 64 × 64 views with matching normals. Open `assets/sprites/paladin_knight_pixel_art_preview.png` to inspect both rows.
+
+<details>
+<summary><strong>More recipes, voxel styling and Blender effects</strong></summary>
+
+```bash
+uv run python gds.py blender-exec --recipe abyss_demon_boss -o ./assets/monsters --name abyss_demon --export-lod
+uv run python gds.py blender-exec --recipe fortress_gatehouse_map -o ./assets/maps --name fortress_gatehouse
+uv run python gds.py blender-exec --recipe paladin_knight_npc --style voxel_craft -o ./assets/npcs --name paladin_voxel
+
+# Render Blender shader / pixel VFX sheets
+uv run python gds.py blender-vfx anime_slash -o ./assets/vfx --palette sakura
+uv run python gds.py blender-vfx pixel_explosion_4x4 -o ./assets/vfx --palette fire
+```
+
+</details>
+
+### Scaffold and audit a Roblox project
+
+```bash
+uv run python gds.py init-roblox -o ./my-game --name SunlitKeep --style medieval_fantasy --source cc0
+uv run python gds.py audit-roblox --project ./my-game
+```
 
 ## Visual Styles (14)
 

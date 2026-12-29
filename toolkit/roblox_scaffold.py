@@ -134,7 +134,7 @@ def init_roblox_project(
                 )
 
         generated["vfx"] = generate_vfx_pack(
-            target / "assets/vfx", size=texture_size, palette=resolved_palette
+            target / "assets/vfx", size=texture_size, palette=resolved_palette, style=style
         )
 
         for m in resolved_meshes:

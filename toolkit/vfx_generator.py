@@ -1,7 +1,6 @@
 """Procedural VFX texture & mip-padded flipbook generator for Roblox & 3D/2D engines.
 
-Supports 8 distinct palettes (`fire`, `arcane`, `frost`, `void`, `gold`, `poison`,
-`sakura`, `cyber`) and emits 12 transparent RGBA PNG assets ready for Roblox
+Supports 14 style profiles and 10 palettes and emits 12 transparent RGBA PNG assets ready for Roblox
 ParticleEmitter (`Grid4x4` FlipbookLayout), Beam, Trail, Decal, and custom MeshPart VFX:
   - fire_burst_4x4.png         : 16-frame domain-warped + Voronoi eroding flame flipbook
   - smoke_plume_4x4.png        : 16-frame billowing radial smoke flipbook (dark backing layer)
@@ -26,6 +25,7 @@ from typing import Any
 
 from PIL import Image
 
+from .style_profiles import get_style_profile
 from .noise import (
     blend_rgb,
     clamp01,
@@ -73,6 +73,32 @@ def _fire_ramp(heat: float, style: str = "fire") -> tuple[int, int, int]:
     return blend_rgb(mid, hot, (heat - 0.5) * 2.0)
 
 
+def _lightning_rows(inner: int, seed: int, phase: float) -> list[list[tuple[float, float, float]]]:
+    """Sample a connected bolt and tapering forks once per scanline, looping every turn."""
+    # Animate fixed knots rather than replacing the noise field on every frame.
+    knots = [
+        (0.16 * math.sin(i * i * 1.57 + i * 0.43 + seed) + 0.08 * math.sin(i * 5.18 + phase + seed)
+         + 0.11 * math.cos(i * 0.88 - phase)) * math.sin(math.pi * i / 18)
+        for i in range(19)
+    ]
+    rows = []
+    for y in range(inner):
+        pos = 18 * (y + 0.5) / inner
+        index = int(pos)
+        # Convert horizontal offsets to distances normal to steep bolt segments.
+        slope = 9 * (knots[index + 1] - knots[index])
+        row = [(lerp(knots[index], knots[index + 1], pos - index), 1.0, math.hypot(1, slope))]
+        for root, side in ((3, -1), (6, 1), (9, -1), (12, 1)):
+            t = (pos - root) / 5
+            if 0 <= t < 1:
+                reach = 0.55 + 0.12 * math.sin(phase * 2 + root)
+                bend = 0.07 * math.sin(15 * t) + 0.04 * math.sin(27 * t)
+                slope = 1.8 * (reach + 1.05 * math.cos(15 * t) + 1.08 * math.cos(27 * t))
+                row.append((knots[root] + side * (reach * t + bend), 0.8 * (1 - t * t), math.hypot(1, slope)))
+        rows.append(row)
+    return rows
+
+
 def _render_flipbook_4x4(
     kind: str,
     sheet_size: int = 512,
@@ -82,17 +108,23 @@ def _render_flipbook_4x4(
 ) -> Image.Image:
     """Render a 4x4 (16-frame) transparent RGBA flipbook with mip-safe transparent gutters."""
     cell = sheet_size // 4
-    inner = max(16, cell - pad_px * 2)
+    inner = cell - pad_px * 2
+    if inner < 1 or pad_px < 0:
+        raise ValueError("Flipbook padding must leave space inside each cell")
     sheet = Image.new("RGBA", (sheet_size, sheet_size), (0, 0, 0, 0))
 
     fbm_a = tileable_fbm(inner, base_freq=3, octaves=4, gain=0.55, seed=seed + 3)
     fbm_b = tileable_fbm(inner, base_freq=4, octaves=4, gain=0.52, seed=seed + 19)
     vor = tileable_voronoi(inner, cells_x=5, cells_y=5, seed=seed + 37, mode="inv_f1")
-    ridge = tileable_fbm(inner, base_freq=3, octaves=4, gain=0.55, seed=seed + 61, mode="ridge")
     warped = domain_warp_field(fbm_a, inner, fbm_b, vor, strength_px=inner * 0.24)
 
     for frame in range(16):
         t = frame / 15.0
+        if kind == "lightning_arc_4x4":
+            phase = math.tau * frame / 16
+            bolt_rows = _lightning_rows(inner, seed, phase)
+            pulse = 0.72 + 0.28 * max(0.0, math.cos(phase * 2)) ** 4
+            width = max(1.45 / inner, 0.032 * pulse)
         buf = bytearray(inner * inner * 4)
         scroll_y = int(round(t * inner * 0.85))
         scroll_x = int(round(t * inner * 0.35))
@@ -140,31 +172,34 @@ def _render_flipbook_4x4(
                         a = int(alpha * 230.0 + 0.5)
 
                 elif kind == "impact_burst_4x4":
-                    spikes = 0.5 + 0.5 * math.cos(ang * 8.0 + warped[si] * 3.0)
-                    core_rad = lerp(0.72, 0.12, smoothstep(0.0, 0.42, t))
-                    core = smoothstep(core_rad, 0.0, dist / (0.68 + 0.45 * spikes)) * (1.0 - smoothstep(0.18, 0.52, t))
-                    ring_r = lerp(0.18, 0.84, 1.0 - (1.0 - t) ** 3)
-                    ring_w = lerp(0.20, 0.06, t)
-                    ring = smoothstep(ring_w, 0.0, abs(dist - ring_r)) * (0.55 + 0.65 * warped[si])
-                    ring *= (1.0 - smoothstep(0.45, 1.0, t))
-                    field = clamp01(max(core * 1.25, ring))
-                    alpha = smoothstep(0.10, 0.26, field) * smoothstep(0.98, 0.84, dist)
+                    # A short, bright flash releases a thinning ring and persistent radial sparks.
+                    travel = 1 - (1 - t) ** 3
+                    spoke = 0.5 + 0.5 * math.cos(ang * 9 + seed)
+                    core = smoothstep(0.38 + 0.46 * spoke ** 6, 0, dist) * smoothstep(0.32, 0, t)
+                    radius = lerp(0.16, 0.84, travel) + 0.08 * (warped[row + x] - 0.5)
+                    thickness = max(1.6 / inner, lerp(0.14, 0.025, travel))
+                    ring = smoothstep(thickness, 0, abs(dist - radius)) * smoothstep(0.85, 0.22, t)
+                    speed = 0.82 + 0.18 * math.cos(ang * 5 + seed)
+                    tip = 0.22 + speed * 0.74 * (1 - (1 - t) ** 2)
+                    streak = smoothstep(0.24 - t * 0.16, 0, abs(dist - tip))
+                    sparks = streak * spoke ** 9 * smoothstep(1, 0.54, t)
+                    field = clamp01(max(core * 1.6, ring, sparks * 1.4))
+                    alpha = smoothstep(0.01, 0.52, field) * smoothstep(0.99, 0.92, dist)
                     if alpha > 0.01:
-                        r, g, b = _fire_ramp(clamp01(field * 1.1), palette)
+                        r, g, b = _fire_ramp(field, palette)
                         a = int(alpha * 255.0 + 0.5)
 
                 elif kind == "lightning_arc_4x4":
-                    jitter = (warped[((y + frame * 17) % inner) * inner + ((x + frame * 29) % inner)] - 0.5) * 0.42
-                    bolt_dist = abs(dx + jitter)
-                    main_bolt = smoothstep(0.14, 0.012, bolt_dist)
-                    branch = ridge[((y + frame * 13) % inner) * inner + ((x + frame * 11) % inner)] ** 2.2
-                    env = smoothstep(0.96, 0.72, abs(dy)) * smoothstep(0.94, 0.55, abs(dx))
-                    pulse = 1.0 - smoothstep(0.75, 1.0, t)
-                    field = clamp01((main_bolt + branch * 0.55 * smoothstep(0.65, 0.1, abs(dx))) * env * pulse)
-                    alpha = smoothstep(0.12, 0.30, field)
-                    if alpha > 0.01:
-                        r, g, b = _fire_ramp(clamp01(field * 1.2), "frost" if palette == "fire" else palette)
-                        a = int(alpha * 255.0 + 0.5)
+                    field = 0.0
+                    for center, strength, stretch in bolt_rows[y]:
+                        d = abs(dx - center)
+                        filament = smoothstep(width * strength * stretch, 0, d)
+                        halo = smoothstep(0.18 * strength, 0, d)
+                        field = max(field, strength * (filament + 0.46 * halo))
+                    field *= smoothstep(0.99, 0.83, abs(dy)) * pulse
+                    if field > 0.01:
+                        r, g, b = _fire_ramp(clamp01(field * 1.18), "frost" if palette == "fire" else palette)
+                        a = round(255 * smoothstep(0, 0.62, field))
 
                 elif kind == "anime_impact_frame_4x4":
                     # High-contrast shonen speed-spike starburst + crisp diamond flash
@@ -221,8 +256,10 @@ def _render_flipbook_4x4(
     return sheet
 
 
-def _render_slash_crescent(size: int = 512, seed: int = 91, palette: str = "fire") -> Image.Image:
+def _render_slash_crescent(size: int = 512, seed: int = 91, palette: str = "fire",
+                         form: tuple[str, int] = ("thorn", 6)) -> Image.Image:
     """Razor-edged sweeping sword-slash ribbon texture (U=sweep 0..1, V=inner 0 -> outer 1)."""
+    motif, count = form
     streaks = tileable_fbm(size, base_freq=2, octaves=4, gain=0.58, seed=seed, freq_y_scale=9.0)
     fine = tileable_fbm(size, base_freq=5, octaves=3, gain=0.55, seed=seed + 17, freq_y_scale=16.0)
     buf = bytearray(size * size * 4)
@@ -232,19 +269,26 @@ def _render_slash_crescent(size: int = 512, seed: int = 91, palette: str = "fire
         for x in range(size):
             u = (x + 0.5) / size
             i = row + x
-            arc_taper = (smoothstep(0.02, 0.52, u) ** 1.15) * (smoothstep(0.98, 0.72, u) ** 0.85)
-            crest_v = 0.88 - 0.14 * ((u - 0.65) / 0.65) ** 2
-            blade_thick = 0.035 + 0.085 * arc_taper
-            dv = crest_v - v
-            if dv < -0.05:
+            # Keep both tips transparent so the stroke can sit on a curved mesh.
+            taper = math.sin(math.pi * u) ** 0.8
+            crest = 0.86 - 0.39 * ((u - 0.58) / 0.58) ** 2
+            if motif == "prism":
+                crest = round(crest * 20) / 20
+            depth = crest - v
+            if depth < -0.08 or depth > 0.65 * taper:
                 continue
-            lead_edge = smoothstep(-0.045, 0.0, dv) * smoothstep(blade_thick * 1.15, 0.0, max(0.0, dv))
-            tail_depth = 0.10 + 0.62 * arc_taper
-            tail_env = smoothstep(-0.02, 0.02, dv) * smoothstep(tail_depth, 0.02, max(0.0, dv))
-            ribbon = clamp01(streaks[i] * 0.65 + fine[i] * 0.55 - 0.18)
-            tail = tail_env * (ribbon ** 1.35) * 1.25
-            field = clamp01((lead_edge * 1.25 + tail * 0.88) * (0.20 + 0.80 * arc_taper))
-            alpha = smoothstep(0.10, 0.28, field)
+            edge = abs(depth) / max(0.001, taper)
+            blade = smoothstep(0.065, 0.004, edge)
+            wake = depth / max(0.001, taper)
+            grain = streaks[i] * 0.65 + fine[i] * 0.35
+            trail = smoothstep(0.0, 0.06, wake) * smoothstep(0.58, 0.06, wake)
+            echo = smoothstep(0.025, 0.0, abs(wake - 0.13 - 0.18 * u))
+            if motif == "scope":
+                echo *= float((u * count * 2) % 1 < 0.7)
+            elif motif == "petal":
+                echo *= 0.5 + 0.5 * math.cos(u * count * math.tau)
+            field = max(blade, echo * 0.75, trail * smoothstep(0.32, 0.86, grain) * 0.74, 0.38 * math.exp(-edge * 12))
+            alpha = smoothstep(0.055, 0.20, taper) * smoothstep(0.02, 0.66, field)
             if alpha > 0.01:
                 r, g, b = _fire_ramp(clamp01(field * 1.18), palette)
                 p = i * 4
@@ -270,8 +314,10 @@ def _render_flame_scroll_tile(size: int = 512, seed: int = 113, palette: str = "
     return Image.frombytes("RGBA", (size, size), bytes(buf))
 
 
-def _render_shockwave_ring(size: int = 512, seed: int = 131, palette: str = "fire") -> Image.Image:
+def _render_shockwave_ring(size: int = 512, seed: int = 131, palette: str = "fire",
+                         form: tuple[str, int] = ("thorn", 6)) -> Image.Image:
     """Jagged radial ground shockwave ring with transparent inner/outer margins."""
+    motif, count = form
     noise = tileable_fbm(size, base_freq=6, octaves=4, gain=0.55, seed=seed)
     buf = bytearray(size * size * 4)
     for y in range(size):
@@ -281,10 +327,24 @@ def _render_shockwave_ring(size: int = 512, seed: int = 131, palette: str = "fir
             dx = ((x + 0.5) / size - 0.5) * 2.0
             dist = math.hypot(dx, dy)
             i = row + x
-            jagged_r = 0.72 + (noise[i] - 0.5) * 0.16
-            ring = smoothstep(0.20, 0.0, abs(dist - jagged_r)) * smoothstep(0.96, 0.84, dist)
-            field = clamp01(ring * (0.65 + 0.55 * noise[i]))
-            alpha = smoothstep(0.14, 0.34, field)
+            angle = math.atan2(dy, dx)
+            wave = math.cos(angle * count)
+            if motif == "prism":
+                dist *= math.cos((angle + math.pi / count) % (math.tau / count) - math.pi / count)
+                dist /= math.cos(math.pi / count)
+            limit = 0.72 + (noise[i] - 0.5) * 0.085
+            if motif == "petal":
+                limit += wave * 0.075
+            elif motif in ("burst", "thorn"):
+                limit += (0.5 + 0.5 * wave) ** 6 * 0.14
+            delta = limit - dist
+            front = smoothstep(0.065, 0.0, abs(delta))
+            echo = smoothstep(0.032, 0.0, abs(delta - 0.145)) * (0.45 + 0.35 * wave)
+            if motif == "scope":
+                front *= smoothstep(-0.96, -0.82, wave)
+            mist = smoothstep(-0.04, 0.04, delta) * smoothstep(0.32, 0.0, delta) * noise[i]
+            field = max(front, echo, mist)
+            alpha = smoothstep(0.035, 0.65, field)
             if alpha > 0.01:
                 r, g, b = _fire_ramp(clamp01(field * 1.15), palette)
                 p = i * 4
@@ -309,60 +369,76 @@ def _render_soft_spark(size: int = 128, palette: str = "fire") -> Image.Image:
     return Image.frombytes("RGBA", (size, size), bytes(buf))
 
 
-def _render_magic_rune_circle(size: int = 512, palette: str = "arcane") -> Image.Image:
-    """Crisp concentric geometric spell / domain casting circle with exact hexagram & tick glyphs."""
+# The motif controls the shape independently of the user's palette override.
+# Sector count sets the rhythm of the seal, shock front and trailing cuts.
+_EFFECT_FORMS = {
+    "realistic_industrial": ("scope", 4),
+    "anime_action": ("petal", 5),
+    "dark_fantasy": ("thorn", 7),
+    "cyberpunk_neon": ("scope", 6),
+    "stylized_adventure": ("petal", 6),
+    "lowpoly_vibrant": ("prism", 3),
+    "retro_psx_horror": ("thorn", 3),
+    "voxel_craft": ("prism", 4),
+    "mecha_scifi": ("scope", 8),
+    "cel_cartoon": ("burst", 5),
+    "pixel_3d_hd2d": ("burst", 4),
+    "medieval_fantasy": ("thorn", 8),
+    "mythic_eastern": ("petal", 8),
+    "desert_nomad": ("burst", 12),
+}
+
+
+def _render_magic_rune_circle(size: int = 512, palette: str = "arcane",
+                              form: tuple[str, int] = ("thorn", 6)) -> Image.Image:
+    """Fold polar coordinates into a single engraved sector, repeated around the seal."""
+    motif, count = form
+    half = math.pi / count
+    stroke = max(0.012, 1.2 / size)
     buf = bytearray(size * size * 4)
-
-    # Precompute exact 6-point hexagram line segments inscribed cleanly on radius 0.72
-    r_hex = 0.72
-    verts = [(math.cos(k * math.pi / 3.0) * r_hex, math.sin(k * math.pi / 3.0) * r_hex) for k in range(6)]
-    segments = [
-        (verts[0], verts[2]), (verts[2], verts[4]), (verts[4], verts[0]),
-        (verts[1], verts[3]), (verts[3], verts[5]), (verts[5], verts[1]),
-    ]
-
-    def _seg_dist(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
-        abx, aby = bx - ax, by - ay
-        denom = abx * abx + aby * aby
-        t = clamp01(((px - ax) * abx + (py - ay) * aby) / denom)
-        return math.hypot(px - (ax + abx * t), py - (ay + aby * t))
-
     for y in range(size):
-        dy = ((y + 0.5) / size - 0.5) * 2.0
-        row = y * size
+        dy = (2 * y + 1) / size - 1
         for x in range(size):
-            dx = ((x + 0.5) / size - 0.5) * 2.0
-            dist = math.hypot(dx, dy)
-            if dist > 0.98:
+            dx = (2 * x + 1) / size - 1
+            radius = math.hypot(dx, dy)
+            if radius > 0.98:
                 continue
-            ang = math.atan2(dy, dx)
-
-            outer_r = smoothstep(0.034, 0.008, abs(dist - 0.90))
-            mid_r = smoothstep(0.026, 0.006, abs(dist - 0.72))
-            inner_r = smoothstep(0.024, 0.006, abs(dist - 0.36))
-
-            # Rune band ticks between 0.74 and 0.88
-            tick_ring = smoothstep(0.73, 0.76, dist) * smoothstep(0.89, 0.86, dist)
-            ticks = tick_ring * smoothstep(0.15, 0.55, math.sin(ang * 24.0)) * (0.55 + 0.45 * math.cos(ang * 6.0))
-
-            # Exact inscribed 6-point hexagram (vertices kiss the 6 orbital nodes cleanly)
-            hex_d = min(_seg_dist(dx, dy, a[0], a[1], b[0], b[1]) for a, b in segments)
-            star = smoothstep(0.024, 0.006, hex_d)
-
-            # 6 orbital corner nodes centered on vertices
-            node_d = min(math.hypot(dx - vx, dy - vy) for vx, vy in verts)
-            nodes = smoothstep(0.068, 0.022, node_d)
-
-            # Soft glowing mystic core + delicate inner crosshair
-            core_ring = smoothstep(0.020, 0.005, abs(dist - 0.16))
-            core_glow = smoothstep(0.34, 0.0, dist) * 0.45
-
-            field = clamp01(max(outer_r, mid_r * 0.95, inner_r * 0.9, core_ring * 0.85, ticks * 0.85, star * 0.95, nodes, core_glow))
-            alpha = smoothstep(0.06, 0.22, field) * smoothstep(0.98, 0.92, dist)
-            if alpha > 0.01:
-                r, g, b = _fire_ramp(clamp01(field * 1.15), palette)
-                p = (row + x) * 4
-                buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = r, g, b, int(alpha * 255.0 + 0.5)
+            angle = math.atan2(dx, -dy)
+            sector = abs((angle + half) % (2 * half) - half)
+            u, v = radius * math.cos(sector), radius * math.sin(sector)
+            phase = sector / half
+            # Outer broken arcs, engraved graduations and a diamond at each joint.
+            rim = abs(radius - 0.90) if phase > 0.12 else 1.0
+            tick = abs(radius - 0.805) if math.cos(angle * count * 8) > 0.68 else 1.0
+            gem = abs(abs(u - 0.86) + v - 0.077) * 0.71
+            band = min(rim, gem, abs(radius - 0.735), max(0, tick - 0.018))
+            if motif == "scope":
+                # Range brackets and concentric interrupted traces.
+                line = min(max(abs(u - 0.52), v - 0.13),
+                           max(abs(v - 0.13), abs(u - 0.46) - 0.06),
+                           abs(radius - 0.62) if phase < 0.68 else 1.0,
+                           max(v, abs(u - 0.31) - 0.10))
+            elif motif == "petal":
+                # Overlapping pointed petals, each with a narrow central vein.
+                petal = math.hypot(u - 0.42, v + 0.16) - 0.315
+                line = min(abs(petal), max(v, abs(u - 0.365) - 0.12))
+            elif motif == "prism":
+                line = min(abs(u - 0.67 * math.cos(half)),
+                           abs(radius * math.cos(half - sector) - 0.46 * math.cos(half)))
+            elif motif == "burst":
+                line = min(abs(radius - (0.69 - phase * 0.40)) * 0.52,
+                           max(v, abs(u - 0.34) - 0.105))
+            else:
+                line = min(abs(v + abs(u - 0.435) * 0.52 - 0.145),
+                           abs(radius * math.cos(half - sector) - 0.30))
+            d = min(line, band, abs(radius - 0.16), max(0, radius - 0.055))
+            ink = smoothstep(stroke * 1.6, stroke * 0.35, d)
+            glow = math.exp(-d * 32)
+            alpha = max(ink, glow * 0.64) * smoothstep(0.98, 0.94, radius)
+            if alpha > 0.005:
+                heat = clamp01(0.48 * glow + ink * (0.33 if band < line else 0.62))
+                i = (y * size + x) * 4
+                buf[i:i + 4] = bytes((*_fire_ramp(heat, palette), round(alpha * 255)))
     return Image.frombytes("RGBA", (size, size), bytes(buf))
 
 
@@ -390,9 +466,14 @@ def generate_vfx_pack(
     out_dir: Path,
     size: int = 512,
     seed: int = 77,
-    palette: str = "fire",
+    palette: str | None = None,
+    style: str | None = None,
 ) -> dict[str, Any]:
     """Generate a full 12-asset Roblox-ready VFX flipbook, rune & texture pack with manifest."""
+    profile = get_style_profile(style) if style is not None else None
+    if palette is None:
+        palette = profile["vfx_palette"] if profile else "fire"
+    form = _EFFECT_FORMS[style] if style is not None else ("thorn", 6)
     if palette not in VFX_PALETTES:
         raise ValueError(f"Unknown VFX palette {palette!r}. Choose from: {', '.join(sorted(VFX_PALETTES))}")
     out_dir = Path(out_dir)
@@ -414,11 +495,11 @@ def generate_vfx_pack(
         outputs[fb_name] = path
 
     single_builders = {
-        "slash_crescent": lambda: _render_slash_crescent(size=size, seed=seed + 9, palette=palette),
+        "slash_crescent": lambda: _render_slash_crescent(size=size, form=form, seed=seed + 9, palette=palette),
         "flame_scroll_tile": lambda: _render_flame_scroll_tile(size=size, seed=seed + 19, palette=palette),
-        "shockwave_ring": lambda: _render_shockwave_ring(size=size, seed=seed + 29, palette=palette),
+        "shockwave_ring": lambda: _render_shockwave_ring(size=size, form=form, seed=seed + 29, palette=palette),
         "soft_spark": lambda: _render_soft_spark(size=min(128, size), palette=palette),
-        "magic_rune_circle": lambda: _render_magic_rune_circle(size=size, palette=palette),
+        "magic_rune_circle": lambda: _render_magic_rune_circle(size=size, form=form, palette=palette),
         "caustic_energy_tile": lambda: _render_caustic_energy_tile(size=size, seed=seed + 43, palette=palette),
     }
     for name, fn in single_builders.items():
@@ -427,6 +508,7 @@ def generate_vfx_pack(
         outputs[name] = path
 
     manifest = {
+        **({"style": style} if style else {}),
         "palette": palette,
         "size": size,
         "flipbook_grid": "4x4",

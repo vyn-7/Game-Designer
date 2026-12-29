@@ -163,7 +163,7 @@ TOOLS: list[dict[str, Any]] = [
                 "mesh_path": {"type": "string", "description": "Input mesh for render_preview, render_sprite, or optimize_roblox."},
                 "out_dir": {"type": "string"},
                 "asset_name": {"type": "string", "default": "custom_asset"},
-                "style": {"type": "string", "enum": sorted(STYLE_PROFILES), "description": "Optional auto-stylize pipeline for run_script (e.g. voxel_craft, anime_action, cel_cartoon, lowpoly_vibrant, retro_psx_horror)."},
+                "style": {"type": "string", "enum": sorted(STYLE_PROFILES), "description": "Preview lighting for render_preview and auto-stylize pipeline for run_script (e.g. voxel_craft, anime_action, cel_cartoon, lowpoly_vibrant, retro_psx_horror)."},
                 "role": {"type": "string", "enum": ["prop", "npc", "monster", "map_chunk", "hero"], "default": "hero"},
                 "export_lod": {"type": "boolean", "default": False, "description": "Also export a 30%-tri *_lod1.glb for distance LOD performance."},
                 "sprite_mode": {"type": "string", "enum": list(SPRITE_MODES), "default": "pixel_art"},
@@ -186,7 +186,8 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "action": {"type": "string", "enum": ["render_blender_vfx", "gen_flipbook_pack"]},
                 "preset": {"type": "string", "enum": sorted(BLENDER_VFX_PRESETS), "description": "For action='render_blender_vfx'."},
-                "palette": {"type": "string", "enum": sorted(VFX_PALETTES), "default": "fire"},
+                "style": {"type": "string", "enum": sorted(STYLE_PROFILES), "description": "Default palette and, for gen_flipbook_pack, spell, slash and shockwave shapes."},
+                "palette": {"type": "string", "enum": sorted(VFX_PALETTES), "description": "Overrides the style palette. Defaults to fire without a style."},
                 "out_dir": {"type": "string"},
                 "size": {"type": "integer", "default": 512},
             },
@@ -443,6 +444,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 out_png,
                 label=args.get("asset_name"),
                 closeup=bool(args.get("closeup", False)),
+                style=args.get("style"),
             )
             return r, (out_png if out_png.is_file() else None)
         if act == "render_sprite":
@@ -468,17 +470,18 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
 
     if name == "forge_vfx":
         act = args["action"]
+        style = args.get("style")
         if act == "render_blender_vfx":
             r = render_blender_vfx(
                 args["preset"], Path(args["out_dir"]),
-                palette=args.get("palette", "fire"),
+                palette=args.get("palette", STYLE_PROFILES[style]["vfx_palette"] if style else "fire"),
                 size=int(args.get("size", 512)),
             )
             return r, _find_preview_path(r)
         if act == "gen_flipbook_pack":
             out = Path(args["out_dir"])
-            r = generate_vfx_pack(out, size=int(args.get("size", 512)), palette=args.get("palette", "fire"))
-            sample = out / "fire_burst_4x4.png"
+            r = generate_vfx_pack(out, size=int(args.get("size", 512)), palette=args.get("palette"), style=style)
+            sample = out / ("magic_rune_circle.png" if style else "fire_burst_4x4.png")
             return r, (sample if sample.is_file() else None)
         raise ValueError(f"Unknown forge_vfx action: {act}")
 

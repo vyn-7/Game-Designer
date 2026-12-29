@@ -281,3 +281,14 @@ def test_vehicle_art_is_distinct_from_game_rules_and_infrastructure():
                   "Create a message bus", "Train a model", "Fix vehicle input delay",
                   "Configure a firewall rule for server traffic"):
         assert "art-direction-readability" not in ids(ss.select_skills({"query": query})), query
+
+
+def test_paths_from_another_project(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert ss.main(["--paths", "--query", "Design a core loop with a meaningful choice every turn"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        str(ss.ROOT / "skills/game-design-router/SKILL.md"),
+        str(ss.ROOT / "skills/core-loop-design/SKILL.md"),
+    ]
+    assert ss.main(["--paths", "--query", ""]) == 0
+    assert capsys.readouterr().out.splitlines() == [str(ss.ROOT / "skills/game-design-router/SKILL.md")]

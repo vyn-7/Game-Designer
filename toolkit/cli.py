@@ -282,9 +282,10 @@ def cmd_kitbash(args: argparse.Namespace) -> int:
 
 
 def cmd_blender_vfx(args: argparse.Namespace) -> int:
+    palette = args.palette or (get_style_profile(args.style)["vfx_palette"] if args.style else "fire")
     presets = sorted(BLENDER_VFX_PRESETS) if args.preset == "all" else [args.preset]
     results = [
-        render_blender_vfx(p, Path(args.out), palette=args.palette, size=args.size)
+        render_blender_vfx(p, Path(args.out), palette=palette, size=args.size)
         for p in presets
     ]
     _print_json(results[0] if len(results) == 1 else results)
@@ -311,7 +312,7 @@ def cmd_sculpt_mesh(args: argparse.Namespace) -> int:
 
 def cmd_render_preview(args: argparse.Namespace) -> int:
     res = render_mesh_preview(
-        Path(args.mesh), Path(args.out), resolution=args.resolution, label=args.label, closeup=args.closeup
+        Path(args.mesh), Path(args.out), resolution=args.resolution, label=args.label, closeup=args.closeup, style=args.style
     )
     _print_json(res)
     return 0 if res.get("ok") else 1
@@ -351,7 +352,7 @@ def cmd_gen_pbr(args: argparse.Namespace) -> int:
 
 
 def cmd_gen_vfx(args: argparse.Namespace) -> int:
-    res = generate_vfx_pack(out_dir=Path(args.out), size=args.size, seed=args.seed, palette=args.palette)
+    res = generate_vfx_pack(out_dir=Path(args.out), size=args.size, seed=args.seed, palette=args.palette, style=args.style)
     _print_json(res)
     return 0
 
@@ -531,7 +532,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_bv = sub.add_parser("blender-vfx", help="Render real 3D Blender EEVEE Next Shader + Optical Bloom VFX sprites & 4x4 flipbooks.")
     p_bv.add_argument("preset", choices=["all", *sorted(BLENDER_VFX_PRESETS)])
     p_bv.add_argument("-o", "--out", required=True)
-    p_bv.add_argument("--palette", choices=sorted(VFX_PALETTES), default="fire")
+    p_bv.add_argument("--style", choices=sorted(STYLE_PROFILES), help="Use the profile palette.")
+    p_bv.add_argument("--palette", choices=sorted(VFX_PALETTES), help="Override the profile palette.")
     p_bv.add_argument("--size", type=int, default=512)
     p_bv.set_defaults(func=cmd_blender_vfx)
 
@@ -551,6 +553,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rp.add_argument("mesh")
     p_rp.add_argument("-o", "--out", required=True)
     p_rp.add_argument("--resolution", type=int, default=512)
+    p_rp.add_argument("--style", choices=sorted(STYLE_PROFILES), help="Light the preview using the profile studio rig.")
     p_rp.add_argument("--label", default=None)
     p_rp.add_argument("--closeup", action="store_true", help="Include center Detail / Head & Seam Close-Up panel (1536x512).")
     p_rp.set_defaults(func=cmd_render_preview)
@@ -577,7 +580,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_vfx.add_argument("-o", "--out", required=True)
     p_vfx.add_argument("--size", type=int, default=512)
     p_vfx.add_argument("--seed", type=int, default=77)
-    p_vfx.add_argument("--palette", choices=sorted(VFX_PALETTES), default="fire")
+    p_vfx.add_argument("--style", choices=sorted(STYLE_PROFILES), help="Set spell, slash and shockwave motifs and default palette.")
+    p_vfx.add_argument("--palette", choices=sorted(VFX_PALETTES), help="Override the style palette (default without a style: fire).")
     p_vfx.set_defaults(func=cmd_gen_vfx)
 
     style_mesh_choices = ["all", *[f"style:{s}" for s in sorted(STYLE_PROFILES)], *sorted(MESH_PRESETS)]

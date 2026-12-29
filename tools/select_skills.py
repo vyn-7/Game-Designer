@@ -182,7 +182,9 @@ def main(argv=None):
     ap.add_argument("--defects", default="", help="comma-separated defect tags")
     ap.add_argument("--query", default="")
     ap.add_argument("--max-skills", type=int, default=None)
-    ap.add_argument("--explain", action="store_true", help="show skipped candidates and scores")
+    output = ap.add_mutually_exclusive_group()
+    output.add_argument("--paths", action="store_true", help="Print absolute paths to the router and selected skills, one per line")
+    output.add_argument("--explain", action="store_true", help="show skipped candidates and scores")
     args = ap.parse_args(argv)
 
     if args.task_json:
@@ -192,7 +194,17 @@ def main(argv=None):
                 "platform": args.platform,
                 "defects": [d for d in args.defects.split(",") if d.strip()],
                 "query": args.query}
-    result = select_skills(task, max_skills=args.max_skills)
+    catalog = load_catalog()
+    result = select_skills(task, catalog=catalog, max_skills=args.max_skills)
+    if args.paths:
+        paths = {s["id"]: ROOT / s["path"] for s in catalog["skills"]}
+        files = [ROOT / "skills" / result["entry_skill"] / "SKILL.md"]
+        files.extend(paths[s["id"]] for s in result["selected"])
+        for path in files:
+            if not path.is_file():
+                ap.error(f"Missing skill file: {path}")
+        print(*files, sep="\n")
+        return 0
     if not args.explain:
         result.pop("skipped_higher_scoring", None)
     print(json.dumps(result, indent=2))
