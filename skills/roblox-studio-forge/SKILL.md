@@ -11,7 +11,7 @@ metadata:
 
 # Roblox Studio Asset, Rigged Character, Blender & VFX Forge
 
-Do **not** ship crude primitive boxes, smooth untextured plastic shapes, or raw `Part`s. **Zero external API keys are required:** your own AI harness drives **real Mixamo-rigged 3D characters & monsters (OpenGame 2,375 models + 168 animations), CC0 studio libraries (Quaternius 1,545 `.glb` models, Poly Haven, ambientCG), realistic Blender 4.5 `forge_bpy` (glTF-packable PBR, Voxel-Remesh organic welding, Cycles CPU AO, BVH floating-part auditing), Blender optical-bloom/pixel VFX, `--!strict` Luau/Rojo 7.7.1+ kits across 14 styles, and deterministic audits** through the 6-tool `game-designer-forge` MCP server (or `gds.py`).
+Do **not** ship crude primitive boxes, smooth untextured plastic shapes, or raw `Part`s. **Zero external API keys are required:** your own AI harness drives **real Mixamo-rigged 3D characters & monsters (OpenGame 2,375 models + 168 animations), CC0 studio libraries (Quaternius 1,545 `.glb` models, Poly Haven, ambientCG), realistic Blender 4.5 `forge_bpy` (glTF-packable PBR, Voxel-Remesh organic welding, Cycles CPU AO, BVH floating-part auditing), Blender optical-bloom/pixel VFX, `--!strict` Luau/Rojo 7.7.1+ kits across 14 styles, and deterministic audits** through the 6-tool `game-forge` MCP server (or `gds.py`).
 
 ## Asset quality waterfall (zero API keys — always prefer highest tier)
 
@@ -34,7 +34,7 @@ Use whenever creating or upgrading Roblox Studio environments, rigged NPCs, mons
 
 ## Workflow
 
-Prefer the 6 consolidated `game-designer-forge` MCP tools (`forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`); otherwise run `uv run python <repo>/gds.py ...` (resolve `gds.py` at `../../gds.py`).
+Prefer the 6 consolidated `game-forge` MCP tools (`forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`); otherwise run `uv run python <repo>/gds.py ...` (resolve `gds.py` at `../../gds.py`).
 
 1. **Check local capabilities and scaffold the Rojo 7.7.1+ kit.**
    - Call `forge_project(action="doctor")` and `list_styles` to inspect all 14 styles, OpenGame/Quaternius/Poly Haven libraries, and perf budgets.

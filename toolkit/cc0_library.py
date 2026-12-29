@@ -24,8 +24,8 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 from .blender_forge import convert_gltf_to_roblox_glb, render_mesh_preview
 from .noise import pack_orm_image
 
-USER_AGENT = "GameDesignerSkills/0.6 (+https://github.com/vyn-7/Game-Designer-Skills)"
-CACHE_DIR = Path.home() / ".cache" / "game-designer-forge" / "cc0"
+USER_AGENT = "GameForge/0.7 (+https://github.com/vyn-7/game-forge)"
+CACHE_DIR = Path.home() / ".cache" / "game-forge" / "cc0"
 
 # Verified real Poly Haven CC0 studio assets curated for all 14 visual styles.
 STYLE_CC0_CURATION: dict[str, dict[str, Any]] = {

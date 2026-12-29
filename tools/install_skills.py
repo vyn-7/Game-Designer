@@ -1,5 +1,5 @@
 """Link this checkout's skill directories into a local agent's personal library
-and optionally print the ready-to-paste MCP server config for game-designer-forge.
+and optionally print the ready-to-paste MCP server config for game-forge.
 """
 
 import argparse
@@ -35,7 +35,7 @@ def destinations():
 def mcp_config_snippet() -> dict:
     return {
         "mcpServers": {
-            "game-designer-forge": {
+            "game-forge": {
                 "command": "uv",
                 "args": ["run", "--project", str(ROOT), "python", str(ROOT / "mcp/roblox_forge_mcp.py")],
             }
@@ -45,8 +45,8 @@ def mcp_config_snippet() -> dict:
 
 def agent_rules_snippet() -> str:
     return (
-        "## Game Designer Forge (Zero-API-Key Rigged 3D Characters, CC0, Blender PBR/AO, VFX & Roblox Rules)\n"
-        "- For any 3D NPC, monster, prop, map, PBR texture, 2D sprite sheet, VFX flipbook, or Roblox Studio task, prefer the 6 `game-designer-forge` MCP tools (`forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`) or `uv run python gds.py ...`.\n"
+        "## Game Forge (Zero-API-Key 3D Characters, CC0, Blender PBR/AO, VFX & Roblox Rules)\n"
+        "- For any 3D NPC, monster, prop, map, PBR texture, 2D sprite sheet, VFX flipbook, or Roblox Studio task, prefer the 6 `game-forge` MCP tools (`forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`) or `uv run python gds.py ...`.\n"
         "- For realistic/AAA NPCs, knights, bosses & monsters, pull real Mixamo-rigged OpenGame characters (`forge_cc0(action='search_characters'|'fetch_character')`) and Quaternius/Poly Haven/ambientCG CC0 assets BEFORE scripting from scratch.\n"
         "- For custom Blender `forge_bpy` builds, ALWAYS use real glTF-packable PBR textures (`forge.pbr_mat(...)`), fuse organic monsters with `forge.weld_organic(...)`, bake Cycles AO (`forge.bake_ao_vertex_dirt()`), and require `geometry_audit.floating_parts == []`.\n"
         "- Visually critique EVERY inline 3-panel close-up 3D beauty render (`Hero | Head & Seam Close-Up | Reverse`) and VFX preview; fix misaligned hats, floating armor/limbs, or flat surfaces before handoff.\n"
@@ -61,7 +61,7 @@ def main(argv=None):
     parser.add_argument(
         "--print-mcp",
         action="store_true",
-        help="Print JSON MCP server configuration for game-designer-forge and exit if no agent is given.",
+        help="Print JSON MCP server configuration for game-forge and exit if no agent is given.",
     )
     parser.add_argument(
         "--print-rules",

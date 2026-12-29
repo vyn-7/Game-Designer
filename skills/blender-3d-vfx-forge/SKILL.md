@@ -24,7 +24,7 @@ Use for realistic or stylized **3D NPCs, monsters, bosses, weapons/objects, modu
 
 ## Workflow
 
-Prefer the 6 `game-designer-forge` MCP tools (`forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`); otherwise run `uv run python <repo>/gds.py ...`.
+Prefer the 6 `game-forge` MCP tools (`forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`); otherwise run `uv run python <repo>/gds.py ...`.
 
 1. **Pull real artist-sculpted rigged characters & CC0 kits first (never fake realism with primitive stacks).**
    - For realistic/AAA NPCs, knights, monsters & bosses, search **OpenGame Character DB** (2,375 Mixamo-rigged characters + 168 animations across 15 styles) via `forge_cc0(action="search_characters")` -> `fetch_character` (auto-decimated with UV-seam preservation `<=9,500` tris + 3-panel close-up preview).

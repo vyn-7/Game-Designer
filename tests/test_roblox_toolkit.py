@@ -379,7 +379,7 @@ def test_cli_gds_doctor_recipes_and_installer_rules():
         [sys.executable, str(ROOT / "tools/install_skills.py"), "--print-rules"],
         capture_output=True, text=True, check=True,
     )
-    assert "game-designer-forge" in proc_rules.stdout and "pbr_mat" in proc_rules.stdout
+    assert "game-forge" in proc_rules.stdout and "pbr_mat" in proc_rules.stdout
 
 
 def test_mcp_server_v07_6_tools_instructions_resources_prompts_and_inline_image(tmp_path: Path):
@@ -412,6 +412,7 @@ def test_mcp_server_v07_6_tools_instructions_resources_prompts_and_inline_image(
     assert len(responses) == 8
 
     init_res = responses[0]["result"]
+    assert init_res["serverInfo"]["name"] == "game-forge"
     assert init_res["serverInfo"]["version"] == "0.7.0"
     assert "search_characters" in init_res["instructions"] and "pbr_mat" in init_res["instructions"]
     assert {"tools", "resources", "prompts"} <= set(init_res["capabilities"])

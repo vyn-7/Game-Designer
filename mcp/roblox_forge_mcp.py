@@ -67,7 +67,7 @@ from toolkit.sprite_forge import SPRITE_MODES, render_sprite_sheet
 from toolkit.style_profiles import STYLE_PROFILES
 from toolkit.vfx_generator import VFX_PALETTES, generate_vfx_pack
 
-SERVER_INFO = {"name": "game-designer-forge", "version": "0.7.0"}
+SERVER_INFO = {"name": "game-forge", "version": "0.7.0"}
 PROTOCOL_VERSION = "2024-11-05"
 
 SERVER_INSTRUCTIONS = (
@@ -594,7 +594,7 @@ def get_prompt(name: str, args: dict[str, Any]) -> dict[str, Any]:
                     "content": {
                         "type": "text",
                         "text": (
-                            f"Build a studio-grade 3D {cat} ({desc}) in style `{style}` using `game-designer-forge` MCP:\n"
+                            f"Build a studio-grade 3D {cat} ({desc}) in style `{style}` using `game-forge` MCP:\n"
                             f"1. Call `forge_recipe(action='list', category='{cat}')` and read `forge://api/forge_bpy` + `forge://styles/catalog`.\n"
                             "2. Author a detailed anatomical/architectural `forge_bpy` script (primary mass + secondary silhouette extensions + clean joins) and run `forge_blender(action='run_script', style=..., role=..., export_lod=True)`.\n"
                             "3. CRITIQUE THE RETURNED 2-ANGLE 3D RENDER IMAGE: fix any floating parts, blocky limbs, clipped silhouettes, or material_slots > budget and re-run at least once.\n"

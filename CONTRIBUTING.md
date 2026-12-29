@@ -1,4 +1,4 @@
-# Contributing to Game Designer Skills
+# Contributing to Game Forge
 
 Thank you for considering a contribution. Keep changes small, verifiable, and consistent with
 the conventions below. If a claim cannot be checked, say so in the change instead of overstating it.
@@ -8,8 +8,8 @@ the conventions below. If a claim cannot be checked, say so in the change instea
 Requirements: Python 3.11 or later, Git.
 
 ```bash
-git clone https://github.com/vyn-7/game-designer-skills.git
-cd game-designer-skills
+git clone https://github.com/vyn-7/game-forge.git
+cd game-forge
 pip install pyyaml pytest pillow
 # or, with uv: uv run --with pytest --with pyyaml --with pillow python -m pytest tests/ -q
 ```
@@ -90,12 +90,14 @@ Write a short imperative summary stating what changed and why, for example:
 
 ## Repository topics
 
-GitHub topics are repository metadata, not README content. Suggested topics for the GitHub
-repository page: `game-design`, `ai-agents`, `agent-skills`, `game-development`, `benchmark`,
-`evaluation`, `level-design`, `procedural-generation`, `llm-agents`, `research`.
+GitHub topics are repository metadata, not README content. Core topics for the GitHub
+repository page: `game-forge`, `game-development`, `roblox`, `roblox-studio`, `blender`,
+`mcp-server`, `ai-agents`, `3d-assets`, `vfx`, `pbr-textures`, `sprite-generator`, `luau`,
+`rojo`, `cc0`, `game-design`, `agent-skills`.
 
-After the GitHub repository exists, set them with:
+Set or update them with:
 
 ```bash
-gh repo edit --add-topic game-design,ai-agents,agent-skills,game-development,benchmark,evaluation,level-design,procedural-generation,llm-agents,research
+gh repo edit vyn-7/game-forge --add-topic game-forge,game-development,roblox,roblox-studio,blender,mcp-server,ai-agents,3d-assets,vfx,pbr-textures,sprite-generator,luau,rojo,cc0,game-design,agent-skills
+```
 ```

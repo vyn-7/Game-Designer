@@ -29,9 +29,9 @@ from typing import Any
 
 from .blender_forge import convert_gltf_to_roblox_glb, render_mesh_preview
 
-USER_AGENT = "GameDesignerSkills/0.7 (+https://github.com/vyn-7/Game-Designer-Skills)"
-OPENGAME_CACHE = Path.home() / ".cache" / "game-designer-forge" / "opengame"
-QUATERNIUS_CACHE = Path.home() / ".cache" / "game-designer-forge" / "quaternius"
+USER_AGENT = "GameForge/0.7 (+https://github.com/vyn-7/game-forge)"
+OPENGAME_CACHE = Path.home() / ".cache" / "game-forge" / "opengame"
+QUATERNIUS_CACHE = Path.home() / ".cache" / "game-forge" / "quaternius"
 
 OPENGAME_CATALOG_URL = "https://characters.opengame.io/catalogue.json"
 QUATERNIUS_TREE_URL = "https://api.github.com/repos/trebeljahr/quaternius-showcase/git/trees/main?recursive=1"

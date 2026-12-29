@@ -139,13 +139,13 @@ def pbr_mat(
 ):
     """Create a REAL glTF-packable PBR material backed by cached 512x512 albedo/normal/roughness/metalness PNGs.
 
-    Works 100% offline with zero external API keys (cached in ~/.cache/game-designer-forge/pbr_cache).
+    Works 100% offline with zero external API keys (cached in ~/.cache/game-forge/pbr_cache).
     Supports all 32 presets including `forged_damascus_steel`, `woven_crimson_cloth`,
     `worn_brown_leather`, `obsidian_dragon_scales`, `carved_bone_horn`, `woven_bamboo_straw`,
     `glazed_pagoda_tile`, `stone_masonry`, `aged_timber`, `aged_brass`, etc.
     """
     tint_tag = (tint_hex or "base").lstrip("#").lower()
-    cache_dir = Path.home() / ".cache" / "game-designer-forge" / "pbr_cache" / f"{preset}_{size}_{seed}_{tint_tag}"
+    cache_dir = Path.home() / ".cache" / "game-forge" / "pbr_cache" / f"{preset}_{size}_{seed}_{tint_tag}"
     if not (cache_dir / "albedo.png").is_file() or not (cache_dir / "normal.png").is_file():
         try:
             from toolkit.pbr_generator import generate_pbr_pack
