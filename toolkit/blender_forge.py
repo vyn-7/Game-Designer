@@ -1,0 +1,957 @@
+"""Real Blender 4.5 studio sculpting, glTF->Roblox GLB packing, and 3D beauty rendering engine.
+
+Replaces crude pure-Python geometry with authentic Blender bmesh/curve/modifier modeling:
+  - Smooth parabolic Bezier-swept Myojin Torii shrine gates (no stepped blocks!)
+  - Sculpted stone-and-iron temple fire braziers with 3D rock displacement & forged legs
+  - Handcrafted stylized evergreen pine trees with curved bough whorls & flared roots
+  - Faceted, outward-normal beveled RPG crystal clusters on Voronoi-displaced rock bases
+  - Concave-fluted gothic temple columns with authentic Attic torus-scotia moldings
+  - Cyberpunk armored holographic pylons with floating projector collars & recessed cores
+  - Smooth volumetric VFX meshes (slash_arc, double_slash_x, aura_pillar, fire_cone,
+    fresnel_dome, shockwave_ring) with continuous sweep UVs
+  - Universal `render_mesh_preview()` 2-angle EEVEE Next beauty turntable renderer
+  - Universal `convert_gltf_to_roblox_glb()` packer + automatic Roblox 10k-tri LOD limiter
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from .blender_bridge import find_blender
+
+BLENDER_SCULPT_PRESETS: dict[str, str] = {
+    "torii_gate": "Smooth Bezier-swept Myojin shrine Torii gate with upturned kasagi roof, stone plinths, collar rings, mortised nuki beam, wedges, and central plaque",
+    "stone_brazier": "Sculpted dark-fantasy temple fire brazier with stepped octagonal base, 4 forged-iron buttress legs, Voronoi-chipped stone basin, and glowing ember cavity",
+    "stylized_pine_tree": "Handcrafted stylized pine tree with curved rooted trunk and 40+ overlapping beveled bough clusters arranged in natural golden-angle whorls",
+    "crystal_cluster": "11 beveled asymmetrical hexagonal quartz spires with clean outward normals bursting from a 3D displaced mossy rock bed",
+    "gothic_pillar": "16-flute concave-carved temple column with stepped plinth, Attic torus-scotia molding, sculpted capital, and chipped stone weathering",
+    "holo_pylon": "Cyberpunk armored hexagonal beacon spire with 4 angled cooling fins, recessed energy core, twin floating projector rings, and antenna",
+    "slash_arc": "Smooth high-res swept tapered melee slash ribbon with continuous 0..1 sweep UVs",
+    "double_slash_x": "Crossed twin smooth curved anime X-slash ribbons at +/-32 degrees",
+    "fire_cone": "Smooth twisted volumetric flame/tornado shell with continuous wrap UVs",
+    "aura_pillar": "Tall fluted swirling vertical energy cylinder for powerups and domain expansions",
+    "fresnel_dome": "Smooth UV-mapped hemisphere energy shield / nova dome",
+    "shockwave_ring": "Smooth cupped annular ground impact wave ring",
+}
+
+
+def _run_blender_script(script_code: str, timeout_sec: int = 120) -> tuple[bool, str, str]:
+    exe = find_blender()
+    if not exe:
+        return False, "", "Blender binary not found on PATH or ~/.local/bin/blender"
+    with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as tf:
+        tf.write(script_code)
+        script_path = Path(tf.name)
+    try:
+        proc = subprocess.run(
+            [exe, "--background", "--factory-startup", "--python", str(script_path)],
+            capture_output=True,
+            text=True,
+            timeout=timeout_sec,
+            check=False,
+        )
+        return proc.returncode == 0, proc.stdout, proc.stderr
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, "", str(exc)
+    finally:
+        script_path.unlink(missing_ok=True)
+
+
+def _extract_json_marker(stdout: str, marker: str = "FORGE_JSON:") -> dict[str, Any] | None:
+    for line in reversed(stdout.splitlines()):
+        if line.startswith(marker):
+            return json.loads(line[len(marker):].strip())
+    return None
+
+
+def convert_gltf_to_roblox_glb(
+    input_mesh: Path,
+    output_glb: Path,
+    max_tris: int = 9500,
+    target_height: float | None = None,
+) -> dict[str, Any]:
+    """Import .gltf/.glb/.obj/.fbx in Blender, pack textures, decimate to Roblox <=10k tris, export .glb."""
+    input_mesh = Path(input_mesh).resolve()
+    output_glb = Path(output_glb).resolve()
+    output_glb.parent.mkdir(parents=True, exist_ok=True)
+    ext = input_mesh.suffix.lower()
+
+    script = f"""
+import bpy, json, mathutils
+from pathlib import Path
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+src = {str(input_mesh)!r}
+ext = {ext!r}
+if ext in ('.gltf', '.glb'):
+    bpy.ops.import_scene.gltf(filepath=src)
+elif ext == '.obj':
+    bpy.ops.wm.obj_import(filepath=src)
+elif ext == '.fbx':
+    bpy.ops.import_scene.fbx(filepath=src)
+else:
+    raise RuntimeError(f'Unsupported mesh extension: {{ext}}')
+
+def count_tris():
+    total = 0
+    deps = bpy.context.evaluated_depsgraph_get()
+    for o in bpy.context.scene.objects:
+        if o.type == 'MESH':
+            eo = o.evaluated_get(deps)
+            me = eo.to_mesh()
+            me.calc_loop_triangles()
+            total += len(me.loop_triangles)
+            eo.to_mesh_clear()
+    return total
+
+orig_tris = count_tris()
+max_tris = {int(max_tris)}
+decimated = False
+if orig_tris > max_tris and orig_tris > 0:
+    ratio = max(0.05, (max_tris * 0.94) / orig_tris)
+    for o in list(bpy.context.scene.objects):
+        if o.type != 'MESH':
+            continue
+        mod = o.modifiers.new(name='RobloxLimitDecimate', type='DECIMATE')
+        mod.ratio = ratio
+        mod.use_collapse_triangulate = False
+    decimated = True
+
+# Normalize optional height and seat cleanly on Z=0
+target_h = {target_height!r}
+meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+if meshes and target_h is not None:
+    min_z = min((o.matrix_world @ mathutils.Vector(c)).z for o in meshes for c in o.bound_box)
+    max_z = max((o.matrix_world @ mathutils.Vector(c)).z for o in meshes for c in o.bound_box)
+    cur_h = max(max_z - min_z, 1e-4)
+    s = float(target_h) / cur_h
+    for o in meshes:
+        o.scale = (o.scale.x * s, o.scale.y * s, o.scale.z * s)
+
+final_tris = count_tris()
+bpy.ops.export_scene.gltf(
+    filepath={str(output_glb)!r},
+    export_format='GLB',
+    export_apply=True,
+    export_normals=True,
+    export_texcoords=True,
+    export_materials='EXPORT',
+    export_image_format='AUTO',
+)
+print('FORGE_JSON:' + json.dumps({{'ok': True, 'original_triangles': orig_tris, 'triangles': final_tris, 'decimated': decimated}}))
+"""
+    ok, out, err = _run_blender_script(script, timeout_sec=120)
+    meta = _extract_json_marker(out)
+    if ok and output_glb.is_file() and meta:
+        return meta
+    return {"ok": False, "reason": (err or out)[-350:]}
+
+
+def render_mesh_preview(
+    mesh_path: Path,
+    output_png: Path,
+    resolution: int = 512,
+    label: str | None = None,
+) -> dict[str, Any]:
+    """Render a 2-angle studio 3D beauty turntable sheet (hero 3/4 + reverse 3/4) with real PBR shading."""
+    mesh_path = Path(mesh_path).resolve()
+    output_png = Path(output_png).resolve()
+    output_png.parent.mkdir(parents=True, exist_ok=True)
+    ext = mesh_path.suffix.lower()
+    title = (label or mesh_path.stem).upper()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        img_a = Path(tmp) / "view_a.png"
+        img_b = Path(tmp) / "view_b.png"
+        script = f"""
+import bpy, json, math, mathutils
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.render.engine = 'BLENDER_EEVEE_NEXT'
+scene.render.resolution_x = {int(resolution)}
+scene.render.resolution_y = {int(resolution)}
+scene.view_settings.view_transform = 'AgX'
+scene.view_settings.look = 'AgX - Medium High Contrast'
+
+world = bpy.data.worlds.new('StudioWorld')
+scene.world = world
+world.use_nodes = True
+bg = world.node_tree.nodes.get('Background')
+if bg:
+    bg.inputs[0].default_value = (0.055, 0.065, 0.095, 1.0)
+    bg.inputs[1].default_value = 0.85
+
+src = {str(mesh_path)!r}
+ext = {ext!r}
+if ext in ('.gltf', '.glb'):
+    bpy.ops.import_scene.gltf(filepath=src)
+elif ext == '.obj':
+    bpy.ops.wm.obj_import(filepath=src)
+elif ext == '.fbx':
+    bpy.ops.import_scene.fbx(filepath=src)
+
+objs = [o for o in scene.objects if o.type == 'MESH']
+clay = bpy.data.materials.new('ForgeClay')
+clay.use_nodes = True
+bsdf = clay.node_tree.nodes.get('Principled BSDF')
+bsdf.inputs['Base Color'].default_value = (0.64, 0.60, 0.56, 1.0)
+bsdf.inputs['Roughness'].default_value = 0.42
+
+has_materials = False
+total_verts = 0
+total_tris = 0
+min_v = mathutils.Vector((1e9, 1e9, 1e9))
+max_v = mathutils.Vector((-1e9, -1e9, -1e9))
+deps = bpy.context.evaluated_depsgraph_get()
+for o in objs:
+    if len(o.data.materials) == 0:
+        o.data.materials.append(clay)
+    else:
+        has_materials = True
+    eo = o.evaluated_get(deps)
+    me = eo.to_mesh()
+    me.calc_loop_triangles()
+    total_verts += len(me.vertices)
+    total_tris += len(me.loop_triangles)
+    eo.to_mesh_clear()
+    for c in o.bound_box:
+        wc = o.matrix_world @ mathutils.Vector(c)
+        for k in range(3):
+            min_v[k] = min(min_v[k], wc[k])
+            max_v[k] = max(max_v[k], wc[k])
+
+center = (min_v + max_v) * 0.5
+dims = max_v - min_v
+radius = max(dims.length * 0.5, 0.05)
+
+# Matte studio floor catching soft shadows
+bpy.ops.mesh.primitive_plane_add(size=radius * 12, location=(center.x, center.y, min_v.z - 0.002))
+floor = bpy.context.active_object
+fmat = bpy.data.materials.new('FloorMat')
+fmat.use_nodes = True
+fbsdf = fmat.node_tree.nodes['Principled BSDF']
+fbsdf.inputs['Base Color'].default_value = (0.11, 0.125, 0.155, 1.0)
+fbsdf.inputs['Roughness'].default_value = 0.72
+floor.data.materials.append(fmat)
+
+# Calibrated 3-point warm-key / cool-fill / golden-rim studio rig
+for loc, energy, col in [
+    ((center.x + radius * 2.4, center.y - radius * 2.4, center.z + radius * 2.2), radius * radius * 52, (1.0, 0.93, 0.84)),
+    ((center.x - radius * 2.6, center.y - radius * 1.4, center.z + radius * 1.2), radius * radius * 20, (0.62, 0.80, 1.0)),
+    ((center.x - radius * 0.8, center.y + radius * 2.8, center.z + radius * 1.8), radius * radius * 38, (1.0, 0.82, 0.64)),
+]:
+    ldata = bpy.data.lights.new('StudioLight', 'AREA')
+    ldata.energy = energy
+    ldata.size = radius * 1.4
+    ldata.color = col
+    lobj = bpy.data.objects.new('StudioLight', ldata)
+    lobj.location = loc
+    lobj.rotation_euler = (center - lobj.location).to_track_quat('-Z', 'Y').to_euler()
+    scene.collection.objects.link(lobj)
+
+cdata = bpy.data.cameras.new('PreviewCam')
+cdata.lens = 50
+cobj = bpy.data.objects.new('PreviewCam', cdata)
+scene.collection.objects.link(cobj)
+scene.camera = cobj
+
+# Shot A: Hero front 3/4 view
+cobj.location = (center.x + radius * 1.85, center.y - radius * 2.05, center.z + radius * 0.78)
+cobj.rotation_euler = (center - cobj.location).to_track_quat('-Z', 'Y').to_euler()
+scene.render.filepath = {str(img_a)!r}
+bpy.ops.render.render(write_still=True)
+
+# Shot B: Reverse oblique detail angle
+cobj.location = (center.x - radius * 1.75, center.y + radius * 1.85, center.z + radius * 0.92)
+cobj.rotation_euler = (center - cobj.location).to_track_quat('-Z', 'Y').to_euler()
+scene.render.filepath = {str(img_b)!r}
+bpy.ops.render.render(write_still=True)
+
+print('FORGE_JSON:' + json.dumps({{
+    'ok': True,
+    'vertices': total_verts,
+    'triangles': total_tris,
+    'roblox_10k_ok': total_tris <= 10000,
+    'has_materials': has_materials,
+    'dimensions': [round(dims.x, 3), round(dims.y, 3), round(dims.z, 3)],
+}}))
+"""
+        ok, out, err = _run_blender_script(script, timeout_sec=120)
+        meta = _extract_json_marker(out)
+        if not (ok and meta and img_a.is_file() and img_b.is_file()):
+            return {"ok": False, "reason": (err or out)[-350:]}
+
+        from PIL import Image, ImageDraw
+
+        im_a = Image.open(img_a).convert("RGB")
+        im_b = Image.open(img_b).convert("RGB")
+        sheet = Image.new("RGB", (resolution * 2, resolution))
+        sheet.paste(im_a, (0, 0))
+        sheet.paste(im_b, (resolution, 0))
+        draw = ImageDraw.Draw(sheet)
+        badge_l = f"{title} | {meta['triangles']} TRIS ({'ROBLOX OK' if meta['roblox_10k_ok'] else 'OVER 10K'})"
+        badge_r = "REVERSE 3/4 CHECK"
+        for text, x in ((badge_l, 12), (badge_r, resolution + 12)):
+            draw.rectangle([x - 4, 10, x + len(text) * 7 + 8, 30], fill=(14, 17, 22))
+            draw.text((x + 2, 14), text, fill=(242, 245, 250))
+        sheet.save(output_png)
+        meta["preview"] = str(output_png)
+        return meta
+
+
+_BLENDER_SCULPT_SCRIPT = r"""
+import bpy, bmesh, json, math, mathutils
+from pathlib import Path
+
+preset = __PRESET__
+out_glb = Path(__OUT_GLB__)
+out_obj = Path(__OUT_OBJ__)
+scale = float(__SCALE__)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+
+def make_mat(name, base_rgba, roughness=0.55, metallic=0.0, bump_scale=18.0, bump_strength=0.12, emission=None, emission_strength=0.0):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes.get('Principled BSDF')
+    bsdf.inputs['Base Color'].default_value = base_rgba
+    bsdf.inputs['Roughness'].default_value = roughness
+    bsdf.inputs['Metallic'].default_value = metallic
+    if emission is not None and emission_strength > 0:
+        bsdf.inputs['Emission Color'].default_value = emission
+        bsdf.inputs['Emission Strength'].default_value = emission_strength
+    if bump_strength > 0:
+        tex_coord = nt.nodes.new('ShaderNodeTexCoord')
+        noise = nt.nodes.new('ShaderNodeTexNoise')
+        noise.inputs['Scale'].default_value = bump_scale
+        noise.inputs['Detail'].default_value = 6.0
+        noise.inputs['Roughness'].default_value = 0.65
+        bump = nt.nodes.new('ShaderNodeBump')
+        bump.inputs['Strength'].default_value = bump_strength
+        bump.inputs['Distance'].default_value = 0.04
+        nt.links.new(tex_coord.outputs['Object'], noise.inputs['Vector'])
+        nt.links.new(noise.outputs['Fac'], bump.inputs['Height'])
+        nt.links.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
+    return mat
+
+def add_bevel(obj, width=0.03, segs=2):
+    m = obj.modifiers.new('Bevel', 'BEVEL')
+    m.width = width
+    m.segments = segs
+    m.limit_method = 'ANGLE'
+    m.angle_limit = math.radians(32)
+    m.use_clamp_overlap = True
+
+def add_displace(obj, name, strength=0.05, noise_scale=0.65, tex_type='CLOUDS'):
+    tex = bpy.data.textures.new(name, type=tex_type)
+    if hasattr(tex, 'noise_scale'):
+        tex.noise_scale = noise_scale
+    m = obj.modifiers.new(name, 'DISPLACE')
+    m.texture = tex
+    m.strength = strength
+
+def set_smooth_weighted(obj):
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.shade_smooth()
+    wn = obj.modifiers.new('WeightedNormal', 'WEIGHTED_NORMAL')
+    wn.keep_sharp = True
+    obj.select_set(False)
+
+def make_mesh_obj(name, bm, mat=None):
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    obj = bpy.data.objects.new(name, me)
+    scene.collection.objects.link(obj)
+    if mat is not None:
+        obj.data.materials.append(mat)
+    return obj
+
+def add_lathe_obj(name, profile, segs=24, mat=None, loc=(0,0,0), twist=0.0, wave_amp=0.0, wave_freq=6, cap_ends=True):
+    bm = bmesh.new()
+    rings = []
+    for k, (rad, z) in enumerate(profile):
+        t = k / max(1, len(profile) - 1)
+        ring = []
+        for s in range(segs):
+            ang = (s / segs) * math.pi * 2.0 + twist * t
+            r = max(0.002, rad + (math.sin(ang * wave_freq) * wave_amp if wave_amp else 0.0))
+            ring.append(bm.verts.new((math.cos(ang) * r, math.sin(ang) * r, z)))
+        rings.append(ring)
+    for k in range(len(rings) - 1):
+        r0, r1 = rings[k], rings[k + 1]
+        for s in range(segs):
+            sn = (s + 1) % segs
+            bm.faces.new((r0[s], r0[sn], r1[sn], r1[s]))
+    # Cap ends only when requested (open rings/collars/VFX shells stay hollow!)
+    if cap_ends and profile[0][0] > 0.015:
+        bm.faces.new(list(reversed(rings[0])))
+    if cap_ends and profile[-1][0] > 0.015:
+        bm.faces.new(rings[-1])
+    obj = make_mesh_obj(name, bm, mat)
+    obj.location = loc
+    return obj
+
+def sweep_curved_beam(name, span_x, y_width, z_height, arch_lift, end_flare, segs, z_base, mat):
+    # Smooth parabolic curved shrine roof beam (kasagi / shimaki) with upturned wingtips.
+    bm = bmesh.new()
+    rings = []
+    for i in range(segs + 1):
+        u = (i / segs) * 2.0 - 1.0  # -1..+1
+        x = u * (span_x * 0.5)
+        # Smooth upward parabolic curve (sorimashi) + slight end cant
+        z_curve = z_base + (u * u) ** 1.35 * arch_lift
+        w = y_width * (1.0 + abs(u) * end_flare)
+        h = z_height * (1.0 + (u * u) * 0.14)
+        # Tapered trapezoidal cross-section wider at top (authentic shrine kasagi profile)
+        w_bot = w * 0.78
+        w_top = w * 1.06
+        slope_tilt = u * math.radians(16)
+        pts = [
+            (-w_bot * 0.5, -h * 0.5),
+            ( w_bot * 0.5, -h * 0.5),
+            ( w_top * 0.5,  h * 0.5),
+            (-w_top * 0.5,  h * 0.5),
+        ]
+        ring = []
+        for py, pz in pts:
+            # Slight inward shear at the wingtips
+            dx = math.sin(slope_tilt) * pz
+            ring.append(bm.verts.new((x + dx, py, z_curve + pz)))
+        rings.append(ring)
+    for i in range(len(rings) - 1):
+        r0, r1 = rings[i], rings[i + 1]
+        for s in range(4):
+            sn = (s + 1) % 4
+            bm.faces.new((r0[s], r1[s], r1[sn], r0[sn]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    obj = make_mesh_obj(name, bm, mat)
+    add_bevel(obj, width=0.025 * scale, segs=2)
+    set_smooth_weighted(obj)
+    return obj
+
+if preset == 'torii_gate':
+    m_red = make_mat('VermilionLacquer', (0.58, 0.11, 0.08, 1.0), roughness=0.38, bump_scale=24.0, bump_strength=0.05)
+    m_stone = make_mat('DarkGranite', (0.16, 0.17, 0.19, 1.0), roughness=0.84, bump_scale=18.0, bump_strength=0.22)
+    m_roof = make_mat('CharcoalSlate', (0.10, 0.105, 0.12, 1.0), roughness=0.58, bump_scale=20.0, bump_strength=0.10)
+    m_gold = make_mat('AgedBronze', (0.68, 0.52, 0.24, 1.0), roughness=0.30, metallic=0.92, bump_strength=0.04)
+
+    # Twin canted pillars (hashira) + carved multi-step stone plinths (kamebara) + bronze collar rings (daiwa)
+    for sgn in (-1.0, 1.0):
+        px = sgn * 1.95 * scale
+        plinth = add_lathe_obj(
+            f'Plinth_{sgn}',
+            [(0.52*scale, 0.0), (0.50*scale, 0.24*scale), (0.44*scale, 0.34*scale),
+             (0.41*scale, 0.72*scale), (0.33*scale, 0.88*scale)],
+            segs=16, mat=m_stone, loc=(px, 0, 0)
+        )
+        add_bevel(plinth, 0.02*scale, 2)
+        set_smooth_weighted(plinth)
+
+        pillar = add_lathe_obj(
+            f'Pillar_{sgn}',
+            [(0.31*scale, 0.82*scale), (0.28*scale, 2.5*scale), (0.25*scale, 4.30*scale)],
+            segs=24, mat=m_red, loc=(px, 0, 0)
+        )
+        # Authentic subtle inward lean (korobi)
+        pillar.rotation_euler = (0.0, sgn * math.radians(-2.8), 0.0)
+        set_smooth_weighted(pillar)
+
+        # Top collar ring (daiwa)
+        daiwa = add_lathe_obj(
+            f'Daiwa_{sgn}',
+            [(0.28*scale, 4.02*scale), (0.34*scale, 4.06*scale), (0.34*scale, 4.24*scale), (0.26*scale, 4.28*scale)],
+            segs=20, mat=m_roof, loc=(px * 0.94, 0, 0)
+        )
+        set_smooth_weighted(daiwa)
+
+    # Lower mortised tie beam (nuki) with tapered end bevels + wooden lock wedges (kusabi)
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 3.35*scale))
+    nuki = bpy.context.active_object
+    nuki.scale = (5.35*scale, 0.22*scale, 0.30*scale)
+    bpy.ops.object.transform_apply(scale=True)
+    nuki.data.materials.append(m_red)
+    add_bevel(nuki, 0.025*scale, 2)
+    set_smooth_weighted(nuki)
+
+    for sgn in (-1.0, 1.0):
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(sgn*1.86*scale, 0, 3.35*scale))
+        w = bpy.context.active_object
+        w.scale = (0.76*scale, 0.32*scale, 0.14*scale)
+        bpy.ops.object.transform_apply(scale=True)
+        w.data.materials.append(m_roof)
+        add_bevel(w, 0.015*scale, 2)
+        set_smooth_weighted(w)
+
+    # Central framed name plaque (gakuzuka) with gold inlay border
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 3.82*scale))
+    plaque = bpy.context.active_object
+    plaque.scale = (0.58*scale, 0.24*scale, 0.72*scale)
+    bpy.ops.object.transform_apply(scale=True)
+    plaque.data.materials.append(m_roof)
+    add_bevel(plaque, 0.03*scale, 2)
+    set_smooth_weighted(plaque)
+
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, -0.115*scale, 3.82*scale))
+    trim = bpy.context.active_object
+    trim.scale = (0.44*scale, 0.04*scale, 0.56*scale)
+    bpy.ops.object.transform_apply(scale=True)
+    trim.data.materials.append(m_gold)
+    add_bevel(trim, 0.012*scale, 2)
+    set_smooth_weighted(trim)
+
+    # Smooth curved lower red beam (shimaki) + sweeping upturned charcoal cap roof (kasagi)!
+    sweep_curved_beam('Shimaki', 6.10*scale, 0.48*scale, 0.24*scale, 0.34*scale, 0.12, 24, 4.30*scale, m_red)
+    sweep_curved_beam('Kasagi',  6.55*scale, 0.72*scale, 0.28*scale, 0.46*scale, 0.18, 28, 4.54*scale, m_roof)
+
+elif preset == 'stone_brazier':
+    m_stone = make_mat('CarvedBasalt', (0.24, 0.25, 0.28, 1.0), roughness=0.82, bump_scale=22.0, bump_strength=0.28)
+    m_iron = make_mat('ForgedIron', (0.14, 0.15, 0.17, 1.0), roughness=0.38, metallic=0.92, bump_scale=30.0, bump_strength=0.14)
+    m_ember = make_mat('GlowingCoals', (0.18, 0.04, 0.02, 1.0), roughness=0.90, emission=(1.0, 0.30, 0.04, 1.0), emission_strength=3.5)
+
+    # Stepped octagonal sculpted pedestal with subtle 3D rock displacement
+    base = add_lathe_obj(
+        'BasePedestal',
+        [(1.12*scale, 0.0), (1.08*scale, 0.20*scale), (0.90*scale, 0.26*scale),
+         (0.84*scale, 0.46*scale), (0.58*scale, 0.62*scale), (0.50*scale, 1.12*scale),
+         (0.64*scale, 1.24*scale)],
+        segs=8, mat=m_stone
+    )
+    add_bevel(base, 0.03*scale, 2)
+    sub = base.modifiers.new('Sub', 'SUBSURF')
+    sub.levels = 1
+    add_displace(base, 'StoneChip', strength=0.025*scale, noise_scale=0.35, tex_type='CLOUDS')
+    set_smooth_weighted(base)
+
+    # Fluted thick stone & bronze fire basin with recessed fire cavity
+    bowl = add_lathe_obj(
+        'FireBowl',
+        [(0.52*scale, 1.18*scale), (0.92*scale, 1.44*scale), (1.26*scale, 1.78*scale),
+         (1.30*scale, 1.94*scale), (1.06*scale, 1.96*scale), (0.92*scale, 1.62*scale),
+         (0.45*scale, 1.48*scale), (0.04*scale, 1.46*scale)],
+        segs=16, mat=m_stone, wave_amp=0.035*scale, wave_freq=8
+    )
+    add_bevel(bowl, 0.025*scale, 2)
+    set_smooth_weighted(bowl)
+
+    # Forged-iron riveted hollow rim collar (open ring, never caps the fire basin!)
+    rim = add_lathe_obj(
+        'IronRim',
+        [(1.24*scale, 1.76*scale), (1.35*scale, 1.80*scale), (1.35*scale, 1.93*scale),
+         (1.22*scale, 1.97*scale), (1.10*scale, 1.94*scale), (1.10*scale, 1.82*scale), (1.24*scale, 1.76*scale)],
+        segs=16, mat=m_iron, cap_ends=False
+    )
+    set_smooth_weighted(rim)
+
+    for k in range(4):
+        ang = k * math.pi * 0.5 + math.pi * 0.25
+        curve = bpy.data.curves.new(f'Buttress_{k}', type='CURVE')
+        curve.dimensions = '3D'
+        curve.bevel_depth = 0.075 * scale
+        curve.bevel_resolution = 2
+        sp = curve.splines.new('BEZIER')
+        pts = [
+            (0.95*scale, 0.16*scale),
+            (0.68*scale, 0.85*scale),
+            (0.98*scale, 1.45*scale),
+            (1.32*scale, 1.84*scale),
+        ]
+        sp.bezier_points.add(len(pts) - 1)
+        for idx, (r, z) in enumerate(pts):
+            bp = sp.bezier_points[idx]
+            bp.co = (math.cos(ang)*r, math.sin(ang)*r, z)
+            bp.handle_left_type = 'AUTO'
+            bp.handle_right_type = 'AUTO'
+        cobj = bpy.data.objects.new(f'Buttress_{k}', curve)
+        scene.collection.objects.link(cobj)
+        cobj.data.materials.append(m_iron)
+        bpy.context.view_layer.objects.active = cobj
+        cobj.select_set(True)
+        bpy.ops.object.convert(target='MESH')
+        cobj.select_set(False)
+
+    # Sculpted glowing ember bed inside basin
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.68*scale, location=(0, 0, 1.54*scale))
+    coals = bpy.context.active_object
+    coals.scale = (1.0, 1.0, 0.34)
+    bpy.ops.object.transform_apply(scale=True)
+    add_displace(coals, 'CoalBump', strength=0.14*scale, noise_scale=0.22, tex_type='VORONOI')
+    coals.data.materials.append(m_ember)
+    set_smooth_weighted(coals)
+
+elif preset == 'stylized_pine_tree':
+    m_bark = make_mat('WarmBark', (0.28, 0.18, 0.12, 1.0), roughness=0.86, bump_scale=18.0, bump_strength=0.24)
+    m_leaf_lo = make_mat('PineDeep', (0.11, 0.28, 0.16, 1.0), roughness=0.72, bump_scale=14.0, bump_strength=0.12)
+    m_leaf_hi = make_mat('PineSunlit', (0.18, 0.42, 0.18, 1.0), roughness=0.68, bump_scale=14.0, bump_strength=0.10)
+
+    # Gently curved organic trunk with flared root buttresses
+    trunk = add_lathe_obj(
+        'Trunk',
+        [(0.62*scale, 0.0), (0.38*scale, 0.55*scale), (0.30*scale, 1.65*scale),
+         (0.24*scale, 3.20*scale), (0.14*scale, 4.95*scale), (0.04*scale, 5.85*scale)],
+        segs=12, mat=m_bark, wave_amp=0.055*scale, wave_freq=5
+    )
+    add_displace(trunk, 'BarkDisp', strength=0.035*scale, noise_scale=0.45, tex_type='CLOUDS')
+    set_smooth_weighted(trunk)
+
+    # 5 flared curved roots grounding the trunk naturally
+    for r_i in range(5):
+        ang = r_i * (math.pi * 2.0 / 5.0) + 0.25
+        curve = bpy.data.curves.new(f'Root_{r_i}', type='CURVE')
+        curve.dimensions = '3D'
+        curve.bevel_depth = 0.14 * scale
+        curve.bevel_resolution = 2
+        sp = curve.splines.new('BEZIER')
+        sp.bezier_points.add(2)
+        for j, (rr, zz, rad) in enumerate([(0.22*scale, 0.65*scale, 1.0), (0.62*scale, 0.24*scale, 0.72), (1.05*scale, 0.02*scale, 0.22)]):
+            bp = sp.bezier_points[j]
+            bp.co = (math.cos(ang)*rr, math.sin(ang)*rr, zz)
+            bp.radius = rad
+            bp.handle_left_type = 'AUTO'
+            bp.handle_right_type = 'AUTO'
+        robj = bpy.data.objects.new(f'Root_{r_i}', curve)
+        scene.collection.objects.link(robj)
+        robj.data.materials.append(m_bark)
+        bpy.context.view_layer.objects.active = robj
+        robj.select_set(True)
+        bpy.ops.object.convert(target='MESH')
+        robj.select_set(False)
+
+    # 44 sculpted individual beveled bough fronds arranged in golden-angle phyllotaxis whorls!
+    golden = 2.39996323
+    tiers = [
+        # (z_base, count, out_reach, frond_len, frond_w, droop_deg, mat)
+        (1.65*scale, 9,  0.42*scale, 1.95*scale, 0.68*scale, 24.0, m_leaf_lo),
+        (2.45*scale, 9,  0.34*scale, 1.65*scale, 0.60*scale, 20.0, m_leaf_lo),
+        (3.25*scale, 8,  0.26*scale, 1.38*scale, 0.52*scale, 17.0, m_leaf_hi),
+        (4.02*scale, 7,  0.20*scale, 1.08*scale, 0.44*scale, 14.0, m_leaf_hi),
+        (4.72*scale, 6,  0.14*scale, 0.78*scale, 0.34*scale, 10.0, m_leaf_hi),
+        (5.35*scale, 5,  0.08*scale, 0.52*scale, 0.25*scale,  4.0, m_leaf_hi),
+    ]
+    idx_global = 0
+    for z_tier, cnt, reach, flen, fw, droop, mat in tiers:
+        for j in range(cnt):
+            idx_global += 1
+            ang = idx_global * golden + (j / cnt) * 0.4
+            z_jit = z_tier + ((idx_global % 3) - 1) * 0.14 * scale
+            bm = bmesh.new()
+            # Sculpted curved arched frond cluster (6-ring leaf blade pod!)
+            v_rings = []
+            for k in range(5):
+                t = k / 4.0
+                x_l = t * flen
+                w_k = fw * math.sin(max(0.08, t) * math.pi * 0.88) * (1.0 - 0.35 * t)
+                h_k = fw * 0.34 * (1.0 - 0.6 * t)
+                arch_z = math.sin(t * math.pi) * 0.18 * flen - t * t * 0.22 * flen
+                if k == 4:
+                    v_rings.append([bm.verts.new((x_l, 0.0, arch_z))])
+                else:
+                    v_rings.append([
+                        bm.verts.new((x_l, -w_k, arch_z - h_k * 0.3)),
+                        bm.verts.new((x_l, 0.0,  arch_z + h_k)),
+                        bm.verts.new((x_l,  w_k, arch_z - h_k * 0.3)),
+                        bm.verts.new((x_l, 0.0,  arch_z - h_k * 0.6)),
+                    ])
+            for k in range(3):
+                r0, r1 = v_rings[k], v_rings[k + 1]
+                for s in range(4):
+                    sn = (s + 1) % 4
+                    bm.faces.new((r0[s], r1[s], r1[sn], r0[sn]))
+            tip = v_rings[4][0]
+            for s in range(4):
+                sn = (s + 1) % 4
+                bm.faces.new((v_rings[3][s], tip, v_rings[3][sn]))
+            bm.faces.new(list(reversed(v_rings[0])))
+            fobj = make_mesh_obj(f'Frond_{idx_global}', bm, mat)
+            fobj.location = (math.cos(ang)*reach, math.sin(ang)*reach, z_jit)
+            fobj.rotation_euler = (0.0, math.radians(droop), ang)
+            set_smooth_weighted(fobj)
+
+    # Crown spire tuft seated snugly inside top frond whorl
+    crown = add_lathe_obj('Crown', [(0.42*scale, 5.10*scale), (0.30*scale, 5.65*scale), (0.02*scale, 6.25*scale)], segs=7, mat=m_leaf_hi)
+    set_smooth_weighted(crown)
+
+elif preset == 'crystal_cluster':
+    m_rock = make_mat('MossyBedrock', (0.22, 0.24, 0.22, 1.0), roughness=0.88, bump_scale=16.0, bump_strength=0.30)
+    m_crys = make_mat('ManaQuartz', (0.24, 0.72, 0.96, 1.0), roughness=0.12, metallic=0.15, bump_strength=0.02, emission=(0.14, 0.56, 0.95, 1.0), emission_strength=0.65)
+
+    # Sculpted 3D Voronoi-displaced bedrock base
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1.25*scale, location=(0, 0, 0.22*scale))
+    rock = bpy.context.active_object
+    rock.scale = (1.15, 1.05, 0.42)
+    bpy.ops.object.transform_apply(scale=True)
+    add_displace(rock, 'RockFacet', strength=0.34*scale, noise_scale=0.55, tex_type='VORONOI')
+    rock.data.materials.append(m_rock)
+    # Flatten bottom below z=0
+    bpy.ops.object.convert(target='MESH')
+    for v in rock.data.vertices:
+        if v.co.z < 0:
+            v.co.z = 0.0
+
+    # 11 asymmetrical beveled hexagonal terminated quartz spires with guaranteed outward normals!
+    spires = [
+        (0.0,   0.0,   0.38, 3.15,  0.04, -0.03),
+        (0.42,  0.22,  0.29, 2.45,  0.26,  0.14),
+        (-0.44, 0.28,  0.27, 2.25, -0.28,  0.18),
+        (-0.28,-0.42,  0.26, 2.05, -0.18, -0.32),
+        (0.38, -0.36,  0.24, 1.85,  0.28, -0.26),
+        (0.76, -0.08,  0.19, 1.45,  0.46, -0.06),
+        (-0.74,-0.12,  0.18, 1.38, -0.48, -0.10),
+        (0.10,  0.68,  0.20, 1.55,  0.06,  0.42),
+        (-0.08,-0.74,  0.17, 1.22, -0.08, -0.48),
+        (0.54,  0.54,  0.15, 1.15,  0.38,  0.38),
+        (-0.56, 0.56,  0.14, 1.05, -0.42,  0.36),
+    ]
+    for idx, (ox, oz, rad, h, rx, rz) in enumerate(spires):
+        bm = bmesh.new()
+        segs = 6
+        r_bot = [bm.verts.new((math.cos(s*math.pi/3)*rad*scale, math.sin(s*math.pi/3)*rad*scale, 0.0)) for s in range(segs)]
+        r_sh = [bm.verts.new((math.cos(s*math.pi/3)*rad*0.86*scale, math.sin(s*math.pi/3)*rad*0.86*scale, h*0.74*scale)) for s in range(segs)]
+        tip = bm.verts.new((0.03*scale, -0.02*scale, h*scale))
+        bm.faces.new(list(reversed(r_bot)))
+        for s in range(segs):
+            sn = (s + 1) % segs
+            bm.faces.new((r_bot[s], r_bot[sn], r_sh[sn], r_sh[s]))
+            bm.faces.new((r_sh[s], r_sh[sn], tip))
+        sp = make_mesh_obj(f'Crystal_{idx}', bm, m_crys)
+        sp.location = (ox*scale, oz*scale, 0.12*scale)
+        sp.rotation_euler = (-rz, rx, idx * 0.55)
+        add_bevel(sp, width=0.022*scale, segs=1)
+
+elif preset == 'gothic_pillar':
+    m_stone = make_mat('TempleLimestone', (0.46, 0.44, 0.41, 1.0), roughness=0.80, bump_scale=20.0, bump_strength=0.22)
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0.22*scale))
+    plinth = bpy.context.active_object
+    plinth.scale = (1.68*scale, 1.68*scale, 0.44*scale)
+    bpy.ops.object.transform_apply(scale=True)
+    plinth.data.materials.append(m_stone)
+    add_bevel(plinth, 0.04*scale, 2)
+    set_smooth_weighted(plinth)
+
+    # Authentic Attic torus-scotia-torus base + 16 concave fluted shaft + sculpted echinus capital
+    base = add_lathe_obj(
+        'AtticBase',
+        [(0.72*scale, 0.44*scale), (0.76*scale, 0.54*scale), (0.64*scale, 0.64*scale),
+         (0.60*scale, 0.74*scale), (0.69*scale, 0.84*scale), (0.58*scale, 0.94*scale)],
+        segs=28, mat=m_stone
+    )
+    set_smooth_weighted(base)
+
+    # Real 16-flute concave carved shaft (32 radial vertices alternating sharp ridges & concave grooves!)
+    bm = bmesh.new()
+    flutes = 16
+    rad_n = flutes * 2
+    z_rings = []
+    for k in range(10):
+        t = k / 9.0
+        z = (0.94 + t * 3.30) * scale
+        # Subtle classical entasis swell
+        r_nom = (0.56 - 0.06 * t + math.sin(t * math.pi) * 0.025) * scale
+        ring = []
+        for s in range(rad_n):
+            ang = (s / rad_n) * math.pi * 2.0
+            r = r_nom - (0.045 * scale if s % 2 == 1 else 0.0)
+            ring.append(bm.verts.new((math.cos(ang)*r, math.sin(ang)*r, z)))
+        z_rings.append(ring)
+    for k in range(len(z_rings) - 1):
+        for s in range(rad_n):
+            sn = (s + 1) % rad_n
+            bm.faces.new((z_rings[k][s], z_rings[k][sn], z_rings[k+1][sn], z_rings[k+1][s]))
+    shaft = make_mesh_obj('FlutedShaft', bm, m_stone)
+    set_smooth_weighted(shaft)
+
+    cap = add_lathe_obj(
+        'Capital',
+        [(0.52*scale, 4.22*scale), (0.62*scale, 4.30*scale), (0.58*scale, 4.38*scale),
+         (0.74*scale, 4.58*scale), (0.82*scale, 4.66*scale)],
+        segs=24, mat=m_stone
+    )
+    set_smooth_weighted(cap)
+
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 4.82*scale))
+    abacus = bpy.context.active_object
+    abacus.scale = (1.72*scale, 1.72*scale, 0.32*scale)
+    bpy.ops.object.transform_apply(scale=True)
+    abacus.data.materials.append(m_stone)
+    add_bevel(abacus, 0.04*scale, 2)
+    set_smooth_weighted(abacus)
+
+elif preset == 'holo_pylon':
+    m_armor = make_mat('DarkAlloy', (0.16, 0.19, 0.25, 1.0), roughness=0.32, metallic=0.88, bump_scale=28.0, bump_strength=0.06)
+    m_trim = make_mat('BrushedTitanium', (0.48, 0.54, 0.62, 1.0), roughness=0.26, metallic=0.95, bump_strength=0.03)
+    m_neon = make_mat('CyberCyan', (0.12, 0.86, 1.0, 1.0), roughness=0.15, emission=(0.12, 0.88, 1.0, 1.0), emission_strength=4.5)
+
+    core = add_lathe_obj(
+        'CoreTower',
+        [(1.05*scale, 0.0), (0.98*scale, 0.28*scale), (0.64*scale, 0.56*scale),
+         (0.48*scale, 2.95*scale), (0.62*scale, 3.18*scale), (0.36*scale, 3.56*scale),
+         (0.24*scale, 4.25*scale), (0.06*scale, 4.75*scale)],
+        segs=6, mat=m_armor
+    )
+    add_bevel(core, 0.03*scale, 2)
+    set_smooth_weighted(core)
+
+    # 4 armored diagonal buttress cooling fins + neon edge channels
+    for k in range(4):
+        ang = k * math.pi * 0.5
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(math.cos(ang)*0.68*scale, math.sin(ang)*0.68*scale, 1.65*scale))
+        fin = bpy.context.active_object
+        fin.scale = (0.42*scale, 0.14*scale, 2.25*scale)
+        fin.rotation_euler = (0.0, math.radians(-8), ang)
+        bpy.ops.object.transform_apply(scale=True)
+        fin.data.materials.append(m_trim)
+        add_bevel(fin, 0.025*scale, 2)
+        set_smooth_weighted(fin)
+
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(math.cos(ang)*0.54*scale, math.sin(ang)*0.54*scale, 2.20*scale))
+        strip = bpy.context.active_object
+        strip.scale = (0.08*scale, 0.08*scale, 1.80*scale)
+        strip.rotation_euler = (0.0, 0.0, ang)
+        bpy.ops.object.transform_apply(scale=True)
+        strip.data.materials.append(m_neon)
+
+    # Twin tilted floating holographic emitter rings
+    for z_ring, rad, tilt in ((3.65*scale, 0.88*scale, 16.0), (4.05*scale, 0.64*scale, -20.0)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=rad, minor_radius=0.055*scale, major_segments=32, minor_segments=12, location=(0, 0, z_ring))
+        ring = bpy.context.active_object
+        ring.rotation_euler = (math.radians(tilt), math.radians(tilt*0.5), 0.0)
+        ring.data.materials.append(m_neon)
+        set_smooth_weighted(ring)
+
+else:
+    # Smooth Blender VFX meshes (slash_arc, double_slash_x, fire_cone, aura_pillar, fresnel_dome, shockwave_ring)
+    m_vfx = make_mat('VfxGlow', (1.0, 0.45, 0.14, 1.0), roughness=0.25, emission=(1.0, 0.42, 0.10, 1.0), emission_strength=2.2, bump_strength=0.0)
+    if preset in ('slash_arc', 'double_slash_x'):
+        tilts = [0.0] if preset == 'slash_arc' else [-32.0, 32.0]
+        for idx, td in enumerate(tilts):
+            bm = bmesh.new()
+            uv_layer = bm.loops.layers.uv.new('UVMap')
+            arc_s, rad_s = 40, 8
+            sweep = math.radians(170.0)
+            r_in, r_out = 1.25*scale, 2.95*scale
+            grid = []
+            for i in range(arc_s + 1):
+                u = i / arc_s
+                ang = -sweep*0.5 + u * sweep
+                taper = math.sin(u * math.pi) ** 0.5
+                w = (r_out - r_in) * max(0.04, taper)
+                r0 = r_out - w
+                row = []
+                for j in range(rad_s + 1):
+                    v = j / rad_s
+                    r = r0 + (r_out - r0) * v
+                    z_cup = math.sin(v * math.pi) * 0.24 * scale * taper
+                    row.append(bm.verts.new((math.cos(ang)*r, math.sin(ang)*r, z_cup)))
+                grid.append(row)
+            for i in range(arc_s):
+                for j in range(rad_s):
+                    f = bm.faces.new((grid[i][j], grid[i+1][j], grid[i+1][j+1], grid[i][j+1]))
+                    uvs = [(i/arc_s, j/rad_s), ((i+1)/arc_s, j/rad_s), ((i+1)/arc_s, (j+1)/rad_s), (i/arc_s, (j+1)/rad_s)]
+                    for loop, uv in zip(f.loops, uvs):
+                        loop[uv_layer].uv = uv
+            obj = make_mesh_obj(f'Slash_{idx}', bm, m_vfx)
+            obj.rotation_euler = (math.radians(td), 0.0, 0.0)
+            set_smooth_weighted(obj)
+    elif preset == 'fire_cone':
+        o = add_lathe_obj('FireCone', [(0.95*scale,0),(1.15*scale,0.6*scale),(0.86*scale,1.5*scale),(0.48*scale,2.5*scale),(0.05*scale,3.6*scale)], segs=32, mat=m_vfx, twist=1.5, wave_amp=0.09*scale, wave_freq=5, cap_ends=False)
+        set_smooth_weighted(o)
+    elif preset == 'aura_pillar':
+        o = add_lathe_obj('AuraPillar', [(1.65*scale,0),(1.42*scale,1.5*scale),(1.58*scale,3.0*scale),(1.38*scale,4.6*scale),(1.70*scale,6.2*scale)], segs=32, mat=m_vfx, twist=1.8, wave_amp=0.14*scale, wave_freq=6, cap_ends=False)
+        set_smooth_weighted(o)
+    elif preset == 'fresnel_dome':
+        prof = [(max(0.01*scale, math.cos(k/18*math.pi*0.5)*2.0*scale), math.sin(k/18*math.pi*0.5)*2.0*scale) for k in range(19)]
+        o = add_lathe_obj('FresnelDome', prof, segs=36, mat=m_vfx, cap_ends=False)
+        set_smooth_weighted(o)
+    elif preset == 'shockwave_ring':
+        o = add_lathe_obj('ShockwaveRing', [(0.75*scale,0.02*scale),(1.35*scale,0.28*scale),(2.05*scale,0.30*scale),(2.68*scale,0.04*scale)], segs=40, mat=m_vfx, cap_ends=False)
+        set_smooth_weighted(o)
+    else:
+        raise ValueError(f'Unknown Blender sculpt preset: {preset}')
+
+# Apply all modifiers, generate clean Smart UVs if missing, and join cleanly
+mesh_objs = [o for o in scene.objects if o.type == 'MESH']
+for o in mesh_objs:
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    for mod in list(o.modifiers):
+        try:
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+        except Exception:
+            pass
+    if len(o.data.uv_layers) == 0:
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.02)
+        bpy.ops.object.mode_set(mode='OBJECT')
+    o.select_set(False)
+
+total_verts = sum(len(o.data.vertices) for o in mesh_objs)
+total_tris = 0
+for o in mesh_objs:
+    o.data.calc_loop_triangles()
+    total_tris += len(o.data.loop_triangles)
+
+out_glb.parent.mkdir(parents=True, exist_ok=True)
+bpy.ops.export_scene.gltf(
+    filepath=str(out_glb),
+    export_format='GLB',
+    export_apply=True,
+    export_normals=True,
+    export_texcoords=True,
+    export_materials='EXPORT',
+)
+bpy.ops.wm.obj_export(filepath=str(out_obj), export_uv=True, export_normals=True, export_materials=False)
+print('FORGE_JSON:' + json.dumps({
+    'ok': True,
+    'engine': 'blender_sculpt',
+    'preset': preset,
+    'vertices': total_verts,
+    'triangles': total_tris,
+    'roblox_10k_ok': total_tris <= 10000,
+    'files': {'glb': out_glb.name, 'obj': out_obj.name},
+}))
+"""
+
+
+def sculpt_mesh_in_blender(
+    preset: str,
+    out_dir: Path,
+    scale: float = 1.0,
+    make_preview: bool = True,
+) -> dict[str, Any]:
+    """Generate a high-craft sculpted 3D mesh in Blender 4.5 + optional 3D beauty preview."""
+    if preset not in BLENDER_SCULPT_PRESETS:
+        raise ValueError(f"Unknown Blender sculpt preset {preset!r}. Choose from: {', '.join(sorted(BLENDER_SCULPT_PRESETS))}")
+    out_dir = Path(out_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_glb = out_dir / f"{preset}.glb"
+    out_obj = out_dir / f"{preset}.obj"
+
+    script = (
+        _BLENDER_SCULPT_SCRIPT
+        .replace("__PRESET__", repr(preset))
+        .replace("__OUT_GLB__", repr(str(out_glb)))
+        .replace("__OUT_OBJ__", repr(str(out_obj)))
+        .replace("__SCALE__", repr(float(scale)))
+    )
+    ok, out, err = _run_blender_script(script, timeout_sec=120)
+    meta = _extract_json_marker(out)
+    if not (ok and meta and out_glb.is_file()):
+        return {"ok": False, "reason": (err or out)[-350:]}
+
+    if make_preview:
+        prev = render_mesh_preview(out_glb, out_dir / f"{preset}_preview.png", label=preset)
+        if prev.get("ok"):
+            meta["files"]["preview"] = f"{preset}_preview.png"
+    meta["description"] = BLENDER_SCULPT_PRESETS[preset]
+    return meta

@@ -681,7 +681,7 @@ def build_mesh(preset: str, scale: float = 1.0) -> MeshData:
                 r0 = base_idx + r_i * stride
                 r1 = base_idx + (r_i + 1) * stride
                 for s in range(segs):
-                    m.add_quad(r0 + s, r0 + s + 1, r1 + s + 1, r1 + s)
+                    m.add_quad(r0 + s, r1 + s, r1 + s + 1, r0 + s + 1)
 
     elif preset == "concrete_barrier":
         # Authentic beveled industrial Jersey roadblock with tapered slopes & base curb

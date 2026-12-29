@@ -148,24 +148,23 @@ procedural mental models. D-028 retires those browser comparison folders and
 introduces executable Roblox asset generators, `--!strict` Luau kits, an MCP
 server, and a deterministic static + live Studio auditor.
 
-## Roblox-first executable toolkit (D-028)
+## Roblox-first executable toolkit (D-028, D-029, D-030)
 
-- Offline generators (`toolkit/pbr_generator.py`, `toolkit/vfx_generator.py`,
-  `toolkit/mesh_generator.py`) deterministically output valid PNG texture packs,
-  mip-padded 4×4 RGBA flipbooks, and UV-unwrapped `.obj`/`.glb` meshes verified by
-  automated tests, and `toolkit/blender_bridge.py` optionally runs local headless
-  Blender (`Bevel` + `WeightedNormal`). However, bespoke character rigging, organic
-  sculpts, and studio-uploaded asset IDs still require Roblox Studio import
-  (or Studio MCP `upload_image` / `generate_mesh` / `generate_material`) or manual
-  artist authoring.
-- `kits/roblox/LightingRig.luau`, `VfxKit.luau`, `PbrBinder.luau`, `CameraFeel.luau`,
-  and `StudioInspect.luau` follow 2026 Roblox Luau and Studio conventions
-  (`--!strict`, `Lighting.LightingStyle` with `pcall` fallback, `Atmosphere`,
-  `Grid4x4` flipbooks, `task.*`, `*Content` refs), but they have not yet been
-  benchmarked inside a live Roblox Studio render session for GPU frame time or
-  blinded player visual preference.
-- `toolkit/roblox_auditor.py` catches objective craft regressions (legacy APIs,
-  raw `Plastic` part ratios, missing `Atmosphere`, default sparkle emitters,
-  excess shadow lights), but passing static/telemetry checks does not prove artistic
-  cohesion or fun; live Studio MCP `screen_capture` inspection and human playtesting
-  remain required.
+- **4-Tier Asset Pipeline (D-030):** `toolkit/cc0_library.py` fetches real CC0 studio-scanned
+  PBR materials and artist-sculpted 3D models from Poly Haven and ambientCG (requires internet
+  access on first download; cached locally thereafter). `toolkit/blender_forge.py` requires a
+  local Blender 4.x installation for true sculpted `.glb` export, automatic `<= 10,000`-tri
+  decimation, and 2-angle EEVEE Next 3D beauty previews. `toolkit/ai_assets.py` requires user
+  API keys (`TRIPO_API_KEY`, `MESHY_API_KEY`, `GEMINI_API_KEY`) unless running inside Roblox
+  Studio MCP (`generate_mesh`, `generate_material`). Offline pure-Python generators remain
+  available strictly as an emergency fallback and are intentionally simpler than real studio scans
+  or sculpted models.
+- `kits/roblox/LightingRig.luau`, `VfxKit.luau`, `StyleKit.luau`, `PbrBinder.luau`,
+  `CameraFeel.luau`, and `StudioInspect.luau` follow 2026 Roblox Luau and Studio conventions
+  (`--!strict`, `Lighting.LightingStyle` with `pcall` fallback, `Atmosphere`, `Highlight`,
+  `Grid4x4` flipbooks, `task.*`, `*Content` refs), but they have not yet been benchmarked inside
+  a live Roblox Studio render session for GPU frame time or blinded player visual preference.
+- `toolkit/roblox_auditor.py` catches objective craft regressions (legacy APIs, raw `Plastic`
+  part ratios, missing `Atmosphere`, default sparkle emitters, excess shadow lights), but passing
+  static/telemetry checks does not prove artistic cohesion or fun; `render-preview` inspection,
+  live Studio MCP `screen_capture` critique, and human playtesting remain required.

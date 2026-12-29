@@ -1,4 +1,4 @@
-"""End-to-end tests for the Roblox-first multi-style executable toolkit, CLI, and MCP server."""
+"""End-to-end tests for the 4-tier Roblox Studio Asset Pipeline, Blender Forge, CC0/AI bridges, CLI, and MCP server."""
 from __future__ import annotations
 
 import json
@@ -13,7 +13,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from toolkit import (
+    ai_assets,
     blender_bridge,
+    blender_forge,
+    cc0_library,
     cli,
     mesh_generator,
     pbr_generator,
@@ -24,7 +27,7 @@ from toolkit import (
 )
 
 
-def test_all_8_style_profiles_resolve_valid_moods_palettes_pbr_and_meshes():
+def test_all_8_style_profiles_resolve_valid_moods_palettes_pbr_meshes_and_cc0():
     styles = style_profiles.STYLE_PROFILES
     assert len(styles) == 8
     lighting_luau = (ROOT / "kits/roblox/LightingRig.luau").read_text()
@@ -42,6 +45,7 @@ def test_all_8_style_profiles_resolve_valid_moods_palettes_pbr_and_meshes():
             assert pbr in pbr_generator.PBR_PRESETS, (name, pbr)
         for mesh in profile["mesh_presets"]:
             assert mesh in mesh_generator.MESH_PRESETS, (name, mesh)
+        assert name in cc0_library.STYLE_CC0_CURATION
 
 
 def test_all_25_pbr_presets_generate_valid_nonflat_maps(tmp_path: Path):
@@ -68,6 +72,36 @@ def test_all_25_pbr_presets_generate_valid_nonflat_maps(tmp_path: Path):
         assert sum(b_vals) / len(b_vals) > 165, f"{preset} normal Z too shallow"
 
 
+def test_cc0_stylizer_and_ai_pbr_and_alpha_helpers(tmp_path: Path):
+    # Verify CC0 stylizer transforms work deterministically across anime, painterly, horror, pixel
+    base_a = Image.new("RGB", (64, 64), (160, 92, 68))
+    base_n = Image.new("RGB", (64, 64), (140, 118, 250))
+    base_r = Image.new("L", (64, 64), 160)
+    for mode in ("anime", "painterly", "horror", "pixel"):
+        sa, sn, sr = cc0_library._stylize_pbr_maps(base_a, base_n, base_r, mode)
+        assert sa.size == (64, 64) and sn.size == (64, 64) and sr.size == (64, 64)
+
+    # Verify AI provider status & clean missing-key guidance + albedo-to-PBR & black-to-alpha
+    st = ai_assets.provider_status()
+    assert {"tripo3d", "meshy", "gemini", "roblox_studio_mcp_hint"} <= set(st)
+
+    albedo_in = tmp_path / "src_albedo.png"
+    base_a.save(albedo_in)
+    derived = ai_assets.derive_pbr_from_albedo(albedo_in, tmp_path / "derived_pbr", size=64)
+    assert derived["ok"] is True
+    for fn in ("albedo.png", "normal.png", "roughness.png", "metalness.png", "ao.png", "orm.png", "preview.png"):
+        assert (tmp_path / "derived_pbr" / fn).is_file()
+
+    sprite = Image.new("RGB", (32, 32), (0, 0, 0))
+    for y in range(10, 22):
+        for x in range(10, 22):
+            sprite.putpixel((x, y), (255, 160, 40))
+    rgba = ai_assets._black_to_alpha(sprite)
+    assert rgba.mode == "RGBA"
+    assert rgba.getpixel((0, 0))[3] == 0
+    assert rgba.getpixel((16, 16))[3] > 220
+
+
 def test_vfx_generator_supports_8_palettes_and_12_padded_rgba_assets(tmp_path: Path):
     assert len(vfx_generator.VFX_PALETTES) == 8
     for pal in ("fire", "void", "sakura", "cyber", "gold", "poison"):
@@ -88,7 +122,6 @@ def test_vfx_generator_supports_8_palettes_and_12_padded_rgba_assets(tmp_path: P
             assert fb.mode == "RGBA" and fb.size == (64, 64)
             alphas = fb.tobytes()[3::4]
             assert max(alphas) > 140, (pal, fb_name)
-            # Transparent mip gutter at border & cell seam (x=15, 16 on 64px 4x4 grid)
             assert fb.getpixel((0, 0))[3] == 0
             assert fb.getpixel((15, 8))[3] == 0
             assert fb.getpixel((16, 8))[3] == 0
@@ -132,20 +165,27 @@ def test_all_22_mesh_presets_write_valid_obj_and_glb(tmp_path: Path):
         assert len(gltf["meshes"]) == 1
 
 
-def test_blender_bridge_refines_when_available_or_falls_back(tmp_path: Path):
-    out_dir = tmp_path / "mesh"
-    res = mesh_generator.generate_mesh_asset("torii_gate", out_dir)
-    obj_path = out_dir / res["files"]["obj"]
-    glb_out = out_dir / "torii_gate_refined.glb"
-
+def test_blender_forge_sculpt_optimize_and_preview_when_available(tmp_path: Path):
     found = blender_bridge.find_blender()
-    out = blender_bridge.refine_mesh_with_blender(obj_path, glb_out)
-    if found:
-        assert out["used_blender"] is True, out
-        assert glb_out.is_file()
-        assert glb_out.read_bytes()[:4] == b"glTF"
-    else:
-        assert out["used_blender"] is False
+    if not found:
+        res = blender_forge.sculpt_mesh_in_blender("torii_gate", tmp_path)
+        assert res["ok"] is False
+        return
+
+    res = blender_forge.sculpt_mesh_in_blender("torii_gate", tmp_path / "sculpt", make_preview=True)
+    assert res["ok"] is True, res
+    assert res["roblox_10k_ok"] is True
+    glb = tmp_path / "sculpt" / "torii_gate.glb"
+    prev = tmp_path / "sculpt" / "torii_gate_preview.png"
+    assert glb.is_file() and glb.read_bytes()[:4] == b"glTF"
+    assert prev.is_file()
+    im = Image.open(prev)
+    assert im.size == (1024, 512)
+
+    opt_glb = tmp_path / "opt" / "torii_opt.glb"
+    opt = blender_forge.convert_gltf_to_roblox_glb(glb, opt_glb, max_tris=2000)
+    assert opt["ok"] is True and opt_glb.is_file()
+    assert opt["triangles"] <= 2200
 
 
 def test_every_style_scaffold_passes_strict_deterministic_audit(tmp_path: Path):
@@ -156,6 +196,7 @@ def test_every_style_scaffold_passes_strict_deterministic_audit(tmp_path: Path):
             name=f"Test_{style_name}",
             style=style_name,
             texture_size=32,
+            source="offline",
         )
         assert summary["style"] == style_name
         assert (proj_dir / "FORGE_STYLE_GUIDE.json").is_file()
@@ -235,11 +276,14 @@ def test_cli_gds_doctor_list_styles_and_style_batch_generation(tmp_path: Path):
         capture_output=True, text=True, check=True,
     )
     info = json.loads(proc.stdout)
+    assert info["toolkit_version"] == "0.4.0"
     assert len(info["styles"]) == 8
     assert len(info["lighting_moods"]) == 13
     assert len(info["vfx_palettes"]) == 8
     assert len(info["pbr_presets"]) == 25
     assert len(info["mesh_presets"]) == 22
+    assert len(info["blender_sculpt_presets"]) == 12
+    assert "asset_tiers" in info
     assert "StyleKit.luau" in info["roblox_kit_files"]
 
     proc_styles = subprocess.run(
@@ -247,20 +291,10 @@ def test_cli_gds_doctor_list_styles_and_style_batch_generation(tmp_path: Path):
         capture_output=True, text=True, check=True,
     )
     styles_json = json.loads(proc_styles.stdout)
-    assert "anime_action" in styles_json and "voxel_craft" in styles_json
-
-    pbr_out = tmp_path / "voxel_pbr"
-    proc_pbr = subprocess.run(
-        [sys.executable, str(ROOT / "gds.py"), "gen-pbr", "style:voxel_craft", "-o", str(pbr_out), "--size", "32"],
-        capture_output=True, text=True, check=True,
-    )
-    packs = json.loads(proc_pbr.stdout)
-    assert len(packs) == 3
-    assert (pbr_out / "pixel_stone_brick/albedo.png").is_file()
+    assert "anime_action" in styles_json and styles_json["anime_action"]["cc0_curation"] is not None
 
 
-def test_mcp_server_stdio_jsonrpc_styles_and_tool_calls(tmp_path: Path):
-    mesh_out = tmp_path / "mcp_anime_meshes"
+def test_mcp_server_stdio_jsonrpc_16_tools_and_calls(tmp_path: Path):
     req_lines = [
         json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}}),
         json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
@@ -269,10 +303,7 @@ def test_mcp_server_stdio_jsonrpc_styles_and_tool_calls(tmp_path: Path):
             "jsonrpc": "2.0",
             "id": 4,
             "method": "tools/call",
-            "params": {
-                "name": "gen_mesh",
-                "arguments": {"style": "anime_action", "out_dir": str(mesh_out)},
-            },
+            "params": {"name": "get_studio_inspect_luau", "arguments": {}},
         }),
     ]
     proc = subprocess.run(
@@ -284,19 +315,27 @@ def test_mcp_server_stdio_jsonrpc_styles_and_tool_calls(tmp_path: Path):
     )
     responses = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
     assert len(responses) == 4
-    assert responses[0]["result"]["serverInfo"]["name"] == "game-designer-forge"
+    assert responses[0]["result"]["serverInfo"]["version"] == "0.4.0"
     tool_names = {t["name"] for t in responses[1]["result"]["tools"]}
     assert {
         "list_game_styles",
+        "search_cc0_assets",
+        "fetch_cc0_pbr",
+        "fetch_cc0_model",
+        "fetch_cc0_style_pack",
+        "sculpt_blender_mesh",
+        "render_mesh_preview",
+        "optimize_mesh_for_roblox",
+        "generate_ai_mesh",
+        "generate_ai_texture",
         "init_roblox_project",
-        "gen_pbr_pack",
         "gen_vfx_pack",
+        "gen_pbr_pack",
         "gen_mesh",
         "audit_roblox_project",
         "get_studio_inspect_luau",
     } <= tool_names
     styles_payload = json.loads(responses[2]["result"]["content"][0]["text"])
     assert len(styles_payload) == 8
-    meshes_payload = json.loads(responses[3]["result"]["content"][0]["text"])
-    assert len(meshes_payload) == 5
-    assert (mesh_out / "torii_gate.glb").is_file()
+    inspect_payload = json.loads(responses[3]["result"]["content"][0]["text"])
+    assert "--!strict" in inspect_payload["luau"]

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "game-designer-skills"
-version = "0.3.0"
+version = "0.4.0"
 description = "Roblox-first executable game visual, VFX, PBR texture, 3D mesh, and audit toolkit plus evidence-based AI agent skills."
 requires-python = ">=3.11"
 dependencies = ["pyyaml>=6", "pillow>=10"]

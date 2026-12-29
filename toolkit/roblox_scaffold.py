@@ -1,4 +1,12 @@
-"""Scaffold a complete Rojo 7.7.1+ Roblox Studio project pre-wired with ForgeKit & style assets."""
+"""Scaffold a complete Rojo 7.7.1+ Roblox Studio project pre-wired with ForgeKit & studio assets.
+
+Supports tiered asset sourcing:
+  - `cc0`     : Downloads real CC0 studio-scanned PBR textures & artist-modeled 3D props
+                from Poly Haven (with style-aware post-processing) + Blender-sculpted hero/VFX meshes.
+  - `blender` : Uses local Blender 4.5 sculpted hero/VFX meshes (+ 3D previews) with offline PBR/VFX.
+  - `offline` : Zero-network deterministic fallback (fast for CI/tests or airgapped setups).
+  - `auto`    : Uses `blender` sculpting automatically when Blender is installed, else `offline`.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +15,9 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from .blender_bridge import find_blender
+from .blender_forge import BLENDER_SCULPT_PRESETS, sculpt_mesh_in_blender
+from .cc0_library import fetch_style_cc0_pack
 from .mesh_generator import generate_mesh_asset
 from .pbr_generator import generate_pbr_pack
 from .style_profiles import get_style_profile
@@ -68,8 +79,9 @@ def init_roblox_project(
     mesh_presets: tuple[str, ...] | None = None,
     texture_size: int = 512,
     with_assets: bool = True,
+    source: str = "auto",
 ) -> dict[str, Any]:
-    """Create a Rojo 7.7.1+ project with ForgeKit Luau modules and style-matched assets."""
+    """Create a Rojo 7.7.1+ project with ForgeKit Luau modules and studio-grade assets."""
     profile = get_style_profile(style)
     resolved_mood = mood or profile["mood"]
     resolved_palette = vfx_palette or profile["vfx_palette"]
@@ -103,22 +115,41 @@ def init_roblox_project(
             STARTER_CLIENT_MAIN.format(style=style, vfx_palette=resolved_palette)
         )
 
-    generated: dict[str, Any] = {"pbr": [], "vfx": None, "meshes": []}
+    has_blender = find_blender() is not None
+    use_blender_sculpt = has_blender and source in ("auto", "blender", "cc0")
+    generated: dict[str, Any] = {"pbr": [], "vfx": None, "meshes": [], "cc0": None}
+
     if with_assets:
-        for p in resolved_pbr:
-            generated["pbr"].append(
-                generate_pbr_pack(p, target / "assets/pbr" / p, size=texture_size)
+        if source == "cc0":
+            generated["cc0"] = fetch_style_cc0_pack(
+                style=style,
+                out_dir=target / "assets/cc0",
+                resolution="1k",
+                size=texture_size,
             )
+        else:
+            for p in resolved_pbr:
+                generated["pbr"].append(
+                    generate_pbr_pack(p, target / "assets/pbr" / p, size=texture_size)
+                )
+
         generated["vfx"] = generate_vfx_pack(
             target / "assets/vfx", size=texture_size, palette=resolved_palette
         )
+
         for m in resolved_meshes:
+            if use_blender_sculpt and m in BLENDER_SCULPT_PRESETS:
+                res = sculpt_mesh_in_blender(m, target / "assets/meshes", make_preview=False)
+                if res.get("ok"):
+                    generated["meshes"].append(res)
+                    continue
             generated["meshes"].append(generate_mesh_asset(m, target / "assets/meshes"))
 
     style_summary = {
         "name": name,
         "style": style,
         "style_label": profile["label"],
+        "asset_source": source,
         "mood": resolved_mood,
         "alt_moods": list(profile["alt_moods"]),
         "vfx_palette": resolved_palette,
@@ -133,6 +164,7 @@ def init_roblox_project(
         "project_dir": str(target),
         "name": name,
         "style": style,
+        "asset_source": source,
         "mood": resolved_mood,
         "vfx_palette": resolved_palette,
         "kit_modules": list(kit_modules),

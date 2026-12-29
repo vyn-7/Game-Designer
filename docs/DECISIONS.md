@@ -578,3 +578,41 @@ remain hypotheses pending comparative artifact and player evidence.
   and all 8 style scaffolds are covered by automated unit & integration tests.
 - Revisit: Validate rendered multi-style scenes inside live Roblox Studio sessions and
   benchmark client frame times for `StyleKit` outlines and `VfxKit` bursts on low-end mobile.
+
+## D-030 · Replace beginner procedural geometry with a 4-tier real studio asset pipeline (CC0 libraries + Blender 4.5 sculpting/previewing + AI bridge)
+
+- Date: 2026-12-29
+- Status: experimental
+- Decision: Upgrade the repository from pure-Python math generators into a real **4-tier
+  Roblox Studio asset pipeline** so agents stop shipping simplistic placeholder shapes:
+  1. **Tier 1 — Real Generative AI Bridge (`toolkit/ai_assets.py`):** Zero-dependency HTTP
+     clients for Tripo3D (`TRIPO_API_KEY`), Meshy (`MESHY_API_KEY`), and Gemini Image API
+     (`GEMINI_API_KEY`, with automatic black-to-alpha VFX extraction and albedo-to-PBR map
+     derivation), paired with Roblox Studio MCP `generate_mesh` / `generate_material`.
+  2. **Tier 2 — Real CC0 Studio Libraries (`toolkit/cc0_library.py`):** Direct integration
+     with official public CC0 APIs — **Poly Haven** (878+ studio-scanned PBR packs, 522+
+     artist-modeled 3D assets) and **ambientCG v2** (2,000+ studio PBR materials) — with
+     local caching (`~/.cache/game-designer-forge/cc0`), Roblox `SurfaceAppearance` /
+     `MaterialVariant` packaging, optional style post-processing (`anime`, `painterly`,
+     `horror`, `pixel`), automatic Blender packing + Roblox `<= 9,500`-tri decimation, and
+     curated per-style CC0 bundles (`gds.py fetch-style`).
+  3. **Tier 3 — Real Blender 4.5 Sculpting, Optimization & 3D Beauty Previews
+     (`toolkit/blender_forge.py`):** Replaces stepped Python boxes with authentic Blender
+     `bmesh`/Bézier-curve/`Displace`/`Bevel`/`WeightedNormal` sculpted `.glb` meshes
+     (`torii_gate`, `stone_brazier`, `stylized_pine_tree`, `crystal_cluster`, `gothic_pillar`,
+     `holo_pylon`, plus smooth VFX shells) and adds universal `gds.py render-preview` (2-angle
+     AgX EEVEE Next beauty turntable + Roblox 10k-tri badge) and `gds.py optimize-mesh`.
+  4. **Tier 4 — Offline Fallback:** Fixes inverted winding on `crystal_cluster` in
+     `toolkit/mesh_generator.py` and explicitly demotes pure-Python generators to
+     emergency offline-only fallback when network and Blender are unavailable.
+- Reason: Rendering our earlier pure-Python `.glb` meshes in Blender EEVEE exposed
+  unacceptable placeholder quality (stepped-box Torii roof, bare clay cup brazier, inverted
+  crystal normals, soft-serve cone tree). Real visual confidence requires artist-sculpted
+  CC0 assets, real Blender modeling, generative AI providers, and mandatory 3D beauty
+  renders before Studio import.
+- Consequences: `gds.py` and `mcp/roblox_forge_mcp.py` (v0.4.0) expose 16 MCP tools
+  covering search, CC0 fetch, Blender sculpting, 3D preview rendering, Roblox 10k-tri
+  optimization, AI generation, Luau kit scaffolding (`--source cc0|auto|blender|offline`),
+  and Studio auditing.
+- Revisit: Benchmark end-to-end Roblox Studio imports across `--source cc0` and AI-assisted
+  builds with blinded visual review.

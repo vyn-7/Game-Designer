@@ -143,7 +143,7 @@ skills:
     query_triggers: [roblox, studio, rojo, meshpart, surfaceappearance, materialvariant]
     strong_triggers: [roblox vfx, roblox lighting, roblox pbr, roblox meshes, roblox textures, roblox studio forge, surfaceappearance, materialvariant, flipbooklayout, lightingrig, vfxkit, stylekit, studioinspect, gds.py, audit-roblox]
     requires: []
-    context_tokens_est: 1723
+    context_tokens_est: 1530
     status: experimental
 
   - id: art-direction-readability
