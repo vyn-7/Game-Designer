@@ -667,3 +667,45 @@ remain hypotheses pending comparative artifact and player evidence.
   payloads covered by automated tests.
 - Revisit: Run controlled paired agent trials measuring first-try activation and blinded
   visual quality with vs without the 6-tool multimodal MCP + companion skill.
+
+## D-032 · 14-style Forge expansion: Monster/NPC/Map `forge_bpy` builders, one-line style transforms, 3D-to-2D sprites + normal maps, 9 Blender VFX & LOD performance budgets
+
+- Date: 2026-12-30
+- Status: experimental
+- Decision: Expand the zero-API-key Forge engine across four dimensions grounded in primary
+  game-production and engine documentation (`S-MODEL-020..027`, `C-MODEL-013..016`):
+  1. **8 -> 14 Cohesive Game Styles (`toolkit/style_profiles.py`, `cc0_library.py`,
+     `LightingRig.luau`, `StyleKit.luau`, `VfxKit.luau`):** Add `mecha_scifi`, `cel_cartoon`,
+     `pixel_3d_hd2d`, `medieval_fantasy`, `mythic_eastern`, and `desert_nomad`; expand
+     `LightingRig.luau` to **18** calibrated moods (`OrbitalStation`, `ComicDaylight`,
+     `KingdomSunlit`, `JadeMist`, `DesertMirage`); expand VFX palettes from 8 -> **10**
+     (`jade`, `crimson`); and enrich every style with explicit `geometry_style`,
+     `proportion_guide`, `map_kit_guide`, `sprite_style`, `recommended_recipes`, and
+     `perf_budget` specs.
+  2. **Monster, NPC, Object & Modular Map Builders + One-Line Style Engine
+     (`toolkit/forge_bpy.py`, `toolkit/recipes.py`):** Add silhouette-first anatomy helpers
+     (`sculpt_torso`, `articulated_limb`, `sculpt_head`, `horn_pair`, `wing_pair`, `tail`,
+     `cape`, `skin_skeleton`), grid-snapped modular architecture helpers (`arched_wall`,
+     `modular_stairs`, `gable_roof`, `fortress_tower`, `terrain_patch`), one-line
+     `forge.apply_style(...)` (Blender `REMESH BLOCKS` for voxel/pixel-3D, `SOLIDIFY`
+     inverted-hull ink outlines for anime/cartoon, flat low-poly faceting, PSX vertex-grid
+     snapping), and **12 copy-adaptable recipes** across `monster`, `npc`, `object`, and `map`.
+  3. **Dead-Cells-Style 3D-to-2D Sprite Sheets & Expanded Blender VFX
+     (`toolkit/sprite_forge.py`, `toolkit/blender_vfx.py`):** Render ANY 3D `.glb` into 4- or
+     8-direction `pixel_art` (nearest-neighbor quantization + 1px ink outline), `cel_hd`, or
+     `isometric_rpg` 2D sprite sheets plus synchronized camera-space normal-map sheets
+     (`*_normal.png`). Expand Blender VFX from 5 -> **9 presets** (`pixel_explosion_4x4`,
+     `lightning_strike_4x4`, `smoke_impact_4x4`, `ground_crack_decal`).
+  4. **Real-Time Performance & Automatic LOD1 Guardrails:** Enforce role-tiered triangle &
+     material-slot budgets (`prop <= 3,500`, `npc <= 4,500`, `monster <= 8,500`, `map_chunk <=
+     6,500`, Roblox hard cap `<= 10,000`), report `perf_grade` (`A`/`B`/`C`) + `material_slots`
+     on every export, and support automatic 30%-tri `*_lod1.glb` generation (`export_lod=True`)
+     without inflating MCP beyond its **6 consolidated tools**.
+- Reason: Real game production requires convincing silhouettes for monsters, NPCs, props, and
+  modular map chunks across distinct art styles (from photorealism to voxel/pixel/anime/PSX),
+  paired with strict draw-call, material-slot, and LOD discipline so output stays performant.
+- Consequences: Catalog bumped to v19 (`3,748 / 4,000` total description chars across 17
+  skills); live EEVEE renders visually verified and iteratively refined across all 4 pillars,
+  2D sprite sheets, and all 9 VFX presets.
+- Revisit: Benchmark client GPU frame times and instanced draw-call batching for modular map
+  chunks and inverted-hull cel characters inside live Roblox Studio and Unity/Godot scenes.

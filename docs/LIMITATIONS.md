@@ -148,17 +148,24 @@ procedural mental models. D-028 retires those browser comparison folders and
 introduces executable Roblox asset generators, `--!strict` Luau kits, an MCP
 server, and a deterministic static + live Studio auditor.
 
-## Roblox-first executable toolkit (D-028, D-029, D-030, D-031)
+## Roblox-first executable toolkit (D-028, D-029, D-030, D-031, D-032)
 
-- **Zero-API-Key AI-Driven Asset Pipeline (D-030 / D-031):** `toolkit/cc0_library.py` fetches
+- **Zero-API-Key AI-Driven Asset Pipeline (D-030 / D-031 / D-032):** `toolkit/cc0_library.py` fetches
   real CC0 studio-scanned PBR materials and artist-sculpted 3D models from Poly Haven and
-  ambientCG (requires internet access on first download; cached locally thereafter).
-  `toolkit/blender_forge.py`, `toolkit/forge_bpy.py`, and `toolkit/blender_vfx.py` require a
-  local Blender 4.x installation for custom `forge_bpy` modeling/kitbashing, sculpted `.glb`
-  export, automatic `<= 10,000`-tri decimation, 2-angle EEVEE Next 3D beauty previews, and
-  Compositor `FOG_GLOW` optical-bloom VFX rendering. Zero external 3D/image API keys are
-  required; the user's own AI harness drives the local runtime. Offline pure-Python generators
-  remain strictly as emergency fallbacks and are simpler than real CC0 scans or Blender renders.
+  ambientCG across 14 styles (requires internet access on first download; cached locally
+  thereafter). `toolkit/blender_forge.py`, `toolkit/forge_bpy.py`, `toolkit/sprite_forge.py`,
+  and `toolkit/blender_vfx.py` require a local Blender 4.x installation for custom Monster, NPC,
+  Object & Modular Map modeling, `apply_style` transforms, automatic `<= 10,000`-tri & `LOD1`
+  export, 2-angle EEVEE Next beauty previews, 3D-to-2D sprite/normal sheets, and Compositor
+  `FOG_GLOW` optical-bloom VFX rendering. Zero external 3D/image API keys are required; offline
+  pure-Python generators remain strictly as emergency fallbacks.
+- **Rigging, Animations & Style Tradeoffs (D-032):** `forge_bpy` exports clean static/modular
+  `.glb` silhouettes (monsters, NPCs, props, maps) plus automatic `LOD1`, and `sprite_forge`
+  renders multi-direction orthographic 2D sprite & normal-map sheets, but skeletal skin-weight
+  rigging and walk/attack keyframe cycles are not auto-rigged inside `forge_bpy` yet.
+  Inverted-hull `SOLIDIFY` anime/cartoon outlines increase triangle counts and require backface
+  culling in the target engine; very small (`<32 px`) pixel sprites may still benefit from manual
+  touch-up.
 - **6-Tool Multimodal MCP & Visual Self-Critique (D-031):** Returning inline `ImageContent`
   requires an MCP client/model with image-content support; text-only MCP hosts still receive
   the disk path (`preview`) and JSON metrics and must inspect the PNG externally. Empirical

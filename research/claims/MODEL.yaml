@@ -165,3 +165,59 @@
   used_by: [art-direction-readability]
   tested_in_repo: false
   last_verified: 2026-12-29
+
+- id: C-MODEL-013
+  claim: "Construct 3D monsters and NPCs using a strict primary-secondary-tertiary silhouette hierarchy (tapered anatomical core mass, bold silhouette extensions such as horns, wings, pauldrons, cloaks, or weapons, and minimal high-frequency noise) paired with an upward dark-to-light value gradient and rim contrast."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-MODEL-021, S-MODEL-022]
+  qualifies: [S-MODEL-001]
+  methodology: "Valve Team Fortress 2 NPAR 2007 illustrative rendering paper cross-checked with Arc System Works GDC 2015 character modeling breakdown."
+  confidence: high
+  conditions: "3D characters, monsters, bosses, and NPCs viewed at gameplay distances across stylized or realistic games."
+  limitations: "Silhouette exaggeration scales with art style; grounded photorealistic games narrow proportion exaggeration while preserving clear posture and equipment reads."
+  used_by: [blender-3d-vfx-forge, art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-30
+
+- id: C-MODEL-014
+  claim: "Adapt a 3D base model consistently across visual styles using deterministic Blender modifier pipelines: Skin + Subsurf for organic creature topology, Remesh BLOCKS mode for chunky voxel/pixel-3D forms, Solidify with flipped normals and material offset for inverted-hull anime/cartoon outlines, flat-faceted shading for low-poly, and weighted normals with micro-bevels for hard-surface realism."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-023, S-MODEL-024, S-MODEL-025]
+  qualifies: [S-MODEL-022]
+  methodology: "Direct verification against Blender 4.x Remesh, Skin, and Solidify modifier manuals and live EEVEE Next headless export checks."
+  confidence: high
+  conditions: "Headless Blender 4.x procedural asset pipelines targeting multiple game visual styles."
+  limitations: "Inverted-hull Solidify outlines double triangle count on outlined meshes and require backface culling in the target engine; voxel Remesh octree depth must stay bounded to respect triangle caps."
+  used_by: [blender-3d-vfx-forge, roblox-studio-forge]
+  tested_in_repo: false
+  last_verified: 2026-12-30
+
+- id: C-MODEL-015
+  claim: "Generate anatomically consistent multi-direction 2D pixel-art and stylized game sprites by rendering 3D models through an orthographic camera with nearest-neighbor downsampling, palette quantization, crisp 1px silhouette outlines, and an optional synchronized camera-space normal-map sprite sheet for dynamic 2D lighting."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-MODEL-020]
+  qualifies: [S-MODEL-021]
+  methodology: "Motion Twin Dead Cells 3D-to-2D sprite and normal-map production postmortem adapted to headless Blender orthographic rendering."
+  confidence: high
+  conditions: "2D action, isometric RPG, and HD-2D games needing consistent multi-angle characters, monsters, or props without hand-drawing every frame."
+  limitations: "Sub-pixel silhouettes on very small (<32 px) sprites may still benefit from manual pixel cleanup; dynamic 2D normal lighting requires a matching shader in the target 2D engine."
+  used_by: [blender-3d-vfx-forge, art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-30
+
+- id: C-MODEL-016
+  claim: "Optimize real-time 3D assets for frame rate by controlling draw calls and material slots alongside triangle budgets: keep crowd NPCs <= 4,500 tris, hero monsters <= 8,500 tris, modular grid-snapped map chunks <= 6,500 tris (hard Roblox MeshPart cap <= 10,000), limit unique material slots (<= 4-6), reuse identical mesh/material IDs for engine instancing, and export decimated distance LODs."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-026, S-MODEL-027]
+  qualifies: [S-MODEL-007]
+  methodology: "Roblox 3D modeling specifications and official performance optimization documentation cross-checked with mobile geometry LOD guidance."
+  confidence: high
+  conditions: "Real-time 3D games in Roblox, Unity, or Godot targeting desktop and mobile hardware."
+  limitations: "Exact triangle and draw-call ceilings depend on on-screen instance count, shadow casters, and target device tier; profile in-engine (MicroProfiler / GPU profiler) before final lock."
+  used_by: [blender-3d-vfx-forge, roblox-studio-forge, asset-pipeline-budgets]
+  tested_in_repo: false
+  last_verified: 2026-12-30

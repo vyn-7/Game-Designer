@@ -984,15 +984,19 @@ def run_custom_blender_script(
     code: str,
     out_dir: Path,
     asset_name: str = "custom_asset",
-    max_tris: int = 9500,
+    max_tris: int | None = None,
+    role: str = "hero",
+    style: str | None = None,
+    export_lod: bool = False,
     make_preview: bool = True,
     timeout_sec: int = 120,
 ) -> dict[str, Any]:
     """Execute an agent-authored Blender Python script with `forge` (toolkit.forge_bpy) pre-loaded.
 
-    Automatically exports a Roblox-ready <=10k-tri .glb (unless the script already called
-    `forge.finish_and_export(...)`) and renders a 2-angle AgX EEVEE Next beauty preview PNG
-    so multimodal AI agents can visually inspect and self-critique their own 3D work.
+    Supports automatic cross-style transformation (`style='voxel_craft'|'anime_action'|'cel_cartoon'|
+    'lowpoly_vibrant'|'retro_psx_horror'|...`), role-tiered performance budgets (`prop`, `npc`,
+    `monster`, `map_chunk`, `hero`), optional decimated LOD1 export (`export_lod=True`), and
+    renders a 2-angle AgX EEVEE Next beauty preview PNG for visual self-critique.
     """
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1003,6 +1007,7 @@ def run_custom_blender_script(
     out_obj.unlink(missing_ok=True)
     repo_root = Path(__file__).resolve().parents[1]
 
+    style_call = f"\n    forge.apply_style({style!r})" if style else ""
     indented = "\n".join("    " + line for line in code.splitlines())
     wrapper = f"""
 import sys, traceback
@@ -1017,14 +1022,14 @@ OUT_GLB = Path({str(out_glb)!r})
 OUT_OBJ = Path({str(out_obj)!r})
 
 try:
-{indented}
+{indented}{style_call}
 except Exception as exc:
     tb = traceback.format_exc()
     print("FORGE_ERROR:" + tb)
     raise
 
 if not OUT_GLB.is_file():
-    forge.finish_and_export(OUT_GLB, OUT_OBJ, max_tris={int(max_tris)})
+    forge.finish_and_export(OUT_GLB, OUT_OBJ, max_tris={max_tris!r}, role={role!r}, export_lod={bool(export_lod)!r})
 """
     ok, out, err = _run_blender_script(wrapper, timeout_sec=timeout_sec)
     meta = _extract_json_marker(out)

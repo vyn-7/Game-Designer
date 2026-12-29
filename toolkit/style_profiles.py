@@ -1,10 +1,24 @@
-"""Cohesive cross-style visual profiles uniting lighting, PBR materials, VFX, and 3D meshes.
+"""Cohesive 14-style visual profiles uniting lighting, PBR, VFX, 3D geometry, anatomy, maps, sprites & performance budgets.
 
-Allows developers and AI agents to pick a single target game style (e.g. `anime_action`,
-`dark_fantasy`, `cyberpunk_neon`, `realistic_industrial`, `stylized_adventure`,
-`lowpoly_vibrant`, `retro_psx_horror`, `voxel_craft`) and automatically scaffold a
-matched LightingRig mood, VFX palette, curated PBR material packs, sculpted .glb meshes,
-and StyleKit Luau highlight/weather configuration.
+Covers practically every major Roblox, Unity, Godot, and indie/AAA visual direction:
+  1.  realistic_industrial  — Grounded PBR industrial / tactical realism
+  2.  anime_action          — Cel-shaded shonen / anime battlegrounds
+  3.  dark_fantasy          — Gothic ruins / Souls-like shrines
+  4.  cyberpunk_neon        — Rain-slick neon cyberpunk districts
+  5.  stylized_adventure    — Cozy hand-painted open-world fantasy
+  6.  lowpoly_vibrant       — Crisp faceted low-poly arcade / simulator
+  7.  retro_psx_horror      — PS1/PSX fixed-point survival & liminal horror
+  8.  voxel_craft           — Chunky cubic voxel & 16x16 pixel-3D worlds
+  9.  mecha_scifi           — Hard-surface sci-fi armor, mechs & orbital warfare
+  10. cel_cartoon           — Bold comic ink-outline exaggerated cartoon action
+  11. pixel_3d_hd2d         — HD-2D / 2.5D pixel diorama with bloom lighting
+  12. medieval_fantasy      — High-fantasy RPG kingdoms, castles & dungeons
+  13. mythic_eastern        — Xianxia / wuxia swept roofs, jade & spiritual qi
+  14. desert_nomad          — Sun-scorched sandstone ruins & ancient temples
+
+Each profile specifies lighting mood, VFX palette, curated PBR/mesh presets, outline/weather,
+Blender `forge.apply_style` geometry pipeline, monster/NPC silhouette proportions, modular
+map-kit rules, 3D-to-2D sprite style, recommended recipes, and real-time performance budgets.
 """
 
 from __future__ import annotations
@@ -22,6 +36,12 @@ STYLE_PROFILES: dict[str, dict[str, Any]] = {
         "mesh_presets": ("industrial_winch", "concrete_barrier", "framed_crate", "lantern_post", "hit_starburst"),
         "outline_mode": "none",
         "ambient_weather": "dust",
+        "geometry_style": "realistic",
+        "proportion_guide": "Realistic 7.5-head humanoid ratio; grounded tactical gear, micro-beveled armor seams, weathered fabric folds, realistic limb tapers.",
+        "map_kit_guide": "4m modular concrete/steel bays, recessed industrial catwalks, bolted stanchions, sloped drainage curbs, weathered signage.",
+        "sprite_style": "isometric_rpg",
+        "recommended_recipes": {"monster": "crystal_golem_monster", "npc": "cyber_mecha_trooper_npc", "object": "cyberpunk_turret", "map": "fortress_gatehouse_map"},
+        "perf_budget": {"npc_tris": 4500, "monster_tris": 8500, "prop_tris": 3500, "map_chunk_tris": 6500, "max_materials": 5},
     },
     "anime_action": {
         "label": "Anime Battlegrounds / Cel-Shaded Shonen",
@@ -33,6 +53,12 @@ STYLE_PROFILES: dict[str, dict[str, Any]] = {
         "mesh_presets": ("slash_arc", "double_slash_x", "anime_speed_cone", "aura_pillar", "torii_gate"),
         "outline_mode": "anime_cel",
         "ambient_weather": "petals",
+        "geometry_style": "anime",
+        "proportion_guide": "Heroic 6.5-7 head ratio, long flowing coats/scarves, dramatic swept hair spikes, oversized weapon silhouettes, clean smooth shadow planes + inverted-hull ink lines.",
+        "map_kit_guide": "Clean geometric courtyards, swept curved Torii/pagoda rooflines, crisp stepped plinths, uncluttered combat sightlines.",
+        "sprite_style": "cel_hd",
+        "recommended_recipes": {"monster": "abyss_demon_boss", "npc": "shrine_merchant_npc", "object": "katana_blade", "map": "pagoda_shrine_map"},
+        "perf_budget": {"npc_tris": 4000, "monster_tris": 8000, "prop_tris": 3000, "map_chunk_tris": 6000, "max_materials": 4},
     },
     "dark_fantasy": {
         "label": "Dark Fantasy / Gothic Shrine & Souls-like",
@@ -44,6 +70,12 @@ STYLE_PROFILES: dict[str, dict[str, Any]] = {
         "mesh_presets": ("stone_brazier", "gothic_pillar", "rune_obelisk", "beveled_arch", "fire_cone", "fresnel_dome"),
         "outline_mode": "subtle_rim",
         "ambient_weather": "embers",
+        "geometry_style": "dark_fantasy",
+        "proportion_guide": "Elongated gaunt bosses (8-9 heads) with towering horns, tattered cloaks, jagged pauldrons, weathered iron armor, and glowing ember/void weak-spots.",
+        "map_kit_guide": "Pointed gothic arches, concave fluted pillars, buttressed stone walls, stepped crypt stairs, flanking fire braziers.",
+        "sprite_style": "isometric_rpg",
+        "recommended_recipes": {"monster": "abyss_demon_boss", "npc": "paladin_knight_npc", "object": "treasure_chest", "map": "fortress_gatehouse_map"},
+        "perf_budget": {"npc_tris": 4500, "monster_tris": 8500, "prop_tris": 3500, "map_chunk_tris": 6500, "max_materials": 5},
     },
     "cyberpunk_neon": {
         "label": "Cyberpunk / Sci-Fi Neon District",
@@ -55,6 +87,12 @@ STYLE_PROFILES: dict[str, dict[str, Any]] = {
         "mesh_presets": ("holo_pylon", "fresnel_dome", "lightning_coil", "shockwave_ring", "framed_crate"),
         "outline_mode": "neon_rim",
         "ambient_weather": "rain_sparks",
+        "geometry_style": "mecha",
+        "proportion_guide": "Sleek angular silhouettes, high-collar tech jackets, glowing optical visors, asymmetric cybernetic limbs, recessed neon strip seams.",
+        "map_kit_guide": "Stacked concrete megablocks, cantilevered neon signs, chamfered bulkhead doors, rain-slick street modules with curb drains.",
+        "sprite_style": "cel_hd",
+        "recommended_recipes": {"monster": "crystal_golem_monster", "npc": "cyber_mecha_trooper_npc", "object": "cyberpunk_turret", "map": "fortress_gatehouse_map"},
+        "perf_budget": {"npc_tris": 4500, "monster_tris": 8000, "prop_tris": 3500, "map_chunk_tris": 6500, "max_materials": 5},
     },
     "stylized_adventure": {
         "label": "Vibrant Stylized Fantasy / Cozy Open-World",
@@ -66,6 +104,12 @@ STYLE_PROFILES: dict[str, dict[str, Any]] = {
         "mesh_presets": ("stylized_pine_tree", "crystal_cluster", "lantern_post", "beveled_arch"),
         "outline_mode": "warm_rim",
         "ambient_weather": "fireflies",
+        "geometry_style": "painterly",
+        "proportion_guide": "Appealing 5.5-6 head stylized ratios, chunky beveled boots/gauntlets, warm saturated cloak accents, rounded organic foliage & cozy lanterns.",
+        "map_kit_guide": "Softly curved stone bridges, timber-beam cottages with overhanging eaves, terraced mossy hills, warm lantern-lit paths.",
+        "sprite_style": "cel_hd",
+        "recommended_recipes": {"monster": "crystal_golem_monster", "npc": "shrine_merchant_npc", "object": "treasure_chest", "map": "pagoda_shrine_map"},
+        "perf_budget": {"npc_tris": 4000, "monster_tris": 7500, "prop_tris": 3000, "map_chunk_tris": 6000, "max_materials": 5},
     },
     "lowpoly_vibrant": {
         "label": "Polished Low-Poly / Arcade, Simulator & Lobby",
@@ -77,6 +121,12 @@ STYLE_PROFILES: dict[str, dict[str, Any]] = {
         "mesh_presets": ("trophy_pedestal", "crystal_cluster", "stylized_pine_tree", "hit_starburst", "shockwave_ring"),
         "outline_mode": "clean_pop",
         "ambient_weather": "sparkles",
+        "geometry_style": "lowpoly",
+        "proportion_guide": "Chunky 4.5-5 head readable arcade silhouettes, crisp flat-faceted planes catching specular light, bold 3-color palettes.",
+        "map_kit_guide": "Faceted terraced cliffs, clean plaza tiles, bold color-coded landmarks, modular islands with strong figure-ground contrast.",
+        "sprite_style": "isometric_rpg",
+        "recommended_recipes": {"monster": "crystal_golem_monster", "npc": "paladin_knight_npc", "object": "treasure_chest", "map": "fortress_gatehouse_map"},
+        "perf_budget": {"npc_tris": 2200, "monster_tris": 3800, "prop_tris": 1500, "map_chunk_tris": 3500, "max_materials": 4},
     },
     "retro_psx_horror": {
         "label": "Retro Survival Horror / Liminal & Backrooms",
@@ -88,10 +138,16 @@ STYLE_PROFILES: dict[str, dict[str, Any]] = {
         "mesh_presets": ("lantern_post", "concrete_barrier", "gothic_pillar", "framed_crate"),
         "outline_mode": "none",
         "ambient_weather": "spores",
+        "geometry_style": "psx",
+        "proportion_guide": "Uncanny lanky proportions, sharp angular low-poly PS1 geometry snapped to a fixed-point vertex grid, muted desaturated grime tones.",
+        "map_kit_guide": "Tight 3m claustrophobic hallways, low fluorescent ceilings, barred maintenance doors, water-stained tile bathrooms and concrete stairwells.",
+        "sprite_style": "pixel_art",
+        "recommended_recipes": {"monster": "abyss_demon_boss", "npc": "shrine_merchant_npc", "object": "treasure_chest", "map": "fortress_gatehouse_map"},
+        "perf_budget": {"npc_tris": 900, "monster_tris": 1400, "prop_tris": 600, "map_chunk_tris": 1800, "max_materials": 3},
     },
     "voxel_craft": {
         "label": "Voxel / Crisp Pixel-3D Adventure",
-        "description": "Razor-crisp nearest-sampled 16x16 pixel-art PBR stone bricks, timber planks, and turf paired with clean blocky frames, crystals, and bright arcade lighting.",
+        "description": "Razor-crisp cubic voxel monsters, NPCs, props, and nearest-sampled 16x16 pixel-art PBR bricks/wood/turf built via Blender Remesh BLOCKS mode.",
         "mood": "SunlitStylized",
         "alt_moods": ("ArcadeCrisp",),
         "vfx_palette": "fire",
@@ -99,6 +155,114 @@ STYLE_PROFILES: dict[str, dict[str, Any]] = {
         "mesh_presets": ("framed_crate", "trophy_pedestal", "stone_brazier", "crystal_cluster", "hit_starburst"),
         "outline_mode": "voxel_ink",
         "ambient_weather": "sparkles",
+        "geometry_style": "voxel",
+        "proportion_guide": "Chunky 3.5-4.5 head cubic voxel anatomy; every silhouette edge steps cleanly on an orthogonal voxel grid with high-contrast glowing pixel eyes.",
+        "map_kit_guide": "Stepped voxel cliffs, blocky castle battlements, terraced voxel water/lava pools, crisp 16x16 nearest-filtered blocks.",
+        "sprite_style": "pixel_art",
+        "recommended_recipes": {"monster": "voxel_slime_drake", "npc": "paladin_knight_npc", "object": "treasure_chest", "map": "fortress_gatehouse_map"},
+        "perf_budget": {"npc_tris": 3200, "monster_tris": 5500, "prop_tris": 2400, "map_chunk_tris": 5000, "max_materials": 4},
+    },
+    "mecha_scifi": {
+        "label": "Hard-Surface Sci-Fi / Mecha & Orbital Warfare",
+        "description": "Precision chamfered mecha armor, hydraulic limb pistons, orbital bay corridors, brushed titanium & carbon-hex panels, and glowing plasma optics.",
+        "mood": "OrbitalStation",
+        "alt_moods": ("NeonDistrict", "TacticalOvercast"),
+        "vfx_palette": "cyber",
+        "pbr_presets": ("scifi_hex_panel", "brushed_steel", "weathered_painted_metal", "rubber_asphalt"),
+        "mesh_presets": ("holo_pylon", "fresnel_dome", "lightning_coil", "concrete_barrier", "framed_crate"),
+        "outline_mode": "neon_rim",
+        "ambient_weather": "dust",
+        "geometry_style": "mecha",
+        "proportion_guide": "Broad V-shaped armored shoulders, narrow hydraulic waist, heavy armored greaves, chamfered 45-degree armor plates, recessed glowing optic slits.",
+        "map_kit_guide": "Octagonal bulkhead corridors, recessed floor grates, angled support struts, illuminated hangar deck strips snapped to a 4m grid.",
+        "sprite_style": "isometric_rpg",
+        "recommended_recipes": {"monster": "crystal_golem_monster", "npc": "cyber_mecha_trooper_npc", "object": "cyberpunk_turret", "map": "fortress_gatehouse_map"},
+        "perf_budget": {"npc_tris": 4500, "monster_tris": 8500, "prop_tris": 3500, "map_chunk_tris": 6500, "max_materials": 5},
+    },
+    "cel_cartoon": {
+        "label": "Bold Comic / Cel-Shaded Cartoon Action",
+        "description": "Energetic cartoon/comic action worlds with exaggerated chunky proportions, bold dark inverted-hull ink outlines, vivid saturated colors, and punchy starburst VFX.",
+        "mood": "ComicDaylight",
+        "alt_moods": ("ArcadeCrisp", "SunlitStylized"),
+        "vfx_palette": "fire",
+        "pbr_presets": ("anime_cel_stone", "painted_plaster", "stylized_wood_planks", "lush_stylized_grass"),
+        "mesh_presets": ("hit_starburst", "slash_arc", "trophy_pedestal", "stylized_pine_tree", "framed_crate"),
+        "outline_mode": "comic_ink",
+        "ambient_weather": "sparkles",
+        "geometry_style": "cel_cartoon",
+        "proportion_guide": "Exaggerated 4-5 head TF2/Brawl-style hero silhouettes: huge hands/boots/weapons, tapering limbs, bold dark ink outlines, upward dark-to-light value gradient.",
+        "map_kit_guide": "Chunky tapered walls, oversized wooden doors with thick iron hinges, bright landmark silhouettes, zero visual noise clutter.",
+        "sprite_style": "cel_hd",
+        "recommended_recipes": {"monster": "abyss_demon_boss", "npc": "paladin_knight_npc", "object": "treasure_chest", "map": "fortress_gatehouse_map"},
+        "perf_budget": {"npc_tris": 4000, "monster_tris": 7500, "prop_tris": 3000, "map_chunk_tris": 5500, "max_materials": 4},
+    },
+    "pixel_3d_hd2d": {
+        "label": "HD-2D / 2.5D Pixelated 3D Diorama",
+        "description": "Crisp retro pixel-art characters, monsters, and nearest-sampled 16x16 PBR dioramas lit by warm modern volumetric bloom, lanterns, and glowing pixel VFX.",
+        "mood": "GoldenMeadow",
+        "alt_moods": ("TwilightShrine", "SunlitStylized"),
+        "vfx_palette": "gold",
+        "pbr_presets": ("pixel_stone_brick", "pixel_wood_planks", "pixel_grass_dirt", "mossy_cobblestone"),
+        "mesh_presets": ("stone_brazier", "lantern_post", "crystal_cluster", "framed_crate", "beveled_arch"),
+        "outline_mode": "voxel_ink",
+        "ambient_weather": "fireflies",
+        "geometry_style": "pixel_3d",
+        "proportion_guide": "Compact 3.5-4 head diorama silhouettes rendered either as crisp pixel-3D voxel models or 4/8-direction Dead-Cells-style pixel sprites with normal maps.",
+        "map_kit_guide": "Layered 2.5D terraced paths, crisp pixel-textured stone bridges, warm glowing street lanterns, tilted miniature depth staging.",
+        "sprite_style": "pixel_art",
+        "recommended_recipes": {"monster": "voxel_slime_drake", "npc": "shrine_merchant_npc", "object": "treasure_chest", "map": "pagoda_shrine_map"},
+        "perf_budget": {"npc_tris": 3200, "monster_tris": 5500, "prop_tris": 2400, "map_chunk_tris": 5000, "max_materials": 4},
+    },
+    "medieval_fantasy": {
+        "label": "High-Fantasy RPG Kingdom & Dungeons",
+        "description": "Classic sunlit RPG castles, timber-framed stone taverns, gilded knights, dragon bosses, treasure vaults, and radiant arcane/gold spellcraft.",
+        "mood": "KingdomSunlit",
+        "alt_moods": ("GoldenMeadow", "GothicMoonlight"),
+        "vfx_palette": "gold",
+        "pbr_presets": ("stone_masonry", "aged_timber", "mossy_cobblestone", "aged_brass"),
+        "mesh_presets": ("beveled_arch", "gothic_pillar", "stone_brazier", "lantern_post", "trophy_pedestal"),
+        "outline_mode": "warm_rim",
+        "ambient_weather": "dust",
+        "geometry_style": "realistic",
+        "proportion_guide": "Heroic 7-head knight/adventurer proportions with layered steel plate, crested helms, flowing heraldic capes, kite shields, and sculpted fantasy beasts.",
+        "map_kit_guide": "Crenelated stone curtain walls, arched portcullis gatehouses, timber-truss keeps, spiral tower stairs, cobble courtyards on a 4m modular grid.",
+        "sprite_style": "isometric_rpg",
+        "recommended_recipes": {"monster": "abyss_demon_boss", "npc": "paladin_knight_npc", "object": "treasure_chest", "map": "fortress_gatehouse_map"},
+        "perf_budget": {"npc_tris": 4500, "monster_tris": 8500, "prop_tris": 3500, "map_chunk_tris": 6500, "max_materials": 5},
+    },
+    "mythic_eastern": {
+        "label": "Mythic Eastern / Xianxia & Feudal Fantasy",
+        "description": "Misty jade mountain sanctuaries, swept upturned pagoda roofs, vermilion lacquer pillars, carved bronze censers, wandering swordmasters, and emerald qi VFX.",
+        "mood": "JadeMist",
+        "alt_moods": ("TwilightShrine", "AnimeDaylight"),
+        "vfx_palette": "jade",
+        "pbr_presets": ("painted_plaster", "stylized_wood_planks", "wet_slate_flagstone", "aged_brass"),
+        "mesh_presets": ("torii_gate", "stone_brazier", "aura_pillar", "slash_arc", "double_slash_x"),
+        "outline_mode": "subtle_rim",
+        "ambient_weather": "petals",
+        "geometry_style": "anime",
+        "proportion_guide": "Graceful 7-head martial silhouettes, wide-brimmed kasa hats, flowing layered robes/sleeves, hanging paper lanterns, sinuous horned spirit beasts.",
+        "map_kit_guide": "Swept parabolic upturned eaves, stepped white-stone sanctuary terraces, vermilion colonnades, arched stone garden bridges over mist.",
+        "sprite_style": "cel_hd",
+        "recommended_recipes": {"monster": "abyss_demon_boss", "npc": "shrine_merchant_npc", "object": "katana_blade", "map": "pagoda_shrine_map"},
+        "perf_budget": {"npc_tris": 4200, "monster_tris": 8000, "prop_tris": 3200, "map_chunk_tris": 6500, "max_materials": 5},
+    },
+    "desert_nomad": {
+        "label": "Sun-Scorched Sands & Ancient Ruin Temples",
+        "description": "Eroded desert sandstone monoliths, sun-bleached bazaar canopies, weathered bronze obelisks, crimson solar sorcery, and golden dust haze.",
+        "mood": "DesertMirage",
+        "alt_moods": ("DuskCoast", "GoldenMeadow"),
+        "vfx_palette": "crimson",
+        "pbr_presets": ("stylized_handpainted_stone", "painted_plaster", "aged_brass", "cracked_concrete"),
+        "mesh_presets": ("rune_obelisk", "beveled_arch", "stone_brazier", "crystal_cluster", "fire_cone"),
+        "outline_mode": "warm_rim",
+        "ambient_weather": "dust",
+        "geometry_style": "realistic",
+        "proportion_guide": "Wrapped desert cloaks and headscarves, gleaming curved scimitars, weathered bronze masks, chitinous/obsidian sand-colossus monsters.",
+        "map_kit_guide": "Thick sun-baked sandstone arches, stepped ziggurat terraces, weathered carved obelisks, shaded cloth bazaar overhangs.",
+        "sprite_style": "isometric_rpg",
+        "recommended_recipes": {"monster": "crystal_golem_monster", "npc": "shrine_merchant_npc", "object": "treasure_chest", "map": "fortress_gatehouse_map"},
+        "perf_budget": {"npc_tris": 4200, "monster_tris": 8000, "prop_tris": 3200, "map_chunk_tris": 6000, "max_materials": 5},
     },
 }
 

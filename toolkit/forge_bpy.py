@@ -1,10 +1,17 @@
-"""High-level Blender 4.5 studio modeling, kitbashing, PBR material & export helper library.
+"""High-level Blender 4.5 studio modeling, creature/NPC anatomy, modular maps, style transforms & LOD export library.
 
 Pre-imported automatically as `forge` inside every agent script executed by
 `gds.py blender-exec` or MCP `forge_blender(action="run_script")`. Gives ANY AI agent
-(Claude, Codex, Antigravity, Cursor, Gemini) expressive, single-line studio primitives
-with guaranteed outward normals, smooth weighted bevels, real CC0 PBR wiring, kitbashing,
-and Roblox <=10,000-triangle .glb export.
+(Claude, Codex, Antigravity, Cursor, Gemini) studio-grade single-line primitives for:
+  - Hard-surface & organic props (`bevel_box`, `lathe`, `sweep_beam`, `tube`, `fluted_column`,
+    `sculpt_rock`, `crystal_spire`, `foliage_frond`, `boolean_cut`, `import_asset`)
+  - Monsters & NPCs (`sculpt_torso`, `articulated_limb`, `sculpt_head`, `horn_pair`, `wing_pair`,
+    `tail`, `cape`, `skin_skeleton`)
+  - Grid-snapped modular maps (`arched_wall`, `modular_stairs`, `gable_roof`, `fortress_tower`,
+    `terrain_patch`)
+  - One-line cross-style transforms (`apply_style`: voxel/pixel-3D Remesh BLOCKS, anime/cartoon
+    inverted-hull ink outlines, flat low-poly faceting, PSX vertex-grid snapping, realism)
+  - Real-time performance budgets & automatic LOD1 export (`finish_and_export`)
 
 NOTE: Runs inside Blender's bundled Python interpreter (`bpy` + `bmesh`).
 """
@@ -19,6 +26,14 @@ from typing import Sequence
 import bmesh
 import bpy
 import mathutils
+
+ROLE_PERF_BUDGETS: dict[str, dict[str, int]] = {
+    "prop": {"max_tris": 3500, "max_materials": 4},
+    "npc": {"max_tris": 4500, "max_materials": 5},
+    "monster": {"max_tris": 8500, "max_materials": 6},
+    "map_chunk": {"max_tris": 6500, "max_materials": 6},
+    "hero": {"max_tris": 9500, "max_materials": 6},
+}
 
 
 def clear_scene() -> None:
@@ -167,6 +182,10 @@ def from_bmesh(name: str, bm, material=None, loc=(0.0, 0.0, 0.0), rot_deg=(0.0, 
     _assign_mat(obj, material)
     return obj
 
+
+# ---------------------------------------------------------------------------
+# Core Studio Primitives
+# ---------------------------------------------------------------------------
 
 def bevel_box(
     name: str,
@@ -433,7 +452,7 @@ def boolean_cut(target, cutter, operation: str = "DIFFERENCE", delete_cutter: bo
 
 
 def import_asset(path: str | Path, loc=(0.0, 0.0, 0.0), rot_deg=(0.0, 0.0, 0.0), scale: float = 1.0, name: str | None = None):
-    """Import an external CC0 .glb/.gltf/.obj/.fbx model into the scene for kitbashing!"""
+    """Import an external CC0 .glb/.gltf/.obj/.fbx model into the scene for kitbashing."""
     p = Path(path).resolve()
     before = set(bpy.context.scene.objects)
     ext = p.suffix.lower()
@@ -460,13 +479,777 @@ def import_asset(path: str | Path, loc=(0.0, 0.0, 0.0), rot_deg=(0.0, 0.0, 0.0),
     return [o for o in added if o.type == "MESH"]
 
 
+# ---------------------------------------------------------------------------
+# Monster, Creature & NPC Anatomy Helpers (Silhouette-First, Zero Box Stacks!)
+# ---------------------------------------------------------------------------
+
+def sculpt_torso(
+    name: str,
+    loc=(0.0, 0.0, 1.0),
+    width: float = 0.56,
+    depth: float = 0.32,
+    height: float = 0.68,
+    waist_ratio: float = 0.68,
+    hunch: float = 0.0,
+    chest_crest: float = 0.14,
+    material=None,
+):
+    """Build an anatomically V-tapered ribcage-to-waist torso with sternum crest & trapezius slope."""
+    bm = bmesh.new()
+    segs = 14
+    # (z_norm, w_scale, d_scale, y_shift, front_crest)
+    profile = [
+        (0.00, waist_ratio * 0.96, 0.84, 0.00, 0.00),
+        (0.16, waist_ratio * 0.90, 0.80, 0.01, 0.02),
+        (0.36, waist_ratio * 1.02, 0.88, -hunch * 0.15, 0.06),
+        (0.58, 1.00, 1.02, -hunch * 0.45, chest_crest),
+        (0.76, 1.08, 0.98, -hunch * 0.72, chest_crest * 0.85),
+        (0.90, 0.88, 0.80, -hunch * 0.90, 0.02),
+        (1.00, 0.44, 0.48, -hunch * 1.00, 0.00),
+    ]
+    rings = []
+    for zn, ws, ds, ys, crest in profile:
+        z = (zn - 0.5) * height
+        ring = []
+        for s in range(segs):
+            ang = (s / segs) * math.pi * 2.0
+            ca, sa = math.cos(ang), math.sin(ang)
+            rx = (width * 0.5) * ws * ca
+            ry = (depth * 0.5) * ds * sa + ys
+            # Front sternum/pectoral ridge faces -Y (sa < 0)
+            if sa < 0:
+                ry -= (-sa) ** 1.8 * crest * depth * (1.0 - 0.25 * abs(ca))
+            ring.append(bm.verts.new((rx, ry, z)))
+        rings.append(ring)
+    for k in range(len(rings) - 1):
+        for s in range(segs):
+            sn = (s + 1) % segs
+            bm.faces.new((rings[k][s], rings[k][sn], rings[k + 1][sn], rings[k + 1][s]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    obj = from_bmesh(name, bm, material=material, loc=loc)
+    smooth(obj)
+    return obj
+
+
+def _loft_segment(
+    name: str,
+    p0: Sequence[float],
+    p1: Sequence[float],
+    r0: float,
+    r1: float,
+    bulge: float = 0.14,
+    segs: int = 12,
+    material=None,
+):
+    """Loft a muscled organically tapered limb segment strictly from p0 to p1."""
+    v0 = mathutils.Vector(p0)
+    v1 = mathutils.Vector(p1)
+    axis = v1 - v0
+    length = max(axis.length, 1e-4)
+    z_dir = axis.normalized()
+    up_ref = mathutils.Vector((0, 0, 1)) if abs(z_dir.z) < 0.95 else mathutils.Vector((1, 0, 0))
+    x_dir = up_ref.cross(z_dir).normalized()
+    y_dir = z_dir.cross(x_dir).normalized()
+
+    bm = bmesh.new()
+    rings = []
+    steps = 6
+    for k in range(steps + 1):
+        t = k / steps
+        center = v0.lerp(v1, t)
+        r = (r0 * (1.0 - t) + r1 * t) * (1.0 + math.sin(t * math.pi) * bulge)
+        ring = []
+        for s in range(segs):
+            ang = (s / segs) * math.pi * 2.0
+            pt = center + (x_dir * math.cos(ang) + y_dir * math.sin(ang)) * max(0.005, r)
+            ring.append(bm.verts.new(pt))
+        rings.append(ring)
+    for k in range(steps):
+        for s in range(segs):
+            sn = (s + 1) % segs
+            bm.faces.new((rings[k][s], rings[k][sn], rings[k + 1][sn], rings[k + 1][s]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    obj = from_bmesh(name, bm, material=material)
+    smooth(obj)
+    return obj
+
+
+def articulated_limb(
+    name: str,
+    start: Sequence[float],
+    mid: Sequence[float],
+    end: Sequence[float],
+    r_start: float = 0.11,
+    r_mid: float = 0.085,
+    r_end: float = 0.06,
+    joint_ball: bool = True,
+    armor_cuff: bool = False,
+    material=None,
+    accent_mat=None,
+):
+    """Build a 2-segment anatomically muscled limb (arm or leg) with joint cap & optional armor cuff."""
+    objs = [
+        _loft_segment(f"{name}_Upper", start, mid, r_start, r_mid * 0.96, bulge=0.18, material=material),
+        _loft_segment(f"{name}_Lower", mid, end, r_mid * 0.96, r_end, bulge=0.14, material=accent_mat or material if armor_cuff else material),
+    ]
+    if joint_ball:
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=r_mid * 1.10, location=tuple(float(v) for v in mid))
+        jb = bpy.context.active_object
+        jb.name = f"{name}_Joint"
+        _assign_mat(jb, accent_mat or material)
+        smooth(jb)
+        objs.append(jb)
+    if armor_cuff:
+        cuff_start = mathutils.Vector(mid).lerp(mathutils.Vector(end), 0.25)
+        cuff_end = mathutils.Vector(mid).lerp(mathutils.Vector(end), 0.92)
+        objs.append(_loft_segment(f"{name}_Cuff", cuff_start, cuff_end, r_mid * 1.08, r_end * 1.22, bulge=0.06, segs=10, material=accent_mat or material))
+    return objs
+
+
+def sculpt_head(
+    name: str,
+    loc=(0.0, 0.0, 1.72),
+    radius: float = 0.19,
+    kind: str = "humanoid",
+    rot_deg=(0.0, 0.0, 0.0),
+    material=None,
+    accent_mat=None,
+    eye_mat=None,
+):
+    """Sculpt a character/monster head ('humanoid', 'helmet', 'hood', 'beast', 'mech', 'skull') facing -Y."""
+    lx, ly, lz = (float(loc[0]), float(loc[1]), float(loc[2]))
+    objs = []
+    if kind == "helmet":
+        # Crested knight greathelm with chamfered faceplate & glowing recessed visor slit
+        helm = lathe(
+            f"{name}_Helm",
+            [(radius * 0.84, -radius * 0.92), (radius * 0.98, -radius * 0.45), (radius * 1.02, radius * 0.22),
+             (radius * 0.88, radius * 0.72), (radius * 0.48, radius * 1.02), (0.01, radius * 1.12)],
+            segs=12, loc=loc, rot_deg=rot_deg, material=material,
+        )
+        objs.append(helm)
+        objs.append(bevel_box(f"{name}_Crest", loc=(lx, ly + radius * 0.05, lz + radius * 0.95), size=(radius * 0.22, radius * 1.55, radius * 0.62), rot_deg=rot_deg, bevel_w=radius * 0.06, material=accent_mat or material))
+        objs.append(bevel_box(f"{name}_VisorSlit", loc=(lx, ly - radius * 0.95, lz + radius * 0.06), size=(radius * 1.18, radius * 0.24, radius * 0.22), rot_deg=rot_deg, bevel_w=radius * 0.03, material=eye_mat or accent_mat))
+        objs.append(bevel_box(f"{name}_NoseGuard", loc=(lx, ly - radius * 1.02, lz - radius * 0.12), size=(radius * 0.20, radius * 0.18, radius * 0.92), rot_deg=rot_deg, bevel_w=radius * 0.04, material=accent_mat or material))
+    elif kind == "hood":
+        # Mysterious RPG draped pointed cowl hood + shadowed face + glowing twin eyes
+        hood = lathe(
+            f"{name}_Hood",
+            [(radius * 1.28, -radius * 0.88), (radius * 1.24, -radius * 0.20), (radius * 1.15, radius * 0.45),
+             (radius * 0.86, radius * 0.95), (radius * 0.36, radius * 1.32), (0.01, radius * 1.48)],
+            segs=16, loc=(lx, ly + radius * 0.16, lz), rot_deg=(rot_deg[0] - 12, rot_deg[1], rot_deg[2]), material=material,
+        )
+        objs.append(hood)
+        inner = mat(f"{name}_ShadowFace", (0.03, 0.03, 0.05), roughness=0.95, bump_strength=0.0)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=radius * 0.82, location=(lx, ly - radius * 0.08, lz))
+        fobj = bpy.context.active_object
+        fobj.name = f"{name}_Face"
+        _assign_mat(fobj, inner)
+        smooth(fobj)
+        objs.append(fobj)
+        if eye_mat:
+            for sx in (-1, 1):
+                bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=radius * 0.15, location=(lx + sx * radius * 0.34, ly - radius * 0.80, lz + radius * 0.08))
+                e = bpy.context.active_object
+                e.scale = (1.3, 0.7, 0.65)
+                _assign_mat(e, eye_mat)
+                objs.append(e)
+    elif kind == "beast":
+        # Fierce demon/dragon skull with sculpted brow ridge, forward projecting snout, fangs & glowing eyes
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=radius, location=loc)
+        cran = bpy.context.active_object
+        cran.name = f"{name}_Cranium"
+        cran.scale = (0.95, 1.18, 0.94)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        _assign_mat(cran, material)
+        smooth(cran)
+        objs.append(cran)
+        objs.append(bevel_box(f"{name}_Snout", loc=(lx, ly - radius * 0.88, lz - radius * 0.12), size=(radius * 0.98, radius * 1.05, radius * 0.66), rot_deg=(8, 0, 0), bevel_w=radius * 0.16, material=material))
+        objs.append(bevel_box(f"{name}_Jaw", loc=(lx, ly - radius * 0.72, lz - radius * 0.56), size=(radius * 0.86, radius * 0.95, radius * 0.42), rot_deg=(-12, 0, 0), bevel_w=radius * 0.12, material=accent_mat or material))
+        objs.append(bevel_box(f"{name}_Brow", loc=(lx, ly - radius * 0.86, lz + radius * 0.34), size=(radius * 1.48, radius * 0.52, radius * 0.34), rot_deg=(12, 0, 0), bevel_w=radius * 0.10, material=accent_mat or material))
+        for sx in (-1, 1):
+            objs.append(crystal_spire(f"{name}_Fang_{sx}", loc=(lx + sx * radius * 0.34, ly - radius * 1.24, lz - radius * 0.46), rot_deg=(165, 0, 0), radius=radius * 0.10, height=radius * 0.46, bevel_w=0.005, material=accent_mat or material))
+            if eye_mat:
+                bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=radius * 0.17, location=(lx + sx * radius * 0.46, ly - radius * 0.94, lz + radius * 0.12))
+                e = bpy.context.active_object
+                e.scale = (1.35, 0.75, 0.60)
+                e.rotation_euler = (0, sx * math.radians(16), 0)
+                _assign_mat(e, eye_mat)
+                objs.append(e)
+    elif kind == "mech":
+        # Hard-surface chamfered mecha/sci-fi helmet with angular visor & comms fin
+        objs.append(bevel_box(f"{name}_Shell", loc=loc, size=(radius * 1.75, radius * 2.05, radius * 1.80), rot_deg=rot_deg, bevel_w=radius * 0.28, material=material))
+        objs.append(bevel_box(f"{name}_Visor", loc=(lx, ly - radius * 0.96, lz + radius * 0.08), size=(radius * 1.52, radius * 0.36, radius * 0.52), rot_deg=rot_deg, bevel_w=radius * 0.08, material=eye_mat or accent_mat))
+        objs.append(bevel_box(f"{name}_ChinGuard", loc=(lx, ly - radius * 0.86, lz - radius * 0.58), size=(radius * 1.10, radius * 0.56, radius * 0.52), rot_deg=(14, 0, 0), bevel_w=radius * 0.08, material=accent_mat or material))
+        for sx in (-1, 1):
+            objs.append(bevel_box(f"{name}_Ant_{sx}", loc=(lx + sx * radius * 0.92, ly + radius * 0.20, lz + radius * 0.85), size=(radius * 0.14, radius * 0.18, radius * 1.15), rot_deg=(-18, sx * 8, 0), bevel_w=radius * 0.03, material=accent_mat or material))
+    else:
+        # Clean stylized humanoid head with sculpted jaw & optional eyes
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=radius, location=loc)
+        h = bpy.context.active_object
+        h.name = f"{name}_Head"
+        h.scale = (0.88, 0.98, 1.12)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        _assign_mat(h, material)
+        smooth(h)
+        objs.append(h)
+        if eye_mat:
+            for sx in (-1, 1):
+                bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=radius * 0.13, location=(lx + sx * radius * 0.34, ly - radius * 0.86, lz + radius * 0.06))
+                _assign_mat(bpy.context.active_object, eye_mat)
+                objs.append(bpy.context.active_object)
+    return objs
+
+
+def horn_pair(
+    name: str,
+    base_loc=(0.0, 0.0, 1.95),
+    spread: float = 0.16,
+    length: float = 0.65,
+    lift: float = 0.45,
+    sweep_back: float = 0.36,
+    radius: float = 0.065,
+    material=None,
+):
+    """Create a symmetrical sweeping pair of curved tapered demon/dragon/ram horns."""
+    bx, by, bz = (float(base_loc[0]), float(base_loc[1]), float(base_loc[2]))
+    out = []
+    for sx, tag in ((-1, "L"), (1, "R")):
+        pts = [
+            (bx + sx * spread, by, bz),
+            (bx + sx * (spread + length * 0.55), by + sweep_back * 0.35, bz + lift * 0.45),
+            (bx + sx * (spread + length * 0.82), by + sweep_back * 0.90, bz + lift * 0.92),
+            (bx + sx * (spread + length * 0.64), by + sweep_back * 0.65, bz + lift * 1.48),
+        ]
+        out.append(tube(f"{name}_{tag}", pts, radius=radius, radii=[1.0, 0.72, 0.42, 0.08], bevel_res=3, material=material))
+    return out
+
+
+def wing_pair(
+    name: str,
+    base_loc=(0.0, 0.20, 1.48),
+    span: float = 1.65,
+    height: float = 1.15,
+    sweep_back: float = 0.52,
+    wing_kind: str = "bat",
+    bone_mat=None,
+    membrane_mat=None,
+):
+    """Create mirrored dramatic sculpted bat/dragon wings or layered hard-surface mecha thruster wings."""
+    bx, by, bz = (float(base_loc[0]), float(base_loc[1]), float(base_loc[2]))
+    objs = []
+    for sx, tag in ((-1, "L"), (1, "R")):
+        if wing_kind == "mech":
+            for idx, (sc, z_off, ang_y) in enumerate([(1.0, 0.25, 22), (0.82, 0.0, 8), (0.64, -0.25, -8)]):
+                objs.append(
+                    bevel_box(
+                        f"{name}_{tag}_Blade_{idx}",
+                        loc=(bx + sx * (0.35 + span * 0.42 * sc), by + sweep_back * 0.5, bz + z_off),
+                        size=(span * 0.82 * sc, 0.08, height * 0.22 * sc),
+                        rot_deg=(0, sx * ang_y, sx * -16),
+                        bevel_w=0.02,
+                        material=bone_mat if idx == 0 else (membrane_mat or bone_mat),
+                    )
+                )
+        else:
+            # Articulated bat/dragon bone arm + 3 radiating finger struts + thin curved scalloped membrane
+            p_root = (bx + sx * 0.14, by, bz)
+            p_elbow = (bx + sx * (span * 0.44), by + sweep_back * 0.42, bz + height * 0.56)
+            p_wrist = (bx + sx * (span * 0.88), by + sweep_back * 0.28, bz + height * 0.84)
+            p_tip = (bx + sx * (span * 1.16), by + sweep_back * 0.65, bz + height * 0.36)
+            objs.append(tube(f"{name}_{tag}_Arm", [p_root, p_elbow, p_wrist, p_tip], radius=0.055, radii=[1.0, 0.80, 0.58, 0.18], material=bone_mat))
+
+            f1 = (bx + sx * (span * 0.92), by + sweep_back * 0.72, bz - height * 0.12)
+            f2 = (bx + sx * (span * 0.62), by + sweep_back * 0.68, bz - height * 0.34)
+            f3 = (bx + sx * (span * 0.28), by + sweep_back * 0.46, bz - height * 0.38)
+            for idx, fp in enumerate((f1, f2, f3)):
+                objs.append(tube(f"{name}_{tag}_Strut_{idx}", [p_wrist if idx < 2 else p_elbow, fp], radius=0.026, radii=[0.9, 0.22], material=bone_mat))
+
+            # Sculpted webbed membrane mesh with real thickness via Solidify
+            bm = bmesh.new()
+            vr = bm.verts.new(p_root)
+            ve = bm.verts.new(p_elbow)
+            vw = bm.verts.new(p_wrist)
+            vt = bm.verts.new(p_tip)
+            v1 = bm.verts.new(f1)
+            v2 = bm.verts.new(f2)
+            v3 = bm.verts.new(f3)
+            for tri in ((vw, vt, v1), (vw, v1, v2), (ve, vw, v2), (ve, v2, v3), (vr, ve, v3)):
+                bm.faces.new(tri if sx > 0 else tuple(reversed(tri)))
+            mem = from_bmesh(f"{name}_{tag}_Membrane", bm, material=membrane_mat or bone_mat)
+            sol = mem.modifiers.new("MemThick", "SOLIDIFY")
+            sol.thickness = 0.024
+            sol.offset = 0.0
+            smooth(mem)
+            objs.append(mem)
+    return objs
+
+
+def tail(
+    name: str,
+    points: Sequence[tuple[float, float, float]],
+    r_base: float = 0.12,
+    r_tip: float = 0.015,
+    spikes: int = 0,
+    material=None,
+    spike_mat=None,
+):
+    """Create a sinuous tapered monster tail with optional dorsal bone spikes."""
+    n = len(points)
+    radii = [max(0.08, (1.0 - (i / max(1, n - 1)) * (1.0 - r_tip / max(r_base, 1e-4)))) for i in range(n)]
+    objs = [tube(name, points, radius=r_base, radii=radii, bevel_res=3, material=material)]
+    if spikes > 0 and n >= 2:
+        for k in range(spikes):
+            u = (k + 0.5) / spikes
+            idx = min(n - 2, int(u * (n - 1)))
+            frac = u * (n - 1) - idx
+            p0 = mathutils.Vector(points[idx])
+            p1 = mathutils.Vector(points[idx + 1])
+            pos = p0.lerp(p1, frac)
+            sc = 1.0 - 0.6 * u
+            objs.append(
+                crystal_spire(
+                    f"{name}_Spike_{k}",
+                    loc=(pos.x, pos.y, pos.z + r_base * 0.45 * sc),
+                    rot_deg=(-22, 0, 0),
+                    radius=r_base * 0.28 * sc,
+                    height=r_base * 1.65 * sc,
+                    bevel_w=0.004,
+                    material=spike_mat or material,
+                )
+            )
+    return objs
+
+
+def cape(
+    name: str,
+    top_loc=(0.0, 0.18, 1.48),
+    width: float = 0.62,
+    length: float = 1.24,
+    flare: float = 1.50,
+    sweep_back: float = 0.30,
+    wave: float = 0.06,
+    material=None,
+):
+    """Create a flowing draped cloth cape/cloak with subtle wind folds and clean thickness."""
+    tx, ty, tz = (float(top_loc[0]), float(top_loc[1]), float(top_loc[2]))
+    bm = bmesh.new()
+    cols, rows = 10, 8
+    grid = []
+    for r in range(rows + 1):
+        v = r / rows
+        w = width * (1.0 + (flare - 1.0) * (v ** 1.15))
+        y_base = ty + sweep_back * (v ** 1.35)
+        z = tz - length * v
+        row = []
+        for c in range(cols + 1):
+            u = (c / cols) * 2.0 - 1.0
+            x = tx + u * (w * 0.5)
+            # Gentle U-wrap around shoulders at top + organic pleated folds toward hem
+            wrap_y = (u * u) * -0.10 * (1.0 - v * 0.65)
+            fold_y = math.sin(u * math.pi * 2.5) * wave * (v ** 1.2)
+            row.append(bm.verts.new((x, y_base + wrap_y + fold_y, z)))
+        grid.append(row)
+    for r in range(rows):
+        for c in range(cols):
+            bm.faces.new((grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]))
+    obj = from_bmesh(name, bm, material=material)
+    sol = obj.modifiers.new("CapeThick", "SOLIDIFY")
+    sol.thickness = 0.028
+    smooth(obj)
+    return obj
+
+
+def skin_skeleton(
+    name: str,
+    nodes: Sequence[tuple[float, float, float, float]],
+    edges: Sequence[tuple[int, int]],
+    subsurf: int = 1,
+    displace_strength: float = 0.0,
+    material=None,
+):
+    """Generate a seamless manifold organic creature/tree/limb mesh via Blender's real SKIN modifier."""
+    me = bpy.data.meshes.new(name)
+    verts = [(float(x), float(y), float(z)) for x, y, z, _ in nodes]
+    me.from_pydata(verts, [(int(a), int(b)) for a, b in edges], [])
+    me.update()
+    obj = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(obj)
+    _assign_mat(obj, material)
+    sk = obj.modifiers.new("ForgeSkin", "SKIN")
+    sk.use_smooth_shade = True
+    for idx, (_, _, _, rad) in enumerate(nodes):
+        if idx < len(obj.data.skin_vertices[0].data):
+            obj.data.skin_vertices[0].data[idx].radius = (float(rad), float(rad))
+    if subsurf > 0:
+        ss = obj.modifiers.new("ForgeSkinSubsurf", "SUBSURF")
+        ss.levels = int(subsurf)
+        ss.render_levels = int(subsurf)
+    if displace_strength > 0:
+        displace(obj, strength=displace_strength, noise_scale=0.35, tex_type="CLOUDS")
+    return obj
+
+
+# ---------------------------------------------------------------------------
+# Modular Grid-Snapped Map & Architectural Kit Helpers
+# ---------------------------------------------------------------------------
+
+def arched_wall(
+    name: str,
+    loc=(0.0, 0.0, 0.0),
+    width: float = 4.0,
+    height: float = 3.6,
+    thickness: float = 0.56,
+    arch_w: float = 1.9,
+    arch_h: float = 2.6,
+    rot_deg=(0.0, 0.0, 0.0),
+    material=None,
+    trim_mat=None,
+):
+    """Build a grid-snapped modular architectural wall with clean Boolean arched opening & cornice."""
+    lx, ly, lz = (float(loc[0]), float(loc[1]), float(loc[2]))
+    wall = bevel_box(f"{name}_Wall", loc=(0, 0, height * 0.5), size=(width, thickness, height), bevel_w=0.03, material=material)
+    # Build arched cutter (lower box + top semicircular arch cylinder)
+    arch_r = arch_w * 0.5
+    rect_h = max(0.2, arch_h - arch_r)
+    c1 = bevel_box(f"{name}_CutRect", loc=(0, 0, rect_h * 0.5 - 0.05), size=(arch_w, thickness * 2.2, rect_h + 0.1), bevel_w=0.0)
+    boolean_cut(wall, c1)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=arch_r, depth=thickness * 2.2, location=(0, 0, rect_h), rotation=(math.radians(90), 0, 0))
+    c2 = bpy.context.active_object
+    boolean_cut(wall, c2)
+
+    parts = [wall]
+    # Top cornice coping & side base plinths
+    parts.append(bevel_box(f"{name}_Cornice", loc=(0, 0, height + 0.10), size=(width + 0.18, thickness + 0.20, 0.22), bevel_w=0.03, material=trim_mat or material))
+    pier_w = max(0.3, (width - arch_w) * 0.5)
+    for sx in (-1, 1):
+        px = sx * (arch_w * 0.5 + pier_w * 0.5)
+        parts.append(bevel_box(f"{name}_Plinth_{sx}", loc=(px, 0, 0.14), size=(pier_w + 0.08, thickness + 0.14, 0.28), bevel_w=0.025, material=trim_mat or material))
+
+    # Transform assembled module cleanly to (loc, rot_deg)
+    rot_m = mathutils.Euler(tuple(math.radians(float(a)) for a in rot_deg)).to_matrix().to_4x4()
+    trans_m = mathutils.Matrix.Translation((lx, ly, lz)) @ rot_m
+    for p in parts:
+        p.matrix_world = trans_m @ p.matrix_world
+    return parts
+
+
+def modular_stairs(
+    name: str,
+    loc=(0.0, 0.0, 0.0),
+    width: float = 2.4,
+    depth: float = 3.0,
+    height: float = 2.0,
+    steps: int = 8,
+    rot_deg=(0.0, 0.0, 0.0),
+    rails: bool = True,
+    material=None,
+    trim_mat=None,
+):
+    """Build a walkable grid-snapped stone/metal staircase ascending toward +Y with side stringers."""
+    lx, ly, lz = (float(loc[0]), float(loc[1]), float(loc[2]))
+    step_d = depth / steps
+    step_h = height / steps
+    parts = []
+    for i in range(steps):
+        z_top = (i + 1) * step_h
+        y_pos = -depth * 0.5 + (i + 0.5) * step_d
+        parts.append(bevel_box(f"{name}_Step_{i}", loc=(0, y_pos, z_top * 0.5), size=(width, step_d + 0.04, z_top), bevel_w=0.02, material=material))
+    if rails:
+        for sx in (-1, 1):
+            px = sx * (width * 0.5 + 0.12)
+            parts.append(bevel_box(f"{name}_LowPost_{sx}", loc=(px, -depth * 0.5, 0.45), size=(0.26, 0.26, 0.90), bevel_w=0.025, material=trim_mat or material))
+            parts.append(bevel_box(f"{name}_HighPost_{sx}", loc=(px, depth * 0.5, height * 0.5 + 0.45), size=(0.26, 0.26, height + 0.90), bevel_w=0.025, material=trim_mat or material))
+            slope_len = math.hypot(depth, height)
+            slope_ang = math.degrees(math.atan2(height, depth))
+            parts.append(bevel_box(f"{name}_Rail_{sx}", loc=(px, 0, height * 0.5 + 0.45), size=(0.20, slope_len, 0.22), rot_deg=(slope_ang, 0, 0), bevel_w=0.025, material=trim_mat or material))
+    rot_m = mathutils.Euler(tuple(math.radians(float(a)) for a in rot_deg)).to_matrix().to_4x4()
+    trans_m = mathutils.Matrix.Translation((lx, ly, lz)) @ rot_m
+    for p in parts:
+        p.matrix_world = trans_m @ p.matrix_world
+    return parts
+
+
+def gable_roof(
+    name: str,
+    loc=(0.0, 0.0, 3.6),
+    width: float = 4.6,
+    depth: float = 4.4,
+    ridge_h: float = 1.5,
+    overhang: float = 0.38,
+    eave_curl: float = 0.0,
+    rot_deg=(0.0, 0.0, 0.0),
+    material=None,
+    trim_mat=None,
+):
+    """Build a pitched medieval gable roof OR gracefully curved eastern pagoda roof (eave_curl > 0)."""
+    bm = bmesh.new()
+    segs_x, segs_y = 14, 10
+    w_tot = width + overhang * 2.0
+    d_tot = depth + overhang * 2.0
+    grid = []
+    for iy in range(segs_y + 1):
+        v = (iy / segs_y) * 2.0 - 1.0  # -1..1 across slope
+        y = v * (d_tot * 0.5)
+        abs_v = abs(v)
+        # Concave swept curve when eave_curl > 0, crisp pitched plane when 0
+        z_slope = ridge_h * ((1.0 - abs_v) ** (1.0 + eave_curl * 1.4))
+        row = []
+        for ix in range(segs_x + 1):
+            u = (ix / segs_x) * 2.0 - 1.0
+            x = u * (w_tot * 0.5)
+            corner_lift = ((u * u) * (v * v)) * eave_curl * 0.95
+            row.append(bm.verts.new((x, y, z_slope + corner_lift)))
+        grid.append(row)
+    for iy in range(segs_y):
+        for ix in range(segs_x):
+            bm.faces.new((grid[iy][ix], grid[iy][ix + 1], grid[iy + 1][ix + 1], grid[iy + 1][ix]))
+    roof = from_bmesh(f"{name}_Roof", bm, material=material, loc=loc, rot_deg=rot_deg)
+    sol = roof.modifiers.new("RoofThick", "SOLIDIFY")
+    sol.thickness = 0.14
+    smooth(roof)
+    parts = [roof]
+    # Ornamental ridge beam crowning the peak
+    lx, ly, lz = (float(loc[0]), float(loc[1]), float(loc[2]))
+    ridge = sweep_beam(f"{name}_Ridge", span_x=w_tot + 0.25, y_width=0.22, z_height=0.24, arch_lift=eave_curl * 0.35, end_flare=0.18, segs=16, z_base=ridge_h + 0.08, material=trim_mat or material)
+    rot_m = mathutils.Euler(tuple(math.radians(float(a)) for a in rot_deg)).to_matrix().to_4x4()
+    ridge.matrix_world = mathutils.Matrix.Translation((lx, ly, lz)) @ rot_m @ ridge.matrix_world
+    parts.append(ridge)
+    return parts
+
+
+def fortress_tower(
+    name: str,
+    loc=(0.0, 0.0, 0.0),
+    radius: float = 1.45,
+    height: float = 5.2,
+    crenels: int = 8,
+    material=None,
+    trim_mat=None,
+):
+    """Build a tapered fortress/watchtower with flared plinth, corbeled parapet, merlons & arrow slits."""
+    lx, ly, lz = (float(loc[0]), float(loc[1]), float(loc[2]))
+    shaft = lathe(
+        f"{name}_Shaft",
+        [(radius * 1.16, 0.0), (radius * 1.12, 0.55), (radius * 1.00, 0.85),
+         (radius * 0.92, height * 0.82), (radius * 1.08, height * 0.90), (radius * 1.12, height)],
+        segs=16, loc=loc, material=material,
+    )
+    parts = [shaft]
+    # Crenelated parapet merlons crowning the battlement ring
+    r_par = radius * 1.04
+    for k in range(crenels):
+        ang = k * (math.pi * 2.0 / crenels)
+        mx = lx + math.cos(ang) * r_par
+        my = ly + math.sin(ang) * r_par
+        parts.append(
+            bevel_box(
+                f"{name}_Merlon_{k}",
+                loc=(mx, my, lz + height + 0.34),
+                size=(0.30, (2.0 * math.pi * r_par / crenels) * 0.54, 0.68),
+                rot_deg=(0, 0, math.degrees(ang)),
+                bevel_w=0.025,
+                material=trim_mat or material,
+            )
+        )
+    # Recessed dark arrow slits around upper chamber
+    slit_mat = mat(f"{name}_SlitDark", (0.04, 0.04, 0.06), roughness=0.95, bump_strength=0.0)
+    for k in range(4):
+        ang = k * (math.pi * 0.5)
+        sx = lx + math.cos(ang) * (radius * 0.94)
+        sy = ly + math.sin(ang) * (radius * 0.94)
+        parts.append(
+            bevel_box(
+                f"{name}_Slit_{k}",
+                loc=(sx, sy, lz + height * 0.62),
+                size=(0.14, 0.22, 0.95),
+                rot_deg=(0, 0, math.degrees(ang)),
+                bevel_w=0.015,
+                material=slit_mat,
+            )
+        )
+    return parts
+
+
+def terrain_patch(
+    name: str,
+    size: tuple[float, float] = (12.0, 12.0),
+    subdivs: int = 24,
+    height_amp: float = 1.4,
+    plateau_radius: float = 3.2,
+    seed: int = 1,
+    loc=(0.0, 0.0, 0.0),
+    material=None,
+):
+    """Build a sculpted playable terrain patch with flat navigable arena center & terraced rim hills."""
+    bm = bmesh.new()
+    sx, sy = float(size[0]), float(size[1])
+    grid = []
+    for iy in range(subdivs + 1):
+        fy = (iy / subdivs - 0.5) * sy
+        row = []
+        for ix in range(subdivs + 1):
+            fx = (ix / subdivs - 0.5) * sx
+            dist = math.hypot(fx, fy)
+            blend = max(0.0, min(1.0, (dist - plateau_radius) / max(0.5, min(sx, sy) * 0.5 - plateau_radius)))
+            blend = blend * blend * (3.0 - 2.0 * blend)
+            h_raw = (
+                math.sin(fx * 0.55 + seed * 1.3) * math.cos(fy * 0.48 - seed * 0.7) * 0.55
+                + math.sin((fx + fy) * 0.92 + seed * 2.1) * 0.25
+                + 0.45
+            )
+            # Subtle terraced step shelves for readable game elevation
+            h = max(0.0, h_raw * height_amp * blend)
+            h = round(h * 3.0) / 3.0 * 0.45 + h * 0.55
+            row.append(bm.verts.new((fx, fy, h)))
+        grid.append(row)
+    for iy in range(subdivs):
+        for ix in range(subdivs):
+            bm.faces.new((grid[iy][ix], grid[iy][ix + 1], grid[iy + 1][ix + 1], grid[iy + 1][ix]))
+    obj = from_bmesh(name, bm, material=material, loc=loc)
+    sol = obj.modifiers.new("TerrainBase", "SOLIDIFY")
+    sol.thickness = 0.45
+    sol.offset = -1.0
+    smooth(obj)
+    return obj
+
+
+# ---------------------------------------------------------------------------
+# Automatic Cross-Style Geometry & Shading Pipeline (`forge.apply_style`)
+# ---------------------------------------------------------------------------
+
+def apply_style(style: str, outline_thickness: float = 0.018, voxel_depth: int = 5) -> dict:
+    """Transform all current scene meshes into a target game visual style (voxel, anime, lowpoly, psx, etc.)."""
+    s = style.lower().strip()
+    mesh_objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    applied = s
+
+    # Apply existing modeling modifiers before stylization pass
+    for o in mesh_objs:
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        for mod in list(o.modifiers):
+            try:
+                bpy.ops.object.modifier_apply(modifier=mod.name)
+            except Exception:
+                pass
+        o.select_set(False)
+
+    if s in ("voxel", "voxel_craft", "pixel_3d", "pixel_3d_hd2d"):
+        # Crisp blocky voxelization per object (preserving per-part material colors!)
+        for o in mesh_objs:
+            bpy.context.view_layer.objects.active = o
+            o.select_set(True)
+            rem = o.modifiers.new("ForgeVoxelRemesh", "REMESH")
+            rem.mode = "BLOCKS"
+            rem.octree_depth = int(max(3, min(6, voxel_depth)))
+            rem.scale = 0.92
+            rem.use_remove_disconnected = False
+            try:
+                bpy.ops.object.modifier_apply(modifier=rem.name)
+            except Exception:
+                pass
+            bpy.ops.object.shade_flat()
+            o.select_set(False)
+        applied = "voxel_blocks"
+
+    elif s in ("anime", "anime_action", "cel_cartoon", "mythic_eastern"):
+        # Smooth normals + crisp inverted-hull dark ink outline shell!
+        ink = bpy.data.materials.get("ForgeInkOutline")
+        if ink is None:
+            ink = bpy.data.materials.new("ForgeInkOutline")
+            ink.use_nodes = True
+            ink.use_backface_culling = True
+            nt = ink.node_tree
+            nt.nodes.clear()
+            out = nt.nodes.new("ShaderNodeOutputMaterial")
+            em = nt.nodes.new("ShaderNodeEmission")
+            em.inputs["Color"].default_value = (0.03, 0.025, 0.05, 1.0)
+            em.inputs["Strength"].default_value = 0.2
+            nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+        thick = outline_thickness * (1.35 if s == "cel_cartoon" else 1.0)
+        for o in mesh_objs:
+            # Skip tiny glowing eyes/visers so outlines don't swallow small bright details
+            if max(o.dimensions) < 0.12:
+                continue
+            bpy.context.view_layer.objects.active = o
+            o.select_set(True)
+            bpy.ops.object.shade_smooth()
+            if len(o.data.materials) == 0:
+                o.data.materials.append(mat("CelDefault", (0.7, 0.7, 0.7), roughness=0.6))
+            o.data.materials.append(ink)
+            sol = o.modifiers.new("ForgeInkHull", "SOLIDIFY")
+            sol.thickness = float(thick)
+            sol.offset = -1.0
+            sol.use_flip_normals = True
+            sol.material_offset = len(o.data.materials) - 1
+            try:
+                bpy.ops.object.modifier_apply(modifier=sol.name)
+            except Exception:
+                pass
+            o.select_set(False)
+        applied = "anime_inverted_hull"
+
+    elif s in ("lowpoly", "lowpoly_vibrant"):
+        for o in mesh_objs:
+            bpy.context.view_layer.objects.active = o
+            o.select_set(True)
+            if len(o.data.polygons) > 120:
+                dec = o.modifiers.new("LowPolyDecimate", "DECIMATE")
+                dec.ratio = 0.55
+                try:
+                    bpy.ops.object.modifier_apply(modifier=dec.name)
+                except Exception:
+                    pass
+            bpy.ops.object.shade_flat()
+            o.select_set(False)
+        applied = "lowpoly_faceted"
+
+    elif s in ("psx", "retro_psx_horror"):
+        grid = 0.032
+        for o in mesh_objs:
+            bpy.context.view_layer.objects.active = o
+            o.select_set(True)
+            if len(o.data.polygons) > 60:
+                dec = o.modifiers.new("PSXDecimate", "DECIMATE")
+                dec.ratio = 0.35
+                try:
+                    bpy.ops.object.modifier_apply(modifier=dec.name)
+                except Exception:
+                    pass
+            for v in o.data.vertices:
+                v.co.x = round(v.co.x / grid) * grid
+                v.co.y = round(v.co.y / grid) * grid
+                v.co.z = round(v.co.z / grid) * grid
+            bpy.ops.object.shade_flat()
+            o.select_set(False)
+        for m in bpy.data.materials:
+            if m.use_nodes and m.node_tree.nodes.get("Principled BSDF"):
+                m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.88
+        applied = "psx_vertex_grid"
+
+    return {"style": style, "pipeline": applied, "objects_styled": len(mesh_objs)}
+
+
+# ---------------------------------------------------------------------------
+# Performance-Aware Export & Automatic LOD1 Pipeline
+# ---------------------------------------------------------------------------
+
 def finish_and_export(
     out_glb: str | Path,
     out_obj: str | Path | None = None,
-    max_tris: int = 9500,
+    max_tris: int | None = None,
+    role: str = "hero",
     ground_to_zero: bool = True,
+    export_lod: bool = False,
 ) -> dict:
-    """Apply modifiers, generate Smart UVs if missing, ground to Z=0, decimate <=max_tris, export .glb."""
+    """Apply modifiers, generate Smart UVs, ground Z=0, enforce role/Roblox budgets, export .glb (+ optional LOD1)."""
+    budget = ROLE_PERF_BUDGETS.get(role, ROLE_PERF_BUDGETS["hero"])
+    cap_tris = int(max_tris if max_tris is not None else budget["max_tris"])
+    cap_tris = min(cap_tris, 9500)
+
     mesh_objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     for o in mesh_objs:
         bpy.context.view_layer.objects.active = o
@@ -502,14 +1285,16 @@ def finish_and_export(
 
     orig_tris = _tris()
     decimated = False
-    if orig_tris > max_tris and orig_tris > 0:
-        ratio = max(0.05, (max_tris * 0.94) / orig_tris)
+    if orig_tris > cap_tris and orig_tris > 0:
+        ratio = max(0.05, (cap_tris * 0.94) / orig_tris)
         for o in mesh_objs:
             m = o.modifiers.new("RobloxLimitDecimate", "DECIMATE")
             m.ratio = ratio
         decimated = True
     final_tris = _tris()
     total_verts = sum(len(o.data.vertices) for o in mesh_objs)
+    unique_mats = {m.name for o in mesh_objs for m in o.data.materials if m is not None}
+    mat_slots = len(unique_mats)
 
     glb_path = Path(out_glb).resolve()
     glb_path.parent.mkdir(parents=True, exist_ok=True)
@@ -528,14 +1313,44 @@ def finish_and_export(
         bpy.ops.wm.obj_export(filepath=str(obj_path), export_uv=True, export_normals=True, export_materials=False)
         files["obj"] = obj_path.name
 
+    lod1_tris = None
+    if export_lod and final_tris > 300:
+        lod_path = glb_path.with_name(f"{glb_path.stem}_lod1.glb")
+        for o in mesh_objs:
+            dm = o.modifiers.new("ForgeLOD1", "DECIMATE")
+            dm.ratio = 0.30
+        lod1_tris = _tris()
+        bpy.ops.export_scene.gltf(
+            filepath=str(lod_path),
+            export_format="GLB",
+            export_apply=True,
+            export_normals=True,
+            export_texcoords=True,
+            export_materials="EXPORT",
+            export_image_format="AUTO",
+        )
+        files["lod1_glb"] = lod_path.name
+
+    perf_warnings: list[str] = []
+    if mat_slots > budget["max_materials"]:
+        perf_warnings.append(f"material_slots={mat_slots} exceeds recommended {budget['max_materials']} for role='{role}' (batching/draw-call cost)")
+    if final_tris > 10000:
+        perf_warnings.append(f"triangles={final_tris} exceeds Roblox 10,000-tri MeshPart cap")
+    perf_grade = "A" if (final_tris <= budget["max_tris"] and mat_slots <= budget["max_materials"]) else ("B" if final_tris <= 10000 else "C")
+
     meta = {
         "ok": True,
         "engine": "forge_bpy_script",
+        "role": role,
         "vertices": total_verts,
         "triangles": final_tris,
         "original_triangles": orig_tris,
         "decimated": decimated,
+        "material_slots": mat_slots,
         "roblox_10k_ok": final_tris <= 10000,
+        "lod1_triangles": lod1_tris,
+        "perf_grade": perf_grade,
+        "perf_warnings": perf_warnings,
         "files": files,
     }
     print("FORGE_JSON:" + json.dumps(meta))

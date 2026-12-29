@@ -31,6 +31,7 @@ from .pbr_generator import PBR_PRESETS, generate_pbr_pack
 from .recipes import get_recipe, list_recipes
 from .roblox_auditor import run_roblox_audit
 from .roblox_scaffold import ROBLOX_KIT_DIR, init_roblox_project
+from .sprite_forge import SPRITE_MODES, render_sprite_sheet
 from .style_profiles import STYLE_PROFILES, get_style_profile
 from .vfx_generator import VFX_PALETTES, generate_vfx_pack
 
@@ -48,6 +49,11 @@ LIGHTING_MOODS = (
     "GoldenMeadow",
     "ArcadeCrisp",
     "BackroomsFluorescent",
+    "OrbitalStation",
+    "ComicDaylight",
+    "KingdomSunlit",
+    "JadeMist",
+    "DesertMirage",
 )
 
 
@@ -58,7 +64,7 @@ def _print_json(data: object) -> None:
 def cmd_doctor(_args: argparse.Namespace) -> int:
     exe = find_blender()
     info = {
-        "toolkit_version": "0.5.0",
+        "toolkit_version": "0.6.0",
         "zero_api_keys_required": True,
         "python": sys.version.split()[0],
         "capabilities": {
@@ -70,10 +76,11 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
                 "blender_found": exe is not None,
                 "blender_path": exe,
                 "blender_version": blender_version(exe) if exe else None,
-                "custom_script_helper": "toolkit.forge_bpy (pre-loaded as `forge`)",
+                "custom_script_helper": "toolkit.forge_bpy (pre-loaded as `forge`: monsters, NPCs, objects, maps, style transforms, LOD1)",
                 "sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
                 "blender_vfx_presets": sorted(BLENDER_VFX_PRESETS),
-                "preview_renderer": "BLENDER_EEVEE_NEXT (2-angle AgX beauty turntable)" if exe else None,
+                "sprite_modes": list(SPRITE_MODES),
+                "preview_renderer": "BLENDER_EEVEE_NEXT (2-angle AgX beauty turntable + 3D-to-2D sprite sheets)" if exe else None,
             },
             "recipes": [r["id"] for r in list_recipes()],
             "offline_fallback": {
@@ -92,6 +99,7 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
         "mesh_presets": sorted(MESH_PRESETS),
         "blender_sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
         "blender_vfx_presets": sorted(BLENDER_VFX_PRESETS),
+        "sprite_modes": list(SPRITE_MODES),
         "recipes": [r["id"] for r in list_recipes()],
         "roblox_kit_files": sorted(p.name for p in ROBLOX_KIT_DIR.iterdir() if p.is_file()),
     }
@@ -109,6 +117,12 @@ def cmd_list_styles(_args: argparse.Namespace) -> int:
             "vfx_palette": v["vfx_palette"],
             "outline_mode": v["outline_mode"],
             "ambient_weather": v["ambient_weather"],
+            "geometry_style": v["geometry_style"],
+            "proportion_guide": v["proportion_guide"],
+            "map_kit_guide": v["map_kit_guide"],
+            "sprite_style": v["sprite_style"],
+            "recommended_recipes": v["recommended_recipes"],
+            "perf_budget": v["perf_budget"],
             "pbr_presets": list(v["pbr_presets"]),
             "mesh_presets": list(v["mesh_presets"]),
             "cc0_curation": STYLE_CC0_CURATION.get(k),
@@ -168,16 +182,39 @@ def cmd_fetch_style(args: argparse.Namespace) -> int:
 
 
 def cmd_blender_exec(args: argparse.Namespace) -> int:
-    code = Path(args.script).read_text() if args.script else (args.code or "")
+    if args.recipe:
+        rec = get_recipe(args.recipe)
+        code = rec["code"]
+        role = args.role or rec.get("role", "hero")
+    else:
+        code = Path(args.script).read_text() if args.script else (args.code or "")
+        role = args.role or "hero"
     if not code.strip():
-        print("Provide a script path or --code '...'", file=sys.stderr)
+        print("Provide a script path, --recipe <id>, or --code '...'", file=sys.stderr)
         return 2
     res = run_custom_blender_script(
         code=code,
         out_dir=Path(args.out),
         asset_name=args.name,
         max_tris=args.max_tris,
+        role=role,
+        style=args.style,
+        export_lod=args.export_lod,
         make_preview=not args.no_preview,
+    )
+    _print_json(res)
+    return 0 if res.get("ok") else 1
+
+
+def cmd_render_sprite(args: argparse.Namespace) -> int:
+    res = render_sprite_sheet(
+        mesh_path=Path(args.mesh),
+        out_dir=Path(args.out),
+        mode=args.mode,
+        cell_size=args.cell_size,
+        directions=args.directions,
+        export_normal_sheet=args.normals,
+        asset_name=args.name,
     )
     _print_json(res)
     return 0 if res.get("ok") else 1
@@ -209,7 +246,7 @@ def cmd_blender_vfx(args: argparse.Namespace) -> int:
 
 def cmd_recipe(args: argparse.Namespace) -> int:
     if args.recipe_id == "list":
-        _print_json(list_recipes())
+        _print_json(list_recipes(category=args.category))
     else:
         _print_json(get_recipe(args.recipe_id))
     return 0
@@ -378,14 +415,28 @@ def build_parser() -> argparse.ArgumentParser:
     p_fs.set_defaults(func=cmd_fetch_style)
 
     # --- Programmable Blender 4.5 Studio Runtime (No API Keys!) ---
-    p_bx = sub.add_parser("blender-exec", help="Execute a custom forge_bpy Blender script -> Roblox <=10k-tri .glb + 2-angle 3D beauty preview.")
-    p_bx.add_argument("script", nargs="?", default=None, help="Path to Python script (or pass --code).")
+    p_bx = sub.add_parser("blender-exec", help="Execute a custom forge_bpy script or built-in recipe -> Roblox <=10k-tri .glb (+ LOD1) + 2-angle 3D beauty preview.")
+    p_bx.add_argument("script", nargs="?", default=None, help="Path to Python script (or pass --recipe / --code).")
+    p_bx.add_argument("--recipe", choices=[r["id"] for r in list_recipes()], default=None, help="Run a built-in monster/NPC/object/map cookbook recipe.")
     p_bx.add_argument("--code", default=None, help="Inline Python code using pre-loaded `forge` helpers.")
     p_bx.add_argument("-o", "--out", required=True)
     p_bx.add_argument("--name", default="custom_asset")
-    p_bx.add_argument("--max-tris", type=int, default=9500)
+    p_bx.add_argument("--style", choices=sorted(STYLE_PROFILES), default=None, help="Auto-transform geometry into target game style (e.g. voxel_craft, cel_cartoon, lowpoly_vibrant, retro_psx_horror).")
+    p_bx.add_argument("--role", choices=("prop", "npc", "monster", "map_chunk", "hero"), default=None)
+    p_bx.add_argument("--max-tris", type=int, default=None)
+    p_bx.add_argument("--export-lod", action="store_true", help="Also export a 30%%-tri *_lod1.glb for distance LOD performance.")
     p_bx.add_argument("--no-preview", action="store_true")
     p_bx.set_defaults(func=cmd_blender_exec)
+
+    p_sp = sub.add_parser("render-sprite", help="Render a 4/8-direction 2D pixel-art, cel-HD, or isometric sprite sheet (+ optional normal map sheet) from any 3D mesh.")
+    p_sp.add_argument("mesh")
+    p_sp.add_argument("-o", "--out", required=True)
+    p_sp.add_argument("--mode", choices=SPRITE_MODES, default="pixel_art")
+    p_sp.add_argument("--cell-size", type=int, default=64)
+    p_sp.add_argument("--directions", type=int, choices=(4, 8), default=4)
+    p_sp.add_argument("--normals", action="store_true", help="Also render synchronized camera-space normal map sprite sheet (Dead-Cells workflow).")
+    p_sp.add_argument("--name", default=None)
+    p_sp.set_defaults(func=cmd_render_sprite)
 
     p_kb = sub.add_parser("kitbash", help="Kitbash multiple .glb/.obj models in Blender -> unified Roblox .glb + 3D beauty preview.")
     p_kb.add_argument("--parts", required=True, help='JSON list: [{"path": "...", "loc": [0,0,0], "rot_deg": [0,0,0], "scale": 1.0}]')
@@ -403,8 +454,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_bv.add_argument("--size", type=int, default=512)
     p_bv.set_defaults(func=cmd_blender_vfx)
 
-    p_rec = sub.add_parser("recipe", help="List or print copy-adaptable forge_bpy modeling & kitbashing cookbook recipes.")
+    p_rec = sub.add_parser("recipe", help="List or print any of 12 forge_bpy monster/NPC/object/map cookbook recipes.")
     p_rec.add_argument("recipe_id", choices=["list", *[r["id"] for r in list_recipes()]])
+    p_rec.add_argument("--category", choices=("monster", "npc", "object", "map"), default=None)
     p_rec.set_defaults(func=cmd_recipe)
 
     p_sm = sub.add_parser("sculpt-mesh", help="Sculpt a built-in Blender 4.5 hero/VFX .glb + render 2-angle 3D beauty preview.")

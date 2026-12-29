@@ -206,3 +206,91 @@
   read_depth: partial
   accessed: 2026-12-29
   notes: "Documents vertex attributes (position, normal, uv, color), computeVertexNormals() averaging shared indexed vertices for smooth surfaces vs non-indexed per-face normals for crisp creases, toNonIndexed(), and MikkTSpace tangents for normal maps."
+
+- id: S-MODEL-020
+  title: "Art Design Deep Dive: Using a 3D pipeline for 2D animation in Dead Cells"
+  authors: ["Thomas Vasseur"]
+  year: 2018
+  venue: "Game Developer (Gamasutra) postmortem"
+  url: https://www.gamedeveloper.com/production/art-design-deep-dive-using-a-3d-pipeline-for-2d-animation-in-i-dead-cells-i-
+  evidence_type: postmortem
+  read_depth: partial
+  accessed: 2026-12-30
+  notes: "Documents Motion Twin's 3D-to-2D orthographic pre-rendered sprite workflow with crisp nearest-neighbor pixelation and synchronized normal-map sprite sheets for real-time dynamic 2D lighting."
+
+- id: S-MODEL-021
+  title: "Illustrative Rendering in Team Fortress 2"
+  authors: ["Jason Mitchell", "Moby Francke", "Dhabih Eng"]
+  year: 2007
+  venue: "NPAR 2007 (Valve Corporation)"
+  url: https://cdn.cloudflare.steamstatic.com/apps/valve/2007/NPAR07_IllustrativeRenderingInTeamFortress2.pdf
+  evidence_type: peer_reviewed
+  read_depth: partial
+  accessed: 2026-12-30
+  notes: "Establishes primary/secondary/tertiary character silhouette hierarchy, upward dark-to-light value gradients concentrating focal contrast at chest/head, warm-cool half-Lambert shading, and view-dependent rim highlights."
+
+- id: S-MODEL-022
+  title: "Guilty Gear Xrd's Art Style: The X Factor Between 2D and 3D"
+  authors: ["Junya Motomura"]
+  year: 2015
+  venue: "GDC 2015 Vault (Arc System Works)"
+  url: https://www.gdcvault.com/play/1022031/GuiltyGearXrd-s-Art-Style-The
+  evidence_type: postmortem
+  read_depth: snippet
+  accessed: 2026-12-30
+  notes: "Details stylized 3D anime rendering techniques: sculpted custom vertex normals, crisp stepped shadow boundaries, bold inverted-hull outlines, and silhouette-first character forms."
+
+- id: S-MODEL-023
+  title: "Remesh Modifier"
+  authors: ["Blender Foundation"]
+  year: n.d.
+  venue: "Blender 4.x Reference Manual"
+  url: https://docs.blender.org/manual/en/latest/modeling/modifiers/generate/remesh.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-30
+  notes: "Documents Remesh BLOCKS mode for crisp cubic voxel/pixelated 3D meshes and VOXEL mode for clean manifold volume topology."
+
+- id: S-MODEL-024
+  title: "Skin Modifier"
+  authors: ["Blender Foundation"]
+  year: n.d.
+  venue: "Blender 4.x Reference Manual"
+  url: https://docs.blender.org/manual/en/latest/modeling/modifiers/generate/skin.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-30
+  notes: "Documents generating manifold organic creature/limb/branch base meshes from connected skeleton vertices and edges with per-vertex radii."
+
+- id: S-MODEL-025
+  title: "Solidify Modifier"
+  authors: ["Blender Foundation"]
+  year: n.d.
+  venue: "Blender 4.x Reference Manual"
+  url: https://docs.blender.org/manual/en/latest/modeling/modifiers/generate/solidify.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-30
+  notes: "Documents outward offset, Flip Normals, and Material Index Offset parameters used for real-time inverted-hull anime/cartoon outline shells."
+
+- id: S-MODEL-026
+  title: "3D Modeling Specifications"
+  authors: ["Roblox Corporation"]
+  year: 2026
+  venue: "Roblox Creator Documentation"
+  url: https://create.roblox.com/docs/art/modeling/specifications
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-30
+  notes: "Documents Roblox MeshPart import geometry limits, clean manifold topology, UV mapping, and character/prop scale conventions."
+
+- id: S-MODEL-027
+  title: "Improve Performance"
+  authors: ["Roblox Corporation"]
+  year: 2026
+  venue: "Roblox Creator Documentation"
+  url: https://create.roblox.com/docs/performance-optimization/improve
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-30
+  notes: "Documents GPU/CPU draw-call reduction via MeshContent/material instancing, RenderFidelity LOD modes, and minimizing unique material slots across scenes."

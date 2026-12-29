@@ -90,6 +90,20 @@ VfxKit.Palettes = table.freeze({
 		Smoke = Color3.fromRGB(28, 34, 52),
 		Light = Color3.fromRGB(82, 230, 255),
 	},
+	Jade = {
+		Core = Color3.fromRGB(226, 255, 244),
+		Mid = Color3.fromRGB(48, 228, 168),
+		Edge = Color3.fromRGB(14, 96, 74),
+		Smoke = Color3.fromRGB(24, 52, 46),
+		Light = Color3.fromRGB(78, 242, 186),
+	},
+	Crimson = {
+		Core = Color3.fromRGB(255, 222, 214),
+		Mid = Color3.fromRGB(242, 34, 62),
+		Edge = Color3.fromRGB(118, 10, 24),
+		Smoke = Color3.fromRGB(46, 22, 28),
+		Light = Color3.fromRGB(255, 68, 86),
+	},
 })
 
 local defaultPaletteName = "Fire"

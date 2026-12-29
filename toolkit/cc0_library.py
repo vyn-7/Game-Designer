@@ -24,10 +24,10 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 from .blender_forge import convert_gltf_to_roblox_glb, render_mesh_preview
 from .noise import pack_orm_image
 
-USER_AGENT = "GameDesignerSkills/0.4 (+https://github.com/vyn-7/Game-Designer-Skills)"
+USER_AGENT = "GameDesignerSkills/0.6 (+https://github.com/vyn-7/Game-Designer-Skills)"
 CACHE_DIR = Path.home() / ".cache" / "game-designer-forge" / "cc0"
 
-# Verified real Poly Haven CC0 studio assets curated for each of the 8 visual styles.
+# Verified real Poly Haven CC0 studio assets curated for all 14 visual styles.
 STYLE_CC0_CURATION: dict[str, dict[str, Any]] = {
     "realistic_industrial": {
         "textures": ["corrugated_iron", "blue_metal_plate", "concrete_wall_001", "asphalt_03"],
@@ -68,6 +68,36 @@ STYLE_CC0_CURATION: dict[str, dict[str, Any]] = {
         "textures": ["brick_wall_001", "wood_planks", "aerial_grass_rock"],
         "models": ["wooden_crate_01", "Lantern_01"],
         "stylize": "pixel",
+    },
+    "mecha_scifi": {
+        "textures": ["blue_metal_plate", "corrugated_iron", "anti_skid_tiles"],
+        "models": ["ammo_box", "Barrel_01", "concrete_road_barrier"],
+        "stylize": None,
+    },
+    "cel_cartoon": {
+        "textures": ["clay_plaster", "wood_planks", "checkered_pavement_tiles"],
+        "models": ["wooden_crate_01", "Barrel_01", "boulder_01"],
+        "stylize": "anime",
+    },
+    "pixel_3d_hd2d": {
+        "textures": ["brick_wall_001", "wood_planks", "cobblestone_01"],
+        "models": ["Lantern_01", "wooden_crate_01", "boulder_01"],
+        "stylize": "pixel",
+    },
+    "medieval_fantasy": {
+        "textures": ["castle_wall_slates", "cobblestone_01", "wood_planks", "mossy_sandstone"],
+        "models": ["large_castle_door", "Barrel_01", "wooden_crate_01", "Lantern_01"],
+        "stylize": None,
+    },
+    "mythic_eastern": {
+        "textures": ["clay_plaster", "wood_planks", "mossy_sandstone"],
+        "models": ["Lantern_01", "boulder_01", "brass_candleholders"],
+        "stylize": "painterly",
+    },
+    "desert_nomad": {
+        "textures": ["mossy_sandstone", "clay_plaster", "damaged_plaster"],
+        "models": ["boulder_01", "brass_candleholders", "wooden_crate_01"],
+        "stylize": None,
     },
 }
 
