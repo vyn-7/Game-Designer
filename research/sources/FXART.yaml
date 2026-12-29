@@ -41,3 +41,102 @@
   read_depth: partial
   accessed: 2026-12-28
   notes: "Shared painted texture across weapon material and FX, matching intensities at equip and reload, faceted normals with flowing texture. Cosmetic examples."
+
+- id: S-FXART-005
+  title: "Domain Warping"
+  authors: ["Inigo Quilez"]
+  year: n.d.
+  venue: "iquilezles.org technical graphics articles"
+  url: https://iquilezles.org/articles/warp/
+  evidence_type: practitioner_talk
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Recursive fBm domain warping f(p + 4*q) and f(p + 4*r) with offset vectors for organic turbulent textures (fire, energy, smoke, clouds), exposing intermediate warp vectors q and r for multi-layer color modulation."
+
+- id: S-FXART-006
+  title: "Cosine-Based Procedural Color Palettes"
+  authors: ["Inigo Quilez"]
+  year: n.d.
+  venue: "iquilezles.org technical graphics articles"
+  url: https://iquilezles.org/articles/palettes/
+  evidence_type: practitioner_talk
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "GPU-cheap four-vector cosine ramp color(t) = a + b * cos(2*pi*(c*t + d)) for continuous/cyclic colorization of scalar VFX density fields and subtle prop/foliage hue variation."
+
+- id: S-FXART-007
+  title: "The Book of Shaders: Fractal Brownian Motion"
+  authors: ["Patricio Gonzalez Vivo", "Jen Lowe"]
+  year: 2015
+  venue: "The Book of Shaders"
+  url: https://thebookofshaders.com/13/
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Multi-octave fBm (lacunarity, gain), absolute-value turbulence (abs(snoise)) for sharp flame/cloud valleys, and squared ridge noise ((offset - abs(n))^2) for crisp lightning/energy veins and billowing crests."
+
+- id: S-FXART-008
+  title: "The Book of Shaders: Cellular Noise"
+  authors: ["Patricio Gonzalez Vivo", "Jen Lowe"]
+  year: 2015
+  venue: "The Book of Shaders"
+  url: https://thebookofshaders.com/12/
+  evidence_type: book
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Precision-safe cell-space 3x3 Worley/Voronoi distance field (floor/fract neighbor search) for stylized fire licks, caustics, energy webs, cracks, and cellular dissolve masks."
+
+- id: S-FXART-009
+  title: "ShaderMaterial"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js documentation"
+  url: https://threejs.org/docs/pages/ShaderMaterial.html
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Custom WebGL GLSL vertex/fragment shaders with live frame uniforms, #define directives, and built-in attributes (position, normal, uv, color) for procedural scrolling VFX meshes, UV distortion, alpha erosion, and Fresnel rims."
+
+- id: S-FXART-010
+  title: "Particle Emitters"
+  authors: ["Roblox Corporation"]
+  year: 2026
+  venue: "Roblox Creator Hub documentation"
+  url: https://create.roblox.com/docs/effects/particle-emitters
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Documents 2x2/4x4/8x8 flipbook grids with transparent inter-frame padding against mip bleed, ColorSequence/Size/Transparency lifetime curves, LightEmission additive blending, VelocityParallel + Squash streaks, ZOffset core-over-smoke layering, and mobile/overdraw fill-rate caps."
+
+- id: S-FXART-011
+  title: "Beams"
+  authors: ["Roblox Corporation"]
+  year: 2026
+  venue: "Roblox Creator Hub documentation"
+  url: https://create.roblox.com/docs/effects/beams
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Cubic Bezier curved ribbon geometry between Attachment0/Attachment1 with tapered Width0/Width1, CurveSize0/CurveSize1, Wrap/Stretch TextureMode, ColorSequence/Transparency gradients, and FaceCamera vs fixed-orientation 3D slash/beam strips."
+
+- id: S-FXART-012
+  title: "Trails"
+  authors: ["Roblox Corporation"]
+  year: 2026
+  venue: "Roblox Creator Hub documentation"
+  url: https://create.roblox.com/docs/effects/trails
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Dynamic motion-ribbon strips swept between two moving Attachments across Lifetime with ColorSequence, Transparency taper, TextureLength/TextureMode (Wrap/Stretch/Static), and FaceCamera options for sword slashes and projectile arcs."
+
+- id: S-FXART-013
+  title: "Texture Sheet Animation Module Reference"
+  authors: ["Unity Technologies"]
+  year: 2026
+  venue: "Unity 6.0 User Manual"
+  url: https://docs.unity3d.com/6000.0/Documentation/Manual/PartSysTexSheetAnimModule.html
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Grid flipbook playback across Whole Sheet or Single Row variants, Lifetime/Speed/FPS frame sampling, Frame over Time curves, Cycles, and randomized Start Frame phase offsetting."

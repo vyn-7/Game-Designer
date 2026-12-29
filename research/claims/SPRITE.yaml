@@ -67,3 +67,45 @@
   used_by: [art-direction-readability]
   tested_in_repo: false
   last_verified: 2026-12-28
+
+- id: C-SPRITE-006
+  claim: "Build intentional stylized or cartoon 3D looks using warm-to-cool warped diffuse ramps (or discrete NearestFilter MeshToonMaterial gradientMaps in NoColorSpace), upward-biased Fresnel rim lighting for silhouette readability, and low-noise painterly textures that echo silhouette forms rather than untextured flat primitives."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-RENDER-001, S-SPRITE-006]
+  qualifies: [S-RENDER-005]
+  methodology: "Full reading of Valve NPAR 2007 Team Fortress 2 illustrative rendering equations paired with Three.js MeshToonMaterial specification."
+  confidence: high
+  conditions: "Stylized, illustrative, anime, or cartoon 3D games needing readable silhouettes and deliberate surface craft."
+  limitations: "Coarse mesh tessellation can broaden Fresnel rims; inverted-hull outlines require smoothed/averaged normals so hard corners do not tear apart."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29
+
+- id: C-SPRITE-007
+  claim: "Construct painted or stylized 2D Canvas sprites in alpha-locked compositing passes—using source-atop to clip directional cool shadows, rim highlights, and brushwork/grain strictly inside the silhouette, multiply for shadow glazing, and lighter for additive accents—rather than unshaded flat fills."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-SPRITE-007]
+  qualifies: [S-SPRITE-002]
+  methodology: "MDN Canvas 2D globalCompositeOperation specification applied to multi-pass procedural sprite rendering."
+  confidence: high
+  conditions: "Procedural or runtime-drawn 2D sprites, props, and painted tiles in HTML5 Canvas / 2D engines."
+  limitations: "Compositing on a shared scene canvas clips against everything already drawn; build layered sprites on dedicated offscreen canvases before blitting."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29
+
+- id: C-SPRITE-008
+  claim: "Keep pixel-art silhouettes clean by enforcing monotonic curve run lengths (eliminating jaggies), shading with cohesive form clusters, applying selective outlining (selout: darker local hue on shaded borders, lighter/broken edges on lit sides), and restricting manual anti-aliasing strictly to interior borders rather than unknown exterior backgrounds."
+  domain: technical_art
+  category: practitioner_heuristic
+  supports: [S-SPRITE-001]
+  qualifies: [S-RENDER-010]
+  methodology: "Full reading of Derek Yu's pixel-art production walkthrough cross-checked with integer-grid rendering constraints."
+  confidence: medium
+  conditions: "Hand-authored or code-generated pixel-art sprites and animations rendered over varying backgrounds."
+  limitations: "External pure-black outlines can still be a deliberate retro style choice; dithering works best sparingly on broad tones or rough textures and can crawl during sub-pixel scrolling."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29

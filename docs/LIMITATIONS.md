@@ -148,4 +148,5 @@ single-material shading, missing PMREM IBL, and unmapped lamp clipping in
 2026 coding-agent compliance evidence `S-DISCOVER-014..017` and multi-channel
 procedural PBR texturing `S-MODEL-013..019`). Controlled re-runs measuring
 whether D-025/D-026 improve 3D asset realism, structural continuity, and
-end-to-end constraint adherence have not yet been executed.
+end-to-end constraint adherence—and whether D-027 improves stylized 3D, 2D/pixel,
+and real-time VFX mesh/texture execution across engines—have not yet been executed.

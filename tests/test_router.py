@@ -242,8 +242,12 @@ def test_vehicle_art_is_distinct_from_game_rules_and_infrastructure():
     for query in ("Add a tram", "Create a 3D bus", "The bus looks like a box", "Polish a 3D model of a truck",
                   "The vehicle looks unfinished", "Improve hard surface modeling",
                   "My 3D model looks cartoonish and needs realistic procedural PBR textures",
-                  "Add normal map and roughness map depth so my 3D prop does not look plastic"):
+                  "Add normal map and roughness map depth so my 3D prop does not look plastic",
+                  "Create a cool fire VFX mesh and scrolling flame texture for a sword slash",
+                  "Make stylized cartoon 3D meshes with cel shading and toon outlines",
+                  "Draw a painted 2D sprite and pixel art slash animation"):
         assert "art-direction-readability" in ids(ss.select_skills({"query": query})), query
     for query in ("Build a bus timetable", "Make car physics more realistic", "Balance car acceleration",
-                  "Create a message bus", "Train a model", "Fix vehicle input delay"):
+                  "Create a message bus", "Train a model", "Fix vehicle input delay",
+                  "Configure a firewall rule for server traffic"):
         assert "art-direction-readability" not in ids(ss.select_skills({"query": query})), query

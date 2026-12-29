@@ -12,6 +12,13 @@
 - Check the assembled figure at actual joint extremes [C-SPRITE-005].
   Rotations reduce duplicated drawing but can expose lighting mismatches.
   Repainting individual poses has a production cost.
+- For intentional stylized/cartoon 3D, combine warm-to-cool warped diffuse
+  or `NearestFilter` toon ramps with upward-biased Fresnel rim lighting and
+  low-noise painterly textures [C-SPRITE-006]. For painted 2D Canvas assets,
+  layer silhouettes on offscreen canvases using `source-atop` / `multiply` /
+  `lighter` passes [C-SPRITE-007]. For pixel art, enforce monotonic curve
+  steps, solid clusters, selective outlining (`selout`), and interior-only
+  anti-aliasing [C-SPRITE-008].
 
 ## Proposed test
 

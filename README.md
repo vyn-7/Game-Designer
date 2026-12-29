@@ -131,6 +131,8 @@ A requested blockout stays a blockout.
 | Turn a rough shape into a finished object and catch style mismatches | [Asset finish and repair](skills/art-direction-readability/references/asset-finish.md) |
 | Shape a 3D vehicle or machine with beveled profiles, physical mounts, recessed glass and moving parts | [Focal 3D modeling](skills/art-direction-readability/references/hero-modeling.md) |
 | Author realistic, non-cartoon procedural PBR maps (`map`, Sobel `normalMap`, ORM `ao`/`roughness`/`metalness`, vertex AO) | [Procedural PBR textures and depth](skills/art-direction-readability/references/procedural-pbr-textures.md) |
+| Build stylized/cartoon/cel 3D meshes & textures, 5-pass painted 2D sprites, and crisp hue-shifted pixel art | [Stylized 3D, painted 2D and pixel craft](skills/art-direction-readability/references/stylized-and-2d-craft.md) |
+| Create volumetric VFX meshes (slash arcs, fire cones, Fresnel domes, beams), procedural fire/energy textures, erosion shaders, and flipbooks | [VFX meshes, textures and flipbooks](skills/art-direction-readability/references/vfx-meshes-and-textures.md) |
 | Model a prop with working joints, deliberate edges and clean bakes | [3D prop modeling](skills/art-direction-readability/references/prop-modeling.md) |
 | Build trees, foliage and rocks with distinctive profiles | [Natural assets](skills/art-direction-readability/references/natural-assets.md) |
 | Draw pixel and painted sprites, tiles and moving figures | [2D asset craft](skills/art-direction-readability/references/sprite-craft.md) |

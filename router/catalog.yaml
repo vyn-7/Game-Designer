@@ -1,7 +1,7 @@
 # Machine-readable routing catalog for game-design skills.
 # The selector (tools/select_skills.py) returns a minimal sufficient set; it never loads the
 # whole library by default. Skills must still be discoverable via their SKILL.md description.
-version: 15
+version: 16
 entry_skill: game-design-router
 max_skills_default: 3
 min_score: 2.5
@@ -129,7 +129,7 @@ skills:
 
   - id: art-direction-readability
     path: skills/art-direction-readability/SKILL.md
-    summary: Direct game visuals, vehicle modeling, wordmarks, signage, realism, shadow and motion cues, assets, shaders, lighting, color and 2D depth.
+    summary: Create game meshes, sprites, realistic PBR or stylized/pixel textures, VFX meshes/shaders, lighting, shadows, logos and 2D depth.
     stages: [concept, preproduction, production, iteration]
     task_types: [art_direction, character_npc, visual_revision]
     genres: [any]
@@ -139,7 +139,9 @@ skills:
     # Bare object names are ambiguous in compound requests such as "skill tree".
     object_triggers: [game, sign, signs, logo, asset, assets, tree, trees, boulder, rock, rocks, barrel, crate, chest, lamp, lantern, cart, bench, fountain, statue, sword, shield, windmill, vehicle, bus, tram, truck, car, locomotive]
     intent_groups:
-      - [[create, make, draw, paint, model, sculpt, build, design, generate, polish, refine, redraw, remake], [prop, props, sprite, sprites, sprite sheet, tileset, 2d asset, 3d asset, 2d assets, 3d assets, game asset, game assets, art assets, environment assets, 3d model, low poly, foliage]]
+      - [[create, make, draw, paint, model, sculpt, build, design, generate, polish, refine, redraw, remake], [prop, props, mesh, meshes, sprite, sprites, sprite sheet, tileset, 2d asset, 3d asset, 2d assets, 3d assets, game asset, game assets, art assets, environment assets, 3d model, low poly, foliage, texture, textures, vfx, particle, particles, flipbook]]
+      - [[fire, flame, slash, beam, aura, shockwave, explosion, magic, smoke, lightning, spell, particle], [vfx, mesh, meshes, texture, textures, shader, shaders, flipbook, trail, trails, beam, beams, effect, effects, animation, animations], [create, make, build, design, draw, paint, sculpt, polish, improve, animate, add, look, looks, stylized, cartoon, realistic, cool, glowing]]
+      - [[stylized, cartoon, cartoonish, anime, toon, cel, hand painted, pixel art], [3d, 2d, mesh, meshes, sprite, sprites, texture, textures, shader, outline, outlines, shading, asset, assets]]
       - [[map, maps, in world, on walls, shop, storefront, streets, environment], [lettering, text, signs, typography, fonts, signage, labels]]
       - [[design, draw, create, make, style, redesign, improve, polish], [logo, wordmark, signage, signboard, lettering]]
       - [[realism, realistic, photoreal, photorealistic, believable, lifelike], [visuals, graphics, environment, map, lighting, shadows, water, glass, reflections, scenery, materials, textures, motion, animation, terrain, rain, weather, scene, sky, fog]]
@@ -161,9 +163,9 @@ skills:
       - [[choose, design, improve, stylize, change, compare, try], [shading, lighting, rendering, shaders, materials]]
       - [[make a, make an, build a, build an, create a, create an], [platformer, roguelike, playable game, browser game, game about, game where, game for, fishing game, puzzle game, racing game, adventure game]]
     query_triggers: [character, readability, style, contrast, asset consistency, value]
-    strong_triggers: [art direction, visual design, game logo, title logo, title lettering, neon sign, street sign, shop sign, map labels, map text, in world text, wordmark, signage, visual realism, make it more realistic, game more realistic, game look real, look more realistic, look realistic, less cartoonish, not cartoonish, procedural pbr, pbr textures, normal map, roughness map, contact shadows, cast shadows, soft shadows, ambient occlusion, shadow bias, shadow acne, light leaks, screen space reflections, water shader, glass shader, foot sliding, sliding feet, vehicle modeling, vehicle modelling, hard surface modeling, prop design, sprite art, asset quality, asset polish, map visuals, map atmosphere, environment lighting, color grading, colour grading, environment shaders, surface shaders, parallax, volumetric fog, foliage wind, silhouette, silhouettes, palette, visual identity, landmarks, sightlines, signpost, art style, visual style, shading, shaders, rendering, cel shading, toon shading, pixel art, light ramp, rim lighting, material response, lighting design, rendering techniques, shading techniques, hand painted, non photorealistic rendering]
+    strong_triggers: [art direction, visual design, game logo, title logo, title lettering, neon sign, street sign, shop sign, map labels, map text, in world text, wordmark, signage, visual realism, make it more realistic, game more realistic, game look real, look more realistic, look realistic, less cartoonish, not cartoonish, procedural pbr, pbr textures, normal map, roughness map, vfx mesh, vfx meshes, vfx texture, vfx textures, fire vfx, fire texture, slash vfx, slash mesh, flipbook texture, particle flipbook, inverted hull, toon outline, stylized 3d, cartoon 3d, contact shadows, cast shadows, soft shadows, ambient occlusion, shadow bias, shadow acne, light leaks, screen space reflections, water shader, glass shader, foot sliding, sliding feet, vehicle modeling, vehicle modelling, hard surface modeling, prop design, sprite art, asset quality, asset polish, map visuals, map atmosphere, environment lighting, color grading, colour grading, environment shaders, surface shaders, parallax, volumetric fog, foliage wind, silhouette, silhouettes, palette, visual identity, landmarks, sightlines, signpost, art style, visual style, shading, shaders, rendering, cel shading, toon shading, pixel art, light ramp, rim lighting, material response, lighting design, rendering techniques, shading techniques, hand painted, non photorealistic rendering]
     requires: []
-    context_tokens_est: 1757
+    context_tokens_est: 1787
     status: experimental
 
   - id: asset-pipeline-budgets
@@ -255,5 +257,5 @@ skills:
     query_triggers: [implement, fix, test, verify, build, screenshot, recording, qa, engine, roblox]
     strong_triggers: [regression, tests, failing test, bug, bug fix, reproduce, debugging, smoke test, patch, tick, event traces, save transaction, regression test, regression checks]
     requires: []
-    context_tokens_est: 1434
+    context_tokens_est: 1438
     status: candidate

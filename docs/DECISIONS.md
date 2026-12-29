@@ -444,3 +444,42 @@ remain hypotheses pending comparative artifact and player evidence.
 - Revisit: Re-run matched unbiased builds on `01-last-tram` and `04-buttonwood` and
   inspect both file-read traces and actual oblique close-ups/material code for
   disqualifier compliance and visual lift.
+
+## D-027 · Add cross-engine VFX mesh/texture and stylized/2D/pixel construction blueprints
+
+- Date: 2026-12-29
+- Status: experimental
+- Decision: Add nine primary VFX/shader/flipbook/beam/trail records (`S-FXART-005..013`:
+  Inigo Quilez domain warping & cosine palettes, The Book of Shaders fBm/turbulence/ridge
+  & cellular/Voronoi noise, Three.js `ShaderMaterial`, Roblox Creator Hub
+  `ParticleEmitter`/`Beam`/`Trail`, Unity `Texture Sheet Animation`) plus three claims
+  (`C-FXART-005..007`), and add two primary stylized/2D records (`S-SPRITE-006..007`:
+  Three.js `MeshToonMaterial`, MDN Canvas 2D `globalCompositeOperation`, upgrading
+  Derek Yu `S-SPRITE-001` to full read and reusing full-read Valve NPAR 2007 TF2
+  `S-RENDER-001`) plus three claims (`C-SPRITE-006..008`). Create two concrete,
+  copy-adaptable blueprint guides:
+  [vfx-meshes-and-textures.md](../skills/art-direction-readability/references/vfx-meshes-and-textures.md)
+  (custom volumetric VFX meshes, procedural fBm/Voronoi/domain-warped fire & slash
+  textures, GLSL UV-distortion + alpha-erosion + temperature-ramp shader, dark-smoke
+  vs additive-core layering, padded flipbooks, and cross-engine Three.js/Roblox/Unity/
+  Godot/Canvas 2D mappings) and
+  [stylized-and-2d-craft.md](../skills/art-direction-readability/references/stylized-and-2d-craft.md)
+  (stylized/cartoon 3D taper/bevel + 4-layer painterly textures + Valve warped-diffuse/
+  Fresnel rim or `NearestFilter` `MeshToonMaterial` + smoothed-normal inverted hull,
+  5-pass offscreen `source-atop` painted 2D Canvas sprites, and hue-shifted cluster/
+  selout/anti-jaggy/smear-frame pixel art). Sharpen `art-direction-readability`
+  frontmatter description (218 chars, 55-char first sentence) to trigger directly on
+  meshes, sprites, textures, VFX, and all visual styles, reorganize its top-of-file
+  blueprint dispatcher, expand `router/catalog.yaml` (v16), and extend
+  `implementation-qa`'s MUST-PASS Craft & Code Gate to cover VFX and stylized/2D/pixel
+  disqualifiers.
+- Reason: Earlier guides told agents *what* to aim for visually in prose without
+  giving concrete mesh, shader, texture, flipbook, or multi-pass sprite recipes across
+  stylized 3D, 2D, pixel art, and flashy real-time VFX (such as volumetric fire cones,
+  curved sword slashes, and eroded energy bursts).
+- Consequences: Corpus totals rise to 390 sources and 337 claims. Every `SKILL.md`
+  remains under the D-023 lean runtime caps; `docs/visual-comparison/` and `eval/`
+  remain untouched.
+- Revisit: Test on fresh unbiased 3D realistic, stylized/cartoon, 2D/pixel, and
+  action-VFX game builds to verify automatic triggering, blueprint opening, and visible
+  mesh/texture/VFX craft improvement.

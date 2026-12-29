@@ -53,3 +53,45 @@
   used_by: [art-direction-readability]
   tested_in_repo: false
   last_verified: 2026-12-28
+
+- id: C-FXART-005
+  claim: "Generate procedural fire, energy, magic, and smoke VFX textures by combining multi-octave fBm (turbulence/ridge), cell-space Worley/Voronoi noise, and recursive domain warping, then remapping scalar intensity through temperature or cosine color ramps rather than flat single-color blobs."
+  domain: technical_art
+  category: professionally_documented
+  supports: [S-FXART-005, S-FXART-006, S-FXART-007, S-FXART-008]
+  qualifies: [S-FXART-004]
+  methodology: "Primary procedural graphics algorithms (domain warping, cosine palettes, fBm turbulence/ridge, cell-space Voronoi)."
+  confidence: high
+  conditions: "Real-time shader or pre-baked procedural VFX textures (WebGL/GLSL, Canvas, Unity/Unreal/Godot/Roblox)."
+  limitations: "Multi-pass live domain warping can be costly per fragment on low-end mobile; pre-bake static noise/Voronoi tile textures once at startup and animate UV scroll/distortion in the shader."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29
+
+- id: C-FXART-006
+  claim: "Pair custom volumetric VFX meshes (curved slash ribbons, tapered flame cones, Fresnel domes, curved Bezier beams, and weapon motion trails) with scrolling UV distortion, alpha-erosion dissolve, and explicit core-over-smoke blend layering rather than flat linear-fading quads."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-FXART-009, S-FXART-010, S-FXART-011, S-FXART-012]
+  qualifies: [S-FXART-003, S-FXART-001]
+  methodology: "Cross-engine synthesis of Three.js ShaderMaterial and Roblox ParticleEmitter/Beam/Trail geometry and blend documentation."
+  confidence: high
+  conditions: "3D and 2.5D combat/environmental VFX requiring unmistakable silhouette volume, snappy onset, and clean dissipation."
+  limitations: "Exact shader vs property controls vary by engine (e.g., GLSL ShaderMaterial vs Roblox LightEmission/ZOffset/Beam); keep depthWrite=false on transparent additive layers and verify overdraw on low tiers."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29
+
+- id: C-FXART-007
+  claim: "Author animated VFX flipbook sprite sheets (2x2, 4x4, or 8x8) with transparent inter-frame padding to prevent mip bleed, drive playback via lifetime/speed/FPS curves with randomized start-frame phasing, and bound particle overdraw and texture resolution for lower-memory devices."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-FXART-010, S-FXART-013]
+  qualifies: [S-FXART-001]
+  methodology: "Cross-engine official documentation for Roblox ParticleEmitter Flipbooks and Unity Texture Sheet Animation."
+  confidence: high
+  conditions: "Animated fire bursts, smoke puffs, sparks, or impacts driven by sprite sheets across engines."
+  limitations: "High-resolution unique flipbooks increase VRAM and can auto-disable on low-memory mobile clients; reuse shared sheets tinted via color curves."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29

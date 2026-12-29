@@ -5,9 +5,9 @@
   venue: "Make Games, illustrated practitioner tutorial"
   url: https://www.derekyu.com/makegames/pixelart.html
   evidence_type: opinion
-  read_depth: partial
-  accessed: 2026-12-28
-  notes: "Artist demonstrates contour cleanup, consistent light, clusters and dithering in a sprite. Worked example, no user study."
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Artist demonstrates contour cleanup (jaggies), consistent light, form/volume clusters, interior-only anti-aliasing (never on unknown exterior backgrounds), selective outlining (selout), sparing dithering, and color-first 32x32 silhouette blocking. Worked example, no user study."
 
 - id: S-SPRITE-002
   title: "Broken Sword – the Shadow of the Templars: Reforged launches on PS5 Sept 19"
@@ -52,3 +52,25 @@
   read_depth: partial
   accessed: 2026-12-28
   notes: "Large rotating sprite cost, projection and lighting of assembled legs, and overlapping transparency failure. Alternative hand animation for another creature."
+
+- id: S-SPRITE-006
+  title: "MeshToonMaterial"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js documentation"
+  url: https://threejs.org/docs/pages/MeshToonMaterial.html
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Stepped cel/toon shading material using a 1D gradientMap texture that requires minFilter and magFilter set to NearestFilter and colorSpace set to NoColorSpace, plus aoMap, normalMap, and emissiveMap support."
+
+- id: S-SPRITE-007
+  title: "CanvasRenderingContext2D: globalCompositeOperation"
+  authors: ["MDN Web Docs contributors"]
+  year: 2026
+  venue: "MDN Web Docs"
+  url: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/globalCompositeOperation
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-29
+  notes: "Defines Canvas 2D compositing modes including source-atop (draw only where overlapping existing silhouette alpha for clipped directional shading/texture passes), multiply (colored shadow blending), screen, and lighter (additive glow/sparks)."

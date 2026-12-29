@@ -32,7 +32,9 @@ per-skill `references/evidence-notes.md`. Procedural 3D focal modeling, PMREM
 IBL, and tone-mapping additions to `MODEL` in D-025 bring the totals to 368
 records and 325 claims, and the procedural PBR texturing (`MODEL`) plus
 execution-compliance (`DISCOVER`) expansion in D-026 brings the corpus to
-379 source records and 331 claims.
+379 source records and 331 claims. The cross-engine VFX mesh/texture (`FXART`)
+and stylized/2D/pixel craft (`SPRITE`) blueprint expansion in D-027 brings the
+corpus to 390 source records and 337 claims.
 The [four browser briefs](visual-comparison/README.md)
 are ready for exploratory comparisons. Controlled evaluation remains open.
 

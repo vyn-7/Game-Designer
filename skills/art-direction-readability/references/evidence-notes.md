@@ -9,9 +9,9 @@ Moved out of runtime `SKILL.md` per D-023 so live visual-craft instructions stay
 - [Focal 3D modeling](hero-modeling.md) and [Procedural PBR textures](procedural-pbr-textures.md) apply [C-MODEL-001], [C-MODEL-002], [C-MODEL-004], [C-MODEL-006], [C-MODEL-007], [C-MODEL-008], [C-MODEL-009], [C-MODEL-010], [C-MODEL-011], [C-MODEL-012], [C-RENDER-004], [C-RENDER-008], [C-REAL-002], [C-REAL-005], [C-SHADOW-003], [C-SURFACE-001], [C-OPTICS-004], and [C-DISCOVER-011] (emphasized observable pass/fail constraints and copy-adaptable blueprints). The procedural geometry, PBR material-class calibration, Sobel normal/ORM generator, PMREM light-rig bake, and vehicle/switch constructions are informed by official renderer/glTF/Marmoset/Filament docs and the informal `01-last-tram` / `04-buttonwood` comparison; controlled in-game evaluation remains open.
 - 3D props (`prop-modeling.md`): [C-MODEL-001], [C-MODEL-002], [C-MODEL-003], [C-MODEL-004], [C-MODEL-005].
 - Natural forms (`natural-assets.md`): [C-NATURE-001], [C-NATURE-002], [C-NATURE-003], [C-NATURE-004], [C-NATURE-005].
-- 2D sprites (`sprite-craft.md`): [C-SPRITE-001], [C-SPRITE-002], [C-SPRITE-003], [C-SPRITE-004], [C-SPRITE-005].
+- [Stylized 3D, painted 2D & pixel craft](stylized-and-2d-craft.md) and 2D sprites (`sprite-craft.md`): [C-SPRITE-001], [C-SPRITE-002], [C-SPRITE-003], [C-SPRITE-004], [C-SPRITE-005], [C-SPRITE-006], [C-SPRITE-007], [C-SPRITE-008], [C-RENDER-001], [C-RENDER-011], [C-DISCOVER-011].
 - 2D parallax & planes (`planes.md`): [C-PLANES-001], [C-PLANES-002], [C-PLANES-003], [C-PLANES-004].
-- Combat VFX (`combat-effects.md`): [C-FXART-001], [C-FXART-002], [C-FXART-003], [C-FXART-004].
+- [VFX meshes, textures & flipbooks](vfx-meshes-and-textures.md) and combat VFX (`combat-effects.md`): [C-FXART-001], [C-FXART-002], [C-FXART-003], [C-FXART-004], [C-FXART-005], [C-FXART-006], [C-FXART-007].
 - Strategy & puzzle boards (`boards.md`): [C-BOARDART-001], [C-BOARDART-002], [C-BOARDART-003], [C-BOARDART-004], [C-BOARDART-005].
 - 3D world motion (`world-motion.md`): [C-WORLDART-001], [C-WORLDART-002], [C-WORLDART-003], [C-WORLDART-004], [C-WORLDART-005].
 - Area atmosphere (`area-atmosphere.md`): [C-ATMOS-001], [C-ATMOS-002], [C-ATMOS-003], [C-ATMOS-004], [C-ATMOS-005], [C-ATMOS-006], [C-ATMOS-007], [C-ATMOS-008].

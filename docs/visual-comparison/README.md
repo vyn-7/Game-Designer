@@ -1,8 +1,10 @@
-# Four browser games for a visual comparison
+# Browser games for visual comparisons
 
 Use the complete text of one linked file for both runs, including any board
 diagram. Leave this page out of the prompt. The brief fixes the game, view
 and style while leaving the rendering choices open.
+
+## Set 1 · Original baseline suite
 
 | Game | Style and engine | Capture the start, then this moment |
 | --- | --- | --- |
@@ -10,6 +12,15 @@ and style while leaving the rendering choices open.
 | [Lily Post](02-lily-post.md) | Overhead watercolor, Canvas 2D | Coast along the west bank, deliver to the west dock and turn north. |
 | [Cinder Run](03-cinder-run.md) | Side-view pixel art, Canvas 2D | Cross the bridge, jump the first pit and land. Record the scrolling view. |
 | [Buttonwood](04-buttonwood.md) | Orthographic clay miniature, Three.js | Move left, up, up. Capture the first crate on a mat, then undo. |
+
+## Set 2 · Extended mesh, texture, scenery and VFX suite
+
+| Game | Style and engine | Capture the start, then this moment |
+| --- | --- | --- |
+| [Iron Beacon](05-iron-beacon.md) | Realistic first person, Three.js | Inspect the winch and brass foghorn up close, activate all three machines, then face the lit tower and sea mist from the console. |
+| [Ember Blade](06-ember-blade.md) | Stylized cartoon third person, Three.js | Capture a sword slash igniting a brazier, a ground fire-burst slam, and a dash trail in motion. |
+| [Moss Lantern](07-moss-lantern.md) | Hand-painted side-view parallax, Canvas 2D | Walk across the reflective stream, trigger a wind-spark pulse at the arch lantern, and capture the glowing tree finale. |
+| [Frost Forge](08-frost-forge.md) | Top-down 16-bit pixel art (`320 × 180`), Canvas 2D | Capture a glowing hammer swing mid-arc, a frost crystal shattering, and the rekindled central forge. |
 
 ## Two runs per game
 
