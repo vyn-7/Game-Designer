@@ -291,7 +291,7 @@ remain hypotheses pending comparative artifact and player evidence.
   optional guides. The art entry point grows from an estimated 2,638 to
   3,082 tokens. Read only the relevant guides for a given defect.
 - REAL, SHADOW, OPTICS and KINETIC add 34 source records and 23 claims.
-  The [browser comparison](visual-comparison/README.md) separates appearance
+  The retired browser comparison briefs (removed in D-028) separated appearance
   from completion. Revisit the default check if repeated trials find lost
   style fidelity, slower play or no visible benefit.
 
@@ -373,7 +373,7 @@ remain hypotheses pending comparative artifact and player evidence.
 - For open visual work, compare two rough compositions internally and
   implement one. Reuse captures for one focused refinement. A narrow fix
   preserves surrounding design. Worked techniques are examples to test.
-- The [paired protocol](visual-comparison/README.md) varies availability
+- The retired browser paired protocol (removed in D-028) varied availability
   of this collection alone. Keep other skills available and selection
   automatic. File reads, application and visual preference are separate
   observations. One pair cannot establish general effectiveness.
@@ -483,3 +483,98 @@ remain hypotheses pending comparative artifact and player evidence.
 - Revisit: Test on fresh unbiased 3D realistic, stylized/cartoon, 2D/pixel, and
   action-VFX game builds to verify automatic triggering, blueprint opening, and visible
   mesh/texture/VFX craft improvement.
+
+## D-028 · Pivot to a Roblox-first executable visual, VFX, PBR, mesh, and Studio audit platform
+
+- Date: 2026-12-29
+- Status: experimental
+- Decision: Upgrade the repository beyond passive markdown skills into a Roblox-first
+  executable platform while retaining the evidence-backed game-design skill library and
+  research corpus:
+  1. Remove obsolete browser-game comparison clutter (`games/`, `games2/`,
+     `games-with-skills/`, `games-with-skills2/`, `docs/visual-comparison/`).
+  2. Add a runnable Python asset & scaffolding toolkit (`toolkit/`, `gds.py`,
+     `pyproject.toml` `gds` console entrypoint):
+     - `toolkit/pbr_generator.py`: 8 studio-calibrated seamless PBR texture packs
+       (`albedo.png`, Sobel `normal.png`, `roughness.png`, `metalness.png`, `ao.png`,
+       packed `orm.png`, `preview.png`, `manifest.json`) tuned for Roblox
+       `SurfaceAppearance` and `MaterialVariant`.
+     - `toolkit/vfx_generator.py`: mip-padded 4×4 RGBA flipbooks
+       (`fire_burst_4x4.png`, `smoke_plume_4x4.png`, `impact_burst_4x4.png`,
+       `lightning_arc_4x4.png`) plus slash, scrolling flame, shockwave, and spark
+       maps across `fire`, `arcane`, and `frost` palettes.
+     - `toolkit/mesh_generator.py` & `toolkit/blender_bridge.py`: pure-Python
+       UV-unwrapped `.obj` and binary glTF 2.0 `.glb` generator for 5 volumetric VFX
+       meshes and 5 beveled/lathed architectural props, with optional headless Blender
+       `bpy` Bevel + WeightedNormal refinement when local Blender is installed.
+     - `toolkit/roblox_scaffold.py`: scaffolds Rojo 7.7.1+ projects with `rokit.toml`,
+       `default.project.json`, starter `Main.server.luau` / `Main.client.luau`,
+       `StudioInspect.luau`, and starter generated PBR/VFX/GLB assets.
+     - `toolkit/roblox_auditor.py`: deterministic static Luau/Rojo + live Roblox
+       Studio `StudioInspect.luau` JSON auditor rejecting legacy APIs, raw `Plastic`
+       `Part` stacks, missing `Atmosphere`/`LightingStyle`, default sparkle
+       `ParticleEmitter`s, zero-IBL lighting, and excessive shadow lights.
+  3. Ship reusable `--!strict` Luau production kits under `kits/roblox/`
+     (`LightingRig.luau`, `VfxKit.luau`, `PbrBinder.luau`, `CameraFeel.luau`,
+     `StudioInspect.luau`, `rokit.toml`, `default.project.json`) built for 2026
+     Roblox APIs (`LightingStyle`, `Atmosphere`, `*Content` refs, `Grid4x4` flipbooks,
+     `task.*`, `BindToRenderStep`).
+  4. Ship a zero-dependency stdio MCP server (`mcp/roblox_forge_mcp.py`, registered
+     via `tools/install_skills.py --print-mcp`) exposing all generators, scaffolding,
+     auditing, and Studio inspection Luau as native agent tools.
+  5. Add `skills/roblox-studio-forge/` (catalog v17) orchestrating `gds.py` /
+     `game-designer-forge` MCP alongside live Roblox Studio MCP (`execute_luau`,
+     `screen_capture`, `generate_mesh`, `generate_material`, `upload_image`).
+- Reason: Matched browser-game comparisons (`games/` vs `games-with-skills/`,
+  `games2/` vs `games-with-skills2/`) demonstrated that even when agents open and
+  follow markdown skills, writing raw primitives, shaders, and coordinates from prose
+  produces only modest visual lift over strong baseline models. Real visual jumps in
+  Roblox Studio come from giving agents executable asset generators, drop-in
+  studio-calibrated Luau lighting/VFX/PBR kits, deterministic craft-gate auditors,
+  and a live Studio MCP screenshot critique loop.
+- Consequences: The repository becomes both a runnable Roblox visual forge (CLI +
+  MCP + Luau kits) and an evidence-backed game design skill library (16 skills,
+  390 sources, 337 claims, 124 bench cases).
+- Revisit: Run matched Roblox Studio builds (with vs without `game-designer-forge`
+  MCP + `roblox-studio-forge` + Studio MCP loop) and evaluate blinded multi-angle
+  Studio renders and frame-time budgets across quality levels.
+
+## D-029 · Expand Roblox Forge into an 8-style multi-genre visual, VFX, PBR, and mesh platform
+
+- Date: 2026-12-29
+- Status: experimental
+- Decision: Expand the D-028 Roblox-first toolkit from a single realistic/shrine baseline
+  into **8 cohesive end-to-end game visual styles** (`toolkit/style_profiles.py`):
+  `realistic_industrial`, `anime_action`, `dark_fantasy`, `cyberpunk_neon`,
+  `stylized_adventure`, `lowpoly_vibrant`, `retro_psx_horror`, and `voxel_craft`.
+  Scale every generator and Luau kit to serve all 8 styles coherently:
+  - **PBR textures (`toolkit/pbr_generator.py`):** 8 -> **25** studio-calibrated seamless
+    material presets (adding `cracked_concrete`, `rusted_corrugated_iron`, `scifi_hex_panel`,
+    `wet_asphalt_neon`, `anime_cel_stone`, `stylized_wood_planks`, `painted_plaster`,
+    `mossy_cobblestone`, `lush_stylized_grass`, `ceramic_tile`, `lowpoly_faceted_stone`,
+    `carved_obsidian_rune`, `grimy_tile_wall`, `peeling_wallpaper`, plus nearest-sampled
+    16×16 pixel-art `pixel_stone_brick`, `pixel_wood_planks`, `pixel_grass_dirt`).
+  - **VFX packs (`toolkit/vfx_generator.py`):** 3 -> **8 palettes** (`fire`, `arcane`,
+    `frost`, `void`, `gold`, `poison`, `sakura`, `cyber`) and 8 -> **12 textures**
+    (adding `anime_impact_frame_4x4`, `petal_ember_4x4`, `magic_rune_circle`,
+    `caustic_energy_tile`, and sharpening `slash_crescent`).
+  - **3D meshes (`toolkit/mesh_generator.py`):** 10 -> **22** UV-unwrapped `.obj`/`.glb`
+    presets (adding `double_slash_x`, `anime_speed_cone`, `aura_pillar`, `lightning_coil`,
+    `torii_gate`, `gothic_pillar`, `rune_obelisk`, `holo_pylon`, `stylized_pine_tree`,
+    `crystal_cluster`, `concrete_barrier`, `trophy_pedestal`).
+  - **Luau kits (`kits/roblox/`):** Expand `LightingRig.luau` to **13** calibrated moods,
+    expand `VfxKit.luau` to all 8 palettes plus `PlayAnimeImpact`, `PlayMagicCircle`, and
+    `PlayAuraPillar`, and add `--!strict` `StyleKit.luau` (calibrated `Highlight` cel/rim
+    outlines, 2-frame hit-flashes, style palettes, and drifting ambient weather emitters).
+  - **CLI & MCP:** Wire `--style <style>`, `list-styles`, `gen-pbr style:<name>`, and
+    `gen-mesh style:<name>` across `gds.py`, `toolkit/roblox_scaffold.py`,
+    `mcp/roblox_forge_mcp.py`, and `skills/roblox-studio-forge/SKILL.md`.
+- Reason: Real Roblox experiences span dramatically different art directions (anime
+  battlegrounds, dark-fantasy RPGs, cyberpunk arenas, cozy stylized worlds, vibrant
+  low-poly simulators, liminal/PSX horror, industrial shooters, and voxel adventures).
+  Providing cohesive `--style` profiles eliminates style clashing and gives AI agents
+  one-command access to matched materials, meshes, VFX, outlines, weather, and lighting.
+- Consequences: All 25 PBR packs, 12 VFX assets × 8 palettes, 22 `.glb`/`.obj` meshes,
+  and all 8 style scaffolds are covered by automated unit & integration tests.
+- Revisit: Validate rendered multi-style scenes inside live Roblox Studio sessions and
+  benchmark client frame times for `StyleKit` outlines and `VfxKit` bursts on low-end mobile.

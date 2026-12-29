@@ -238,6 +238,20 @@ def test_router_directory_covers_catalog_and_resolves_guide_names():
             assert (root / name / "references" / guide).is_file(), (name, guide)
 
 
+def test_roblox_studio_forge_routes_visual_and_vfx_tasks_without_hijacking_netcode():
+    for query in (
+        "Build cool fire slash VFX and PBR textures for my Roblox Studio game",
+        "Create a SurfaceAppearance and MeshPart lantern for Roblox",
+        "Fix Roblox lighting and Atmosphere for a twilight shrine map",
+    ):
+        assert "roblox-studio-forge" in ids(ss.select_skills({"query": query})), query
+    for query in (
+        "Fix server reconciliation lag compensation in a multiplayer shooter",
+        "Balance gold sinks and XP curves in an RPG",
+    ):
+        assert "roblox-studio-forge" not in ids(ss.select_skills({"query": query})), query
+
+
 def test_vehicle_art_is_distinct_from_game_rules_and_infrastructure():
     for query in ("Add a tram", "Create a 3D bus", "The bus looks like a box", "Polish a 3D model of a truck",
                   "The vehicle looks unfinished", "Improve hard surface modeling",

@@ -4,7 +4,7 @@ Code inspection and passing unit tests are insufficient for claims about visuals
 game feel, or player experience. These procedures define how this repository collects and evaluates
 artifact evidence, and what it must not claim when human or player evidence is unavailable.
 
-For a small manual trial, use the [four browser game briefs and capture points](visual-comparison/README.md).
+For live Roblox Studio visual verification, use `kits/roblox/StudioInspect.luau` with Roblox Studio MCP `screen_capture` and `gds.py audit-roblox`.
 
 ## 1. Evidence levels for artifact claims
 

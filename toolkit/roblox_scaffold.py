@@ -1,0 +1,142 @@
+"""Scaffold a complete Rojo 7.7.1+ Roblox Studio project pre-wired with ForgeKit & style assets."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+from typing import Any
+
+from .mesh_generator import generate_mesh_asset
+from .pbr_generator import generate_pbr_pack
+from .style_profiles import get_style_profile
+from .vfx_generator import generate_vfx_pack
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+ROBLOX_KIT_DIR = REPO_ROOT / "kits/roblox"
+
+STARTER_SERVER_MAIN = """--!strict
+-- Entry server bootstrapper applying studio-calibrated lighting on startup.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ForgeKit = ReplicatedStorage:WaitForChild("ForgeKit")
+local LightingRig = require(ForgeKit:WaitForChild("LightingRig"))
+
+LightingRig.Apply("{mood}")
+"""
+
+STARTER_CLIENT_MAIN = """--!strict
+-- Entry client bootstrapper initializing camera feel, style profile, and VFX bindings.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ForgeKit = ReplicatedStorage:WaitForChild("ForgeKit")
+local CameraFeel = require(ForgeKit:WaitForChild("CameraFeel"))
+local StyleKit = require(ForgeKit:WaitForChild("StyleKit"))
+local VfxKit = require(ForgeKit:WaitForChild("VfxKit"))
+
+CameraFeel.Start()
+VfxKit.SetDefaultPalette("{vfx_palette}")
+
+local _styleConfig = StyleKit.GetConfig("{style}")
+
+-- Replace empty strings after uploading generated PNGs from assets/vfx/ in Roblox Studio
+-- (Asset Manager or Roblox Studio MCP `upload_image`).
+VfxKit.Configure({{
+	FireBurstFlipbook = "",
+	SmokePlumeFlipbook = "",
+	ImpactBurstFlipbook = "",
+	LightningFlipbook = "",
+	AnimeImpactFlipbook = "",
+	PetalEmberFlipbook = "",
+	SlashCrescent = "",
+	FlameScrollTile = "",
+	ShockwaveRing = "",
+	SoftSpark = "",
+	MagicRuneCircle = "",
+	CausticEnergyTile = "",
+}})
+"""
+
+
+def init_roblox_project(
+    target_dir: Path,
+    name: str = "RobloxForgeGame",
+    style: str = "dark_fantasy",
+    mood: str | None = None,
+    vfx_palette: str | None = None,
+    pbr_presets: tuple[str, ...] | None = None,
+    mesh_presets: tuple[str, ...] | None = None,
+    texture_size: int = 512,
+    with_assets: bool = True,
+) -> dict[str, Any]:
+    """Create a Rojo 7.7.1+ project with ForgeKit Luau modules and style-matched assets."""
+    profile = get_style_profile(style)
+    resolved_mood = mood or profile["mood"]
+    resolved_palette = vfx_palette or profile["vfx_palette"]
+    resolved_pbr = tuple(pbr_presets) if pbr_presets is not None else tuple(profile["pbr_presets"])
+    resolved_meshes = tuple(mesh_presets) if mesh_presets is not None else tuple(profile["mesh_presets"])
+
+    target = Path(target_dir)
+    shared_kit = target / "src/shared/ForgeKit"
+    server_dir = target / "src/server"
+    client_dir = target / "src/client"
+    tools_dir = target / "studio_tools"
+    for d in (shared_kit, server_dir, client_dir, tools_dir):
+        d.mkdir(parents=True, exist_ok=True)
+
+    proj = json.loads((ROBLOX_KIT_DIR / "default.project.json").read_text())
+    proj["name"] = name
+    (target / "default.project.json").write_text(json.dumps(proj, indent=2) + "\n")
+    shutil.copy2(ROBLOX_KIT_DIR / "rokit.toml", target / "rokit.toml")
+
+    kit_modules = ("LightingRig.luau", "VfxKit.luau", "PbrBinder.luau", "CameraFeel.luau", "StyleKit.luau")
+    for mod in kit_modules:
+        shutil.copy2(ROBLOX_KIT_DIR / mod, shared_kit / mod)
+    shutil.copy2(ROBLOX_KIT_DIR / "StudioInspect.luau", tools_dir / "StudioInspect.luau")
+
+    server_main = server_dir / "Main.server.luau"
+    if not server_main.exists():
+        server_main.write_text(STARTER_SERVER_MAIN.format(mood=resolved_mood))
+    client_main = client_dir / "Main.client.luau"
+    if not client_main.exists():
+        client_main.write_text(
+            STARTER_CLIENT_MAIN.format(style=style, vfx_palette=resolved_palette)
+        )
+
+    generated: dict[str, Any] = {"pbr": [], "vfx": None, "meshes": []}
+    if with_assets:
+        for p in resolved_pbr:
+            generated["pbr"].append(
+                generate_pbr_pack(p, target / "assets/pbr" / p, size=texture_size)
+            )
+        generated["vfx"] = generate_vfx_pack(
+            target / "assets/vfx", size=texture_size, palette=resolved_palette
+        )
+        for m in resolved_meshes:
+            generated["meshes"].append(generate_mesh_asset(m, target / "assets/meshes"))
+
+    style_summary = {
+        "name": name,
+        "style": style,
+        "style_label": profile["label"],
+        "mood": resolved_mood,
+        "alt_moods": list(profile["alt_moods"]),
+        "vfx_palette": resolved_palette,
+        "outline_mode": profile["outline_mode"],
+        "ambient_weather": profile["ambient_weather"],
+        "pbr_presets": list(resolved_pbr),
+        "mesh_presets": list(resolved_meshes),
+    }
+    (target / "FORGE_STYLE_GUIDE.json").write_text(json.dumps(style_summary, indent=2) + "\n")
+
+    return {
+        "project_dir": str(target),
+        "name": name,
+        "style": style,
+        "mood": resolved_mood,
+        "vfx_palette": resolved_palette,
+        "kit_modules": list(kit_modules),
+        "studio_inspect": str(tools_dir / "StudioInspect.luau"),
+        "style_guide": str(target / "FORGE_STYLE_GUIDE.json"),
+        "generated": generated,
+    }

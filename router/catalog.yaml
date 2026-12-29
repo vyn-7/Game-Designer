@@ -1,7 +1,7 @@
 # Machine-readable routing catalog for game-design skills.
 # The selector (tools/select_skills.py) returns a minimal sufficient set; it never loads the
 # whole library by default. Skills must still be discoverable via their SKILL.md description.
-version: 16
+version: 17
 entry_skill: game-design-router
 max_skills_default: 3
 min_score: 2.5
@@ -126,6 +126,25 @@ skills:
     requires: []
     context_tokens_est: 1526
     status: candidate
+
+  - id: roblox-studio-forge
+    path: skills/roblox-studio-forge/SKILL.md
+    summary: Generate Roblox PBR packs, VFX flipbooks/runes, beveled .glb MeshParts, and LightingRig/VfxKit/StyleKit Luau modules across 8 game styles with deterministic Studio audits.
+    stages: [concept, preproduction, production, iteration]
+    task_types: [roblox_visuals]
+    genres: [any]
+    platforms: [roblox]
+    domains: [technical_art, visual_perception, production]
+    defect_triggers: [roblox_plastic_parts, roblox_default_sparkles, roblox_flat_lighting, roblox_legacy_luau]
+    object_triggers: [roblox, meshpart, surfaceappearance, materialvariant, particleemitter, flipbook]
+    intent_groups:
+      - [[roblox, studio, rojo, luau], [vfx, fire, slash, beam, trail, particle, flipbook, lighting, atmosphere, pbr, texture, textures, mesh, meshes, meshpart, map, visuals, shaders, surfaceappearance, materialvariant, polish, realistic, stylized, anime, cyberpunk, horror, voxel, lowpoly, low poly, dark fantasy]]
+      - [[generate, create, build, scaffold, audit], [roblox project, roblox map, roblox vfx, roblox textures, roblox meshes, surfaceappearance, materialvariant, lightingrig, vfxkit, stylekit]]
+    query_triggers: [roblox, studio, rojo, meshpart, surfaceappearance, materialvariant]
+    strong_triggers: [roblox vfx, roblox lighting, roblox pbr, roblox meshes, roblox textures, roblox studio forge, surfaceappearance, materialvariant, flipbooklayout, lightingrig, vfxkit, stylekit, studioinspect, gds.py, audit-roblox]
+    requires: []
+    context_tokens_est: 1723
+    status: experimental
 
   - id: art-direction-readability
     path: skills/art-direction-readability/SKILL.md

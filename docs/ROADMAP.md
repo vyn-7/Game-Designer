@@ -35,8 +35,8 @@ execution-compliance (`DISCOVER`) expansion in D-026 brings the corpus to
 379 source records and 331 claims. The cross-engine VFX mesh/texture (`FXART`)
 and stylized/2D/pixel craft (`SPRITE`) blueprint expansion in D-027 brings the
 corpus to 390 source records and 337 claims.
-The [four browser briefs](visual-comparison/README.md)
-are ready for exploratory comparisons. Controlled evaluation remains open.
+The earlier browser visual-comparison briefs were retired in D-028 in favor of
+the executable Roblox-first visual, VFX, mesh, and audit toolkit (`gds.py`, `toolkit/`, `kits/roblox/`, `mcp/`). Controlled evaluation remains open.
 
 ## Phase 2: Specialist skills and routing (in progress)
 

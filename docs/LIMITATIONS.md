@@ -141,12 +141,31 @@ look-alike benchmark; Yin et al. 2026 resident slot analysis; Jiang et al. 2026
 8,135-trial procedural anchoring study; Gautam et al. 2026 SkillAxe; Cortex
 2026 harness pruning). Host defaults and budgets change across client releases.
 An informal single-prompt matched comparison (`games/` vs `games-with-skills/`)
-exposed reference-skipping and runtime bloat before D-023, and a subsequent
-matched comparison after D-023/D-024 exposed code-authored 3D box-stacking,
-single-material shading, missing PMREM IBL, and unmapped lamp clipping in
-`games-with-skills/last-tram` (addressed in D-025 and D-026, which also add
-2026 coding-agent compliance evidence `S-DISCOVER-014..017` and multi-channel
-procedural PBR texturing `S-MODEL-013..019`). Controlled re-runs measuring
-whether D-025/D-026 improve 3D asset realism, structural continuity, and
-end-to-end constraint adherence—and whether D-027 improves stylized 3D, 2D/pixel,
-and real-time VFX mesh/texture execution across engines—have not yet been executed.
+exposed reference-skipping and runtime bloat before D-023, and subsequent
+matched comparisons after D-023–D-027 confirmed that prose-only skill guidance
+produced only modest visual lift because models still fell back to baseline
+procedural mental models. D-028 retires those browser comparison folders and
+introduces executable Roblox asset generators, `--!strict` Luau kits, an MCP
+server, and a deterministic static + live Studio auditor.
+
+## Roblox-first executable toolkit (D-028)
+
+- Offline generators (`toolkit/pbr_generator.py`, `toolkit/vfx_generator.py`,
+  `toolkit/mesh_generator.py`) deterministically output valid PNG texture packs,
+  mip-padded 4×4 RGBA flipbooks, and UV-unwrapped `.obj`/`.glb` meshes verified by
+  automated tests, and `toolkit/blender_bridge.py` optionally runs local headless
+  Blender (`Bevel` + `WeightedNormal`). However, bespoke character rigging, organic
+  sculpts, and studio-uploaded asset IDs still require Roblox Studio import
+  (or Studio MCP `upload_image` / `generate_mesh` / `generate_material`) or manual
+  artist authoring.
+- `kits/roblox/LightingRig.luau`, `VfxKit.luau`, `PbrBinder.luau`, `CameraFeel.luau`,
+  and `StudioInspect.luau` follow 2026 Roblox Luau and Studio conventions
+  (`--!strict`, `Lighting.LightingStyle` with `pcall` fallback, `Atmosphere`,
+  `Grid4x4` flipbooks, `task.*`, `*Content` refs), but they have not yet been
+  benchmarked inside a live Roblox Studio render session for GPU frame time or
+  blinded player visual preference.
+- `toolkit/roblox_auditor.py` catches objective craft regressions (legacy APIs,
+  raw `Plastic` part ratios, missing `Atmosphere`, default sparkle emitters,
+  excess shadow lights), but passing static/telemetry checks does not prove artistic
+  cohesion or fun; live Studio MCP `screen_capture` inspection and human playtesting
+  remain required.

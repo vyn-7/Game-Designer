@@ -45,3 +45,9 @@ Thumbs.db
 # OS/editor
 *.orig
 uv.lock
+
+# Roblox Studio build/lock artifacts & local generated packs
+*.rbxl
+*.rbxl.lock
+*.rbxlx.lock
+generated_assets/

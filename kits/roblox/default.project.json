@@ -1,0 +1,34 @@
+{
+  "name": "RobloxForgeProject",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "ForgeKit": {
+        "$path": "src/shared/ForgeKit"
+      },
+      "ForgeAssets": {
+        "$className": "Folder",
+        "Meshes": {
+          "$className": "Folder"
+        }
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true
+      }
+    }
+  }
+}
