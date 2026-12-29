@@ -60,6 +60,7 @@ from toolkit.character_library import (
 )
 from toolkit.cli import LIGHTING_MOODS
 from toolkit.pbr_generator import PBR_PRESETS
+from toolkit.mesh_generator import MESH_PRESETS, generate_mesh_asset
 from toolkit.recipes import get_recipe, list_recipes
 from toolkit.roblox_auditor import run_roblox_audit
 from toolkit.roblox_scaffold import ROBLOX_KIT_DIR, init_roblox_project
@@ -151,13 +152,13 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "forge_blender",
-        "description": "Build custom 3D monsters, NPCs, objects & modular maps in Blender 4.5 (`run_script` with pre-loaded `forge`, optional `style` transform, `role` perf budget & `export_lod`), sculpt presets, kitbash CC0 models, render 2-angle 3D beauty previews, render 3D-to-2D pixel/cel/isometric sprite sheets + normal maps (`render_sprite`), or optimize any mesh under Roblox's 10k-tri cap.",
+        "description": "Build custom 3D monsters, NPCs, objects & modular maps in Blender 4.5 (`run_script` with pre-loaded `forge`, optional `style` transform, `role` perf budget & `export_lod`), generate offline GLB and OBJ meshes (generate_mesh), sculpt presets, kitbash CC0 models, render 2-angle 3D beauty previews, render 3D-to-2D pixel/cel/isometric sprite sheets + normal maps (`render_sprite`), or optimize any mesh under Roblox's 10k-tri cap.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["run_script", "sculpt_preset", "kitbash", "render_preview", "render_sprite", "optimize_roblox"]},
+                "action": {"type": "string", "enum": ["run_script", "generate_mesh", "sculpt_preset", "kitbash", "render_preview", "render_sprite", "optimize_roblox"]},
                 "code": {"type": "string", "description": "For action='run_script': Python code using pre-loaded `forge` helpers."},
-                "preset": {"type": "string", "enum": sorted(BLENDER_SCULPT_PRESETS), "description": "For action='sculpt_preset'."},
+                "preset": {"type": "string", "enum": sorted(MESH_PRESETS.keys() | BLENDER_SCULPT_PRESETS.keys()), "description": "Use generate_mesh for offline presets. sculpt_preset accepts only blender_sculpt_presets from doctor."},
                 "parts": {"type": "array", "description": "For action='kitbash': list of {path, loc, rot_deg, scale}.", "items": {"type": "object"}},
                 "pbr_override_dir": {"type": "string"},
                 "mesh_path": {"type": "string", "description": "Input mesh for render_preview, render_sprite, or optimize_roblox."},
@@ -416,6 +417,8 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 make_preview=bool(args.get("make_preview", True)),
             )
             return r, _find_preview_path(r)
+        if act == "generate_mesh":
+            return generate_mesh_asset(args["preset"], Path(args["out_dir"]), scale=float(args.get("scale", 1.0))), None
         if act == "sculpt_preset":
             out = Path(args["out_dir"])
             r = sculpt_mesh_in_blender(
@@ -502,6 +505,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 "styles": sorted(STYLE_PROFILES),
                 "lighting_moods": list(LIGHTING_MOODS),
                 "vfx_palettes": sorted(VFX_PALETTES),
+                "mesh_presets": sorted(MESH_PRESETS),
                 "blender_sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
                 "blender_vfx_presets": sorted(BLENDER_VFX_PRESETS),
                 "sprite_modes": list(SPRITE_MODES),
@@ -513,6 +517,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                     "label": v["label"],
                     "mood": v["mood"],
                     "vfx_palette": v["vfx_palette"],
+                    "mesh_presets": v["mesh_presets"],
                     "geometry_style": v["geometry_style"],
                     "proportion_guide": v["proportion_guide"],
                     "map_kit_guide": v["map_kit_guide"],
@@ -565,6 +570,7 @@ def read_resource(uri: str) -> dict[str, Any]:
                 "label": v["label"],
                 "mood": v["mood"],
                 "alt_moods": list(v["alt_moods"]),
+                "mesh_presets": v["mesh_presets"],
                 "vfx_palette": v["vfx_palette"],
                 "geometry_style": v["geometry_style"],
                 "proportion_guide": v["proportion_guide"],

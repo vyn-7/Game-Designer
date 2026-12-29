@@ -160,7 +160,7 @@ Run `python3 tools/install_skills.py --print-rules` to review optional project i
 
 ## Examples
 
-[Effects](#generate-an-effect-pack) · [Asset libraries](#fetch-characters-and-cc0-assets) · [Blender](#build-models-sprites-and-vfx) · [Roblox](#scaffold-and-audit-a-roblox-project)
+[Effects](#generate-an-effect-pack) · [Meshes](#generate-offline-meshes) · [Asset libraries](#fetch-characters-and-cc0-assets) · [Blender](#build-models-sprites-and-vfx) · [Roblox](#scaffold-and-audit-a-roblox-project)
 
 ### Generate an effect pack
 
@@ -200,6 +200,25 @@ uv run python gds.py doctor
 uv run python gds.py list-styles
 uv run python gds.py recipe list --category monster
 ```
+
+### Generate offline meshes
+
+Export a single preset, a style pack or all 46 meshes as GLB and OBJ. The offline generator includes UVs and normals. Supply materials and animation in your engine.
+
+```bash
+uv run python gds.py gen-mesh portal_vortex -o ./generated_assets/portal --offline-math
+uv run python gds.py gen-mesh style:medieval_fantasy -o ./generated_assets/kingdom --offline-math
+uv run python gds.py gen-mesh all -o ./generated_assets/meshes --offline-math
+```
+
+| Pack | Presets |
+| --- | --- |
+| [Effects](toolkit/mesh_effects.py) | `portal_vortex`, `blade_tornado`, `meteor_trail`, `shield_hex`, `ground_fissure`, `lotus_burst` |
+| [Equipment](toolkit/mesh_equipment.py) | `knight_sword`, `battle_axe`, `round_shield`, `war_hammer`, `mage_staff`, `energy_blade` |
+| [Nature](toolkit/mesh_nature.py) | `oak_tree`, `giant_mushroom`, `desert_cactus`, `fern_clump`, `fallen_log`, `basalt_spires` |
+| [Props and architecture](toolkit/mesh_props.py) | `treasure_chest`, `iron_portcullis`, `castle_tower`, `fusion_reactor`, `cargo_canister`, `desert_urn` |
+
+For MCP, call `forge_project` with `action="doctor"` for the full list in `mesh_presets`. Call `forge_blender` with `action="generate_mesh"`, `preset` and `out_dir` to export a mesh without Blender.
 
 ### Fetch characters and CC0 assets
 

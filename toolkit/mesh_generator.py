@@ -27,6 +27,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from . import mesh_effects, mesh_equipment, mesh_nature, mesh_props
+
+_MESH_PACKS = (mesh_effects, mesh_equipment, mesh_nature, mesh_props)
+
 Vec3 = tuple[float, float, float]
 Vec2 = tuple[float, float]
 
@@ -199,7 +203,7 @@ def _add_beveled_box(
         mesh.add_tri(ja, jb, jc)
 
 
-def _add_tube(mesh: MeshData, path: list[Vec3], radius: float = 0.08, radial_segs: int = 10) -> None:
+def _add_tube(mesh: MeshData, path: list[Vec3], radius: float = 0.08, radial_segs: int = 10, *, plane_normal: Vec3 | None = None) -> None:
     """Sweep a circular cross-section along a 3D polyline."""
     if len(path) < 2:
         return
@@ -209,7 +213,7 @@ def _add_tube(mesh: MeshData, path: list[Vec3], radius: float = 0.08, radial_seg
         p_prev = path[max(0, k - 1)]
         p_next = path[min(len(path) - 1, k + 1)]
         tang = _normalize((p_next[0] - p_prev[0], p_next[1] - p_prev[1], p_next[2] - p_prev[2]))
-        up = (0.0, 1.0, 0.0) if abs(tang[1]) < 0.92 else (1.0, 0.0, 0.0)
+        up = plane_normal or ((0.0, 1.0, 0.0) if abs(tang[1]) < 0.92 else (1.0, 0.0, 0.0))
         side = _normalize((
             tang[1] * up[2] - tang[2] * up[1],
             tang[2] * up[0] - tang[0] * up[2],
@@ -220,6 +224,8 @@ def _add_tube(mesh: MeshData, path: list[Vec3], radius: float = 0.08, radial_seg
             side[2] * tang[0] - side[0] * tang[2],
             side[0] * tang[1] - side[1] * tang[0],
         ))
+        if plane_normal is not None:
+            binorm = (-plane_normal[0], -plane_normal[1], -plane_normal[2])
         v = k / max(1, len(path) - 1)
         for s in range(stride):
             u = s / radial_segs
@@ -238,6 +244,13 @@ def _add_tube(mesh: MeshData, path: list[Vec3], radius: float = 0.08, radial_seg
 def build_mesh(preset: str, scale: float = 1.0) -> MeshData:
     """Construct a parametric MeshData by preset name."""
     m = MeshData(name=preset)
+
+    for pack in _MESH_PACKS:
+        if preset in pack.PRESETS:
+            pack.build(m)
+            if scale != 1.0:
+                m.positions = [(x * scale, y * scale, z * scale) for x, y, z in m.positions]
+            return m
 
     if preset == "slash_arc":
         # Curved 165-degree melee slash ribbon with tapered tips and slight vertical cup
@@ -740,6 +753,10 @@ MESH_PRESETS: dict[str, str] = {
     "framed_crate": "Chamfered structural frame rails around recessed side panels",
     "trophy_pedestal": "Tiered octagonal beveled showcase plinth for lobbies and collectibles",
 }
+
+
+for _pack in _MESH_PACKS:
+    MESH_PRESETS.update(_pack.PRESETS)
 
 
 def write_obj(mesh: MeshData, path: Path) -> None:
