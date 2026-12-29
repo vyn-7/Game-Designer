@@ -133,7 +133,7 @@ def test_all_skill_descriptions_meet_cross_host_discovery_budget():
         assert len(first_sentence) <= 60, f"{skill_md}: first sentence exceeds 60 chars ({len(first_sentence)})"
         assert "use " in desc.lower(), f"{skill_md}: missing imperative trigger ('use ...')"
         descs[fm["name"]] = desc
-    assert len(descs) == 16
+    assert len(descs) == 17
     assert sum(len(d) for d in descs.values()) <= 4000
 
 

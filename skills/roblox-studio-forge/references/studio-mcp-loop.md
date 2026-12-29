@@ -15,10 +15,12 @@ connected alongside the `game-designer-forge` toolkit.
 
 ## 2. Capture live DataModel telemetry
 
-1. Obtain `kits/roblox/StudioInspect.luau` via `gds.py studio-inspect-luau` or
-   MCP `get_studio_inspect_luau`.
+1. Obtain `kits/roblox/StudioInspect.luau` via `gds.py studio-inspect-luau`,
+   MCP `forge_project(action="get_studio_inspect")`, or MCP resource
+   `forge://kits/studio-inspect`.
 2. Execute it inside Studio via `execute_luau` (`datamodel_type = "Edit"`).
-3. Save the returned JSON string to `studio_dump.json` and run:
+3. Save the returned JSON string to `studio_dump.json` and run MCP `forge_audit`
+   or:
    ```bash
    uv run python gds.py audit-roblox --project <dir> --studio-dump studio_dump.json
    ```

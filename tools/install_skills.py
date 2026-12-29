@@ -43,6 +43,16 @@ def mcp_config_snippet() -> dict:
     }
 
 
+def agent_rules_snippet() -> str:
+    return (
+        "## Game Designer Forge (Zero-API-Key 3D, CC0, Blender VFX & Roblox Rules)\n"
+        "- For any 3D prop, environment, PBR material, VFX flipbook, or Roblox Studio task, prefer the `game-designer-forge` MCP tools (`forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`) or `uv run python gds.py ...`.\n"
+        "- Never stack raw primitive boxes or `Enum.Material.Plastic` `Part`s: pull real CC0 PBR/models via `forge_cc0`, or write modular `forge_bpy` scripts via `forge_blender(action='run_script')`.\n"
+        "- Visually critique EVERY inline 2-angle 3D beauty render and VFX bloom preview returned by MCP; fix floating parts, inverted normals, or blocky silhouettes before handoff.\n"
+        "- For Roblox projects, pass `forge_audit` with 0 errors and keep every exported `.glb` under 10,000 triangles (`roblox_10k_ok: true`).\n"
+    )
+
+
 def main(argv=None):
     paths = destinations()
     parser = argparse.ArgumentParser(description=__doc__)
@@ -52,12 +62,22 @@ def main(argv=None):
         action="store_true",
         help="Print JSON MCP server configuration for game-designer-forge and exit if no agent is given.",
     )
+    parser.add_argument(
+        "--print-rules",
+        action="store_true",
+        help="Print a drop-in AGENTS.md / CLAUDE.md / .cursorrules snippet that activates the Forge MCP loop.",
+    )
     args = parser.parse_args(argv)
-    if args.print_mcp and not args.agent:
-        print(json.dumps(mcp_config_snippet(), indent=2))
+    if (args.print_mcp or args.print_rules) and not args.agent:
+        if args.print_mcp:
+            print(json.dumps(mcp_config_snippet(), indent=2))
+        if args.print_rules:
+            if args.print_mcp:
+                print()
+            print(agent_rules_snippet())
         return
     if not args.agent:
-        parser.error("Provide an agent name (e.g. claude, codex, cursor, antigravity) or --print-mcp.")
+        parser.error("Provide an agent name (e.g. claude, codex, cursor, antigravity), --print-mcp, or --print-rules.")
     dest = paths[args.agent].expanduser()
     if not dest.is_absolute():
         parser.error(f"Expected an absolute skills directory, got {dest}")
@@ -77,8 +97,11 @@ def main(argv=None):
         target.symlink_to(source, target_is_directory=True)
     print(f"{len(sources)} skills linked in {dest} ({len(pending)} new)")
     if args.print_mcp:
-        print("\nAdd this MCP server to give your agent direct access to PBR/VFX/Mesh generators and Roblox audits:")
+        print("\nAdd this MCP server to give your agent direct access to CC0 libraries, Blender forge_bpy, bloom VFX & Roblox audits:")
         print(json.dumps(mcp_config_snippet(), indent=2))
+    if args.print_rules:
+        print("\nAdd this concise rule block to your project's AGENTS.md / CLAUDE.md / .cursorrules:")
+        print(agent_rules_snippet())
 
 
 if __name__ == "__main__":

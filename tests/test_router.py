@@ -230,7 +230,7 @@ def test_router_directory_covers_catalog_and_resolves_guide_names():
     catalog = ss.load_catalog()
     root = Path(__file__).resolve().parents[1] / "skills"
     router = (root / catalog["entry_skill"] / "SKILL.md").read_text()
-    rows = re.findall(r"^\| [^|]+\| `([a-z-]+)` \| ([^|]+)\|", router, re.MULTILINE)
+    rows = re.findall(r"^\| [^|]+\| `([a-z0-9-]+)` \| ([^|]+)\|", router, re.MULTILINE)
     assert sorted(name for name, _ in rows) == sorted(s["id"] for s in catalog["skills"])
     for name, guidance in rows:
         assert (root / name / "SKILL.md").is_file()
@@ -250,6 +250,22 @@ def test_roblox_studio_forge_routes_visual_and_vfx_tasks_without_hijacking_netco
         "Balance gold sinks and XP curves in an RPG",
     ):
         assert "roblox-studio-forge" not in ids(ss.select_skills({"query": query})), query
+
+
+def test_blender_3d_vfx_forge_routes_custom_blender_cc0_and_bloom_vfx_precisely():
+    for query in (
+        "Write a forge_bpy Blender script to sculpt a katana and export .glb",
+        "Kitbash Poly Haven CC0 models with custom Blender stone pillars",
+        "Render a Blender VFX fire burst flipbook and glowing anime slash",
+        "Download ambientCG CC0 PBR textures and stylize them for anime",
+    ):
+        assert "blender-3d-vfx-forge" in ids(ss.select_skills({"query": query})), query
+    for query in (
+        "Balance gold sinks and XP curves in an RPG",
+        "Fix subtitle clipping in the HUD",
+        "Set a triangle budget for 3D props",
+    ):
+        assert "blender-3d-vfx-forge" not in ids(ss.select_skills({"query": query})), query
 
 
 def test_vehicle_art_is_distinct_from_game_rules_and_infrastructure():

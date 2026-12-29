@@ -255,20 +255,43 @@ for loc, energy, col in [
     scene.collection.objects.link(lobj)
 
 cdata = bpy.data.cameras.new('PreviewCam')
-cdata.lens = 50
+cdata.lens = 40
 cobj = bpy.data.objects.new('PreviewCam', cdata)
 scene.collection.objects.link(cobj)
 scene.camera = cobj
 
+# Exact frustum-fit placement so tall weapons, wide gates, and compact props NEVER clip
+corners = [
+    mathutils.Vector((x, y, z))
+    for x in (min_v.x, max_v.x)
+    for y in (min_v.y, max_v.y)
+    for z in (min_v.z, max_v.z)
+]
+tan_half_fov = (cdata.sensor_width * 0.5) / cdata.lens
+
+def place_camera(dir_vec):
+    u = mathutils.Vector(dir_vec).normalized()
+    quat = (-u).to_track_quat('-Z', 'Y')
+    rot_m = quat.to_matrix()
+    right = rot_m @ mathutils.Vector((1, 0, 0))
+    up = rot_m @ mathutils.Vector((0, 1, 0))
+    req_d = radius * 2.4
+    for pt in corners:
+        rel = pt - center
+        rx = abs(rel.dot(right))
+        ry = abs(rel.dot(up))
+        rz = rel.dot(u)  # closer to camera -> positive
+        req_d = max(req_d, rz + (max(rx, ry) / tan_half_fov) * 1.18)
+    cobj.location = center + u * req_d
+    cobj.rotation_euler = quat.to_euler()
+
 # Shot A: Hero front 3/4 view
-cobj.location = (center.x + radius * 1.85, center.y - radius * 2.05, center.z + radius * 0.78)
-cobj.rotation_euler = (center - cobj.location).to_track_quat('-Z', 'Y').to_euler()
+place_camera((1.85, -2.05, 0.78))
 scene.render.filepath = {str(img_a)!r}
 bpy.ops.render.render(write_still=True)
 
 # Shot B: Reverse oblique detail angle
-cobj.location = (center.x - radius * 1.75, center.y + radius * 1.85, center.z + radius * 0.92)
-cobj.rotation_euler = (center - cobj.location).to_track_quat('-Z', 'Y').to_euler()
+place_camera((-1.75, 1.85, 0.92))
 scene.render.filepath = {str(img_b)!r}
 bpy.ops.render.render(write_still=True)
 
@@ -955,3 +978,103 @@ def sculpt_mesh_in_blender(
             meta["files"]["preview"] = f"{preset}_preview.png"
     meta["description"] = BLENDER_SCULPT_PRESETS[preset]
     return meta
+
+
+def run_custom_blender_script(
+    code: str,
+    out_dir: Path,
+    asset_name: str = "custom_asset",
+    max_tris: int = 9500,
+    make_preview: bool = True,
+    timeout_sec: int = 120,
+) -> dict[str, Any]:
+    """Execute an agent-authored Blender Python script with `forge` (toolkit.forge_bpy) pre-loaded.
+
+    Automatically exports a Roblox-ready <=10k-tri .glb (unless the script already called
+    `forge.finish_and_export(...)`) and renders a 2-angle AgX EEVEE Next beauty preview PNG
+    so multimodal AI agents can visually inspect and self-critique their own 3D work.
+    """
+    out_dir = Path(out_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_glb = out_dir / f"{asset_name}.glb"
+    out_obj = out_dir / f"{asset_name}.obj"
+    # Always remove previous pass outputs so iterative visual self-critique runs cleanly overwrite
+    out_glb.unlink(missing_ok=True)
+    out_obj.unlink(missing_ok=True)
+    repo_root = Path(__file__).resolve().parents[1]
+
+    indented = "\n".join("    " + line for line in code.splitlines())
+    wrapper = f"""
+import sys, traceback
+sys.path.insert(0, {str(repo_root)!r})
+import bpy, bmesh, math, mathutils
+from pathlib import Path
+from toolkit import forge_bpy as forge
+
+forge.clear_scene()
+OUT_DIR = Path({str(out_dir)!r})
+OUT_GLB = Path({str(out_glb)!r})
+OUT_OBJ = Path({str(out_obj)!r})
+
+try:
+{indented}
+except Exception as exc:
+    tb = traceback.format_exc()
+    print("FORGE_ERROR:" + tb)
+    raise
+
+if not OUT_GLB.is_file():
+    forge.finish_and_export(OUT_GLB, OUT_OBJ, max_tris={int(max_tris)})
+"""
+    ok, out, err = _run_blender_script(wrapper, timeout_sec=timeout_sec)
+    meta = _extract_json_marker(out)
+    if not (ok and meta and out_glb.is_file()):
+        # Return clean self-correcting traceback so the AI agent can fix its script immediately
+        err_msg = ""
+        if "FORGE_ERROR:" in out:
+            err_msg = out.split("FORGE_ERROR:", 1)[1][-900:]
+        else:
+            err_msg = (err or out)[-900:]
+        return {
+            "ok": False,
+            "error": err_msg.strip(),
+            "hint": "Fix the Python/bpy error above and re-run. Available helpers: forge.bevel_box, forge.lathe, forge.sweep_beam, forge.tube, forge.fluted_column, forge.sculpt_rock, forge.crystal_spire, forge.foliage_frond, forge.boolean_cut, forge.import_asset, forge.mat, forge.mat_from_pbr_dir.",
+        }
+
+    meta["asset_name"] = asset_name
+    meta["glb"] = str(out_glb)
+    if make_preview:
+        prev = render_mesh_preview(out_glb, out_dir / f"{asset_name}_preview.png", label=asset_name)
+        if prev.get("ok"):
+            meta["files"]["preview"] = f"{asset_name}_preview.png"
+            meta["preview"] = str(out_dir / f"{asset_name}_preview.png")
+    return meta
+
+
+def kitbash_assets_in_blender(
+    parts: list[dict[str, Any]],
+    out_dir: Path,
+    asset_name: str = "kitbash_prop",
+    pbr_override_dir: Path | None = None,
+    max_tris: int = 9500,
+    make_preview: bool = True,
+) -> dict[str, Any]:
+    """Assemble/kitbash multiple downloaded CC0 .glb/.obj models into one Roblox-ready hero asset."""
+    lines = ["loaded = []"]
+    for idx, p in enumerate(parts):
+        mpath = str(Path(p["path"]).resolve())
+        loc = tuple(p.get("loc", (0.0, 0.0, 0.0)))
+        rot = tuple(p.get("rot_deg", (0.0, 0.0, 0.0)))
+        sc = float(p.get("scale", 1.0))
+        lines.append(f"loaded.extend(forge.import_asset({mpath!r}, loc={loc!r}, rot_deg={rot!r}, scale={sc!r}, name='Part_{idx}'))")
+    if pbr_override_dir is not None:
+        lines.append(f"ov_mat = forge.mat_from_pbr_dir('KitbashPBR', {str(Path(pbr_override_dir).resolve())!r})")
+        lines.append("for o in loaded:\n    o.data.materials.clear()\n    o.data.materials.append(ov_mat)")
+    lines.append(f"forge.finish_and_export(OUT_GLB, OUT_OBJ, max_tris={int(max_tris)})")
+    return run_custom_blender_script(
+        "\n".join(lines),
+        out_dir=out_dir,
+        asset_name=asset_name,
+        max_tris=max_tris,
+        make_preview=make_preview,
+    )

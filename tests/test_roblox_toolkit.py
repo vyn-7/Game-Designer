@@ -1,6 +1,7 @@
-"""End-to-end tests for the 4-tier Roblox Studio Asset Pipeline, Blender Forge, CC0/AI bridges, CLI, and MCP server."""
+"""End-to-end tests for the Zero-API-Key Roblox & Blender 4.5 Studio Forge, VFX renderer, CLI, and 6-tool multimodal MCP server."""
 from __future__ import annotations
 
+import base64
 import json
 import struct
 import subprocess
@@ -13,13 +14,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from toolkit import (
-    ai_assets,
     blender_bridge,
     blender_forge,
+    blender_vfx,
     cc0_library,
     cli,
     mesh_generator,
     pbr_generator,
+    recipes,
     roblox_auditor,
     roblox_scaffold,
     style_profiles,
@@ -72,8 +74,7 @@ def test_all_25_pbr_presets_generate_valid_nonflat_maps(tmp_path: Path):
         assert sum(b_vals) / len(b_vals) > 165, f"{preset} normal Z too shallow"
 
 
-def test_cc0_stylizer_and_ai_pbr_and_alpha_helpers(tmp_path: Path):
-    # Verify CC0 stylizer transforms work deterministically across anime, painterly, horror, pixel
+def test_cc0_stylizer_and_recipes_cookbook_and_vfx_alpha_helper():
     base_a = Image.new("RGB", (64, 64), (160, 92, 68))
     base_n = Image.new("RGB", (64, 64), (140, 118, 250))
     base_r = Image.new("L", (64, 64), 160)
@@ -81,22 +82,18 @@ def test_cc0_stylizer_and_ai_pbr_and_alpha_helpers(tmp_path: Path):
         sa, sn, sr = cc0_library._stylize_pbr_maps(base_a, base_n, base_r, mode)
         assert sa.size == (64, 64) and sn.size == (64, 64) and sr.size == (64, 64)
 
-    # Verify AI provider status & clean missing-key guidance + albedo-to-PBR & black-to-alpha
-    st = ai_assets.provider_status()
-    assert {"tripo3d", "meshy", "gemini", "roblox_studio_mcp_hint"} <= set(st)
+    all_recipes = recipes.list_recipes()
+    assert len(all_recipes) >= 4
+    for item in all_recipes:
+        full = recipes.get_recipe(item["id"])
+        assert "forge." in full["code"]
 
-    albedo_in = tmp_path / "src_albedo.png"
-    base_a.save(albedo_in)
-    derived = ai_assets.derive_pbr_from_albedo(albedo_in, tmp_path / "derived_pbr", size=64)
-    assert derived["ok"] is True
-    for fn in ("albedo.png", "normal.png", "roughness.png", "metalness.png", "ao.png", "orm.png", "preview.png"):
-        assert (tmp_path / "derived_pbr" / fn).is_file()
-
-    sprite = Image.new("RGB", (32, 32), (0, 0, 0))
+    # Black-backdrop bloom-to-straight-RGBA helper produces clean transparent borders & opaque core
+    glow = Image.new("RGB", (32, 32), (0, 0, 0))
     for y in range(10, 22):
         for x in range(10, 22):
-            sprite.putpixel((x, y), (255, 160, 40))
-    rgba = ai_assets._black_to_alpha(sprite)
+            glow.putpixel((x, y), (255, 160, 40))
+    rgba = blender_vfx._black_bloom_to_rgba(glow, radial_margin=True)
     assert rgba.mode == "RGBA"
     assert rgba.getpixel((0, 0))[3] == 0
     assert rgba.getpixel((16, 16))[3] > 220
@@ -165,27 +162,42 @@ def test_all_22_mesh_presets_write_valid_obj_and_glb(tmp_path: Path):
         assert len(gltf["meshes"]) == 1
 
 
-def test_blender_forge_sculpt_optimize_and_preview_when_available(tmp_path: Path):
+def test_blender_forge_bpy_script_vfx_and_error_recovery_when_available(tmp_path: Path):
     found = blender_bridge.find_blender()
     if not found:
         res = blender_forge.sculpt_mesh_in_blender("torii_gate", tmp_path)
         assert res["ok"] is False
         return
 
-    res = blender_forge.sculpt_mesh_in_blender("torii_gate", tmp_path / "sculpt", make_preview=True)
-    assert res["ok"] is True, res
-    assert res["roblox_10k_ok"] is True
-    glb = tmp_path / "sculpt" / "torii_gate.glb"
-    prev = tmp_path / "sculpt" / "torii_gate_preview.png"
-    assert glb.is_file() and glb.read_bytes()[:4] == b"glTF"
-    assert prev.is_file()
-    im = Image.open(prev)
-    assert im.size == (1024, 512)
+    # 1. Execute custom forge_bpy script (katana_blade recipe) + verify overwrite on iterative pass #2!
+    code = recipes.get_recipe("katana_blade")["code"]
+    r1 = blender_forge.run_custom_blender_script(code, tmp_path / "custom", asset_name="katana", make_preview=True)
+    assert r1["ok"] is True, r1
+    assert r1["roblox_10k_ok"] is True
+    assert Path(r1["glb"]).is_file() and Path(r1["glb"]).read_bytes()[:4] == b"glTF"
+    assert Path(r1["preview"]).is_file() and Image.open(r1["preview"]).size == (1024, 512)
 
-    opt_glb = tmp_path / "opt" / "torii_opt.glb"
-    opt = blender_forge.convert_gltf_to_roblox_glb(glb, opt_glb, max_tris=2000)
-    assert opt["ok"] is True and opt_glb.is_file()
-    assert opt["triangles"] <= 2200
+    # Pass #2 in the SAME directory must cleanly overwrite without failing!
+    r2 = blender_forge.run_custom_blender_script(
+        "forge.bevel_box('RefinedBox', loc=(0,0,0.5), size=(1,1,1), rot_deg=(0,0,30))",
+        tmp_path / "custom",
+        asset_name="katana",
+        make_preview=False,
+    )
+    assert r2["ok"] is True, r2
+
+    # 2. Invalid agent code returns clean self-correcting traceback & hint
+    bad = blender_forge.run_custom_blender_script("1 / 0", tmp_path / "bad", asset_name="broken", make_preview=False)
+    assert bad["ok"] is False and "ZeroDivisionError" in bad["error"] and "hint" in bad
+
+    # 3. Real Blender 3D Shader + Optical Bloom VFX sprite + dark inspection preview
+    vfx = blender_vfx.render_blender_vfx("anime_slash", tmp_path / "vfx", palette="sakura", size=256)
+    assert vfx["ok"] is True, vfx
+    sprite = Image.open(vfx["file"])
+    assert sprite.mode == "RGBA" and sprite.size == (256, 256)
+    assert sprite.getpixel((0, 0))[3] == 0
+    assert max(sprite.tobytes()[3::4]) > 180
+    assert Path(vfx["preview"]).is_file()
 
 
 def test_every_style_scaffold_passes_strict_deterministic_audit(tmp_path: Path):
@@ -270,40 +282,54 @@ spawn(function() end)
     } <= codes
 
 
-def test_cli_gds_doctor_list_styles_and_style_batch_generation(tmp_path: Path):
+def test_cli_gds_doctor_recipes_and_installer_rules():
     proc = subprocess.run(
         [sys.executable, str(ROOT / "gds.py"), "doctor"],
         capture_output=True, text=True, check=True,
     )
     info = json.loads(proc.stdout)
-    assert info["toolkit_version"] == "0.4.0"
+    assert info["toolkit_version"] == "0.5.0"
+    assert info["zero_api_keys_required"] is True
     assert len(info["styles"]) == 8
     assert len(info["lighting_moods"]) == 13
     assert len(info["vfx_palettes"]) == 8
     assert len(info["pbr_presets"]) == 25
     assert len(info["mesh_presets"]) == 22
     assert len(info["blender_sculpt_presets"]) == 12
-    assert "asset_tiers" in info
-    assert "StyleKit.luau" in info["roblox_kit_files"]
+    assert len(info["blender_vfx_presets"]) == 5
+    assert len(info["recipes"]) >= 4
 
-    proc_styles = subprocess.run(
-        [sys.executable, str(ROOT / "gds.py"), "list-styles"],
+    proc_rec = subprocess.run(
+        [sys.executable, str(ROOT / "gds.py"), "recipe", "list"],
         capture_output=True, text=True, check=True,
     )
-    styles_json = json.loads(proc_styles.stdout)
-    assert "anime_action" in styles_json and styles_json["anime_action"]["cc0_curation"] is not None
+    rec_list = json.loads(proc_rec.stdout)
+    assert any(r["id"] == "katana_blade" for r in rec_list)
+
+    proc_rules = subprocess.run(
+        [sys.executable, str(ROOT / "tools/install_skills.py"), "--print-rules"],
+        capture_output=True, text=True, check=True,
+    )
+    assert "game-designer-forge" in proc_rules.stdout and "forge_blender" in proc_rules.stdout
 
 
-def test_mcp_server_stdio_jsonrpc_16_tools_and_calls(tmp_path: Path):
+def test_mcp_server_v05_6_tools_instructions_resources_prompts_and_inline_image(tmp_path: Path):
     req_lines = [
         json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}}),
         json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
-        json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "list_game_styles", "arguments": {}}}),
+        json.dumps({"jsonrpc": "2.0", "id": 3, "method": "resources/list"}),
+        json.dumps({"jsonrpc": "2.0", "id": 4, "method": "resources/read", "params": {"uri": "forge://api/forge_bpy"}}),
+        json.dumps({"jsonrpc": "2.0", "id": 5, "method": "prompts/list"}),
+        json.dumps({"jsonrpc": "2.0", "id": 6, "method": "prompts/get", "params": {"name": "forge_hero_asset", "arguments": {"asset_description": "cursed katana"}}}),
+        json.dumps({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "forge_recipe", "arguments": {"action": "list"}}}),
         json.dumps({
             "jsonrpc": "2.0",
-            "id": 4,
+            "id": 8,
             "method": "tools/call",
-            "params": {"name": "get_studio_inspect_luau", "arguments": {}},
+            "params": {
+                "name": "forge_vfx",
+                "arguments": {"action": "gen_flipbook_pack", "palette": "fire", "size": 64, "out_dir": str(tmp_path / "mcp_vfx")},
+            },
         }),
     ]
     proc = subprocess.run(
@@ -314,28 +340,37 @@ def test_mcp_server_stdio_jsonrpc_16_tools_and_calls(tmp_path: Path):
         check=True,
     )
     responses = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
-    assert len(responses) == 4
-    assert responses[0]["result"]["serverInfo"]["version"] == "0.4.0"
-    tool_names = {t["name"] for t in responses[1]["result"]["tools"]}
-    assert {
-        "list_game_styles",
-        "search_cc0_assets",
-        "fetch_cc0_pbr",
-        "fetch_cc0_model",
-        "fetch_cc0_style_pack",
-        "sculpt_blender_mesh",
-        "render_mesh_preview",
-        "optimize_mesh_for_roblox",
-        "generate_ai_mesh",
-        "generate_ai_texture",
-        "init_roblox_project",
-        "gen_vfx_pack",
-        "gen_pbr_pack",
-        "gen_mesh",
-        "audit_roblox_project",
-        "get_studio_inspect_luau",
-    } <= tool_names
-    styles_payload = json.loads(responses[2]["result"]["content"][0]["text"])
-    assert len(styles_payload) == 8
-    inspect_payload = json.loads(responses[3]["result"]["content"][0]["text"])
-    assert "--!strict" in inspect_payload["luau"]
+    assert len(responses) == 8
+
+    # Initialize returns v0.5.0 + instructions + resources + prompts capabilities
+    init_res = responses[0]["result"]
+    assert init_res["serverInfo"]["version"] == "0.5.0"
+    assert "forge_cc0" in init_res["instructions"] and "forge_blender" in init_res["instructions"]
+    assert {"tools", "resources", "prompts"} <= set(init_res["capabilities"])
+
+    # Exactly 6 consolidated workflow tools
+    tool_names = [t["name"] for t in responses[1]["result"]["tools"]]
+    assert set(tool_names) == {"forge_cc0", "forge_blender", "forge_vfx", "forge_project", "forge_audit", "forge_recipe"}
+    assert len(tool_names) == 6
+
+    # 4 MCP Resources + readable forge_bpy quickref
+    res_uris = {r["uri"] for r in responses[2]["result"]["resources"]}
+    assert res_uris == {"forge://api/forge_bpy", "forge://styles/catalog", "forge://recipes/list", "forge://kits/studio-inspect"}
+    assert "forge.sweep_beam" in responses[3]["result"]["contents"][0]["text"]
+
+    # 3 MCP Prompts + expandable workflow template
+    prompt_names = {p["name"] for p in responses[4]["result"]["prompts"]}
+    assert prompt_names == {"forge_hero_asset", "forge_vfx_suite", "forge_roblox_scene"}
+    assert "cursed katana" in responses[5]["result"]["messages"][0]["content"]["text"]
+
+    # Recipe listing works
+    rec_payload = json.loads(responses[6]["result"]["content"][0]["text"])
+    assert len(rec_payload) >= 4
+
+    # Multimodal ImageContent returned inline alongside JSON text!
+    vfx_content = responses[7]["result"]["content"]
+    assert len(vfx_content) == 2
+    assert vfx_content[1]["type"] == "image"
+    assert vfx_content[1]["mimeType"] == "image/png"
+    raw_png = base64.b64decode(vfx_content[1]["data"])
+    assert raw_png[:8] == b"\x89PNG\r\n\x1a\n"

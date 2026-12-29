@@ -85,3 +85,70 @@
   accessed: 2026-12-25
   version: "specification as of 2026-12-25"
   notes: "Skill = directory with SKILL.md (YAML frontmatter + markdown) plus optional scripts/, references/, assets/. Frontmatter: name required (<=64 chars, lowercase/numbers/hyphens, no leading/trailing hyphen, must match directory per validator behaviour we observed), description required (<=1024 chars), optional license/compatibility/metadata/allowed-tools. Recommends skills-ref validate."
+
+- id: S-TOOL-008
+  title: "SceneCraft: An LLM Agent for Synthesizing 3D Scenes as Blender Code"
+  authors: ["Hu, Z.", "Iscen, A.", "Jain, A.", "Kipf, T.", "Yue, Y.", "Ross, D. A.", "Schmid, C.", "Fathi, A."]
+  year: 2024
+  venue: "arXiv:2403.01248 (ICML 2024)"
+  url: "https://arxiv.org/abs/2403.01248"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-30
+  notes: "Abstract read. Translates natural language into Blender-executable Python scripts using scene graphs, VLM visual self-critique of rendered images to correct layout/geometry errors, and reusable library learning."
+
+- id: S-TOOL-009
+  title: "BlenderGym: Benchmarking Foundational Model Systems for Graphics Editing"
+  authors: ["Gu, Y.", "et al."]
+  year: 2025
+  venue: "CVPR 2025 (arXiv:2504.01786)"
+  url: "https://arxiv.org/abs/2504.01786"
+  evidence_type: benchmark
+  read_depth: abstract
+  accessed: 2026-12-30
+  version: "arXiv:2504.01786 (2025)"
+  notes: "Abstract read. 245 handcrafted Blender start-goal 3D editing tasks (procedural geometry, lighting, material, placement, blend shapes); demonstrates VLM code-generation struggles without visual verifier feedback and benefits from inference/verifier scaling."
+
+- id: S-TOOL-010
+  title: "LL3M: Large Language 3D Modelers"
+  authors: ["Goyal, N.", "et al."]
+  year: 2025
+  venue: "arXiv:2508.08228"
+  url: "https://arxiv.org/abs/2508.08228"
+  evidence_type: peer_reviewed
+  read_depth: abstract
+  accessed: 2026-12-30
+  notes: "Abstract read. Multi-agent LLM system generating unconstrained 3D assets via modular, interpretable Blender Python code (bmesh, modifiers, shader nodes), API retrieval (BlenderRAG), and iterative visual render self-critique."
+
+- id: S-TOOL-011
+  title: "Writing effective tools for agents — with agents"
+  authors: ["Anthropic Engineering"]
+  year: 2025
+  venue: "Anthropic Engineering Blog"
+  url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-30
+  notes: "Consolidate granular CRUD endpoints into fewer workflow-aligned, clearly namespaced tools; optimize returned payloads for token efficiency; treat tool specs as onboarding notes; iterate with realistic multi-step agent evals."
+
+- id: S-TOOL-012
+  title: "Code execution with MCP: Building more efficient agents"
+  authors: ["Anthropic Engineering"]
+  year: 2025
+  venue: "Anthropic Engineering Blog"
+  url: "https://www.anthropic.com/engineering/code-execution-with-mcp"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-30
+  notes: "Replacing verbose upfront tool definitions and round-trip JSON loops with sandboxed code execution over high-level typed helper libraries cuts context overhead sharply and handles complex loops/data locally."
+
+- id: S-TOOL-013
+  title: "Model Context Protocol Specification — Server Tools, Resources, Prompts, and Image Content"
+  authors: ["Model Context Protocol"]
+  year: 2025
+  venue: "Official Specification (2025-03-26)"
+  url: "https://modelcontextprotocol.io/specification/2025-03-26/server/tools"
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-30
+  notes: "Specifies InitializeResult.instructions for server-level model guidance, Tools (model-controlled actions) returning multimodal ImageContent ({type:'image', data:base64, mimeType:'image/png'}), Resources (read-only URI context), and Prompts (user-invoked reusable templates)."

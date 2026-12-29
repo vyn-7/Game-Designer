@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "game-designer-skills"
-version = "0.4.0"
-description = "Roblox-first executable game visual, VFX, PBR texture, 3D mesh, and audit toolkit plus evidence-based AI agent skills."
+version = "0.5.0"
+description = "Zero-API-key Roblox Studio & Blender 4.5 AI asset, CC0 library, optical-bloom VFX, Luau kit, multimodal MCP & evidence-based skill suite."
 requires-python = ">=3.11"
 dependencies = ["pyyaml>=6", "pillow>=10"]
 

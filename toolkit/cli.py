@@ -1,4 +1,4 @@
-"""Unified CLI for the Roblox-first studio asset pipeline, Blender sculpting, CC0 libraries, AI bridge & audit toolkit."""
+"""Unified CLI for the zero-API-key Roblox Studio & Blender 4.5 Asset, VFX, CC0 & Audit Forge."""
 
 from __future__ import annotations
 
@@ -7,14 +7,16 @@ import json
 import sys
 from pathlib import Path
 
-from .ai_assets import generate_ai_mesh, generate_ai_texture, provider_status
 from .blender_bridge import blender_version, find_blender, refine_mesh_with_blender
 from .blender_forge import (
     BLENDER_SCULPT_PRESETS,
     convert_gltf_to_roblox_glb,
+    kitbash_assets_in_blender,
     render_mesh_preview,
+    run_custom_blender_script,
     sculpt_mesh_in_blender,
 )
+from .blender_vfx import BLENDER_VFX_PRESETS, render_blender_vfx
 from .cc0_library import (
     STYLE_CC0_CURATION,
     fetch_ambientcg_pbr,
@@ -26,6 +28,7 @@ from .cc0_library import (
 )
 from .mesh_generator import MESH_PRESETS, generate_mesh_asset
 from .pbr_generator import PBR_PRESETS, generate_pbr_pack
+from .recipes import get_recipe, list_recipes
 from .roblox_auditor import run_roblox_audit
 from .roblox_scaffold import ROBLOX_KIT_DIR, init_roblox_project
 from .style_profiles import STYLE_PROFILES, get_style_profile
@@ -55,22 +58,25 @@ def _print_json(data: object) -> None:
 def cmd_doctor(_args: argparse.Namespace) -> int:
     exe = find_blender()
     info = {
-        "toolkit_version": "0.4.0",
+        "toolkit_version": "0.5.0",
+        "zero_api_keys_required": True,
         "python": sys.version.split()[0],
-        "asset_tiers": {
-            "tier_1_ai_providers": provider_status(),
-            "tier_2_cc0_online_libraries": {
-                "polyhaven": "878+ PBR scans, 522+ artist-sculpted 3D models (CC0, zero API key)",
+        "capabilities": {
+            "cc0_studio_libraries": {
+                "polyhaven": "878+ studio-scanned PBR packs, 522+ artist-modeled 3D assets (CC0, zero API key)",
                 "ambientcg": "2,000+ studio PBR materials (CC0, zero API key)",
             },
-            "tier_3_blender_studio": {
+            "blender_forge_runtime": {
                 "blender_found": exe is not None,
                 "blender_path": exe,
                 "blender_version": blender_version(exe) if exe else None,
+                "custom_script_helper": "toolkit.forge_bpy (pre-loaded as `forge`)",
                 "sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
+                "blender_vfx_presets": sorted(BLENDER_VFX_PRESETS),
                 "preview_renderer": "BLENDER_EEVEE_NEXT (2-angle AgX beauty turntable)" if exe else None,
             },
-            "tier_4_offline_fallback": {
+            "recipes": [r["id"] for r in list_recipes()],
+            "offline_fallback": {
                 "pbr_presets": len(PBR_PRESETS),
                 "vfx_palettes": len(VFX_PALETTES),
                 "mesh_presets": len(MESH_PRESETS),
@@ -85,6 +91,8 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
         "pbr_presets": sorted(PBR_PRESETS),
         "mesh_presets": sorted(MESH_PRESETS),
         "blender_sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
+        "blender_vfx_presets": sorted(BLENDER_VFX_PRESETS),
+        "recipes": [r["id"] for r in list_recipes()],
         "roblox_kit_files": sorted(p.name for p in ROBLOX_KIT_DIR.iterdir() if p.is_file()),
     }
     _print_json(info)
@@ -159,13 +167,60 @@ def cmd_fetch_style(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_blender_exec(args: argparse.Namespace) -> int:
+    code = Path(args.script).read_text() if args.script else (args.code or "")
+    if not code.strip():
+        print("Provide a script path or --code '...'", file=sys.stderr)
+        return 2
+    res = run_custom_blender_script(
+        code=code,
+        out_dir=Path(args.out),
+        asset_name=args.name,
+        max_tris=args.max_tris,
+        make_preview=not args.no_preview,
+    )
+    _print_json(res)
+    return 0 if res.get("ok") else 1
+
+
+def cmd_kitbash(args: argparse.Namespace) -> int:
+    parts = json.loads(args.parts)
+    res = kitbash_assets_in_blender(
+        parts=parts,
+        out_dir=Path(args.out),
+        asset_name=args.name,
+        pbr_override_dir=Path(args.pbr_dir) if args.pbr_dir else None,
+        max_tris=args.max_tris,
+        make_preview=not args.no_preview,
+    )
+    _print_json(res)
+    return 0 if res.get("ok") else 1
+
+
+def cmd_blender_vfx(args: argparse.Namespace) -> int:
+    presets = sorted(BLENDER_VFX_PRESETS) if args.preset == "all" else [args.preset]
+    results = [
+        render_blender_vfx(p, Path(args.out), palette=args.palette, size=args.size)
+        for p in presets
+    ]
+    _print_json(results[0] if len(results) == 1 else results)
+    return 0 if all(r.get("ok") for r in results) else 1
+
+
+def cmd_recipe(args: argparse.Namespace) -> int:
+    if args.recipe_id == "list":
+        _print_json(list_recipes())
+    else:
+        _print_json(get_recipe(args.recipe_id))
+    return 0
+
+
 def cmd_sculpt_mesh(args: argparse.Namespace) -> int:
     presets = sorted(BLENDER_SCULPT_PRESETS) if args.preset == "all" else [args.preset]
-    results = []
-    for p in presets:
-        results.append(
-            sculpt_mesh_in_blender(p, Path(args.out), scale=args.scale, make_preview=not args.no_preview)
-        )
+    results = [
+        sculpt_mesh_in_blender(p, Path(args.out), scale=args.scale, make_preview=not args.no_preview)
+        for p in presets
+    ]
     _print_json(results[0] if len(results) == 1 else results)
     return 0 if all(r.get("ok") for r in results) else 1
 
@@ -186,20 +241,6 @@ def cmd_optimize_mesh(args: argparse.Namespace) -> int:
     return 0 if res.get("ok") else 1
 
 
-def cmd_ai_mesh(args: argparse.Namespace) -> int:
-    res = generate_ai_mesh(
-        args.prompt, Path(args.out), provider=args.provider, style=args.style, max_tris=args.max_tris
-    )
-    _print_json(res)
-    return 0 if res.get("ok") else 1
-
-
-def cmd_ai_texture(args: argparse.Namespace) -> int:
-    res = generate_ai_texture(args.prompt, Path(args.out), mode=args.mode, size=args.size)
-    _print_json(res)
-    return 0 if res.get("ok") else 1
-
-
 def cmd_gen_pbr(args: argparse.Namespace) -> int:
     if args.preset == "all":
         presets = sorted(PBR_PRESETS)
@@ -207,7 +248,6 @@ def cmd_gen_pbr(args: argparse.Namespace) -> int:
         presets = list(get_style_profile(args.preset.split(":", 1)[1])["pbr_presets"])
     else:
         presets = [args.preset]
-
     results = []
     multi = len(presets) > 1 or args.preset == "all" or args.preset.startswith("style:")
     for preset in presets:
@@ -227,12 +267,7 @@ def cmd_gen_pbr(args: argparse.Namespace) -> int:
 
 
 def cmd_gen_vfx(args: argparse.Namespace) -> int:
-    res = generate_vfx_pack(
-        out_dir=Path(args.out),
-        size=args.size,
-        seed=args.seed,
-        palette=args.palette,
-    )
+    res = generate_vfx_pack(out_dir=Path(args.out), size=args.size, seed=args.seed, palette=args.palette)
     _print_json(res)
     return 0
 
@@ -244,12 +279,10 @@ def cmd_gen_mesh(args: argparse.Namespace) -> int:
         presets = list(get_style_profile(args.preset.split(":", 1)[1])["mesh_presets"])
     else:
         presets = [args.preset]
-
     has_blender = find_blender() is not None
     results = []
     out_dir = Path(args.out)
     for preset in presets:
-        # Prefer genuine Blender 4.5 sculpted geometry whenever available unless --offline-math is forced
         if has_blender and not args.offline_math and preset in BLENDER_SCULPT_PRESETS:
             res = sculpt_mesh_in_blender(preset, out_dir, scale=args.scale, make_preview=args.preview)
             if res.get("ok"):
@@ -257,10 +290,8 @@ def cmd_gen_mesh(args: argparse.Namespace) -> int:
                 continue
         res = generate_mesh_asset(preset=preset, out_dir=out_dir, scale=args.scale)
         if args.blender:
-            obj_path = out_dir / f"{preset}.obj"
-            glb_path = out_dir / f"{preset}.glb"
             res["blender"] = refine_mesh_with_blender(
-                obj_path, glb_path, bevel_width=args.bevel_width
+                out_dir / f"{preset}.obj", out_dir / f"{preset}.glb", bevel_width=args.bevel_width
             )
         results.append(res)
     _print_json(results[0] if len(results) == 1 and not args.preset.startswith("style:") and args.preset != "all" else results)
@@ -302,38 +333,38 @@ def cmd_studio_inspect(_args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="gds",
-        description="Roblox-first studio asset pipeline: real CC0 PBR/3D libraries, Blender 4.5 sculpting & previewing, AI asset bridge, Luau kits & Studio auditor.",
+        description="Zero-API-key Roblox Studio & Blender 4.5 Asset, CC0 Library, VFX, Kit & Audit Forge driven by your own AI agent.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_doc = sub.add_parser("doctor", help="Check all 4 asset tiers (AI providers, CC0 libraries, Blender 4.5, offline presets).")
+    p_doc = sub.add_parser("doctor", help="Inspect Blender 4.5 runtime, CC0 studio libraries, styles, presets & kits.")
     p_doc.set_defaults(func=cmd_doctor)
 
     p_styles = sub.add_parser("list-styles", help="List all 8 cohesive game styles and their CC0 + Blender + Luau presets.")
     p_styles.set_defaults(func=cmd_list_styles)
 
-    # --- Tier 2: Real CC0 Studio Libraries (Poly Haven + ambientCG) ---
-    p_sc = sub.add_parser("search-cc0", help="Search real studio CC0 PBR textures & 3D models (Poly Haven / ambientCG).")
-    p_sc.add_argument("query", help="Search keywords (e.g. 'mossy stone', 'lantern', 'castle door').")
+    # --- Real CC0 Studio Libraries (Poly Haven + ambientCG) ---
+    p_sc = sub.add_parser("search-cc0", help="Search real CC0 PBR textures & 3D models (Poly Haven / ambientCG).")
+    p_sc.add_argument("query")
     p_sc.add_argument("--type", choices=("textures", "models", "hdris"), default="textures")
     p_sc.add_argument("--provider", choices=("polyhaven", "ambientcg", "all"), default="all")
     p_sc.add_argument("--limit", type=int, default=10)
     p_sc.set_defaults(func=cmd_search_cc0)
 
-    p_fp = sub.add_parser("fetch-pbr", help="Download a real CC0 studio-scanned PBR pack for Roblox SurfaceAppearance/MaterialVariant.")
-    p_fp.add_argument("asset_id", help="Poly Haven or ambientCG asset ID (find via `gds.py search-cc0`).")
-    p_fp.add_argument("-o", "--out", required=True, help="Output directory.")
+    p_fp = sub.add_parser("fetch-pbr", help="Download a real CC0 PBR material pack (optional anime/painterly/horror/pixel stylizer).")
+    p_fp.add_argument("asset_id")
+    p_fp.add_argument("-o", "--out", required=True)
     p_fp.add_argument("--provider", choices=("polyhaven", "ambientcg"), default="polyhaven")
-    p_fp.add_argument("--res", default="1k", help="Source scan resolution (1k, 2k, 4k).")
-    p_fp.add_argument("--size", type=int, default=1024, help="Final Roblox PNG resolution (default 1024).")
+    p_fp.add_argument("--res", default="1k")
+    p_fp.add_argument("--size", type=int, default=1024)
     p_fp.add_argument("--stylize", choices=("anime", "painterly", "horror", "pixel"), default=None)
     p_fp.set_defaults(func=cmd_fetch_pbr)
 
-    p_fm = sub.add_parser("fetch-model", help="Download a real artist-sculpted CC0 3D model from Poly Haven, pack to Roblox <=10k-tri .glb & render 3D preview.")
-    p_fm.add_argument("asset_id", help="Poly Haven model ID (e.g. Lantern_01, large_castle_door, Barrel_01, fir_tree_01).")
-    p_fm.add_argument("-o", "--out", required=True, help="Output directory.")
-    p_fm.add_argument("--res", default="1k", help="Embedded texture resolution (1k, 2k).")
-    p_fm.add_argument("--max-tris", type=int, default=9500, help="Auto-decimate cap for Roblox 10k MeshPart limit.")
+    p_fm = sub.add_parser("fetch-model", help="Download a real CC0 3D model from Poly Haven, pack <=10k tris .glb & render 3D preview.")
+    p_fm.add_argument("asset_id")
+    p_fm.add_argument("-o", "--out", required=True)
+    p_fm.add_argument("--res", default="1k")
+    p_fm.add_argument("--max-tris", type=int, default=9500)
     p_fm.add_argument("--no-preview", action="store_true")
     p_fm.set_defaults(func=cmd_fetch_model)
 
@@ -346,45 +377,58 @@ def build_parser() -> argparse.ArgumentParser:
     p_fs.add_argument("--max-textures", type=int, default=3)
     p_fs.set_defaults(func=cmd_fetch_style)
 
-    # --- Tier 3: Real Blender 4.5 Sculpting, Optimization & 3D Beauty Previews ---
-    p_sm = sub.add_parser("sculpt-mesh", help="Sculpt a true studio-grade 3D hero/VFX .glb in Blender 4.5 + render 2-angle 3D beauty preview.")
+    # --- Programmable Blender 4.5 Studio Runtime (No API Keys!) ---
+    p_bx = sub.add_parser("blender-exec", help="Execute a custom forge_bpy Blender script -> Roblox <=10k-tri .glb + 2-angle 3D beauty preview.")
+    p_bx.add_argument("script", nargs="?", default=None, help="Path to Python script (or pass --code).")
+    p_bx.add_argument("--code", default=None, help="Inline Python code using pre-loaded `forge` helpers.")
+    p_bx.add_argument("-o", "--out", required=True)
+    p_bx.add_argument("--name", default="custom_asset")
+    p_bx.add_argument("--max-tris", type=int, default=9500)
+    p_bx.add_argument("--no-preview", action="store_true")
+    p_bx.set_defaults(func=cmd_blender_exec)
+
+    p_kb = sub.add_parser("kitbash", help="Kitbash multiple .glb/.obj models in Blender -> unified Roblox .glb + 3D beauty preview.")
+    p_kb.add_argument("--parts", required=True, help='JSON list: [{"path": "...", "loc": [0,0,0], "rot_deg": [0,0,0], "scale": 1.0}]')
+    p_kb.add_argument("-o", "--out", required=True)
+    p_kb.add_argument("--name", default="kitbash_prop")
+    p_kb.add_argument("--pbr-dir", default=None, help="Optional CC0 PBR folder to re-texture the assembled mesh.")
+    p_kb.add_argument("--max-tris", type=int, default=9500)
+    p_kb.add_argument("--no-preview", action="store_true")
+    p_kb.set_defaults(func=cmd_kitbash)
+
+    p_bv = sub.add_parser("blender-vfx", help="Render real 3D Blender EEVEE Next Shader + Optical Bloom VFX sprites & 4x4 flipbooks.")
+    p_bv.add_argument("preset", choices=["all", *sorted(BLENDER_VFX_PRESETS)])
+    p_bv.add_argument("-o", "--out", required=True)
+    p_bv.add_argument("--palette", choices=sorted(VFX_PALETTES), default="fire")
+    p_bv.add_argument("--size", type=int, default=512)
+    p_bv.set_defaults(func=cmd_blender_vfx)
+
+    p_rec = sub.add_parser("recipe", help="List or print copy-adaptable forge_bpy modeling & kitbashing cookbook recipes.")
+    p_rec.add_argument("recipe_id", choices=["list", *[r["id"] for r in list_recipes()]])
+    p_rec.set_defaults(func=cmd_recipe)
+
+    p_sm = sub.add_parser("sculpt-mesh", help="Sculpt a built-in Blender 4.5 hero/VFX .glb + render 2-angle 3D beauty preview.")
     p_sm.add_argument("preset", choices=["all", *sorted(BLENDER_SCULPT_PRESETS)])
     p_sm.add_argument("-o", "--out", required=True)
     p_sm.add_argument("--scale", type=float, default=1.0)
     p_sm.add_argument("--no-preview", action="store_true")
     p_sm.set_defaults(func=cmd_sculpt_mesh)
 
-    p_rp = sub.add_parser("render-preview", help="Render a 2-angle AgX EEVEE Next 3D studio beauty turntable for ANY .glb/.gltf/.obj/.fbx mesh.")
-    p_rp.add_argument("mesh", help="Path to .glb, .gltf, .obj, or .fbx file.")
-    p_rp.add_argument("-o", "--out", required=True, help="Output PNG path.")
+    p_rp = sub.add_parser("render-preview", help="Render a 2-angle AgX EEVEE Next 3D studio beauty turntable for ANY .glb/.gltf/.obj/.fbx.")
+    p_rp.add_argument("mesh")
+    p_rp.add_argument("-o", "--out", required=True)
     p_rp.add_argument("--resolution", type=int, default=512)
     p_rp.add_argument("--label", default=None)
     p_rp.set_defaults(func=cmd_render_preview)
 
-    p_om = sub.add_parser("optimize-mesh", help="Convert/pack ANY 3D mesh to self-contained Roblox <=10k-tri .glb.")
-    p_om.add_argument("mesh", help="Input mesh (.gltf/.glb/.obj/.fbx).")
-    p_om.add_argument("-o", "--out", required=True, help="Output .glb path.")
+    p_om = sub.add_parser("optimize-mesh", help="Pack & auto-decimate ANY 3D mesh to Roblox <=10k-tri .glb.")
+    p_om.add_argument("mesh")
+    p_om.add_argument("-o", "--out", required=True)
     p_om.add_argument("--max-tris", type=int, default=9500)
-    p_om.add_argument("--height", type=float, default=None, help="Optional normalized height in studs.")
+    p_om.add_argument("--height", type=float, default=None)
     p_om.set_defaults(func=cmd_optimize_mesh)
 
-    # --- Tier 1: Real AI Asset Generation Bridge (Tripo3D / Meshy / Gemini) ---
-    p_am = sub.add_parser("ai-mesh", help="Generate a sculpted PBR .glb via Tripo3D (TRIPO_API_KEY) or Meshy (MESHY_API_KEY) + Roblox 10k LOD & preview.")
-    p_am.add_argument("prompt", help="3D asset description.")
-    p_am.add_argument("-o", "--out", required=True)
-    p_am.add_argument("--provider", choices=("auto", "tripo", "meshy"), default="auto")
-    p_am.add_argument("--style", default="realistic")
-    p_am.add_argument("--max-tris", type=int, default=9500)
-    p_am.set_defaults(func=cmd_ai_mesh)
-
-    p_at = sub.add_parser("ai-texture", help="Generate hand-painted PBR texture packs or transparent VFX sprites via Gemini Image API (GEMINI_API_KEY).")
-    p_at.add_argument("prompt", help="Texture or VFX sprite description.")
-    p_at.add_argument("-o", "--out", required=True)
-    p_at.add_argument("--mode", choices=("pbr", "vfx"), default="pbr")
-    p_at.add_argument("--size", type=int, default=1024)
-    p_at.set_defaults(func=cmd_ai_texture)
-
-    # --- Tier 4: Offline Procedural Generators & Project Scaffolding / Auditing ---
+    # --- Offline Fallbacks, Project Scaffolding & Auditing ---
     style_pbr_choices = ["all", *[f"style:{s}" for s in sorted(STYLE_PROFILES)], *sorted(PBR_PRESETS)]
     p_pbr = sub.add_parser("gen-pbr", help="Offline fallback: generate procedural PBR PNG packs.")
     p_pbr.add_argument("preset", choices=style_pbr_choices)
@@ -395,7 +439,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_pbr.add_argument("--normal-convention", choices=("opengl", "directx"), default="opengl")
     p_pbr.set_defaults(func=cmd_gen_pbr)
 
-    p_vfx = sub.add_parser("gen-vfx", help="Generate 12 mip-padded VFX flipbooks, magic circles, caustics & slash PNGs.")
+    p_vfx = sub.add_parser("gen-vfx", help="Fast offline 12-asset mip-padded VFX flipbook & rune generator.")
     p_vfx.add_argument("-o", "--out", required=True)
     p_vfx.add_argument("--size", type=int, default=512)
     p_vfx.add_argument("--seed", type=int, default=77)
@@ -403,21 +447,21 @@ def build_parser() -> argparse.ArgumentParser:
     p_vfx.set_defaults(func=cmd_gen_vfx)
 
     style_mesh_choices = ["all", *[f"style:{s}" for s in sorted(STYLE_PROFILES)], *sorted(MESH_PRESETS)]
-    p_mesh = sub.add_parser("gen-mesh", help="Generate 3D meshes (auto-uses Blender 4.5 sculpting when available; falls back to offline math).")
+    p_mesh = sub.add_parser("gen-mesh", help="Generate 3D meshes (auto-uses Blender 4.5 sculpting when installed).")
     p_mesh.add_argument("preset", choices=style_mesh_choices)
     p_mesh.add_argument("-o", "--out", required=True)
     p_mesh.add_argument("--scale", type=float, default=1.0)
     p_mesh.add_argument("--blender", action="store_true")
     p_mesh.add_argument("--bevel-width", type=float, default=0.015)
-    p_mesh.add_argument("--preview", action="store_true", help="Render 2-angle Blender 3D beauty preview.")
-    p_mesh.add_argument("--offline-math", action="store_true", help="Force pure-Python fallback instead of Blender sculpting.")
+    p_mesh.add_argument("--preview", action="store_true")
+    p_mesh.add_argument("--offline-math", action="store_true")
     p_mesh.set_defaults(func=cmd_gen_mesh)
 
-    p_init = sub.add_parser("init-roblox", help="Scaffold a Rojo 7.7.1+ Roblox project with ForgeKit Luau modules and style-matched assets.")
+    p_init = sub.add_parser("init-roblox", help="Scaffold a Rojo 7.7.1+ Roblox project with ForgeKit Luau modules and assets.")
     p_init.add_argument("-o", "--out", required=True)
     p_init.add_argument("--name", default="RobloxForgeGame")
     p_init.add_argument("--style", choices=sorted(STYLE_PROFILES), default="dark_fantasy")
-    p_init.add_argument("--source", choices=("auto", "cc0", "blender", "offline"), default="auto", help="Asset source tier (use 'cc0' for real Poly Haven scans/models!).")
+    p_init.add_argument("--source", choices=("auto", "cc0", "blender", "offline"), default="auto")
     p_init.add_argument("--mood", choices=LIGHTING_MOODS, default=None)
     p_init.add_argument("--vfx-palette", choices=sorted(VFX_PALETTES), default=None)
     p_init.add_argument("--size", type=int, default=512)

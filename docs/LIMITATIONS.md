@@ -148,17 +148,23 @@ procedural mental models. D-028 retires those browser comparison folders and
 introduces executable Roblox asset generators, `--!strict` Luau kits, an MCP
 server, and a deterministic static + live Studio auditor.
 
-## Roblox-first executable toolkit (D-028, D-029, D-030)
+## Roblox-first executable toolkit (D-028, D-029, D-030, D-031)
 
-- **4-Tier Asset Pipeline (D-030):** `toolkit/cc0_library.py` fetches real CC0 studio-scanned
-  PBR materials and artist-sculpted 3D models from Poly Haven and ambientCG (requires internet
-  access on first download; cached locally thereafter). `toolkit/blender_forge.py` requires a
-  local Blender 4.x installation for true sculpted `.glb` export, automatic `<= 10,000`-tri
-  decimation, and 2-angle EEVEE Next 3D beauty previews. `toolkit/ai_assets.py` requires user
-  API keys (`TRIPO_API_KEY`, `MESHY_API_KEY`, `GEMINI_API_KEY`) unless running inside Roblox
-  Studio MCP (`generate_mesh`, `generate_material`). Offline pure-Python generators remain
-  available strictly as an emergency fallback and are intentionally simpler than real studio scans
-  or sculpted models.
+- **Zero-API-Key AI-Driven Asset Pipeline (D-030 / D-031):** `toolkit/cc0_library.py` fetches
+  real CC0 studio-scanned PBR materials and artist-sculpted 3D models from Poly Haven and
+  ambientCG (requires internet access on first download; cached locally thereafter).
+  `toolkit/blender_forge.py`, `toolkit/forge_bpy.py`, and `toolkit/blender_vfx.py` require a
+  local Blender 4.x installation for custom `forge_bpy` modeling/kitbashing, sculpted `.glb`
+  export, automatic `<= 10,000`-tri decimation, 2-angle EEVEE Next 3D beauty previews, and
+  Compositor `FOG_GLOW` optical-bloom VFX rendering. Zero external 3D/image API keys are
+  required; the user's own AI harness drives the local runtime. Offline pure-Python generators
+  remain strictly as emergency fallbacks and are simpler than real CC0 scans or Blender renders.
+- **6-Tool Multimodal MCP & Visual Self-Critique (D-031):** Returning inline `ImageContent`
+  requires an MCP client/model with image-content support; text-only MCP hosts still receive
+  the disk path (`preview`) and JSON metrics and must inspect the PNG externally. Empirical
+  studies supporting this architecture (`SceneCraft`, `BlenderGym`, `LL3M`, Anthropic MCP
+  guidance) come from external benchmarks; controlled paired trials inside this repository
+  remain future work.
 - `kits/roblox/LightingRig.luau`, `VfxKit.luau`, `StyleKit.luau`, `PbrBinder.luau`,
   `CameraFeel.luau`, and `StudioInspect.luau` follow 2026 Roblox Luau and Studio conventions
   (`--!strict`, `Lighting.LightingStyle` with `pcall` fallback, `Atmosphere`, `Highlight`,
@@ -166,5 +172,5 @@ server, and a deterministic static + live Studio auditor.
   a live Roblox Studio render session for GPU frame time or blinded player visual preference.
 - `toolkit/roblox_auditor.py` catches objective craft regressions (legacy APIs, raw `Plastic`
   part ratios, missing `Atmosphere`, default sparkle emitters, excess shadow lights), but passing
-  static/telemetry checks does not prove artistic cohesion or fun; `render-preview` inspection,
-  live Studio MCP `screen_capture` critique, and human playtesting remain required.
+  static/telemetry checks does not prove artistic cohesion or fun; inline 3D/VFX preview
+  self-critique, live Studio MCP `screen_capture` inspection, and human playtesting remain required.

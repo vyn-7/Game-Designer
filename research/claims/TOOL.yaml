@@ -95,3 +95,45 @@
   used_by: [implementation-qa]
   tested_in_repo: false
   last_verified: 2026-12-25
+
+- id: C-TOOL-008
+  claim: "Drive 3D asset creation through executable Blender Python code backed by a reusable high-level helper library and an iterative visual render-and-critique loop rather than static presets or blind text-only coordinate dumps."
+  domain: technical_art
+  category: benchmark_supported
+  supports: [S-TOOL-008, S-TOOL-009, S-TOOL-010]
+  qualifies: [S-TOOL-009]
+  methodology: "Synthesis of SceneCraft (ICML 2024, abstract), BlenderGym (CVPR 2025, 245 3D editing tasks, abstract), and LL3M (2025, abstract): code-as-representation + reusable helper library + multimodal render critique mitigates contextual blindness in 3D authoring."
+  confidence: medium
+  conditions: "Requires a multimodal model capable of inspecting rendered preview PNGs and a local Blender runtime."
+  limitations: "Abstract-depth literature reads; BlenderGym shows even frontier VLMs still miss fine 3D edits on a single pass and need explicit verification passes; human artistic review remains necessary for hero characters."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-30
+
+- id: C-TOOL-009
+  claim: "Consolidate MCP servers into a small set (~5-8) of workflow-shaped, clearly namespaced tools paired with code execution over high-level helper libraries rather than exposing dozens of granular CRUD endpoints."
+  domain: agent_skills
+  category: professionally_documented
+  supports: [S-TOOL-011, S-TOOL-012]
+  qualifies: []
+  methodology: "Anthropic engineering guidance (2025, partial read): consolidating thin endpoint wrappers and using local code execution lowers tool-schema context overhead, reduces selection confusion, and keeps intermediate data out of model context."
+  confidence: medium
+  conditions: "Applies to multi-capability local MCP servers used alongside other host tools."
+  limitations: "Vendor engineering guidance rather than a peer-reviewed randomized trial; optimal tool count varies by host client and model."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-30
+
+- id: C-TOOL-010
+  claim: "Use all four MCP interaction surfaces together — InitializeResult.instructions for workflow onboarding, Resources for read-only API/catalog docs, Prompts for reusable slash workflows, and multimodal ImageContent in tool results — so agents immediately see rendered 3D/VFX outputs without extra tool round-trips."
+  domain: agent_skills
+  category: technically_verified
+  supports: [S-TOOL-013, S-TOOL-009]
+  qualifies: []
+  methodology: "Official MCP 2025-03-26 specification (partial read) defining InitializeResult.instructions, resources/read, prompts/get, and tools/call ImageContent ({type:'image', data:base64, mimeType:'image/png'})."
+  confidence: medium
+  conditions: "Client harness must support MCP ImageContent, resources, and prompts; include disk file paths in text content as universal fallback for text-only clients."
+  limitations: "Some minimal MCP clients ignore server instructions or strip ImageContent blocks, so companion skills and file-path fallbacks remain necessary."
+  used_by: []
+  tested_in_repo: false
+  last_verified: 2026-12-30

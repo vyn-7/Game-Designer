@@ -616,3 +616,54 @@ remain hypotheses pending comparative artifact and player evidence.
   and Studio auditing.
 - Revisit: Benchmark end-to-end Roblox Studio imports across `--source cc0` and AI-assisted
   builds with blinded visual review.
+
+## D-031 · Zero-API-key AI-driven Forge architecture: programmable `forge_bpy` runtime, Blender 3D optical-bloom VFX, 6-tool multimodal MCP, and companion skill
+
+- Date: 2026-12-29
+- Status: experimental
+- Decision: Remove the paid external API-key bridge (`toolkit/ai_assets.py` for Tripo3D,
+  Meshy, Gemini) and invert the architecture so **zero external API keys are required**:
+  the user's own AI provider/harness (Claude Code, Codex, Antigravity, Cursor, Gemini CLI,
+  OpenCode, Hermes) drives our local studio runtime directly. Synthesize 2024–2026 primary
+  research (`SceneCraft` ICML 2024, `BlenderGym` CVPR 2025, `LL3M` 2025, Anthropic MCP
+  engineering guidance, and official MCP 2025-03-26 specification; `S-TOOL-008..013`,
+  `C-TOOL-008..010`) into five concrete upgrades:
+  1. **Programmable Blender 4.5 `forge_bpy` Runtime (`toolkit/forge_bpy.py` +
+     `blender_forge.run_custom_blender_script` + `kitbash_assets_in_blender`):** Agents write
+     clean modular Python using pre-loaded studio helpers (`bevel_box`, `lathe`, `sweep_beam`,
+     `tube`, `fluted_column`, `sculpt_rock`, `crystal_spire`, `foliage_frond`, `boolean_cut`,
+     `import_asset`, `mat_from_pbr_dir`) to author any custom weapon/prop/building or kitbash
+     downloaded CC0 Poly Haven models, with automatic Roblox `<=9,500`-tri export, exact
+     frustum-fit 2-angle AgX EEVEE beauty rendering, and self-correcting error tracebacks.
+  2. **Real Blender 3D Shader + Optical Bloom VFX Renderer (`toolkit/blender_vfx.py`):**
+     Renders 4D Noise/Voronoi plasma bursts, expanding shockwave novas, swirling vortices,
+     curved sword slashes, and arcane astrolabe spell circles with Blender Compositor
+     `FOG_GLOW` bloom, crisp straight-RGBA alpha extraction, and dark-staged inspection
+     previews (`*_preview.png`) across all 8 palettes.
+  3. **Research-Optimized 6-Tool Multimodal MCP Server (`mcp/roblox_forge_mcp.py` v0.5.0):**
+     Consolidates 16 granular tools into **6 workflow-shaped tools** (`forge_cc0`,
+     `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`), adds
+     `InitializeResult.instructions`, 4 on-demand MCP `Resources` (`forge://api/forge_bpy`,
+     `forge://styles/catalog`, `forge://recipes/list`, `forge://kits/studio-inspect`), 3
+     guided MCP `Prompts` (`forge_hero_asset`, `forge_vfx_suite`, `forge_roblox_scene`), and
+     returns live rendered PNG previews directly inline as multimodal `ImageContent` so
+     VLMs visually self-critique their own output without extra tool round-trips.
+  4. **Dedicated Companion Skill & Harness Rules (`skills/blender-3d-vfx-forge/` +
+     `tools/install_skills.py --print-rules` + `toolkit/recipes.py`):** Adds a lean 17th
+     skill teaching the Plan -> CC0/Blender Build -> Visual Critique -> Refine -> Export
+     loop, 4 copy-adaptable `forge_bpy` cookbook recipes, and a drop-in `AGENTS.md` /
+     `CLAUDE.md` / `.cursorrules` snippet.
+  5. **Visual Self-Critique Verification:** Live EEVEE rendering caught and resolved 4 real
+     defects before shipping (`bevel_box` location-transform drift on rotated feet, tall
+     weapon camera-frustum clipping, `run_custom_blender_script` overwrite guard on iterative
+     passes, and Blender 4.5 transparent-tile bloom artifacts).
+- Reason: Requiring paid third-party 3D/image API keys adds friction when users already run
+  frontier multimodal coding agents. Empirical 3D-agent studies (`SceneCraft`, `BlenderGym`,
+  `LL3M`) and Anthropic's MCP engineering guidance show that high-level executable Blender
+  code synthesis + CC0 asset retrieval + consolidated ~6-tool multimodal MCP feedback loops
+  maximize both agent adoption and output quality.
+- Consequences: Zero API keys required; 17 skills (`3,755 / 4,000` total description chars);
+  catalog bumped to v18; all 6 MCP tools, 4 resources, 3 prompts, and inline `ImageContent`
+  payloads covered by automated tests.
+- Revisit: Run controlled paired agent trials measuring first-try activation and blinded
+  visual quality with vs without the 6-tool multimodal MCP + companion skill.

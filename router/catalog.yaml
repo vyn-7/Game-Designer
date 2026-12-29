@@ -1,7 +1,7 @@
 # Machine-readable routing catalog for game-design skills.
 # The selector (tools/select_skills.py) returns a minimal sufficient set; it never loads the
 # whole library by default. Skills must still be discoverable via their SKILL.md description.
-version: 17
+version: 18
 entry_skill: game-design-router
 max_skills_default: 3
 min_score: 2.5
@@ -129,7 +129,7 @@ skills:
 
   - id: roblox-studio-forge
     path: skills/roblox-studio-forge/SKILL.md
-    summary: Generate Roblox PBR packs, VFX flipbooks/runes, beveled .glb MeshParts, and LightingRig/VfxKit/StyleKit Luau modules across 8 game styles with deterministic Studio audits.
+    summary: Build Roblox 3D models, CC0 PBR packs, Blender bloom VFX, and --!strict LightingRig/VfxKit/StyleKit Luau modules across 8 styles with zero API keys and deterministic audits.
     stages: [concept, preproduction, production, iteration]
     task_types: [roblox_visuals]
     genres: [any]
@@ -141,9 +141,27 @@ skills:
       - [[roblox, studio, rojo, luau], [vfx, fire, slash, beam, trail, particle, flipbook, lighting, atmosphere, pbr, texture, textures, mesh, meshes, meshpart, map, visuals, shaders, surfaceappearance, materialvariant, polish, realistic, stylized, anime, cyberpunk, horror, voxel, lowpoly, low poly, dark fantasy]]
       - [[generate, create, build, scaffold, audit], [roblox project, roblox map, roblox vfx, roblox textures, roblox meshes, surfaceappearance, materialvariant, lightingrig, vfxkit, stylekit]]
     query_triggers: [roblox, studio, rojo, meshpart, surfaceappearance, materialvariant]
-    strong_triggers: [roblox vfx, roblox lighting, roblox pbr, roblox meshes, roblox textures, roblox studio forge, surfaceappearance, materialvariant, flipbooklayout, lightingrig, vfxkit, stylekit, studioinspect, gds.py, audit-roblox]
+    strong_triggers: [roblox vfx, roblox lighting, roblox pbr, roblox meshes, roblox textures, roblox studio forge, surfaceappearance, materialvariant, flipbooklayout, lightingrig, vfxkit, stylekit, studioinspect, gds.py, audit-roblox, forge_project, forge_audit]
     requires: []
-    context_tokens_est: 1530
+    context_tokens_est: 1533
+    status: experimental
+
+  - id: blender-3d-vfx-forge
+    path: skills/blender-3d-vfx-forge/SKILL.md
+    summary: Author custom 3D meshes, CC0 Poly Haven/ambientCG kitbashes, and 3D shader optical-bloom VFX in local Blender 4.5 with forge_bpy and visual self-critique (zero API keys).
+    stages: [preproduction, production, iteration]
+    task_types: [blender_forge]
+    genres: [any]
+    platforms: [roblox, blender, unity, godot, unreal]
+    domains: [technical_art, visual_perception, production]
+    defect_triggers: [blender_mesh_defect, floating_mesh_parts, inverted_mesh_normals]
+    intent_groups:
+      - [[blender, bpy, cc0, poly haven, ambientcg], [3d, mesh, meshes, model, models, prop, props, weapon, sword, katana, chest, turret, architecture, pbr, texture, textures, vfx, flipbook, slash, magic circle, preview, render, export, glb]]
+      - [[custom, bespoke, procedural], [blender, forge_bpy, kitbash]]
+    query_triggers: [blender, bpy, polyhaven, ambientcg, kitbash, kitbashing, glb]
+    strong_triggers: [forge_bpy, forge_blender, forge_cc0, forge_vfx, forge_recipe, blender script, blender python, blender mesh, blender sculpt, blender vfx, blender flipbook, poly haven, polyhaven, ambientcg, cc0 pbr, cc0 model, cc0 kitbash, kitbash, kitbashing, blender-exec, blender-vfx, sculpt-mesh, render-preview]
+    requires: []
+    context_tokens_est: 1382
     status: experimental
 
   - id: art-direction-readability
