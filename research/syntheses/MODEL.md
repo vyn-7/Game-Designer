@@ -12,6 +12,27 @@ pivots and usable openings on import [C-MODEL-004]. At distance, geometry
 and normal textures each have a cost [C-MODEL-005]. Test a representative
 batch before settling on a detail strategy.
 
+For procedural or code-authored 3D builds (such as Three.js scenes without
+external DCC meshes), stacking sharp axis-aligned boxes and sharing one flat
+default material breaks form and light response even when proportions are
+right. Constructing silhouettes from beveled extrusions, axial lathes, 3D
+curve tubes, or lofted cross-sections [C-MODEL-006], controlling smooth
+shells versus crisp hard-edge creases via vertex welding/splitting and vertex
+color AO in `BufferGeometry` [C-MODEL-012], binding a prefiltered PMREM
+environment map [C-MODEL-007], and enabling filmic or neutral tone mapping
+[C-MODEL-008] supply the geometric and lighting foundation.
+
+Realism and physical depth (avoiding a cartoonish or plastic look) depend on
+measured PBR calibration and correlated multi-channel surface maps: keep
+albedos clean of baked lighting and within measured physical luminance bounds
+with binary top-layer metalness and microsurface roughness variation
+[C-MODEL-009], derive tangent-space `normalMap`, `roughnessMap`,
+`metalnessMap`, and `aoMap` in linear `NoColorSpace` from a shared physical
+layer and relief stack [C-MODEL-010], and configure tiling, anisotropy, and
+mipmapped linear filtering explicitly on `CanvasTexture` and `DataTexture`
+(overriding `DataTexture`'s `NearestFilter` and `generateMipmaps=false`
+defaults) [C-MODEL-011].
+
 ## Open test
 
 Can players distinguish the working winch and its grip from a passive reel

@@ -17,9 +17,16 @@ once unless listed separately.
 | 2026-12-28 | Marmoset | https://marmoset.co/posts/toolbag-baking-tutorial/ | 1 | 1 | 005. Direct projection diagnostics. |
 | 2026-12-28 | Blender | https://docs.blender.org/manual/en/4.5/modeling/modifiers/generate/bevel.html and https://docs.blender.org/manual/en/latest/modeling/modifiers/modify/weighted_normal.html | 2 | 0 | Fetch failed. |
 | 2026-12-28 | Blender | https://docs.blender.org/manual/en/4.5/render/cycles/baking.html and https://docs.blender.org/manual/en/latest/render/cycles/baking.html | 2 | 0 | Fetch failed. |
+| 2026-12-29 | Three.js | https://threejs.org/docs/pages/ExtrudeGeometry.html, LatheGeometry.html, TubeGeometry.html, PMREMGenerator.html, WebGLRenderer.html, MeshStandardMaterial.html | 6 | 5 | Added 008–012 (full read for 008–011; partial read of renderer properties for 012). Reused existing S-REAL-005 for MeshStandardMaterial. |
+| 2026-12-29 | Web / Direct | Marmoset PBR theory & art tutorials, Khronos glTF 2.0 spec, Three.js Texture/CanvasTexture/DataTexture/BufferGeometry, Unity PBR charts, Filament material_properties, LearnOpenGL (406), Adobe PBR Guide (403), Neil Blevins (TLS/403) | 12 | 7 | Added 013–019 (full read for Marmoset theory/art, CanvasTexture, DataTexture; partial for glTF 2.0, Texture, BufferGeometry). Reused existing S-RENDER-004 (Filament material_properties). Excluded blocked 403/406/TLS pages and Unity stub chart page lacking embedded numeric table text. |
 
 ## Coverage and gaps
 
-40 screened, seven new records and one reused. Read text only. No skinned
-mesh or runtime simplification study. No target engine bake, playtest or
-comparative preference data.
+58 screened, nineteen new records and three reused (`S-FXART-003`, `S-REAL-005`,
+`S-RENDER-004`). Read text only. The 2026-12-29 passes add primary WebGL/Three.js
+procedural geometry, PMREM IBL, tone-mapping, Texture/CanvasTexture/DataTexture,
+BufferGeometry normal-splitting, glTF 2.0 channel-packing, and Marmoset/Filament
+PBR calibration specifications to close realistic 3D modeling and procedural
+texturing defects observed in `games-with-skills/last-tram`. Blocked pages
+(Adobe HelpX 403, LearnOpenGL 406, Soulburn 403/TLS) were excluded rather than
+cited secondhand. No skinned mesh study or controlled in-engine preference data.

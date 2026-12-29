@@ -1,6 +1,6 @@
 # Known limitations and gaps
 
-Updated: 2026-12-28. This register records what is not done, not validated, or only partially
+Updated: 2026-12-29. This register records what is not done, not validated, or only partially
 covered. It is intentionally blunt; consult it before citing this repository.
 
 ## Research corpus
@@ -141,6 +141,11 @@ look-alike benchmark; Yin et al. 2026 resident slot analysis; Jiang et al. 2026
 8,135-trial procedural anchoring study; Gautam et al. 2026 SkillAxe; Cortex
 2026 harness pruning). Host defaults and budgets change across client releases.
 An informal single-prompt matched comparison (`games/` vs `games-with-skills/`)
-exposed reference-skipping and runtime bloat before D-023; controlled re-runs
-measuring whether the lean D-023 architecture improves reference opening and
-output quality have not yet been executed.
+exposed reference-skipping and runtime bloat before D-023, and a subsequent
+matched comparison after D-023/D-024 exposed code-authored 3D box-stacking,
+single-material shading, missing PMREM IBL, and unmapped lamp clipping in
+`games-with-skills/last-tram` (addressed in D-025 and D-026, which also add
+2026 coding-agent compliance evidence `S-DISCOVER-014..017` and multi-channel
+procedural PBR texturing `S-MODEL-013..019`). Controlled re-runs measuring
+whether D-025/D-026 improve 3D asset realism, structural continuity, and
+end-to-end constraint adherence have not yet been executed.

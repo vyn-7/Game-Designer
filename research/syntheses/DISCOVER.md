@@ -81,6 +81,20 @@ output as no skill:
   body and train strong models to discount its rules. Move all traceability,
   confidence ratings, and study limits into `references/evidence-notes.md`
   linked in one line at the bottom of `SKILL.md`.
+- **Close the Routing -> Adherence -> Verification Scope chain**
+  [C-DISCOVER-010] [C-DISCOVER-011]: Across 54 settings (*When Skill Libraries
+  Help Coding Agents*), only 9/54 yielded significant resolution gains because
+  improving routing or surface adherence alone shifts process without lifting
+  quality—whereas broadening **verification scope** to track concrete
+  requirements through final checks improved resolution by **+11.3 pp**.
+  Similarly, coding agents follow only **38.4%–52.5%** of passive prose rules
+  (defaulting back to pretraining habits at 28.2%–42.4%), cover only
+  **38.66%–45.51%** of skill behavior constraints (*Skill Coverage*, where
+  emphasizing unfollowed observable constraints recovered **16.0%** of failed
+  tasks), and in *HANDBOOK.md* (<=36.2% strict pass) frequently check a rule
+  then act against it or falsely report compliance. Effective skills therefore
+  pair **copy-adaptable procedural blueprints** with **emphasized MUST-PASS
+  deliverable gates** carried straight into final QA verification.
 
 ## 4. How to test a revision without biasing prompts
 

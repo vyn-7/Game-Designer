@@ -74,3 +74,135 @@
   read_depth: partial
   accessed: 2026-12-28
   notes: "Silhouette, normal maps, LOD distance and visible transitions on mobile. Year reflects page update."
+
+- id: S-MODEL-008
+  title: "ExtrudeGeometry"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js documentation"
+  url: https://threejs.org/docs/pages/ExtrudeGeometry.html
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Extrudes 2D Shape outlines with bevelEnabled, bevelThickness, bevelSize, bevelOffset, bevelSegments; total depth is depth + 2 * bevelThickness; bevels unsupported with extrudePath."
+
+- id: S-MODEL-009
+  title: "LatheGeometry"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js documentation"
+  url: https://threejs.org/docs/pages/LatheGeometry.html
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Creates axially symmetric meshes rotated around the Y axis from 2D profile points (x >= 0), with configurable segments, phiStart and phiLength."
+
+- id: S-MODEL-010
+  title: "TubeGeometry"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js documentation"
+  url: https://threejs.org/docs/pages/TubeGeometry.html
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Extrudes circular cross-sections along a 3D Curve with tubularSegments, radius, radialSegments, closed, exposing Frenet tangents, normals and binormals."
+
+- id: S-MODEL-011
+  title: "PMREMGenerator"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js documentation"
+  url: https://threejs.org/docs/pages/PMREMGenerator.html
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Generates GGX-prefiltered mipmapped radiance environment maps for PBR image-based lighting from cubemaps, equirectangular textures, or a procedural Scene via fromScene; dispose() frees generator memory while caller owns returned targets."
+
+- id: S-MODEL-012
+  title: "WebGLRenderer"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js documentation"
+  url: https://threejs.org/docs/pages/WebGLRenderer.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-29
+  notes: "Documents outputColorSpace (default SRGBColorSpace), toneMapping (default NoToneMapping; includes ACESFilmicToneMapping, AgXToneMapping, NeutralToneMapping), toneMappingExposure (default 1), and shadowMap."
+
+- id: S-MODEL-013
+  title: "Physically-Based Rendering, And You Can Too!"
+  authors: ["Joe Wilson"]
+  year: 2025
+  venue: "Marmoset Toolbag tutorials"
+  url: https://marmoset.co/posts/physically-based-rendering-and-you-can-too/
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Canonical PBR art authoring guide: clean albedo without baked directional light or AO, binary 0/1 metalness for top exposed layer (painted metal is dielectric; transitions only for wear/rust), separate AO/cavity maps, logical physical material layering (substrate -> primer -> paint -> dirt/wear), and testing materials across varied skies."
+
+- id: S-MODEL-014
+  title: "Basic Theory of Physically-Based Rendering"
+  authors: ["Jeff Russell"]
+  year: 2025
+  venue: "Marmoset Toolbag tutorials"
+  url: https://marmoset.co/posts/basic-theory-of-physically-based-rendering/
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Explains energy conservation between diffusion and reflection, conductor (60-90% tinted reflectance, ~0 diffuse) vs insulator (0-20% neutral reflectance) physics, universal grazing Fresnel dimmed by roughness, and microsurface gloss/roughness as the primary driver of apparent reflection intensity and realism."
+
+- id: S-MODEL-015
+  title: "glTF 2.0 Specification"
+  authors: ["Khronos Group"]
+  year: n.d.
+  venue: "Khronos Group Registry"
+  url: https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-29
+  notes: "Sections 5.19.5-5.19.7 and 5.22.5: tangent-space normalTexture uses linear transfer with +X right, +Y up, +Z toward viewer; occlusionTexture uses linear R channel; metallicRoughnessTexture encodes linear roughness in G and metalness in B; emissiveTexture uses sRGB."
+
+- id: S-MODEL-016
+  title: "Texture"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js documentation"
+  url: https://threejs.org/docs/pages/Texture.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-29
+  notes: "Documents wrapS/wrapT (default ClampToEdgeWrapping), anisotropy (default Texture.DEFAULT_ANISOTROPY = 1), colorSpace, and requiring needsUpdate = true when changing wrap, filter, anisotropy, or flipY after initial use."
+
+- id: S-MODEL-017
+  title: "CanvasTexture"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js documentation"
+  url: https://threejs.org/docs/pages/CanvasTexture.html
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Creates a GPU texture from HTMLCanvasElement with needsUpdate set true immediately, default ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, and Texture.DEFAULT_ANISOTROPY."
+
+- id: S-MODEL-018
+  title: "DataTexture"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js documentation"
+  url: https://threejs.org/docs/pages/DataTexture.html
+  evidence_type: official_docs
+  read_depth: full
+  accessed: 2026-12-29
+  notes: "Creates a texture from raw TypedArray buffers. Defaults differ critically from CanvasTexture: magFilter/minFilter default to NearestFilter, generateMipmaps defaults to false, flipY defaults to false, and colorSpace defaults to NoColorSpace."
+
+- id: S-MODEL-019
+  title: "BufferGeometry"
+  authors: ["Three.js contributors"]
+  year: n.d.
+  venue: "Three.js documentation"
+  url: https://threejs.org/docs/pages/BufferGeometry.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-29
+  notes: "Documents vertex attributes (position, normal, uv, color), computeVertexNormals() averaging shared indexed vertices for smooth surfaces vs non-indexed per-face normals for crisp creases, toNonIndexed(), and MikkTSpace tangents for normal maps."

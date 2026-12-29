@@ -67,3 +67,101 @@
   used_by: [art-direction-readability]
   tested_in_repo: false
   last_verified: 2026-12-28
+
+- id: C-MODEL-006
+  claim: "Build procedural 3D forms from beveled profile extrusions, axial lathes, 3D curve tubes, or lofted cross-sections rather than stacking sharp axis-aligned boxes."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-008, S-MODEL-009, S-MODEL-010]
+  qualifies: [S-MODEL-002, S-MODEL-003]
+  methodology: "Official Three.js procedural geometry references (ExtrudeGeometry, LatheGeometry, TubeGeometry) paired with hard-surface profile and bevel documentation."
+  confidence: high
+  conditions: "Code-authored 3D vehicles, machines, props, or structures built without external DCC meshes."
+  limitations: "Parameter semantics are Three.js-specific (for example, ExtrudeGeometry extrudePath does not support bevels and bevelThickness adds to both sides of depth). Segment counts must still fit frame budgets at play distance."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29
+
+- id: C-MODEL-007
+  claim: "Supply a prefiltered radiance environment map (via PMREMGenerator from a scene, cubemap, or equirectangular image) when using metallic-roughness PBR materials, and keep non-color data maps in NoColorSpace while color maps use SRGBColorSpace."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-011, S-REAL-005]
+  qualifies: [S-REAL-002, S-RENDER-004]
+  methodology: "Official Three.js PMREMGenerator and MeshStandardMaterial specifications cross-checked with Three.js color management and Filament PBR material references."
+  confidence: high
+  conditions: "Metallic-roughness PBR rendering in WebGL/Three.js, including zero-asset procedural builds."
+  limitations: "A single PMREM baked from a procedural proxy room approximates reflections and cannot mirror moving actors dynamically; dispose the generator after baking while keeping the returned environment texture."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29
+
+- id: C-MODEL-008
+  claim: "Enable filmic or neutral tone mapping (such as ACESFilmicToneMapping, AgXToneMapping, or NeutralToneMapping) and tune toneMappingExposure rather than leaving WebGLRenderer on NoToneMapping when scenes use bright punctual or emissive lights."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-012]
+  qualifies: [S-RENDER-008, S-REAL-002]
+  methodology: "Official Three.js WebGLRenderer reference checked against exposure, tone-mapping and color-management documentation."
+  confidence: high
+  conditions: "Three.js WebGL scenes rendered to screen or XR with bright direct lights, headlights, or emissive fixtures."
+  limitations: "WebGLRenderer.toneMapping defaults to NoToneMapping and does not run when rendering to custom render targets; post-processing composers must apply tone mapping and sRGB conversion in an explicit output pass."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29
+
+- id: C-MODEL-009
+  claim: "Calibrate PBR albedos to measured real-world luminance ranges without baked directional lighting or AO (non-metals within ~10-240 sRGB with practical darks near 50 sRGB; bare metals 170-255 sRGB), keep metalness binary for top exposed layers (paint and rust are dielectric 0.0; bare conductors 1.0), and drive realistic surface variation primarily through microsurface roughness."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-013, S-MODEL-014, S-RENDER-004]
+  qualifies: [S-REAL-005]
+  methodology: "Cross-check of Marmoset PBR theory and authoring tutorials against Google Filament measured material property tables."
+  confidence: high
+  conditions: "Metallic-roughness PBR materials intended to read as physically grounded rather than flat or toy-like across varied lighting."
+  limitations: "Lab-measured charts are starting points; age, weathering, and deliberate stylization shift values, while keeping energy-conserving bounds prevents lighting blowouts."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29
+
+- id: C-MODEL-010
+  claim: "Author correlated multi-channel PBR maps from a shared physical layer and relief stack: sRGB albedo without baked highlights, linear OpenGL tangent-space normalMap (+X right, +Y up, +Z out), linear roughnessMap (G), linear metalnessMap (B), and linear aoMap (R), packing compatible ORM channels where supported."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-013, S-MODEL-015, S-SURFACE-001]
+  qualifies: [S-REAL-002, S-REAL-005]
+  methodology: "Khronos glTF 2.0 material channel specification combined with Marmoset layered PBR authoring and Unreal mask-packing documentation."
+  confidence: high
+  conditions: "Procedural or authored PBR textures in glTF/Three.js/WebGL engines requiring real surface depth and crevice response."
+  limitations: "Canvas textures have flipY=true (canvas Y downward) whereas DataTextures default to flipY=false; finite-difference normal generation must match the texture's vertical orientation to avoid inverted relief."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29
+
+- id: C-MODEL-011
+  claim: "Configure procedural CanvasTexture and DataTexture PBR maps explicitly for tiling (RepeatWrapping), grazing-angle clarity (anisotropy), and mipmapped linear filtering—accounting for DataTexture defaulting to NearestFilter, generateMipmaps=false, and flipY=false—and flag needsUpdate=true after modifying upload parameters."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-016, S-MODEL-017, S-MODEL-018]
+  qualifies: [S-REAL-002]
+  methodology: "Direct inspection of Three.js Texture, CanvasTexture, and DataTexture API specifications."
+  confidence: high
+  conditions: "Runtime-generated WebGL/Three.js textures applied to floors, walls, vehicles, or hero props viewed at oblique angles."
+  limitations: "High anisotropy levels depend on GPU hardware limits (query renderer.capabilities.getMaxAnisotropy()); pixel-art textures intentionally preserve NearestFilter."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29
+
+- id: C-MODEL-012
+  claim: "Control smooth curved shading versus crisp hard-edge creases in procedural BufferGeometry by sharing indexed vertices across curved shells and splitting vertices at intentional seams before calling computeVertexNormals(), and encode subtle base/crevice ambient darkening in vertex colors where UV-unique AO bakes are unavailable."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-019]
+  qualifies: [S-MODEL-002, S-MODEL-003]
+  methodology: "Three.js BufferGeometry specification for computeVertexNormals(), toNonIndexed(), and vertex attributes paired with bevel smoothing documentation."
+  confidence: high
+  conditions: "Code-generated 3D meshes (lofted hulls, extruded frames, buildings, terrain) without external DCC smooth-group exports."
+  limitations: "Vertex colors multiply across vertex interpolation density and cannot capture sharp sub-triangle crevices without corresponding normal/AO textures."
+  used_by: [art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29

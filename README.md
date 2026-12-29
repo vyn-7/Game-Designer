@@ -129,6 +129,8 @@ A requested blockout stays a blockout.
 | Task | Guide |
 | --- | --- |
 | Turn a rough shape into a finished object and catch style mismatches | [Asset finish and repair](skills/art-direction-readability/references/asset-finish.md) |
+| Shape a 3D vehicle or machine with beveled profiles, physical mounts, recessed glass and moving parts | [Focal 3D modeling](skills/art-direction-readability/references/hero-modeling.md) |
+| Author realistic, non-cartoon procedural PBR maps (`map`, Sobel `normalMap`, ORM `ao`/`roughness`/`metalness`, vertex AO) | [Procedural PBR textures and depth](skills/art-direction-readability/references/procedural-pbr-textures.md) |
 | Model a prop with working joints, deliberate edges and clean bakes | [3D prop modeling](skills/art-direction-readability/references/prop-modeling.md) |
 | Build trees, foliage and rocks with distinctive profiles | [Natural assets](skills/art-direction-readability/references/natural-assets.md) |
 | Draw pixel and painted sprites, tiles and moving figures | [2D asset craft](skills/art-direction-readability/references/sprite-craft.md) |

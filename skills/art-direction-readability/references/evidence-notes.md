@@ -1,11 +1,12 @@
 # Art direction readability evidence notes
 
-Moved out of runtime `SKILL.md` per D-023 so live visual-craft instructions stay compact while preserving full claim traceability across all 18 topical reference guides.
+Moved out of runtime `SKILL.md` per D-023 so live visual-craft instructions stay compact while preserving full claim traceability across the topical reference guides.
 
 ## Claims by reference guide
 
 - Rendering techniques (`rendering.md`): [C-RENDER-001], [C-RENDER-002], [C-RENDER-003], [C-RENDER-004], [C-RENDER-005], [C-RENDER-006], [C-RENDER-007], [C-RENDER-008], [C-RENDER-009], [C-RENDER-010], [C-RENDER-011], [C-RENDER-012].
 - Asset finish (`asset-finish.md`): [C-CRAFT-001], [C-CRAFT-002], [C-CRAFT-003], [C-CRAFT-004], [C-CRAFT-005], [C-CRAFT-006], [C-CRAFT-007].
+- [Focal 3D modeling](hero-modeling.md) and [Procedural PBR textures](procedural-pbr-textures.md) apply [C-MODEL-001], [C-MODEL-002], [C-MODEL-004], [C-MODEL-006], [C-MODEL-007], [C-MODEL-008], [C-MODEL-009], [C-MODEL-010], [C-MODEL-011], [C-MODEL-012], [C-RENDER-004], [C-RENDER-008], [C-REAL-002], [C-REAL-005], [C-SHADOW-003], [C-SURFACE-001], [C-OPTICS-004], and [C-DISCOVER-011] (emphasized observable pass/fail constraints and copy-adaptable blueprints). The procedural geometry, PBR material-class calibration, Sobel normal/ORM generator, PMREM light-rig bake, and vehicle/switch constructions are informed by official renderer/glTF/Marmoset/Filament docs and the informal `01-last-tram` / `04-buttonwood` comparison; controlled in-game evaluation remains open.
 - 3D props (`prop-modeling.md`): [C-MODEL-001], [C-MODEL-002], [C-MODEL-003], [C-MODEL-004], [C-MODEL-005].
 - Natural forms (`natural-assets.md`): [C-NATURE-001], [C-NATURE-002], [C-NATURE-003], [C-NATURE-004], [C-NATURE-005].
 - 2D sprites (`sprite-craft.md`): [C-SPRITE-001], [C-SPRITE-002], [C-SPRITE-003], [C-SPRITE-004], [C-SPRITE-005].

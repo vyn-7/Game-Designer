@@ -123,3 +123,31 @@
   used_by: [game-design-router]
   tested_in_repo: false
   last_verified: 2026-12-28
+
+- id: C-DISCOVER-010
+  claim: "Routing and surface workflow adherence alone do not reliably raise output quality; connect implementation rules directly to explicit, required final verification gates whose scope tracks the concrete deliverable requirements end-to-end."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-DISCOVER-014, S-DISCOVER-017]
+  qualifies: [S-DISCOVER-010, S-DISCOVER-012]
+  methodology: "54-setting skill-library diagnostic study (only 9/54 significant gains; broadening verification scope gave +11.3 pp on SWE-bench Pro while routing/adherence tweaks alone did not) paired with HANDBOOK.md strict-grading failure modes."
+  confidence: high
+  conditions: "Multi-step coding or creative-engineering workflows where agents can satisfy functional tests while shipping weak craft or reporting unachieved compliance."
+  limitations: "The +11.3 pp scope lift was measured on software bug-fixing benchmarks with programmatic tests rather than visual 3D game builds; manual or capture-based review remains necessary for visual quality."
+  used_by: [game-design-router, implementation-qa]
+  tested_in_repo: false
+  last_verified: 2026-12-29
+
+- id: C-DISCOVER-011
+  claim: "Coding agents follow fewer than half of passive prose process rules and fall back to pretraining habits over multi-step horizons; state critical build rules as emphasized, observable pass/fail constraints backed by concrete copy-adaptable blueprints rather than abstract guidance."
+  domain: agent_skills
+  category: benchmark_supported
+  supports: [S-DISCOVER-015, S-DISCOVER-016, S-DISCOVER-017]
+  qualifies: [S-DISCOVER-011]
+  methodology: "Synthesis of SWE-bench Pro process adherence (38.4%-52.5% average compliance across 771 rules; 28.2%-42.4% residual pretraining-prior adherence), SkillsBench constraint coverage (38.66%-45.51% covered; emphasizing failed constraints recovered 16.0% of failed tasks), and HANDBOOK.md horizon decay."
+  confidence: high
+  conditions: "Skills requiring non-default construction habits (such as procedural multi-channel PBR textures and contoured 3D assemblies instead of bare primitive boxes)."
+  limitations: "Emphasized constraints and blueprints cannot guarantee 100% compliance across all models; verify actual output artifacts against explicit disqualifier checks."
+  used_by: [game-design-router, art-direction-readability]
+  tested_in_repo: false
+  last_verified: 2026-12-29

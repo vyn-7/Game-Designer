@@ -2,7 +2,7 @@
 name: game-design-router
 description: "Use first to build, prototype, or improve a video game. Selects the right game design skills for mechanics, maps, visuals, controls, and UI—even from a brief idea or coding prompt. For one targeted fix, use the matching specialist."
 metadata:
-  version: "0.9.0"
+  version: "0.10.0"
   status: candidate
   stage: "any"
   domains: [production, evaluation]
@@ -45,17 +45,18 @@ For a playable build, move through these decisions as the work reaches them. Ski
 | Decision | Open when needed | Apply before moving on |
 | --- | --- | --- |
 | What does the player do and see? | `art-direction-readability`, plus `core-loop-design` for open rules or `level-blockout-encounters` for a space | Preserve fixed mechanics. Choose a distinctive composition and stage the first decision from the play camera. |
+| Which 3D object gets the closest view? | For a prominent vehicle, machine, building or realistic 3D prop, open **both** [hero-modeling.md](../art-direction-readability/references/hero-modeling.md) and [procedural-pbr-textures.md](../art-direction-readability/references/procedural-pbr-textures.md) during the art pass. Pair with `threejs-aaa-graphics-builder` when installed (`references/authoring-recipes.md`). | Shape beveled/lofted shells with physical mounts (flanges, bezels, gaskets) and recessed openings, author calibrated multi-channel procedural PBR maps (`map` + `normalMap` + ORM `ao`/`roughness`/`metalness` + `anisotropy`), and bind PMREM IBL + filmic tone mapping + shadows before scene polish. |
 | How does it work in motion? | Matching engine or medium specialist, plus `game-feel-juice` for real-time input or a system specialist above | Implement one complete action, including its visible consequence. Test a boundary case before repeating the pattern. |
 | What needs finishing? | Art guide for the actual asset or material, level guide for the moving view, `ui-ux-readability` for visible counters, prompts or menus | Connect the focal asset, surroundings and interface to the same game state. Check what stays visible when the state changes. |
 | Is it ready? | `implementation-qa`, then the specialist for the weakest result if needed | Play the loop. Compare a matched capture before and after a focused refinement. Check the action still works. |
 
-Use the available specialist that supplies missing craft. For example, pair installed Three.js expertise on rendering with art direction on where reflected light belongs, or pixel-art expertise on clusters with level design on landing visibility. Check availability first. Skip duplicate workflows. If unavailable, proceed with local references and the existing stack.
+Use project assets and tools already available. For pixel sprites, pair an installed `pixel-art` specialist on clusters and poses with level design on landing visibility. If a specialist is absent, use the local guide. Skip duplicate workflows and preserve project constraints.
 
 Before each decision read the relevant section of one or two matching guides, if present. Turn a recommendation into an implementation choice and an observable check. For example, a gate that opens should change both the traversable gap and its visible silhouette. Try walking through it before and after activation. If the guide would change nothing, move on.
 
 For an ambiguous decision the optional selector scores one focused task at a time. Run `uv run python tools/select_skills.py --query "<current decision>" --explain` from the library checkout. Use the directory if unavailable.
 
-When delegating, include the real paths to the relevant skills and guide sections, the design choice to preserve and the playable check to return. Verify the integrated result yourself.
+When delegating, include the real paths to the relevant skills and guide sections, the non-negotiable design/craft disqualifiers to enforce, and the playable + visual checks to return. Track every required craft gate into `implementation-qa`—never accept functional test passes alone when visual or 3D craft disqualifiers fail. Verify the integrated result yourself.
 
 ## Anti-patterns
 

@@ -2,7 +2,7 @@
 name: game-feel-juice
 description: "Tune game controls, jump timing, and impact feedback. Use when movement feels floaty, attacks lack weight, inputs drop, or hit effects obscure play. Covers coyote time, input buffering, hitstop, camera shake, and telegraphs."
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
   status: candidate
   stage: iteration
   domains: [game_feel, technical_art]
@@ -29,6 +29,7 @@ Use when implementing or tuning real-time movement, jumping, steering, combat im
    - **Jump buffer:** try `0.10–0.12 s` before landing. On a valid jump, clear both the pending press and ledge grace. Refill grace on confirmed ground contact. Tap twice just after takeoff to catch accidental air jumps.
    - **Variable jump height:** start around `0.20 s` hold sustain (or upward velocity cut on early release) plus crisp acceleration/deceleration and slightly higher falling gravity than rising gravity to eliminate floatiness.
    - **Steering / coasting / turning:** tune release by measuring the stopping distance from cruising speed. For constant braking, try `deceleration = speed² / (2 × desired distance)`. For sliding against a fixed wall with outward unit normal n, remove only inward motion via `v -= min(0, dot(v,n)) × n`. Check a glancing impact and immediate steering away.
+   - **Visible effort:** keep limb pivots independent before batching static geometry. For a push, brace the rear foot, lean the torso and keep the hands on the moving face until release. Compare an empty step and a loaded one halfway through. Preserve input timing. For sprites, advance stride by distance traveled on the ground, lift the passing foot and check starts, reversals and blocked motion for skating.
 3. **Separate player immediacy from enemy telegraphs.**
    - Acknowledge a valid input on the next tick. A charged attack can start winding up immediately and still delay the strike.
    - Put anticipation, volume-preserving squash-and-stretch, and readable windup holds on enemy attacks, hazards, and heavy ability telegraphs so players can read and react cleanly.

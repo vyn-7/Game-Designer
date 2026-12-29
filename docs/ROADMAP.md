@@ -1,6 +1,6 @@
 # Roadmap and coverage targets
 
-Updated: 2026-12-28. This roadmap separates completed work, work in progress, and planned work.
+Updated: 2026-12-29. This roadmap separates completed work, work in progress, and planned work.
 It is a plan, not evidence of completion.
 
 ## Phase 0: Foundations (completed in this snapshot)
@@ -28,7 +28,11 @@ in D-021 bring the totals to 350 records and 313 claims. Cross-host skill
 discovery and runtime execution research (`DISCOVER`) in D-022 and D-023 brings
 the totals to 363 records and 322 claims, and trims all 15 runtime `SKILL.md`
 bodies to compact procedural anchors while keeping full claim traceability in
-per-skill `references/evidence-notes.md`.
+per-skill `references/evidence-notes.md`. Procedural 3D focal modeling, PMREM
+IBL, and tone-mapping additions to `MODEL` in D-025 bring the totals to 368
+records and 325 claims, and the procedural PBR texturing (`MODEL`) plus
+execution-compliance (`DISCOVER`) expansion in D-026 brings the corpus to
+379 source records and 331 claims.
 The [four browser briefs](visual-comparison/README.md)
 are ready for exploratory comparisons. Controlled evaluation remains open.
 

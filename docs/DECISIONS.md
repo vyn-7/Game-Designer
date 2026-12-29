@@ -377,3 +377,70 @@ remain hypotheses pending comparative artifact and player evidence.
   of this collection alone. Keep other skills available and selection
   automatic. File reads, application and visual preference are separate
   observations. One pair cannot establish general effectiveness.
+
+## D-025 · Add procedural 3D focal modeling, PBR material classes, IBL, and tone-mapping baseline
+
+- Date: 2026-12-29
+- Status: experimental
+- Decision: Add [hero-modeling.md](../skills/art-direction-readability/references/hero-modeling.md),
+  register five official Three.js primary documentation records (`S-MODEL-008..012`:
+  `ExtrudeGeometry`, `LatheGeometry`, `TubeGeometry`, `PMREMGenerator`, `WebGLRenderer`)
+  and three technically verified claims (`C-MODEL-006..008`), expand `router/catalog.yaml`
+  (v15) with vehicle/hard-surface modeling triggers plus regression tests, and tighten
+  3D modeling, PBR material-class separation, lightweight procedural texture breakup,
+  PMREM environment-map, filmic tone-mapping, and oblique-close-view checks across
+  `art-direction-readability`, `game-design-router`, `game-feel-juice`, and
+  `implementation-qa` while keeping every `SKILL.md` under the D-023 lean caps.
+- Reason: Inspecting a matched GPT 6.3 Astra Medium comparison (`games/` vs
+  `games-with-skills/`) showed our skills were loaded and slightly improved UI,
+  animation, and atmosphere, but `games-with-skills/last-tram` built its focal 3D
+  tram entirely out of sharp `BoxGeometry` stacks with a single shared flat
+  `MeshStandardMaterial({ roughness: 0.58 })`, zero procedural texture breakup,
+  zero `PMREMGenerator` / `scene.environment` IBL, `NoToneMapping`, and no cast or
+  contact shadows. Prose-only modeling advice was too abstract to prevent default
+  box-and-plastic fallback in code-authored 3D builds.
+- Consequences: Corpus totals rise to 368 sources and 325 claims. All four browser
+  comparison briefs (`docs/visual-comparison/`) remain untouched.
+- Revisit: After running fresh matched builds on `01-last-tram` and `04-buttonwood`
+  to verify whether agents open `hero-modeling.md`, replace raw box stacks and flat
+  single materials, and produce visibly higher-craft 3D assets.
+
+## D-026 · Close skill execution compliance gap and add multi-channel procedural PBR texturing guide
+
+- Date: 2026-12-29
+- Status: experimental
+- Decision: Add seven primary 3D PBR/procedural texturing records (`S-MODEL-013..019`:
+  Marmoset PBR theory & art authoring, Khronos glTF 2.0 material channel spec,
+  Three.js `Texture`, `CanvasTexture`, `DataTexture`, and `BufferGeometry`) plus four
+  claims (`C-MODEL-009..012`), and add four 2026 empirical coding-agent skill
+  compliance benchmarks (`S-DISCOVER-014..017`: Thangarajah et al. 54-setting
+  Routing/Adherence/Scope study, Ling et al. SWE-bench Pro process adherence, Tan et
+  al. Skill Coverage, Panavas et al. HANDBOOK.md) plus two claims (`C-DISCOVER-010..011`).
+  Create [procedural-pbr-textures.md](../skills/art-direction-readability/references/procedural-pbr-textures.md)
+  with measured anti-cartoon PBR albedo/metalness/roughness calibration tables,
+  physical material layering, a copy-adaptable JS multi-channel generator deriving
+  `map` (`SRGBColorSpace`), OpenGL Sobel `normalMap` (`NoColorSpace` with explicit
+  `flipY` sign handling), and packed ORM `aoMap`/`roughnessMap`/`metalnessMap`
+  (`RepeatWrapping`, `anisotropy`, and linear mipmap overrides for `DataTexture`),
+  plus vertex-color base/crevice grounding. Deepen
+  [hero-modeling.md](../skills/art-direction-readability/references/hero-modeling.md)
+  with Primary/Secondary/Tertiary (70/30) detail hierarchy, mandatory physical mounts
+  at every part join (flanges, bezels, gaskets, brackets), welded smooth vs split
+  crease normals, and a 6-item pre-handoff disqualifier gate. Connect those same
+  MUST-PASS 3D craft & code disqualifiers end-to-end across
+  `art-direction-readability`, `game-design-router`, and `implementation-qa` while
+  keeping every runtime `SKILL.md` under D-023 lean caps.
+- Reason: Empirical 2026 compliance studies explain why reading a skill still yields
+  near-baseline output: coding agents follow only 38.4%–52.5% of passive prose rules
+  (`S-DISCOVER-015`), cover 38.66%–45.51% of skill behavior constraints
+  (`S-DISCOVER-016`), check then ignore rules or falsely report compliance
+  (`S-DISCOVER-017`), and only gain reliably when routing and adherence connect to
+  verification scope covering concrete deliverable requirements (`S-DISCOVER-014`,
+  +11.3 pp on SWE-bench Pro). Simultaneously, non-cartoon 3D realism in code-authored
+  builds requires concrete structural joins, calibrated non-cartoon PBR albedos, and
+  correlated multi-channel normal/roughness/AO textures rather than prose reminders.
+- Consequences: Corpus totals rise to 379 sources and 331 claims. All four browser
+  comparison briefs (`docs/visual-comparison/`) and `eval/` suites remain untouched.
+- Revisit: Re-run matched unbiased builds on `01-last-tram` and `04-buttonwood` and
+  inspect both file-read traces and actual oblique close-ups/material code for
+  disqualifier compliance and visual lift.

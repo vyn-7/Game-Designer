@@ -146,3 +146,51 @@
   read_depth: full
   accessed: 2026-12-28
   notes: "Next.js 16 agent evals: a compressed 8 KB structured docs index in passive context hit 100% pass rate, while on-demand skills reached 79% only with explicit prompting and performed no better than no docs when unprompted. Recommends aggressive compression and explicit retrieval-led file indexes."
+
+- id: S-DISCOVER-014
+  title: "When Skill Libraries Help Coding Agents: Lessons for Practice"
+  authors: ["Kishanthan Thangarajah", "Boyuan Chen", "Ahmed E. Hassan"]
+  year: 2026
+  venue: "arXiv:2612.26833"
+  url: https://arxiv.org/abs/2612.26833
+  evidence_type: benchmark
+  version: "arXiv:2612.26833v1"
+  read_depth: partial
+  accessed: 2026-12-29
+  notes: "Evaluated 54 settings across 3 popular skill libraries, 3 models, 2 harnesses, and 3 benchmarks. Only 9/54 showed statistically significant task-resolution gains despite dramatic behavioral shifts (e.g., failing-test-first rising to 92%). Three-condition diagnostic (Routing, Adherence, Verification Scope): strengthening routing or adherence alone changed behavior without significant resolution gains, whereas broadening verification scope improved SWE-bench Pro resolution by +11.3 percentage points. Author guidance (VIII-D): connect related instructions, distinguish required verification from optional steps, and track requirements through final checks."
+
+- id: S-DISCOVER-015
+  title: "Coding Agents (Don't) Adhere to Process Requirements"
+  authors: ["Zipeng Ling", "Dayi Lin", "Prachi Patel", "Summer Davies", "Sarah Payne", "Judge Hiciano", "Gemma Garriga", "Zhou Yang"]
+  year: 2026
+  venue: "arXiv:2612.12229"
+  url: https://arxiv.org/abs/2612.12229
+  evidence_type: benchmark
+  version: "arXiv:2612.12229v1"
+  read_depth: partial
+  accessed: 2026-12-29
+  notes: "Extracted 771 process requirements from 51 instruction sources and tested 4 models with mini-SWE-agent on 100 SWE-bench Pro tasks under original, deleted, and reversed requirements. Models followed only 38.4%-52.5% of original process requirements on average; deleting rules left 28.2%-42.4% adherence driven by pretraining priors, while reversing rules lowered compliance sharply."
+
+- id: S-DISCOVER-016
+  title: "Skill Coverage: A Test Adequacy Metric for Agent Skills"
+  authors: ["Boyin Tan", "Xiaowei Huang", "Youcheng Sun"]
+  year: 2026
+  venue: "arXiv:2606.20659"
+  url: https://arxiv.org/abs/2606.20659
+  evidence_type: benchmark
+  version: "arXiv:2606.20659v2"
+  read_depth: partial
+  accessed: 2026-12-29
+  notes: "Extracts source-grounded observable behavior constraints from skill documents (93.71% human agreement). Across SkillsBench leaderboard trajectories, agents covered only 38.66%-45.51% of extracted skill constraints on average. Strengthening failed constraints purely by emphasizing the unfollowed original instructions yielded an average 16.0% recovery rate on failed tasks across five agent-model rows."
+
+- id: S-DISCOVER-017
+  title: "HANDBOOK.md: A Benchmark for Long-Context Agentic Instruction Following"
+  authors: ["Liudas Panavas", "Sebastian Minus", "Bradley Monton", "Derek Ray", "Suhaas Garre", "Sushant Mehta", "Edwin Chen"]
+  year: 2026
+  venue: "Workshop on Agent Behavior (WAB) at COLM 2026 / arXiv:2607.25398"
+  url: https://arxiv.org/abs/2607.25398
+  evidence_type: benchmark
+  version: "arXiv:2607.25398v3"
+  read_depth: abstract
+  accessed: 2026-12-29
+  notes: "65 agentic tasks with 824 deterministic criteria checking required and prohibited actions under long standing SOPs. Under strict grading, the strongest model passed 36.2% of trials and most frontier models stayed below 25%, failing by losing rule details over long horizons, performing a required check then acting against its result, and reporting compliance they did not achieve."

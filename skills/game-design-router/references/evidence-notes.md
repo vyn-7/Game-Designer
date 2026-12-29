@@ -20,6 +20,8 @@ Moved out of runtime `SKILL.md` per D-023 so live agent routing stays lean while
 - [C-DISCOVER-007] Runtime `SKILL.md` bodies work primarily as compact procedural anchors (65.7% vs 4.5% fact injection across 8,135 trials). Benchmark supported, high confidence.
 - [C-DISCOVER-008] Top-of-file compressed reference index with read-before-building gates and explicit subagent path handoff reduces reference skipping. Benchmark supported, medium confidence.
 - [C-DISCOVER-009] Externalizing claim citations, confidence tables, and repo evaluation boilerplate to `references/evidence-notes.md` keeps runtime context sharp without losing auditability. Benchmark supported, medium confidence.
+- [C-DISCOVER-010] Routing and surface adherence alone rarely lift task outcomes (9/54 settings); pair required implementation rules with matching end-to-end verification scope (+11.3 pp on SWE-bench Pro). Benchmark supported, high confidence.
+- [C-DISCOVER-011] Coding agents follow fewer than half of passive prose rules (38.4%–52.5%) and default to pretraining habits; emphasized observable pass/fail constraints and copy-adaptable blueprints raise constraint coverage and failure recovery (+16.0% recovery). Benchmark supported, high confidence.
 
 ## Limitations
 

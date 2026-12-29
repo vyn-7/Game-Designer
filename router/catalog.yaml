@@ -1,7 +1,7 @@
 # Machine-readable routing catalog for game-design skills.
 # The selector (tools/select_skills.py) returns a minimal sufficient set; it never loads the
 # whole library by default. Skills must still be discoverable via their SKILL.md description.
-version: 14
+version: 15
 entry_skill: game-design-router
 max_skills_default: 3
 min_score: 2.5
@@ -90,7 +90,7 @@ skills:
       - [[attack], [pulse]]
     strong_triggers: [hitstop, hit pause, screen shake, camera shake, rumble, input buffering, input buffer, input forgiveness, jump forgiveness, coyote time, game feel, input lag, input window, input windows, early input, late input, recoil, parry, follow camera, wall jump, jump press, jump taps, windup, feint, telegraph, telegraphs, input pulse]
     requires: []
-    context_tokens_est: 1263
+    context_tokens_est: 1367
     status: candidate
 
   - id: horror-suspense-design
@@ -129,7 +129,7 @@ skills:
 
   - id: art-direction-readability
     path: skills/art-direction-readability/SKILL.md
-    summary: Direct game visuals, wordmarks, signage, realism, shadow and motion cues, assets, shaders, lighting, color and 2D depth.
+    summary: Direct game visuals, vehicle modeling, wordmarks, signage, realism, shadow and motion cues, assets, shaders, lighting, color and 2D depth.
     stages: [concept, preproduction, production, iteration]
     task_types: [art_direction, character_npc, visual_revision]
     genres: [any]
@@ -137,7 +137,7 @@ skills:
     domains: [visual_perception, technical_art]
     defect_triggers: [inconsistent_art, unreadable_silhouette, muddy_values, style_clash, weak_visual_identity, generic_visuals, placeholder_art, unfinished_assets]
     # Bare object names are ambiguous in compound requests such as "skill tree".
-    object_triggers: [game, sign, signs, logo, asset, assets, tree, trees, boulder, rock, rocks, barrel, crate, chest, lamp, lantern, cart, bench, fountain, statue, sword, shield, windmill]
+    object_triggers: [game, sign, signs, logo, asset, assets, tree, trees, boulder, rock, rocks, barrel, crate, chest, lamp, lantern, cart, bench, fountain, statue, sword, shield, windmill, vehicle, bus, tram, truck, car, locomotive]
     intent_groups:
       - [[create, make, draw, paint, model, sculpt, build, design, generate, polish, refine, redraw, remake], [prop, props, sprite, sprites, sprite sheet, tileset, 2d asset, 3d asset, 2d assets, 3d assets, game asset, game assets, art assets, environment assets, 3d model, low poly, foliage]]
       - [[map, maps, in world, on walls, shop, storefront, streets, environment], [lettering, text, signs, typography, fonts, signage, labels]]
@@ -145,7 +145,10 @@ skills:
       - [[realism, realistic, photoreal, photorealistic, believable, lifelike], [visuals, graphics, environment, map, lighting, shadows, water, glass, reflections, scenery, materials, textures, motion, animation, terrain, rain, weather, scene, sky, fog]]
       - [[fix, improve, add, repair, soften, stabilize], [shadows, reflections]]
       - [[light, lighting, shadows, shadow, reflections, glass, water], [flat, fake, leaking, leaks, flicker, shimmering, detached, jagged, missing, crawling, unrealistic]]
-      - [[assets, asset, props, prop, models, sprites, trees, rocks], [generic, blocky, primitive, primitives, too simple, cheap, unfinished, placeholders, out of place, pasted on, style mismatch]]
+      - [[make, add, build, create, model, draw, design, polish], [3d bus, 3d tram, 3d car, 3d truck, 3d vehicle, vehicle model, vehicle more realistic, bus more realistic, tram more realistic, car more realistic, truck more realistic]]
+      - [[vehicle, vehicles, bus, tram, truck, car, train, locomotive, machinery, 3d object, 3d objects], [blocky, boxy, looks like a box, looks cheap, looks fake, too simple, generic, unfinished, flat windows, placeholder, more detailed, sculpt, remodel, 3d model]]
+      - [[assets, asset, props, prop, models, model, sprites, trees, rocks, textures, texture, materials, material], [generic, blocky, primitive, primitives, too simple, cheap, unfinished, placeholders, out of place, pasted on, style mismatch, cartoonish, cartoon, flat, plastic, stacked shapes]]
+      - [[pbr, procedural, realistic, surface], [texture, textures, normal map, roughness map, material, materials, depth]]
       - [[area, areas, zone, biome, biomes, map, maps, level, environment, environments, scene, room, rooms, cave, forest, dungeon, corridor, village, ruins, station], [atmosphere, atmospheric, mood, eerie, vibrant, vibrancy, desaturated, washed out, too dark, darker, gloomy, ominous, cozy, lighting, texture detail, visual quality, look aaa]]
       - [[area, zone, map, level, scene, environment, room, cave, forest, dungeon], [scary, dark], [make, feel, look, light, mood]]
       - [[wet, rain, snow, moss, puddles, rock, sand], [shader, shaders, material, materials, roughness, tiling, normals]]
@@ -158,9 +161,9 @@ skills:
       - [[choose, design, improve, stylize, change, compare, try], [shading, lighting, rendering, shaders, materials]]
       - [[make a, make an, build a, build an, create a, create an], [platformer, roguelike, playable game, browser game, game about, game where, game for, fishing game, puzzle game, racing game, adventure game]]
     query_triggers: [character, readability, style, contrast, asset consistency, value]
-    strong_triggers: [art direction, visual design, game logo, title logo, title lettering, neon sign, street sign, shop sign, map labels, map text, in world text, wordmark, signage, visual realism, make it more realistic, game more realistic, game look real, look more realistic, look realistic, contact shadows, cast shadows, soft shadows, ambient occlusion, shadow bias, shadow acne, light leaks, screen space reflections, water shader, glass shader, foot sliding, sliding feet, prop design, sprite art, asset quality, asset polish, map visuals, map atmosphere, environment lighting, color grading, colour grading, environment shaders, surface shaders, parallax, volumetric fog, foliage wind, silhouette, silhouettes, palette, visual identity, landmarks, sightlines, signpost, art style, visual style, shading, shaders, rendering, cel shading, toon shading, pixel art, light ramp, rim lighting, material response, lighting design, rendering techniques, shading techniques, hand painted, non photorealistic rendering]
+    strong_triggers: [art direction, visual design, game logo, title logo, title lettering, neon sign, street sign, shop sign, map labels, map text, in world text, wordmark, signage, visual realism, make it more realistic, game more realistic, game look real, look more realistic, look realistic, less cartoonish, not cartoonish, procedural pbr, pbr textures, normal map, roughness map, contact shadows, cast shadows, soft shadows, ambient occlusion, shadow bias, shadow acne, light leaks, screen space reflections, water shader, glass shader, foot sliding, sliding feet, vehicle modeling, vehicle modelling, hard surface modeling, prop design, sprite art, asset quality, asset polish, map visuals, map atmosphere, environment lighting, color grading, colour grading, environment shaders, surface shaders, parallax, volumetric fog, foliage wind, silhouette, silhouettes, palette, visual identity, landmarks, sightlines, signpost, art style, visual style, shading, shaders, rendering, cel shading, toon shading, pixel art, light ramp, rim lighting, material response, lighting design, rendering techniques, shading techniques, hand painted, non photorealistic rendering]
     requires: []
-    context_tokens_est: 1771
+    context_tokens_est: 1757
     status: experimental
 
   - id: asset-pipeline-budgets
@@ -252,5 +255,5 @@ skills:
     query_triggers: [implement, fix, test, verify, build, screenshot, recording, qa, engine, roblox]
     strong_triggers: [regression, tests, failing test, bug, bug fix, reproduce, debugging, smoke test, patch, tick, event traces, save transaction, regression test, regression checks]
     requires: []
-    context_tokens_est: 1156
+    context_tokens_est: 1434
     status: candidate

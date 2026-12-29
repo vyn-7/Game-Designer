@@ -15,6 +15,7 @@ Base registers: `research/claims/BENCH.yaml`, `research/claims/TOOL.yaml`. Moved
 - [C-BENCH-016] Human-validate tasks and verifiers to avoid rejecting valid solutions (`benchmark_supported`, high).
 - [C-TOOL-001], [C-TOOL-002], [C-TOOL-005] Static structural/repo gates (`validate.py`, SkillEvaluator tier 1 / harness-check) (`technically_verified`).
 - [C-TOOL-003], [C-TOOL-004], [C-TOOL-007] Static checks are hygiene, not effectiveness proof; classify skills from paired deltas (`benchmark_supported`).
+- [C-DISCOVER-010] Broadening final verification scope to track concrete deliverable requirements end-to-end is required for skill libraries to raise task quality beyond surface adherence (`benchmark_supported`, high).
 
 ## Limitations
 
