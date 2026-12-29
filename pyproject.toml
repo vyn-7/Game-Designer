@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "game-forge"
 version = "0.7.0"
-description = "Zero-API-key AI game asset, Blender 3D/VFX, 2D sprite, and Roblox Studio forge with rigged 3D libraries, multimodal MCP server, Luau kits, and 17 agent skills."
+description = "Local AI game asset, Blender 3D/VFX, 2D sprite, and Roblox Studio production toolkit with rigged 3D libraries, multimodal MCP server, Luau kits, and 17 agent skills."
 requires-python = ">=3.11"
 dependencies = ["pyyaml>=6", "pillow>=10"]
 
