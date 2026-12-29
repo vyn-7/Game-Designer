@@ -1,11 +1,23 @@
+<div align="center">
+
 # Game Forge
 
-[![CI](https://github.com/vyn-7/game-forge/actions/workflows/validate.yml/badge.svg)](https://github.com/vyn-7/game-forge/actions/workflows/validate.yml)
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
-![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)
-![Zero API Keys](https://img.shields.io/badge/API%20Keys-None-10B981.svg)
+**Zero-API-key AI game asset, Blender 3D/VFX, 2D sprite, and Roblox Studio toolkit.**
 
-Local, zero-API-key game asset, Blender 3D/VFX, 2D sprite, and Roblox Studio production toolkit for AI coding agents. Ships a CLI (`gds.py`), a 6-tool multimodal MCP server (`game-forge`), `--!strict` Roblox Luau/Rojo 7.7.1+ kits, and 17 evidence-backed agent skills.
+[![CI](https://img.shields.io/github/actions/workflow/status/vyn-7/game-forge/validate.yml?branch=main&style=flat-square&label=CI&labelColor=18181B)](https://github.com/vyn-7/game-forge/actions/workflows/validate.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2563EB?style=flat-square&labelColor=18181B)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&labelColor=18181B)](pyproject.toml)
+[![Blender 4.x](https://img.shields.io/badge/Blender-4.x-EA7600?style=flat-square&labelColor=18181B)](toolkit/forge_bpy.py)
+[![MCP Server](https://img.shields.io/badge/MCP-6%20Tools-0D9488?style=flat-square&labelColor=18181B)](mcp/roblox_forge_mcp.py)
+[![Zero API Keys](https://img.shields.io/badge/API%20Keys-None-10B981?style=flat-square&labelColor=18181B)](#capabilities)
+
+[Capabilities](#capabilities) · [Quickstart](#quickstart) · [MCP & Skills](#mcp-server--agent-skills) · [Visual Styles](#visual-styles-14) · [Layout](#repository-layout)
+
+</div>
+
+---
+
+Local production toolkit for AI coding agents. Ships a CLI (`gds.py`), a 6-tool multimodal MCP server (`game-forge`), `--!strict` Roblox Luau/Rojo 7.7.1+ kits, and 17 evidence-backed agent skills.
 
 ## Capabilities
 
