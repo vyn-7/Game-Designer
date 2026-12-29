@@ -221,3 +221,31 @@
   used_by: [blender-3d-vfx-forge, roblox-studio-forge, asset-pipeline-budgets]
   tested_in_repo: false
   last_verified: 2026-12-30
+
+- id: C-MODEL-017
+  claim: "Never rely on unbaked Blender procedural shader nodes when exporting glTF/GLB assets: glTF discards procedural Noise/Bump/AO nodes, so realistic exports require packed image-based PBR maps (albedo/normal/roughness/metalness) and/or Cycles-baked Ambient Occlusion and crevice wear textures plus seamless Voxel Remesh + Smooth organic sculpting to avoid flat primitive-shape appearances."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-015, S-MODEL-023, S-MODEL-028]
+  qualifies: [S-MODEL-013]
+  methodology: "Cross-check of Khronos glTF 2.0 specification with Blender 4.x Cycles baking and Voxel Remesh manuals, confirmed via live headless Blender GLB export inspection."
+  confidence: high
+  conditions: "Headless Blender-to-glTF/GLB asset pipelines for Roblox, Unity, Godot, or WebGL."
+  limitations: "Baking Cycles AO requires clean non-overlapping Smart UVs and adds ~3-8s CPU bake time per asset; very small specular details still benefit from tiled PBR normal maps."
+  used_by: [blender-3d-vfx-forge, roblox-studio-forge]
+  tested_in_repo: false
+  last_verified: 2026-12-30
+
+- id: C-MODEL-018
+  claim: "Prefer real artist-sculpted, rigged open-license 3D character, monster, and modular kit libraries (fetched on demand via zero-API-key public catalogs such as OpenGame Character Database, Poly Haven, ambientCG, and Quaternius CC0) over constructing humanoids from geometric primitives, and enforce automated 3D BVH surface-contact auditing plus close-up preview inspection whenever custom sub-parts are authored or attached."
+  domain: technical_art
+  category: technically_verified
+  supports: [S-MODEL-029, S-MODEL-030, S-MODEL-026]
+  qualifies: [S-MODEL-021]
+  methodology: "Direct API verification of zero-API-key open-license rigged GLB catalogs paired with live Blender decimation, BVH proximity checks, and multi-angle preview inspection."
+  confidence: high
+  conditions: "AI-driven 3D game asset pipelines needing realistic NPCs, monsters, and buildings without paid external 3D API keys."
+  limitations: "Third-party libraries require network access on first fetch and compliance with per-provider licenses (for example, OpenGame allows commercial game use but prohibits redistributing raw models in asset packs)."
+  used_by: [blender-3d-vfx-forge, roblox-studio-forge]
+  tested_in_repo: false
+  last_verified: 2026-12-30

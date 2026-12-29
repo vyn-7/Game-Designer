@@ -45,10 +45,11 @@ def mcp_config_snippet() -> dict:
 
 def agent_rules_snippet() -> str:
     return (
-        "## Game Designer Forge (Zero-API-Key 3D, CC0, Blender VFX & Roblox Rules)\n"
-        "- For any 3D prop, environment, PBR material, VFX flipbook, or Roblox Studio task, prefer the `game-designer-forge` MCP tools (`forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`) or `uv run python gds.py ...`.\n"
-        "- Never stack raw primitive boxes or `Enum.Material.Plastic` `Part`s: pull real CC0 PBR/models via `forge_cc0`, or write modular `forge_bpy` scripts via `forge_blender(action='run_script')`.\n"
-        "- Visually critique EVERY inline 2-angle 3D beauty render and VFX bloom preview returned by MCP; fix floating parts, inverted normals, or blocky silhouettes before handoff.\n"
+        "## Game Designer Forge (Zero-API-Key Rigged 3D Characters, CC0, Blender PBR/AO, VFX & Roblox Rules)\n"
+        "- For any 3D NPC, monster, prop, map, PBR texture, 2D sprite sheet, VFX flipbook, or Roblox Studio task, prefer the 6 `game-designer-forge` MCP tools (`forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`) or `uv run python gds.py ...`.\n"
+        "- For realistic/AAA NPCs, knights, bosses & monsters, pull real Mixamo-rigged OpenGame characters (`forge_cc0(action='search_characters'|'fetch_character')`) and Quaternius/Poly Haven/ambientCG CC0 assets BEFORE scripting from scratch.\n"
+        "- For custom Blender `forge_bpy` builds, ALWAYS use real glTF-packable PBR textures (`forge.pbr_mat(...)`), fuse organic monsters with `forge.weld_organic(...)`, bake Cycles AO (`forge.bake_ao_vertex_dirt()`), and require `geometry_audit.floating_parts == []`.\n"
+        "- Visually critique EVERY inline 3-panel close-up 3D beauty render (`Hero | Head & Seam Close-Up | Reverse`) and VFX preview; fix misaligned hats, floating armor/limbs, or flat surfaces before handoff.\n"
         "- For Roblox projects, pass `forge_audit` with 0 errors and keep every exported `.glb` under 10,000 triangles (`roblox_10k_ok: true`).\n"
     )
 

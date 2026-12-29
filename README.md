@@ -8,9 +8,9 @@
 ![Zero API Keys](https://img.shields.io/badge/API%20Keys-ZERO%20Required-10B981.svg)
 ![14 Game Styles](https://img.shields.io/badge/Game%20Styles-14%20Cohesive%20Profiles-F59E0B.svg)
 ![Roblox Studio & Rojo 7.7.1+](https://img.shields.io/badge/Roblox-Rojo%207.7.1%2B%20%7C%20Luau%20--!strict-00A2FF.svg)
-![Blender 4.5 + CC0 Libraries + Multimodal MCP](https://img.shields.io/badge/Pipeline-Poly%20Haven%20%7C%20ambientCG%20%7C%20Blender%20forge__bpy%20%7C%20Multimodal%20MCP-6E56CF.svg)
+![Blender 4.5 + Rigged OpenGame/CC0 Libraries + Multimodal MCP](https://img.shields.io/badge/Pipeline-OpenGame%202375%20%7C%20Quaternius%201545%20%7C%20Poly%20Haven%20%7C%20Blender%20PBR%2FAO%20%7C%20MCP-6E56CF.svg)
 
-**Zero external API keys — your own AI agent drives the entire 3D, 2D sprite, VFX & Roblox studio.** A **programmable Blender 4.5 `forge_bpy` engine for Monsters, NPCs, Objects & Modular Maps across 14 game styles (Realism, Pixel/Voxel, Anime, Cartoon, Dark Fantasy, Mecha Sci-Fi, PSX Horror, HD-2D & more), Dead-Cells-style 3D-to-2D sprite + normal-map sheet renderer, real CC0 studio libraries (Poly Haven + ambientCG), 9 Blender optical-bloom & pixel VFX presets × 10 palettes, role-tiered LOD performance budgets, 6-tool multimodal MCP server, `--!strict` Roblox Luau/Rojo kits, and 17 evidence-backed AI game design skills**.
+**Zero external API keys — your own AI agent drives the entire realistic 3D, rigged character, 2D sprite, VFX & Roblox studio.** Integrates **2,375 artist-sculpted Mixamo-rigged 3D NPCs/knights/monsters + 168 animations (OpenGame Character DB)**, **1,545 CC0 modular `.glb` buildings/dungeons/props (Quaternius)**, **Poly Haven & ambientCG (2,800+ PBR scans, 522+ props)**, a **realistic Blender 4.5 `forge_bpy` engine (32 glTF-packable PBR materials, Voxel-Remesh organic sculpting, headless Cycles CPU Ambient Occlusion, automated 3D BVH floating-part auditing, 3-panel Head/Seam Close-Up previews, one-line `apply_style`, and automatic `LOD1`)**, **Dead-Cells-style 3D-to-2D sprite + normal-map sheets**, **9 Blender optical-bloom & pixel VFX presets × 10 palettes**, **6-tool multimodal MCP**, **`--!strict` Roblox Luau/Rojo kits**, and **17 evidence-backed skills**.
 
 </div>
 
@@ -22,9 +22,9 @@ Built directly on 2024–2026 empirical 3D-agent, technical-art, and engine docu
 
 | Layer | What it gives your AI agent | Credentials |
 | --- | --- | --- |
-| **1. Real CC0 Studio Libraries** (`forge_cc0`) | **Poly Haven** (878+ scanned PBR packs, 522+ artist-sculpted 3D models) & **ambientCG** (2,000+ studio PBR materials), auto-decimated `<=9,500` tris, curated across **14 styles** with `--stylize anime\|painterly\|horror\|pixel` | **Free, CC0 public domain, zero API keys** |
-| **2. Monsters, NPCs, Objects & Modular Maps in ANY Style** (`forge_blender` + `forge_bpy`) | Silhouette-first anatomy (`sculpt_torso`, `articulated_limb`, `sculpt_head`, `horn_pair`, `wing_pair`, `tail`, `cape`, `skin_skeleton`), grid-snapped maps (`arched_wall`, `modular_stairs`, `gable_roof`, `fortress_tower`, `terrain_patch`), **12 studio cookbook recipes**, one-line **`forge.apply_style(...)`** (Voxel `REMESH BLOCKS`, Anime/Cartoon inverted-hull outlines, Low-Poly faceting, PSX vertex grid), automatic **`*_lod1.glb`** & **`perf_grade` (`A`/`B`/`C`)**, plus inline 2-angle AgX EEVEE beauty renders | **Free, local Blender 4.x** |
-| **3. 3D-to-2D Pixel / Cel / Isometric Sprites + Normal Maps** (`render_sprite`) | Renders ANY 3D monster, NPC, prop, or CC0 model into crisp 4- or 8-direction `pixel_art` (nearest-neighbor + 1px ink outline), `cel_hd`, or `isometric_rpg` 2D sprite sheets + synchronized camera-space normal-map sheets (`*_normal.png`) for real-time 2D lighting | **Free, local Blender 4.x** |
+| **1. Real Rigged Characters & CC0 Libraries** (`forge_cc0`) | **OpenGame Character DB** (`2,375` artist-sculpted, 52-joint Mixamo-rigged NPCs/knights/monsters/bosses + `168` animations across 15 styles), **Quaternius CC0** (`1,545` modular `.glb` buildings, dungeons, sci-fi & props), **Poly Haven** (`878+` scanned PBR, `522+` props) & **ambientCG** (`2,000+` PBR) — UV-preserving decimation `<=9,500` tris + 3-panel close-up previews | **Free, zero API keys** (fetched on demand; never redistributed in repo) |
+| **2. Realistic Bespoke Monsters, NPCs, Objects & Maps** (`forge_blender` + `forge_bpy`) | Real glTF-packable PNG PBR (`forge.pbr_mat`, **32** presets), **Voxel-Remesh organic sculpting** (`forge.weld_organic`), **headless Cycles CPU Ambient Occlusion** (`forge.bake_ao_vertex_dirt`), **automated 3D BVH floating-part auditing** (`forge.audit_geometry`), curved beveled **`kite_shield`**, **12 Grade-A recipes**, one-line **`forge.apply_style(...)`** (Voxel, Anime/Cartoon ink, Low-Poly, PSX), automatic **`*_lod1.glb`**, and **3-panel Hero + Head/Seam Close-Up + Reverse** AgX renders | **Free, local Blender 4.x** |
+| **3. 3D-to-2D Pixel / Cel / Isometric Sprites + Normal Maps** (`render_sprite`) | Renders ANY rigged OpenGame character or custom `.glb` into rotating 4- or 8-direction `pixel_art` (nearest-neighbor + 1px ink outline), `cel_hd`, or `isometric_rpg` 2D sprite sheets + synchronized camera-space normal-map sheets (`*_normal.png`) for real-time 2D lighting | **Free, local Blender 4.x** |
 | **4. Real Blender 3D Shader, Optical Bloom & Pixel VFX** (`forge_vfx`) | **9 Blender EEVEE Next VFX presets** (`fire_burst_4x4`, `energy_explosion_4x4`, `vortex_portal_4x4`, `pixel_explosion_4x4`, `lightning_strike_4x4`, `smoke_impact_4x4`, `anime_slash`, `magic_circle`, `ground_crack_decal`) × **10 palettes** + dark-staged inspection previews | **Free, local Blender 4.x** |
 | **5. Multimodal 6-Tool MCP + `--!strict` Roblox Kits & Auditor** | **6 workflow tools** (`forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`), `InitializeResult.instructions`, 4 Resources, 3 Prompts, **inline base64 PNG `ImageContent`**, **18 `LightingRig` moods**, **14 `StyleKit` profiles**, **10 `VfxKit` palettes**, and deterministic Studio audits | **Local stdio MCP, zero API keys** |
 
@@ -44,17 +44,21 @@ uv run python gds.py doctor
 uv run python gds.py list-styles
 ```
 
-### 2. Build 3D Monsters, NPCs, Objects & Modular Maps in ANY Style (+ Auto LOD1)
+### 2. Pull Real Mixamo-Rigged 3D Characters, Modular CC0 Kits & Author Realistic PBR/Cycles-AO Models
 
 ```bash
-# Browse all 12 built-in cookbook recipes by category (monster | npc | object | map)
-uv run python gds.py recipe list --category monster
-uv run python gds.py recipe list --category npc
-uv run python gds.py recipe list --category map
+# Search & download real artist-sculpted, 52-joint Mixamo-rigged NPCs, Knights & Bosses (2,375 models, zero API keys!)
+uv run python gds.py search-characters "knight" --style Painterly
+uv run python gds.py fetch-character istra-bastion-of-tideland -o ./assets/npcs --max-tris 9500
+uv run python gds.py fetch-character oni-warlord-kurogane-tusk -o ./assets/monsters --max-tris 9500
+uv run python gds.py list-animations "sword"
 
-# Build Monsters, NPCs & Modular Maps -> Roblox-ready .glb + 30%-tri LOD1 + 2-angle AgX beauty preview!
+# Search & download real Quaternius CC0 modular medieval/dungeon/sci-fi buildings & props (1,545 .glb models!)
+uv run python gds.py search-quaternius "tower house"
+uv run python gds.py fetch-quaternius real_time_strategy_pack/TowerHouse_FirstAge.glb -o ./assets/maps
+
+# Build realistic bespoke PBR + Cycles-AO + BVH-audited Monsters, NPCs & Maps -> .glb + LOD1 + 3-panel Close-Up!
 uv run python gds.py blender-exec --recipe abyss_demon_boss -o ./assets/monsters --name abyss_demon --export-lod
-uv run python gds.py blender-exec --recipe voxel_slime_drake -o ./assets/monsters --name voxel_drake
 uv run python gds.py blender-exec --recipe paladin_knight_npc -o ./assets/npcs --name paladin_knight --export-lod
 uv run python gds.py blender-exec --recipe shrine_merchant_npc -o ./assets/npcs --name shrine_merchant
 uv run python gds.py blender-exec --recipe fortress_gatehouse_map -o ./assets/maps --name fortress_gatehouse
@@ -160,7 +164,7 @@ Pairs cleanly alongside **Roblox Studio's built-in Studio MCP server** (`execute
 
 ### 3. Host discovery notes
 
-Every skill description stays under 250 characters with a complete first sentence within 60 characters (`3,748 / 4,000` chars combined across all 17 skills):
+Every skill description stays under 250 characters with a complete first sentence within 60 characters (`3,726 / 4,000` chars combined across all 17 skills):
 - **Codex CLI (>= 0.176.0):** Set `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml`.
 - **Hermes Agent:** First sentences fit the default 60-char `skills.index_desc_limit`; raise it for full triggers.
 - **Claude Code:** Run `/doctor`, `/skill-doctor`, or `/context` if skill listing budgets prune entries.
@@ -187,12 +191,12 @@ Start with [blender-3d-vfx-forge](skills/blender-3d-vfx-forge/SKILL.md) for cust
 
 ## Repository Layout
 
-1. `gds.py` & `toolkit/` — Zero-API-key CLI & studio runtime (`cc0_library.py`, `forge_bpy.py`, `blender_forge.py`, `sprite_forge.py`, `blender_vfx.py`, `recipes.py`, `style_profiles.py`, `roblox_scaffold.py`, `roblox_auditor.py`, offline fallbacks `vfx_generator.py` / `pbr_generator.py` / `mesh_generator.py`).
+1. `gds.py` & `toolkit/` — Zero-API-key CLI & studio runtime (`character_library.py`, `cc0_library.py`, `forge_bpy.py`, `blender_forge.py`, `sprite_forge.py`, `blender_vfx.py`, `recipes.py`, `style_profiles.py`, `roblox_scaffold.py`, `roblox_auditor.py`, `pbr_generator.py` 32 PBR packs, `vfx_generator.py`, `mesh_generator.py`).
 2. `kits/roblox/` — Production `--!strict` Luau & Rojo 7.7.1+ kits (`LightingRig` 18 moods, `VfxKit` 10 palettes, `StyleKit` 14 styles, `PbrBinder`, `CameraFeel`, `StudioInspect`).
 3. `mcp/roblox_forge_mcp.py` — Zero-dependency 6-tool multimodal stdio MCP server (`instructions`, `Resources`, `Prompts`, inline `ImageContent`).
 4. `skills/` — 17 compact runtime skills (`roblox-studio-forge`, `blender-3d-vfx-forge`, `game-design-router`, and 14 specialists) with `references/*.md` and `references/evidence-notes.md`.
 5. `router/catalog.yaml` & `tools/select_skills.py` — Deterministic task-to-skill selector.
-6. `research/`, `bench/`, `eval/`, `docs/` — 404 sources, 344 claims, 124 benchmark cases, [DECISIONS.md](docs/DECISIONS.md), [LIMITATIONS.md](docs/LIMITATIONS.md), [RESULTS.md](docs/RESULTS.md).
+6. `research/`, `bench/`, `eval/`, `docs/` — 407 sources, 346 claims, 124 benchmark cases, [DECISIONS.md](docs/DECISIONS.md), [LIMITATIONS.md](docs/LIMITATIONS.md), [RESULTS.md](docs/RESULTS.md).
 
 ## Status, Checks & License
 

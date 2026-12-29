@@ -294,3 +294,38 @@
   read_depth: partial
   accessed: 2026-12-30
   notes: "Documents GPU/CPU draw-call reduction via MeshContent/material instancing, RenderFidelity LOD modes, and minimizing unique material slots across scenes."
+
+- id: S-MODEL-028
+  title: "Render Baking"
+  authors: ["Blender Foundation"]
+  year: n.d.
+  venue: "Blender 4.x Reference Manual (Cycles)"
+  url: https://docs.blender.org/manual/en/latest/render/cycles/baking.html
+  evidence_type: official_docs
+  read_depth: partial
+  accessed: 2026-12-30
+  notes: "Documents headless Cycles CPU texture baking (Ambient Occlusion, Diffuse, Roughness, Normal) to capture procedural wear and crevice occlusion into image maps that survive glTF/GLB export."
+
+- id: S-MODEL-029
+  title: "OpenGame Game Character Database"
+  authors: ["OpenGame Contributors"]
+  year: 2026
+  venue: "Public rigged 3D character & animation REST API"
+  url: https://characters.opengame.io/
+  evidence_type: open_source
+  version: "catalogue-v1"
+  read_depth: partial
+  accessed: 2026-12-30
+  notes: "Zero-API-key catalog of 2,375 rigged humanoid/monster GLB characters across 15 art styles and 168 Mixamo animations, free for commercial games without redistribution."
+
+- id: S-MODEL-030
+  title: "Quaternius CC0 3D Asset Showcase"
+  authors: ["Quaternius", "trebeljahr"]
+  year: 2026
+  venue: "Public CC0 GLB repository"
+  url: https://github.com/trebeljahr/quaternius-showcase
+  evidence_type: open_source
+  version: "main"
+  read_depth: partial
+  accessed: 2026-12-30
+  notes: "Indexes 1,545 individual CC0-licensed Quaternius GLB 3D models (modular dungeons, medieval buildings, sci-fi corridors, cyberpunk props, weapons, animals, nature) for direct download."

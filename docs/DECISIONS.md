@@ -709,3 +709,55 @@ remain hypotheses pending comparative artifact and player evidence.
   2D sprite sheets, and all 9 VFX presets.
 - Revisit: Benchmark client GPU frame times and instanced draw-call batching for modular map
   chunks and inverted-hull cel characters inside live Roblox Studio and Unity/Godot scenes.
+
+## D-033 · Genuine 3D realism, zero-API-key rigged character & CC0 modular libraries, Cycles CPU AO & BVH contact auditing
+
+- Date: 2026-12-30
+- Status: experimental
+- Decision: Upgrade the zero-API-key Forge pipeline from smooth procedural prototypes to genuine
+  tactile realism, real artist-sculpted rigged characters, and automated geometric accuracy
+  (`S-MODEL-028..030`, `C-MODEL-017..018`):
+  1. **Zero-API-Key Rigged Character & Modular CC0 Libraries (`toolkit/character_library.py`):**
+     Integrate **OpenGame Character Database** (`2,375` artist-sculpted, 52-joint Mixamo-rigged
+     3D NPCs, knights, bosses & monsters across 15 art styles + `168` Mixamo animations) and
+     **Quaternius CC0 Showcase** (`1,545` CC0 `.glb` modular buildings, dungeons, sci-fi & props)
+     alongside Poly Haven & ambientCG — fetched on demand into local cache (never redistributed
+     in this repo), decimated with UV-seam preservation under Roblox's `<= 10,000`-tri cap, and
+     wired inside the existing `forge_cc0` MCP tool (preserving **strictly 6 consolidated MCP
+     tools**) and `gds.py` (`search-characters`, `fetch-character`, `list-animations`,
+     `search-quaternius`, `fetch-quaternius`).
+  2. **glTF-Packable Image PBR, Voxel-Remesh Organic Sculpting & Cycles CPU AO
+     (`toolkit/forge_bpy.py`, `toolkit/pbr_generator.py`, `toolkit/recipes.py`):**
+     - Expand `pbr_generator.py` from 25 -> **32** presets (`forged_damascus_steel`,
+       `woven_crimson_cloth`, `worn_brown_leather`, `obsidian_dragon_scales`, `carved_bone_horn`,
+       `woven_bamboo_straw`, `glazed_pagoda_tile`).
+     - Add `forge.pbr_mat()` (auto-generating/caching real 512px albedo/normal/roughness/metalness
+       PNGs via host Python so glTF `.glb` export retains 100% of PBR surface depth instead of
+       dropping Blender procedural nodes), `forge.weld_organic()` (`VOXEL` Remesh + `SMOOTH` +
+       organic `DISPLACE` + `DECIMATE` + Smart UVs fusing creature flesh into one continuous
+       sculpted mesh), `forge.bake_ao_vertex_dirt()` (headless Cycles CPU AO remapped cleanly into
+       glTF `COLOR_0` vertex colors), and `forge.kite_shield()` (curved beveled heraldic shield).
+     - Rebuild realistic recipes (`abyss_demon_boss`, `crystal_golem_monster`,
+       `paladin_knight_npc`, `shrine_merchant_npc`, `cyber_mecha_trooper_npc`, `katana_blade`,
+       `treasure_chest`, `cyberpunk_turret`, `fortress_gatehouse_map`, `pagoda_shrine_map`) with
+       real PBR textures, baked Cycles AO, and local-origin hat/equipment seating (fixing the
+       tilted/floating Kasa hat bug caused by rotating an origin-at-Z=0 lathe).
+  3. **Automated 3D BVH Contact Double-Checker & 3-Panel Close-Up Sheets (`forge.audit_geometry`,
+     `blender_forge.render_mesh_preview`, `sprite_forge.py`):**
+     - Run exact world-space `BVHTree` overlap + bidirectional surface proximity auditing inside
+       `finish_and_export()` before LOD1 decimation, flagging any disconnected part (`floating_parts`)
+       or untextured plastic material (`untextured_materials`).
+     - Add 3-panel `closeup=True` previews (`1536×512`: `Hero 3/4 | Detail / Head & Seam Close-Up
+       | Reverse 3/4`) automatically enabled for `npc` and `monster` roles, and fix `sprite_forge.py`
+       so rigged `ARMATURE` + `EMPTY` hierarchies rotate cleanly across all 4/8 directions.
+- Reason: User critique of v0.6.0 confirmed that while pixel-art sprite sheets worked well,
+  procedural 3D NPCs/monsters still looked like smooth shapes put together (because glTF dropped
+  unbaked Blender procedural bump/noise) and had a misaligned floating Kasa hat on
+  `shrine_merchant_npc`. Combining real artist-sculpted rigged catalogs, glTF-packable PBR +
+  Voxel-Remesh + Cycles CPU AO, and automated BVH contact + close-up seam auditing addresses
+  every failure mode directly without requiring external API keys.
+- Consequences: Corpus totals rise to 407 sources and 346 claims; catalog bumped to v20; all
+  rebuilt recipes pass `grade: "A"` with `floating_parts: []` and `untextured_materials: []`,
+  visually verified up close across Pass 1 and Pass 2 renders.
+- Revisit: Evaluate rigged animation retargeting into Roblox `Motor6D` / `SkinnedMesh` rigs and
+  Unity `Humanoid` avatars in a live game engine session.

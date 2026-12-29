@@ -18,6 +18,7 @@ from toolkit import (
     blender_forge,
     blender_vfx,
     cc0_library,
+    character_library,
     cli,
     mesh_generator,
     pbr_generator,
@@ -62,9 +63,9 @@ def test_all_14_style_profiles_resolve_valid_moods_palettes_pbr_meshes_recipes_a
         assert name in cc0_library.STYLE_CC0_CURATION
 
 
-def test_all_25_pbr_presets_generate_valid_nonflat_maps(tmp_path: Path):
+def test_all_32_pbr_presets_generate_valid_nonflat_maps(tmp_path: Path):
     presets = sorted(pbr_generator.PBR_PRESETS)
-    assert len(presets) == 25
+    assert len(presets) == 32
 
     for preset in presets:
         pack_dir = tmp_path / "pbr" / preset
@@ -187,28 +188,60 @@ def test_blender_forge_monsters_styles_lod_sprites_vfx_and_error_recovery(tmp_pa
         assert res["ok"] is False
         return
 
-    # 1. Execute Monster recipe with role='monster', automatic LOD1 export & perf grading!
-    rec = recipes.get_recipe("crystal_golem_monster")
+    # 1. Execute realistic NPC recipe with pbr_mat + Cycles AO + BVH audit + 3-panel close-up + LOD1!
+    rec = recipes.get_recipe("shrine_merchant_npc")
     r1 = blender_forge.run_custom_blender_script(
-        rec["code"], tmp_path / "monster", asset_name="golem", role="monster", export_lod=True, make_preview=True,
+        rec["code"], tmp_path / "npc", asset_name="merchant", role="npc", export_lod=True, make_preview=True,
     )
     assert r1["ok"] is True, r1
     assert r1["roblox_10k_ok"] is True
-    assert r1["perf_grade"] in ("A", "B")
+    assert r1["perf_grade"] == "A", r1
+    assert r1["geometry_audit"]["geometry_ok"] is True
+    assert r1["geometry_audit"]["floating_parts"] == []
+    assert r1["geometry_audit"]["untextured_materials"] == []
     assert r1["lod1_triangles"] is not None and r1["lod1_triangles"] < r1["triangles"]
-    assert (tmp_path / "monster" / "golem_lod1.glb").is_file()
-    assert Path(r1["preview"]).is_file() and Image.open(r1["preview"]).size == (1024, 512)
+    assert (tmp_path / "npc" / "merchant_lod1.glb").is_file()
+    # Role 'npc' renders a 3-panel Hero + Head/Seam Close-Up + Reverse studio sheet (1536x512)!
+    assert Path(r1["preview"]).is_file() and Image.open(r1["preview"]).size == (1536, 512)
+
+    # 1b. Automated BVH audit MUST catch a deliberately floating hat!
+    r_float = blender_forge.run_custom_blender_script(
+        """
+m = forge.pbr_mat('M', 'aged_timber', size=64)
+forge.bevel_box('Head', loc=(0, 0, 1.0), size=(0.4, 0.4, 0.4), material=m)
+forge.bevel_box('FloatingHat', loc=(0, 0, 1.85), size=(0.6, 0.6, 0.1), material=m)
+""",
+        tmp_path / "float_test", asset_name="floating", role="prop", make_preview=False,
+    )
+    assert r_float["ok"] is True
+    assert r_float["geometry_audit"]["geometry_ok"] is False
+    assert any(fp["object"] == "FloatingHat" and fp["gap_m"] > 0.35 for fp in r_float["geometry_audit"]["floating_parts"])
+
+    # 1c. Organic Voxel-Remesh welding (`weld_organic`) fuses separate volumes cleanly into 1 mesh
+    r_weld = blender_forge.run_custom_blender_script(
+        """
+m = forge.pbr_mat('Scales', 'obsidian_dragon_scales', size=64)
+parts = [
+    forge.sculpt_torso('T', loc=(0, 0, 1.0), width=0.6, depth=0.4, height=0.6),
+    *forge.articulated_limb('A', (0.25, 0, 1.15), (0.55, 0, 0.85), (0.60, -0.2, 0.55), 0.12, 0.10, 0.08, joint_ball=False),
+]
+forge.weld_organic(parts, name='WeldedCreature', voxel_size=0.04, smooth_iters=3, target_tris=1200, material=m)
+""",
+        tmp_path / "weld_test", asset_name="welded", role="monster", make_preview=False,
+    )
+    assert r_weld["ok"] is True and r_weld["geometry_audit"]["checked_objects"] == 1
+    assert r_weld["geometry_audit"]["untextured_materials"] == []
 
     # 2. Cross-style transform + iterative overwrite in same directory
     r2 = blender_forge.run_custom_blender_script(
         "forge.sculpt_torso('T', loc=(0,0,1), material=forge.mat('M', (0.4,0.6,0.9)))",
-        tmp_path / "monster", asset_name="golem", role="prop", style="voxel_craft", make_preview=False,
+        tmp_path / "npc", asset_name="merchant", role="prop", style="voxel_craft", make_preview=False,
     )
     assert r2["ok"] is True, r2
 
     # 3. 3D-to-2D Dead-Cells style Pixel Art Sprite Sheet + Synchronized Camera-Space Normal Map Sheet!
     sp = sprite_forge.render_sprite_sheet(
-        tmp_path / "monster" / "golem.glb", tmp_path / "sprites",
+        tmp_path / "npc" / "merchant.glb", tmp_path / "sprites",
         mode="pixel_art", cell_size=32, directions=4, export_normal_sheet=True,
     )
     assert sp["ok"] is True, sp
@@ -320,17 +353,20 @@ def test_cli_gds_doctor_recipes_and_installer_rules():
         capture_output=True, text=True, check=True,
     )
     info = json.loads(proc.stdout)
-    assert info["toolkit_version"] == "0.6.0"
+    assert info["toolkit_version"] == "0.7.0"
     assert info["zero_api_keys_required"] is True
     assert len(info["styles"]) == 14
     assert len(info["lighting_moods"]) == 18
     assert len(info["vfx_palettes"]) == 10
-    assert len(info["pbr_presets"]) == 25
+    assert len(info["pbr_presets"]) == 32
     assert len(info["mesh_presets"]) == 22
     assert len(info["blender_sculpt_presets"]) == 12
     assert len(info["blender_vfx_presets"]) == 9
     assert len(info["sprite_modes"]) == 3
     assert len(info["recipes"]) == 12
+    assert "opengame_characters" in info["capabilities"]["cc0_and_rigged_libraries"]
+    assert "quaternius_cc0" in info["capabilities"]["cc0_and_rigged_libraries"]
+    assert "dark_fantasy" in character_library.STYLE_CHARACTER_RECOMMENDATIONS
 
     proc_rec = subprocess.run(
         [sys.executable, str(ROOT / "gds.py"), "recipe", "list", "--category", "monster"],
@@ -343,10 +379,10 @@ def test_cli_gds_doctor_recipes_and_installer_rules():
         [sys.executable, str(ROOT / "tools/install_skills.py"), "--print-rules"],
         capture_output=True, text=True, check=True,
     )
-    assert "game-designer-forge" in proc_rules.stdout and "forge_blender" in proc_rules.stdout
+    assert "game-designer-forge" in proc_rules.stdout and "pbr_mat" in proc_rules.stdout
 
 
-def test_mcp_server_v06_6_tools_instructions_resources_prompts_and_inline_image(tmp_path: Path):
+def test_mcp_server_v07_6_tools_instructions_resources_prompts_and_inline_image(tmp_path: Path):
     req_lines = [
         json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}}),
         json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
@@ -376,20 +412,22 @@ def test_mcp_server_v06_6_tools_instructions_resources_prompts_and_inline_image(
     assert len(responses) == 8
 
     init_res = responses[0]["result"]
-    assert init_res["serverInfo"]["version"] == "0.6.0"
-    assert "14 styles" in init_res["instructions"] and "render_sprite" in init_res["instructions"]
+    assert init_res["serverInfo"]["version"] == "0.7.0"
+    assert "search_characters" in init_res["instructions"] and "pbr_mat" in init_res["instructions"]
     assert {"tools", "resources", "prompts"} <= set(init_res["capabilities"])
 
     tool_names = [t["name"] for t in responses[1]["result"]["tools"]]
     assert set(tool_names) == {"forge_cc0", "forge_blender", "forge_vfx", "forge_project", "forge_audit", "forge_recipe"}
     assert len(tool_names) == 6
+    cc0_tool = next(t for t in responses[1]["result"]["tools"] if t["name"] == "forge_cc0")
+    assert {"search_characters", "fetch_character", "search_quaternius", "fetch_quaternius"} <= set(cc0_tool["inputSchema"]["properties"]["action"]["enum"])
     blender_tool = next(t for t in responses[1]["result"]["tools"] if t["name"] == "forge_blender")
     assert "render_sprite" in blender_tool["inputSchema"]["properties"]["action"]["enum"]
 
     res_uris = {r["uri"] for r in responses[2]["result"]["resources"]}
     assert res_uris == {"forge://api/forge_bpy", "forge://styles/catalog", "forge://recipes/list", "forge://kits/studio-inspect"}
     api_text = responses[3]["result"]["contents"][0]["text"]
-    assert "forge.sculpt_torso" in api_text and "forge.apply_style" in api_text and "forge.fortress_tower" in api_text
+    assert "forge.pbr_mat" in api_text and "forge.weld_organic" in api_text and "forge.bake_ao_vertex_dirt" in api_text and "forge.audit_geometry" in api_text
 
     prompt_names = {p["name"] for p in responses[4]["result"]["prompts"]}
     assert prompt_names == {"forge_hero_asset", "forge_vfx_suite", "forge_roblox_scene"}

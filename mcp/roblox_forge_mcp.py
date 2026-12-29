@@ -51,7 +51,15 @@ from toolkit.cc0_library import (
     search_ambientcg,
     search_polyhaven,
 )
+from toolkit.character_library import (
+    fetch_character,
+    fetch_quaternius_model,
+    list_character_animations,
+    search_characters,
+    search_quaternius,
+)
 from toolkit.cli import LIGHTING_MOODS
+from toolkit.pbr_generator import PBR_PRESETS
 from toolkit.recipes import get_recipe, list_recipes
 from toolkit.roblox_auditor import run_roblox_audit
 from toolkit.roblox_scaffold import ROBLOX_KIT_DIR, init_roblox_project
@@ -59,71 +67,78 @@ from toolkit.sprite_forge import SPRITE_MODES, render_sprite_sheet
 from toolkit.style_profiles import STYLE_PROFILES
 from toolkit.vfx_generator import VFX_PALETTES, generate_vfx_pack
 
-SERVER_INFO = {"name": "game-designer-forge", "version": "0.6.0"}
+SERVER_INFO = {"name": "game-designer-forge", "version": "0.7.0"}
 PROTOCOL_VERSION = "2024-11-05"
 
 SERVER_INSTRUCTIONS = (
-    "Zero-API-key 3D Monster, NPC, Object, Modular Map, 2D Sprite, Blender VFX & Roblox Studio Forge (14 styles). Use this 5-step loop:\n"
-    "1. REAL CC0 FIRST: Call `forge_cc0` (search/fetch_pbr/fetch_model/fetch_style) to pull real Poly Haven/ambientCG PBR scans & sculpted 3D props.\n"
-    "2. MONSTERS, NPCS, OBJECTS & MAPS IN ANY STYLE: Read `forge://api/forge_bpy` or call `forge_recipe(action='list', category='monster|npc|object|map')`, then run modular Python via `forge_blender(action='run_script', style=..., role='prop|npc|monster|map_chunk', export_lod=True)`. Use `forge.apply_style(...)` for voxel/pixel-3D, anime/cartoon outlines, low-poly, or PSX.\n"
-    "3. 3D-TO-2D SPRITES & VISUAL SELF-CRITIQUE: Every render returns an inline PNG preview. Critique silhouette, joints, grounding, normals & `perf_grade` and refine at least once. Call `forge_blender(action='render_sprite')` to turn any 3D model into a 4/8-direction pixel-art, cel-HD, or isometric 2D sprite sheet (+ normal map sheet).\n"
-    "4. REAL 3D SHADER & PIXEL VFX: Call `forge_vfx(action='render_blender_vfx')` across 9 presets (fire, explosion, vortex, pixel_explosion, lightning, smoke_impact, anime_slash, magic_circle, ground_crack_decal) x 10 palettes.\n"
+    "Zero-API-key Realistic 3D Character/Monster/Map/Sprite/VFX & Roblox Studio Forge (14 styles). Use this 5-step loop:\n"
+    "1. REAL RIGGED & CC0 LIBRARIES FIRST: Call `forge_cc0` to pull artist-sculpted, Mixamo-rigged 3D NPCs/monsters (`search_characters`/`fetch_character`, 2,375 models + 168 animations across 15 styles), Quaternius CC0 modular buildings/dungeons/props (`search_quaternius`/`fetch_quaternius`, 1,545 .glb assets), and Poly Haven/ambientCG 2,800+ PBR scans & 522+ props.\n"
+    "2. BESPOKE REALISTIC BLENDER ASSETS: Read `forge://api/forge_bpy` or call `forge_recipe`, then run `forge_blender(action='run_script', role=..., export_lod=True)`. ALWAYS use `forge.pbr_mat(...)` (real glTF-packable PNG PBR, 32 presets) instead of untextured plastic `forge.mat`, fuse organic monsters with `forge.weld_organic(...)`, bake crevices with `forge.bake_ao_vertex_dirt()`, and ensure `geometry_audit.floating_parts == []`!\n"
+    "3. CLOSE-UP 3-PANEL SELF-CRITIQUE & 3D-TO-2D SPRITES: NPCs/monsters return a 3-panel inline PNG (`Hero | Head & Seam Close-Up | Reverse`). Check hat/collar/shield/limb contact, textures & `perf_grade == 'A'`; refine if flawed. Call `forge_blender(action='render_sprite')` to render 4/8-dir pixel-art, cel-HD, or isometric 2D sprite + normal-map sheets from any rigged or custom .glb.\n"
+    "4. REAL 3D SHADER & PIXEL VFX: Call `forge_vfx(action='render_blender_vfx')` across 9 presets x 10 palettes.\n"
     "5. ROBLOX KIT & AUDIT: Scaffold via `forge_project(action='init_roblox')` and pass `forge_audit` with 0 errors."
 )
 
-FORGE_BPY_QUICKREF = """# `forge_bpy` Studio Modeling, Anatomy, Modular Maps & Style Engine (pre-loaded as `forge`)
+FORGE_BPY_QUICKREF = """# `forge_bpy` Studio Modeling, Real PBR, Organic Welding, Cycles AO & BVH Audit Engine (pre-loaded as `forge`)
 
 Available inside `forge_blender(action="run_script", code=...)` alongside `bpy`, `bmesh`, `math`, `mathutils`, `OUT_DIR`, `OUT_GLB`, `OUT_OBJ`:
 
+## Realism, glTF PBR Packing, Organic Welding, Cycles AO & Contact Audit (USE THESE!)
+- `forge.pbr_mat(name, preset, uv_scale=2.0, tint_hex=None, size=512)` — REAL glTF-packable 512px PNG PBR maps (`forged_damascus_steel`, `woven_crimson_cloth`, `worn_brown_leather`, `obsidian_dragon_scales`, `carved_bone_horn`, `woven_bamboo_straw`, `glazed_pagoda_tile`, `stone_masonry`, `aged_timber`, `aged_brass`, `scifi_hex_panel`, `lush_stylized_grass`, `mossy_cobblestone`, `carved_obsidian_rune`, + 18 more!). Never rely on procedural noise-only `forge.mat` for realistic assets (glTF drops procedural nodes!).
+- `forge.mat_from_pbr_dir(name, pbr_dir, uv_scale=1.0)` — wires downloaded Poly Haven / ambientCG `albedo/normal/roughness/metalness` PNGs.
+- `forge.weld_organic(objs, name='SculptedBody', voxel_size=0.032, smooth_iters=6, sculpt_detail=0.014, target_tris=4200, material=None)` — VOXEL Remesh + Smooth + organic Displace + Decimate + Smart UVs fusing separate monster body parts into ONE seamless continuous sculpted mesh!
+- `forge.bake_ao_vertex_dirt(strength=0.45, samples=10)` — headless Cycles CPU Ambient Occlusion baked directly into glTF-compatible `ForgeAO` vertex colors (`COLOR_0`) for grounded crevices under hats, collars, pauldrons, armor seams & roofs!
+- `forge.audit_geometry(max_gap=0.04)` — automated 3D BVH contact checker run inside `finish_and_export()`, catching floating hats/shields/spines (`floating_parts`) and untextured plastic materials (`untextured_materials`).
+
 ## Core & Hard-Surface Helpers
-- `forge.mat(name, color_rgb, roughness=0.55, metallic=0.0, bump_scale=18.0, bump_strength=0.10, emission=None, emission_strength=0.0)`
-- `forge.mat_from_pbr_dir(name, pbr_dir, uv_scale=1.0)` — wires downloaded CC0 `albedo/normal/roughness/metalness` maps.
+- `forge.mat(name, color_rgb, roughness=0.55, metallic=0.0, emission=None, emission_strength=0.0)` — use for glowing emissives (`emission_strength > 0`) or flat cartoon/cel overrides.
 - `forge.bevel_box(name, loc, size, rot_deg=(0,0,0), bevel_w=0.03, segs=2, material=None)`
-- `forge.lathe(name, profile=[(r, z), ...], segs=24, loc=(0,0,0), rot_deg=(0,0,0), cap_ends=True, material=None)` (`cap_ends=False` for hollow bowls/rings!)
-- `forge.sweep_beam(name, span_x, y_width, z_height, arch_lift=0.38, end_flare=0.16, z_base=0.0, material=None)`
-- `forge.tube(name, points, radius=0.08, radii=[...], material=None)`
-- `forge.fluted_column(name, height=3.5, radius=0.52, flutes=16, loc=(0,0,0), material=None)`
-- `forge.sculpt_rock(name, loc, scale, strength=0.32, flatten_bottom=True, material=None)`
-- `forge.crystal_spire(name, loc, rot_deg, radius=0.28, height=2.2, bevel_w=0.02, material=None)`
-- `forge.foliage_frond(name, loc, rot_deg, length=1.5, width=0.5, material=None)`
-- `forge.boolean_cut(target, cutter, operation='DIFFERENCE', delete_cutter=True)`
-- `forge.import_asset(path, loc=(0,0,0), rot_deg=(0,0,0), scale=1.0, name=None)` — kitbash CC0 `.glb`/`.obj` models!
+- `forge.lathe(name, profile=[(r, z), ...], segs=24, loc=(0,0,0), rot_deg=(0,0,0), cap_ends=True, material=None)` (IMPORTANT: define `z` relative to `0` when using `rot_deg`, and place via `loc`, so tilted hats/helmets pivot around their own crown!)
+- `forge.kite_shield(name, loc, width=0.48, height=0.78, thickness=0.05, curve_depth=0.05, rot_deg=(0,0,0), material=None, trim_mat=None)` — curved beveled heater shield with rim & boss.
+- `forge.sweep_beam`, `forge.tube`, `forge.fluted_column`, `forge.sculpt_rock`, `forge.crystal_spire`, `forge.foliage_frond`, `forge.boolean_cut`, `forge.import_asset`
 
 ## Monster, Creature & NPC Anatomy Helpers
-- `forge.sculpt_torso(name, loc, width=0.56, depth=0.32, height=0.68, waist_ratio=0.68, hunch=0.0, chest_crest=0.14, material=None)`
-- `forge.articulated_limb(name, start, mid, end, r_start, r_mid, r_end, joint_ball=True, armor_cuff=False, material=None, accent_mat=None)`
-- `forge.sculpt_head(name, loc, radius=0.19, kind='humanoid'|'helmet'|'hood'|'beast'|'mech', rot_deg=(0,0,0), material=None, accent_mat=None, eye_mat=None)`
-- `forge.horn_pair(name, base_loc, spread=0.16, length=0.65, lift=0.45, sweep_back=0.36, radius=0.065, material=None)`
-- `forge.wing_pair(name, base_loc, span=1.65, height=1.15, sweep_back=0.52, wing_kind='bat'|'mech', bone_mat=None, membrane_mat=None)`
-- `forge.tail(name, points, r_base=0.12, r_tip=0.015, spikes=0, material=None, spike_mat=None)`
-- `forge.cape(name, top_loc, width=0.62, length=1.24, flare=1.50, sweep_back=0.30, wave=0.06, material=None)`
-- `forge.skin_skeleton(name, nodes=[(x,y,z,r),...], edges=[(i,j),...], subsurf=1, displace_strength=0.0, material=None)` — true Blender SKIN modifier!
+- `forge.sculpt_torso`, `forge.articulated_limb(joint_ball=False when welding!)`, `forge.sculpt_head(kind='humanoid'|'helmet'|'hood'|'beast'|'mech')`, `forge.horn_pair`, `forge.wing_pair(wing_kind='bat'|'mech')`, `forge.tail`, `forge.cape`, `forge.skin_skeleton`
 
 ## Modular Map & Architecture Helpers (Grid-Snapped)
-- `forge.arched_wall(name, loc, width=4.0, height=3.6, thickness=0.56, arch_w=1.9, arch_h=2.6, rot_deg=(0,0,0), material=None, trim_mat=None)`
-- `forge.modular_stairs(name, loc, width=2.4, depth=3.0, height=2.0, steps=8, rot_deg=(0,0,0), rails=True, material=None, trim_mat=None)`
-- `forge.gable_roof(name, loc, width=4.6, depth=4.4, ridge_h=1.5, overhang=0.38, eave_curl=0.0, rot_deg=(0,0,0), material=None, trim_mat=None)` (`eave_curl > 0` for swept pagoda!)
-- `forge.fortress_tower(name, loc, radius=1.45, height=5.2, crenels=8, material=None, trim_mat=None)`
-- `forge.terrain_patch(name, size=(12.0,12.0), subdivs=24, height_amp=1.4, plateau_radius=3.2, seed=1, loc=(0,0,0), material=None)`
+- `forge.arched_wall`, `forge.modular_stairs`, `forge.gable_roof(eave_curl>0 for pagoda!)`, `forge.fortress_tower`, `forge.terrain_patch`
 
-## One-Line Style Transform & Performance-Budgeted LOD Export
-- `forge.apply_style('voxel_craft'|'pixel_3d_hd2d'|'anime_action'|'cel_cartoon'|'lowpoly_vibrant'|'retro_psx_horror'|..., outline_thickness=0.018, voxel_depth=5)`
-- `forge.finish_and_export(OUT_GLB, OUT_OBJ, role='prop'|'npc'|'monster'|'map_chunk'|'hero', export_lod=True)` — auto-grounds Z=0, enforces triangle & material-slot budgets, exports optional `*_lod1.glb`, and reports `perf_grade`!
+## Style Transform & Performance-Budgeted LOD Export
+- `forge.apply_style('voxel_craft'|'pixel_3d_hd2d'|'anime_action'|'cel_cartoon'|'lowpoly_vibrant'|'retro_psx_horror', outline_thickness=0.018, voxel_depth=5)`
+- `forge.finish_and_export(OUT_GLB, OUT_OBJ, role='prop'|'npc'|'monster'|'map_chunk'|'hero', export_lod=True)` — runs BVH `geometry_audit`, auto-grounds Z=0, enforces role budgets, exports optional `*_lod1.glb`, and reports `perf_grade`!
 """
 
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "forge_cc0",
-        "description": "Search & download real artist-made CC0 PBR textures (Poly Haven 878+ & ambientCG 2,000+) and sculpted 3D models (Poly Haven 522+, auto-decimated <=9,500 tris) across all 14 styles with optional anime/painterly/horror/pixel stylizer and inline preview.",
+        "description": "Search & download FREE zero-API-key real studio 3D libraries: OpenGame Character DB (2,375 artist-sculpted, Mixamo-rigged NPCs/knights/monsters/bosses + 168 animations across 15 styles), Quaternius CC0 (1,545 modular buildings/dungeons/props), Poly Haven (878+ PBR scans, 522+ props), and ambientCG (2,000+ PBR) — auto-decimated <=9,500 tris with inline 3-panel preview.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["search", "fetch_pbr", "fetch_model", "fetch_style"]},
-                "query": {"type": "string", "description": "For action='search'."},
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "search",
+                        "fetch_pbr",
+                        "fetch_model",
+                        "fetch_style",
+                        "search_characters",
+                        "fetch_character",
+                        "list_animations",
+                        "search_quaternius",
+                        "fetch_quaternius",
+                    ],
+                },
+                "query": {"type": "string", "description": "Search query for search / search_characters / list_animations / search_quaternius."},
                 "type": {"type": "string", "enum": ["textures", "models", "hdris"], "default": "textures"},
                 "provider": {"type": "string", "enum": ["polyhaven", "ambientcg", "all"], "default": "polyhaven"},
-                "asset_id": {"type": "string", "description": "For fetch_pbr or fetch_model."},
+                "asset_id": {"type": "string", "description": "ID for fetch_pbr, fetch_model, fetch_character, or fetch_quaternius."},
                 "style": {"type": "string", "enum": sorted(STYLE_PROFILES), "description": "For action='fetch_style'."},
+                "char_style": {"type": "string", "description": "Optional OpenGame art-style filter (e.g. 'Photoreal', 'Painterly', 'Stylized', 'Anime', 'Creature')."},
+                "role": {"type": "string", "description": "Optional OpenGame role filter (e.g. 'Knight', 'Boss', 'Monster', 'Merchant', 'Guard')."},
+                "genre": {"type": "string", "description": "Optional OpenGame genre filter (e.g. 'Dark fantasy', 'Horror', 'Sci-fi')."},
+                "pack": {"type": "string", "description": "Optional Quaternius pack name filter."},
+                "closeup": {"type": "boolean", "default": True, "description": "Render 3-panel Hero + Head/Seam Close-Up + Reverse sheet for characters."},
                 "out_dir": {"type": "string"},
                 "resolution": {"type": "string", "default": "1k"},
                 "size": {"type": "integer", "default": 1024},
@@ -157,6 +172,7 @@ TOOLS: list[dict[str, Any]] = [
                 "export_normal_sheet": {"type": "boolean", "default": True},
                 "scale": {"type": "number", "default": 1.0},
                 "max_tris": {"type": "integer"},
+                "closeup": {"type": "boolean", "default": False, "description": "For render_preview: render 3-panel Hero + Detail Close-Up + Reverse sheet."},
                 "make_preview": {"type": "boolean", "default": True},
             },
             "required": ["action"],
@@ -354,6 +370,35 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 size=int(args.get("size", 1024)),
             )
             return r, None
+        if act == "search_characters":
+            return search_characters(
+                query=args.get("query", ""),
+                style=args.get("char_style"),
+                role=args.get("role"),
+                genre=args.get("genre"),
+                limit=int(args.get("limit", 12)),
+            ), None
+        if act == "fetch_character":
+            r = fetch_character(
+                args["asset_id"],
+                Path(args["out_dir"]),
+                max_tris=int(args.get("max_tris", 9500)) if args.get("max_tris") is not None else 9500,
+                make_preview=True,
+                closeup=bool(args.get("closeup", True)),
+            )
+            return r, _find_preview_path(r)
+        if act == "list_animations":
+            return list_character_animations(query=args.get("query", ""), limit=int(args.get("limit", 20))), None
+        if act == "search_quaternius":
+            return search_quaternius(query=args.get("query", ""), pack=args.get("pack"), limit=int(args.get("limit", 15))), None
+        if act == "fetch_quaternius":
+            r = fetch_quaternius_model(
+                args["asset_id"],
+                Path(args["out_dir"]),
+                max_tris=int(args.get("max_tris", 9500)),
+                make_preview=True,
+            )
+            return r, _find_preview_path(r)
         raise ValueError(f"Unknown forge_cc0 action: {act}")
 
     if name == "forge_blender":
@@ -393,7 +438,12 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
             out_png = Path(args["out_dir"])
             if out_png.suffix.lower() != ".png":
                 out_png = out_png / f"{Path(args['mesh_path']).stem}_preview.png"
-            r = render_mesh_preview(Path(args["mesh_path"]), out_png, label=args.get("asset_name"))
+            r = render_mesh_preview(
+                Path(args["mesh_path"]),
+                out_png,
+                label=args.get("asset_name"),
+                closeup=bool(args.get("closeup", False)),
+            )
             return r, (out_png if out_png.is_file() else None)
         if act == "render_sprite":
             r = render_sprite_sheet(
@@ -437,10 +487,15 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
         if act == "doctor":
             exe = find_blender()
             return {
-                "toolkit_version": "0.6.0",
+                "toolkit_version": "0.7.0",
                 "zero_api_keys_required": True,
                 "blender_found": exe is not None,
                 "blender_version": blender_version(exe) if exe else None,
+                "character_libraries": {
+                    "opengame": "2,375 artist-sculpted Mixamo-rigged 3D NPCs/monsters + 168 animations (zero API key)",
+                    "quaternius_cc0": "1,545 CC0 .glb modular buildings, dungeons, sci-fi & props (zero API key)",
+                },
+                "pbr_presets_count": len(PBR_PRESETS),
                 "styles": sorted(STYLE_PROFILES),
                 "lighting_moods": list(LIGHTING_MOODS),
                 "vfx_palettes": sorted(VFX_PALETTES),

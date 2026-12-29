@@ -148,28 +148,28 @@ procedural mental models. D-028 retires those browser comparison folders and
 introduces executable Roblox asset generators, `--!strict` Luau kits, an MCP
 server, and a deterministic static + live Studio auditor.
 
-## Roblox-first executable toolkit (D-028, D-029, D-030, D-031, D-032)
+## Roblox-first executable toolkit (D-028, D-029, D-030, D-031, D-032, D-033)
 
-- **Zero-API-Key AI-Driven Asset Pipeline (D-030 / D-031 / D-032):** `toolkit/cc0_library.py` fetches
-  real CC0 studio-scanned PBR materials and artist-sculpted 3D models from Poly Haven and
-  ambientCG across 14 styles (requires internet access on first download; cached locally
-  thereafter). `toolkit/blender_forge.py`, `toolkit/forge_bpy.py`, `toolkit/sprite_forge.py`,
-  and `toolkit/blender_vfx.py` require a local Blender 4.x installation for custom Monster, NPC,
-  Object & Modular Map modeling, `apply_style` transforms, automatic `<= 10,000`-tri & `LOD1`
-  export, 2-angle EEVEE Next beauty previews, 3D-to-2D sprite/normal sheets, and Compositor
-  `FOG_GLOW` optical-bloom VFX rendering. Zero external 3D/image API keys are required; offline
-  pure-Python generators remain strictly as emergency fallbacks.
-- **Rigging, Animations & Style Tradeoffs (D-032):** `forge_bpy` exports clean static/modular
-  `.glb` silhouettes (monsters, NPCs, props, maps) plus automatic `LOD1`, and `sprite_forge`
-  renders multi-direction orthographic 2D sprite & normal-map sheets, but skeletal skin-weight
-  rigging and walk/attack keyframe cycles are not auto-rigged inside `forge_bpy` yet.
-  Inverted-hull `SOLIDIFY` anime/cartoon outlines increase triangle counts and require backface
-  culling in the target engine; very small (`<32 px`) pixel sprites may still benefit from manual
-  touch-up.
-- **6-Tool Multimodal MCP & Visual Self-Critique (D-031):** Returning inline `ImageContent`
+- **Zero-API-Key Rigged Character & CC0 Libraries (D-030 / D-033):** `toolkit/character_library.py`
+  and `toolkit/cc0_library.py` fetch real artist-sculpted Mixamo-rigged 3D characters & animations
+  from **OpenGame Character DB** (`2,375` models, `168` animations — free for commercial games,
+  no redistribution in standalone asset packs; always fetched on demand into local cache and never
+  committed to this repo), **Quaternius CC0** (`1,545` `.glb` modular kits), **Poly Haven**, and
+  **ambientCG** across 14 styles (network required on first download; cached locally thereafter).
+  Aggressive decimation (`>190k -> <=9.5k` tris for Roblox) can still introduce minor shading/UV
+  compression on extremely dense source models even with `delimit={'UV'}` enabled; inspect the
+  3-panel close-up preview before shipping.
+- **Blender 4.5 PBR, Organic Sculpting, Cycles AO & BVH Auditing (D-031 / D-032 / D-033):**
+  `toolkit/forge_bpy.py`, `toolkit/blender_forge.py`, `toolkit/sprite_forge.py`, and
+  `toolkit/blender_vfx.py` require a local Blender 4.x installation for `pbr_mat`, `weld_organic`,
+  Cycles CPU AO baking (`bake_ao_vertex_dirt`, ~3–5s CPU per asset), automated BVH floating-part
+  auditing (`audit_geometry`), 3-panel close-up previews, 3D-to-2D sprite/normal sheets, and
+  optical-bloom VFX rendering. Custom `forge_bpy` scripts produce clean static/modular `.glb`
+  meshes (use OpenGame `fetch_character` for 52-joint Mixamo-rigged skeletal characters).
+- **6-Tool Multimodal MCP & Visual Self-Critique (D-031 / D-033):** Returning inline `ImageContent`
   requires an MCP client/model with image-content support; text-only MCP hosts still receive
-  the disk path (`preview`) and JSON metrics and must inspect the PNG externally. Empirical
-  studies supporting this architecture (`SceneCraft`, `BlenderGym`, `LL3M`, Anthropic MCP
+  the disk path (`preview`), `geometry_audit`, and JSON metrics and must inspect the PNG externally.
+  Empirical studies supporting this architecture (`SceneCraft`, `BlenderGym`, `LL3M`, Anthropic MCP
   guidance) come from external benchmarks; controlled paired trials inside this repository
   remain future work.
 - `kits/roblox/LightingRig.luau`, `VfxKit.luau`, `StyleKit.luau`, `PbrBinder.luau`,

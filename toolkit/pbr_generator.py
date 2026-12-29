@@ -1,8 +1,8 @@
 """Studio-calibrated procedural PBR texture pack generator for Roblox & 3D engines.
 
-Covers 25 material presets across 8 game visual styles (realistic industrial, anime cel,
-dark fantasy, cyberpunk sci-fi, vibrant stylized fantasy, low-poly arcade, retro horror,
-and crisp pixel/voxel 3D).
+Covers 32 material presets across 14 game visual styles (realistic industrial, anime cel,
+dark fantasy, medieval fantasy, mythic eastern, cyberpunk sci-fi, vibrant stylized fantasy,
+low-poly arcade, retro horror, and crisp pixel/voxel 3D).
 
 Outputs seamless PNG maps:
   - albedo.png     (sRGB calibrated; no pure #000/#fff or baked directional shadows)
@@ -221,6 +221,56 @@ PBR_PRESETS: dict[str, dict[str, Any]] = {
         "studs_per_tile": 8,
         "normal_strength": 0.85,
         "pixel_grid": 16,
+    },
+    # --- Realistic Character, Armor, Cloth, Leather, Scales & Roof PBR ---
+    "forged_damascus_steel": {
+        "style": "medieval_fantasy",
+        "description": "Tempered battle-worn steel armor plate with sleek folded Damascus grain, fine wear scratches, and oiled bevel crevices.",
+        "roblox_base_material": "Metal",
+        "studs_per_tile": 4,
+        "normal_strength": 1.35,
+    },
+    "woven_crimson_cloth": {
+        "style": "medieval_fantasy",
+        "description": "Heavy medieval wool/velvet cloth weave with intersecting warp/weft yarn normals and soft matte fabric sheen.",
+        "roblox_base_material": "Fabric",
+        "studs_per_tile": 4,
+        "normal_strength": 2.2,
+    },
+    "worn_brown_leather": {
+        "style": "dark_fantasy",
+        "description": "Supple full-grain leather with organic pebble grain, crease scuffs, and saddle-oil roughness variation.",
+        "roblox_base_material": "Leather",
+        "studs_per_tile": 4,
+        "normal_strength": 2.5,
+    },
+    "obsidian_dragon_scales": {
+        "style": "dark_fantasy",
+        "description": "Overlapping curved armored reptilian/demonic scales with deep inter-scale cavity occlusion and ridged sheen.",
+        "roblox_base_material": "Slate",
+        "studs_per_tile": 4,
+        "normal_strength": 3.0,
+    },
+    "carved_bone_horn": {
+        "style": "dark_fantasy",
+        "description": "Weathered striated ivory/charred bone and horn with longitudinal growth ridges and darkened crevices.",
+        "roblox_base_material": "Limestone",
+        "studs_per_tile": 4,
+        "normal_strength": 3.0,
+    },
+    "woven_bamboo_straw": {
+        "style": "mythic_eastern",
+        "description": "Interlocking woven bamboo & straw kasa-hat reed strands with crisp ribbed normal relief.",
+        "roblox_base_material": "Wood",
+        "studs_per_tile": 4,
+        "normal_strength": 3.1,
+    },
+    "glazed_pagoda_tile": {
+        "style": "mythic_eastern",
+        "description": "Overlapping curved glazed eastern ceramic roof tiles with glossy specular ribs and shadowed lap seams.",
+        "roblox_base_material": "Slate",
+        "studs_per_tile": 6,
+        "normal_strength": 3.8,
     },
 }
 
@@ -860,6 +910,173 @@ def _generate_buffers(
                 metal[i] = 0.0
                 rough[i] = clamp01(lerp(0.76, 0.94, clamp01(peel + damp * 0.4)))
                 extra_ao[i] = clamp01(1.0 - curl * 0.35 - peel * 0.20)
+
+    elif preset == "forged_damascus_steel":
+        base_s = tint_rgb or (162, 168, 178)
+        bright = (214, 218, 224)
+        dark_oil = (78, 82, 92)
+        vor = tileable_voronoi(size, cells_x=8, cells_y=8, seed=seed + 101, mode="f1")
+        for y in range(size):
+            row = y * size
+            for x in range(size):
+                i = row + x
+                wave = 0.5 + 0.5 * math.sin((x / size * 9.0 + fbm_lo[i] * 2.6) * math.pi * 2.0)
+                scratch = fbm_hi[i]
+                dimple = vor[i]
+                h = 0.52 + (dimple - 0.5) * 0.08 + (wave - 0.5) * 0.14 + (scratch - 0.5) * 0.10
+                height[i] = clamp01(h)
+                wear = smoothstep(0.55, 0.85, dimple * 0.35 + scratch * 0.70)
+                crev = smoothstep(0.62, 0.92, 1.0 - dimple)
+                c = blend_rgb(blend_rgb(base_s, bright, wear * 0.45), dark_oil, crev * 0.32)
+                p = i * 3
+                albedo[p], albedo[p + 1], albedo[p + 2] = c
+                metal[i] = clamp01(lerp(0.88, 0.98, 1.0 - crev * 0.5))
+                rough[i] = clamp01(lerp(0.18, 0.40, crev * 0.55 + (1.0 - wave) * 0.28 + scratch * 0.18))
+                extra_ao[i] = clamp01(1.0 - crev * 0.24)
+
+    elif preset == "woven_crimson_cloth":
+        cloth = tint_rgb or (146, 26, 34)
+        lo = (max(12, int(cloth[0] * 0.55)), max(10, int(cloth[1] * 0.55)), max(12, int(cloth[2] * 0.55)))
+        hi = (min(238, int(cloth[0] * 1.24 + 14)), min(230, int(cloth[1] * 1.24 + 10)), min(230, int(cloth[2] * 1.24 + 10)))
+        freq = max(16, size // 10)
+        for y in range(size):
+            row = y * size
+            wy = math.sin((y / size) * freq * math.pi * 2.0)
+            for x in range(size):
+                i = row + x
+                wx = math.sin((x / size) * freq * math.pi * 2.0)
+                twill = 0.5 + 0.5 * math.sin(((x + y) / size) * (freq * 0.5) * math.pi * 2.0)
+                weave = 0.5 + 0.25 * wx * wy + 0.25 * (twill - 0.5)
+                fold = fbm_lo[i]
+                h = 0.50 + (weave - 0.5) * 0.34 + (fold - 0.5) * 0.22 + (fbm_hi[i] - 0.5) * 0.08
+                height[i] = clamp01(h)
+                c = blend_rgb(blend_rgb(lo, cloth, clamp01(0.35 + fold * 0.65)), hi, clamp01(weave * 0.45))
+                p = i * 3
+                albedo[p], albedo[p + 1], albedo[p + 2] = c
+                metal[i] = 0.0
+                rough[i] = clamp01(lerp(0.76, 0.94, 0.5 + (1.0 - weave) * 0.35 + fbm_hi[i] * 0.2))
+                extra_ao[i] = clamp01(1.0 - (1.0 - weave) * 0.22)
+
+    elif preset == "worn_brown_leather":
+        base_l = tint_rgb or (106, 62, 38)
+        dark_l = (max(16, int(base_l[0] * 0.52)), max(12, int(base_l[1] * 0.52)), max(10, int(base_l[2] * 0.52)))
+        scuff = (min(220, int(base_l[0] * 1.38 + 20)), min(200, int(base_l[1] * 1.35 + 16)), min(180, int(base_l[2] * 1.30 + 12)))
+        pebble = tileable_voronoi(size, cells_x=18, cells_y=18, seed=seed + 113, mode="f1")
+        crease = tileable_fbm(size, base_freq=6, octaves=4, gain=0.55, seed=seed + 127, mode="ridge")
+        for y in range(size):
+            row = y * size
+            for x in range(size):
+                i = row + x
+                h = 0.52 + (1.0 - pebble[i]) * 0.22 - crease[i] * 0.16 + (fbm_lo[i] - 0.5) * 0.14
+                height[i] = clamp01(h)
+                worn = smoothstep(0.62, 0.86, fbm_lo[i] * 0.65 + (1.0 - pebble[i]) * 0.45)
+                c = blend_rgb(blend_rgb(dark_l, base_l, clamp01(0.3 + fbm_lo[i] * 0.7)), scuff, worn * 0.45)
+                p = i * 3
+                albedo[p], albedo[p + 1], albedo[p + 2] = c
+                metal[i] = 0.0
+                rough[i] = clamp01(lerp(0.42, 0.78, pebble[i] * 0.55 + crease[i] * 0.35 + fbm_hi[i] * 0.25))
+                extra_ao[i] = clamp01(1.0 - pebble[i] * 0.25 - crease[i] * 0.22)
+
+    elif preset == "obsidian_dragon_scales":
+        base_s = tint_rgb or (48, 36, 56)
+        hi_s = (min(210, base_s[0] + 46), min(200, base_s[1] + 38), min(220, base_s[2] + 54))
+        crev_s = (16, 12, 22)
+        cols_n, rows_n = 10, 12
+        for y in range(size):
+            v = (y / size) * rows_n
+            r_idx = int(v)
+            fv = v - r_idx
+            row = y * size
+            for x in range(size):
+                u = (x / size) * cols_n + (0.5 if r_idx % 2 else 0.0)
+                fu = (u - math.floor(u)) * 2.0 - 1.0
+                scale_edge = math.hypot(fu * 0.92, (fv - 0.35) * 1.15)
+                in_scale = 1.0 - smoothstep(0.68, 0.96, scale_edge)
+                ridge = max(0.0, 1.0 - abs(fu) * 2.2) * in_scale
+                i = row + x
+                h = 0.18 + in_scale * (0.58 * (1.0 - fv * 0.45) + ridge * 0.16) + (fbm_hi[i] - 0.5) * 0.08
+                height[i] = clamp01(h)
+                c = blend_rgb(crev_s, blend_rgb(base_s, hi_s, clamp01(ridge * 0.65 + fbm_lo[i] * 0.35)), in_scale)
+                p = i * 3
+                albedo[p], albedo[p + 1], albedo[p + 2] = c
+                metal[i] = clamp01(in_scale * 0.18)
+                rough[i] = clamp01(lerp(0.84, 0.34, in_scale * (0.6 + ridge * 0.4)))
+                extra_ao[i] = clamp01(0.35 + in_scale * 0.65)
+
+    elif preset == "carved_bone_horn":
+        ivory = tint_rgb or (186, 172, 148)
+        dark_b = (78, 66, 54)
+        for y in range(size):
+            row = y * size
+            for x in range(size):
+                i = row + x
+                groove = 0.5 + 0.5 * math.sin((x / size * 24.0 + fbm_lo[i] * 1.4) * math.pi * 2.0)
+                ring = 0.5 + 0.5 * math.sin((y / size * 7.0 + fbm_hi[i] * 0.5) * math.pi * 2.0)
+                h = 0.48 + (groove - 0.5) * 0.28 + (ring - 0.5) * 0.20 + (fbm_hi[i] - 0.5) * 0.10
+                height[i] = clamp01(h)
+                grime = clamp01((1.0 - groove) * 0.45 + (1.0 - ring) * 0.35 + fbm_lo[i] * 0.25)
+                c = blend_rgb(ivory, dark_b, grime * 0.68)
+                p = i * 3
+                albedo[p], albedo[p + 1], albedo[p + 2] = c
+                metal[i] = 0.0
+                rough[i] = clamp01(lerp(0.40, 0.82, grime))
+                extra_ao[i] = clamp01(1.0 - grime * 0.36)
+
+    elif preset == "woven_bamboo_straw":
+        straw = tint_rgb or (196, 158, 92)
+        dark_st = (96, 70, 34)
+        hi_st = (228, 196, 128)
+        strips = 14
+        for y in range(size):
+            v = (y / size) * strips
+            ry = int(v)
+            fy = v - ry
+            row = y * size
+            for x in range(size):
+                u = (x / size) * strips
+                rx = int(u)
+                fx = u - rx
+                i = row + x
+                over_h = ((rx + ry) % 2 == 0)
+                if over_h:
+                    arch = math.sin(fy * math.pi)
+                    strand = math.sin(fx * math.pi * 3.0) * 0.08
+                else:
+                    arch = math.sin(fx * math.pi)
+                    strand = math.sin(fy * math.pi * 3.0) * 0.08
+                h = 0.22 + arch * 0.62 + strand + (fbm_hi[i] - 0.5) * 0.08
+                height[i] = clamp01(h)
+                c = blend_rgb(dark_st, blend_rgb(straw, hi_st, clamp01(arch * 0.65 + fbm_lo[i] * 0.35)), clamp01(0.25 + arch * 0.75))
+                p = i * 3
+                albedo[p], albedo[p + 1], albedo[p + 2] = c
+                metal[i] = 0.0
+                rough[i] = clamp01(lerp(0.86, 0.56, arch))
+                extra_ao[i] = clamp01(0.40 + arch * 0.60)
+
+    elif preset == "glazed_pagoda_tile":
+        tile_c = tint_rgb or (42, 58, 72)
+        hi_t = (min(220, tile_c[0] + 42), min(220, tile_c[1] + 48), min(230, tile_c[2] + 54))
+        seam_t = (18, 24, 30)
+        cols_n, rows_n = 10, 6
+        for y in range(size):
+            v = (y / size) * rows_n
+            fv = v - int(v)
+            row = y * size
+            for x in range(size):
+                u = (x / size) * cols_n
+                fu = u - int(u)
+                i = row + x
+                barrel = math.sin(fu * math.pi)
+                lip = smoothstep(0.0, 0.14, fv) * (1.0 - 0.32 * fv)
+                seam = 1.0 - smoothstep(0.0, 0.10, min(fu, 1.0 - fu))
+                h = 0.18 + barrel * 0.45 * lip + (1.0 - fv) * 0.25 + (fbm_hi[i] - 0.5) * 0.05
+                height[i] = clamp01(h)
+                c = blend_rgb(seam_t, blend_rgb(tile_c, hi_t, clamp01(barrel * 0.65 + fbm_lo[i] * 0.25)), clamp01(1.0 - seam * 0.75))
+                p = i * 3
+                albedo[p], albedo[p + 1], albedo[p + 2] = c
+                metal[i] = clamp01(0.14 * (1.0 - seam))
+                rough[i] = clamp01(lerp(0.24, 0.74, seam * 0.7 + fbm_lo[i] * 0.25))
+                extra_ao[i] = clamp01(1.0 - seam * 0.45 - (1.0 - smoothstep(0.0, 0.16, fv)) * 0.38)
 
     else:
         raise ValueError(f"Unknown PBR preset: {preset}. Choose from: {', '.join(sorted(PBR_PRESETS))}")

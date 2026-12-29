@@ -158,12 +158,13 @@ dims = max_v - min_v
 radius = max(dims.length * 0.5, 0.1)
 
 # Create clean pivot parent so camera stays locked and sprite rotates around its true center
+# Include ARMATURE & EMPTY roots so rigged OpenGame characters rotate cleanly across all directions!
 pivot = bpy.data.objects.new('SpritePivot', None)
 pivot.location = center
 scene.collection.objects.link(pivot)
 bpy.context.view_layer.update()
 for o in list(scene.objects):
-    if o.parent is None and o.type == 'MESH':
+    if o.parent is None and o != pivot and o.type in ('MESH', 'ARMATURE', 'EMPTY'):
         o.parent = pivot
         o.matrix_parent_inverse = pivot.matrix_world.inverted()
 

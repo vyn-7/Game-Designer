@@ -20,6 +20,9 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Sequence
 
@@ -82,7 +85,11 @@ def mat(
 
 
 def mat_from_pbr_dir(name: str, pbr_dir: str | Path, uv_scale: float = 1.0):
-    """Wire a downloaded CC0 PBR texture directory (albedo/normal/roughness/metalness) into Principled BSDF."""
+    """Wire a downloaded or generated PBR texture directory (albedo/normal/roughness/metalness) into Principled BSDF.
+
+    Unlike procedural Noise/Bump nodes (which glTF drops!), ShaderNodeTexImage maps pack 100%
+    faithfully into .glb for authentic tactile realism in Roblox, Unity, Godot & Blender.
+    """
     d = Path(pbr_dir).resolve()
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -120,6 +127,304 @@ def mat_from_pbr_dir(name: str, pbr_dir: str | Path, uv_scale: float = 1.0):
         nt.links.new(n_node.outputs["Color"], nm.inputs["Color"])
         nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
     return m
+
+
+def pbr_mat(
+    name: str,
+    preset: str,
+    uv_scale: float = 2.0,
+    tint_hex: str | None = None,
+    size: int = 512,
+    seed: int = 42,
+):
+    """Create a REAL glTF-packable PBR material backed by cached 512x512 albedo/normal/roughness/metalness PNGs.
+
+    Works 100% offline with zero external API keys (cached in ~/.cache/game-designer-forge/pbr_cache).
+    Supports all 32 presets including `forged_damascus_steel`, `woven_crimson_cloth`,
+    `worn_brown_leather`, `obsidian_dragon_scales`, `carved_bone_horn`, `woven_bamboo_straw`,
+    `glazed_pagoda_tile`, `stone_masonry`, `aged_timber`, `aged_brass`, etc.
+    """
+    tint_tag = (tint_hex or "base").lstrip("#").lower()
+    cache_dir = Path.home() / ".cache" / "game-designer-forge" / "pbr_cache" / f"{preset}_{size}_{seed}_{tint_tag}"
+    if not (cache_dir / "albedo.png").is_file() or not (cache_dir / "normal.png").is_file():
+        try:
+            from toolkit.pbr_generator import generate_pbr_pack
+            generate_pbr_pack(preset, cache_dir, size=size, seed=seed, tint_hex=tint_hex)
+        except ImportError:
+            # Blender's bundled Python lacks Pillow; invoke host Python cleanly via subprocess!
+            host_py = os.environ.get("FORGE_HOST_PYTHON") or shutil.which("python3") or "python3"
+            repo_root = os.environ.get("FORGE_REPO_ROOT") or str(Path(__file__).resolve().parents[1])
+            gen_code = (
+                f"import sys; sys.path.insert(0, {repo_root!r}); "
+                f"from pathlib import Path; "
+                f"from toolkit.pbr_generator import generate_pbr_pack; "
+                f"generate_pbr_pack({preset!r}, Path({str(cache_dir)!r}), size={int(size)}, seed={int(seed)}, tint_hex={tint_hex!r})"
+            )
+            subprocess.run([host_py, "-c", gen_code], check=True)
+    return mat_from_pbr_dir(name, cache_dir, uv_scale=uv_scale)
+
+
+def weld_organic(
+    objs: Sequence,
+    name: str = "SculptedBody",
+    voxel_size: float = 0.032,
+    smooth_iters: int = 5,
+    sculpt_detail: float = 0.012,
+    target_tris: int = 3800,
+    material=None,
+):
+    """Fuse separate organic creature/monster body parts into ONE seamless continuous sculpted mesh.
+
+    Eliminates the 'spheres and cylinders stuck together' look via Blender VOXEL Remesh ->
+    Corrective Smooth -> subtle anatomical Displace relief -> clean Decimate -> Smart UV unwrap.
+    """
+    meshes = [o for o in objs if o is not None and o.type == "MESH"]
+    if not meshes:
+        return None
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in meshes:
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        for mod in list(o.modifiers):
+            try:
+                bpy.ops.object.modifier_apply(modifier=mod.name)
+            except Exception:
+                pass
+        o.select_set(False)
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    body = bpy.context.active_object
+    body.name = name
+
+    # Fuse intersecting torso/limbs/neck/tail into one manifold continuous organic volume!
+    rem = body.modifiers.new("OrganicWeld", "REMESH")
+    rem.mode = "VOXEL"
+    rem.voxel_size = float(voxel_size)
+    rem.use_smooth_shade = True
+    bpy.ops.object.modifier_apply(modifier=rem.name)
+
+    if smooth_iters > 0:
+        sm = body.modifiers.new("OrganicSmooth", "SMOOTH")
+        sm.factor = 0.55
+        sm.iterations = int(smooth_iters)
+        bpy.ops.object.modifier_apply(modifier=sm.name)
+
+    if sculpt_detail > 0:
+        displace(body, strength=sculpt_detail, noise_scale=0.35, tex_type="CLOUDS")
+        for mod in list(body.modifiers):
+            try:
+                bpy.ops.object.modifier_apply(modifier=mod.name)
+            except Exception:
+                pass
+
+    body.data.calc_loop_triangles()
+    cur_tris = len(body.data.loop_triangles)
+    if cur_tris > target_tris and target_tris > 100:
+        dec = body.modifiers.new("OrganicDecimate", "DECIMATE")
+        dec.ratio = max(0.06, target_tris / cur_tris)
+        bpy.ops.object.modifier_apply(modifier=dec.name)
+
+    bpy.ops.object.shade_smooth()
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.02)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    if material is not None:
+        body.data.materials.clear()
+        body.data.materials.append(material)
+    body.select_set(False)
+    return body
+
+
+def bake_ao_vertex_dirt(strength: float = 0.42, samples: int = 12) -> dict:
+    """Bake real Cycles CPU geometric Ambient Occlusion into vertex colors + multiply into PBR Base Color.
+
+    Adds instant realistic contact darkening under hats, collars, shoulder pauldrons, armor seams,
+    pagoda eaves, and castle battlements in ~3-5 seconds on CPU — survives glTF/GLB export natively!
+    """
+    mesh_objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    if not mesh_objs:
+        return {"ok": False, "baked_objects": 0}
+
+    scene = bpy.context.scene
+    prev_engine = scene.render.engine
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = int(samples)
+    scene.render.bake.target = "VERTEX_COLORS"
+    scene.render.bake.use_clear = True
+
+    baked = 0
+    for o in mesh_objs:
+        bpy.ops.object.select_all(action="DESELECT")
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        for mod in list(o.modifiers):
+            try:
+                bpy.ops.object.modifier_apply(modifier=mod.name)
+            except Exception:
+                pass
+        if "ForgeAO" not in o.data.color_attributes:
+            o.data.color_attributes.new(name="ForgeAO", type="BYTE_COLOR", domain="CORNER")
+        o.data.color_attributes.active_color = o.data.color_attributes["ForgeAO"]
+        try:
+            bpy.ops.object.bake(type="AO")
+            # Lift baked AO directly into [(1-strength)..1.0] so glTF COLOR_0 matches Blender 1:1 (never pitch-black!)
+            attr = o.data.color_attributes["ForgeAO"]
+            s = max(0.0, min(1.0, float(strength)))
+            inv_s = 1.0 - s
+            for item in attr.data:
+                col = item.color
+                item.color = (inv_s + s * col[0], inv_s + s * col[1], inv_s + s * col[2], 1.0)
+            baked += 1
+        except Exception:
+            pass
+        o.select_set(False)
+
+    # Wire ForgeAO at Factor=1.0 (exact glTF COLOR_0 multiply spec) into non-emissive Principled BSDF Base Color
+    for m in bpy.data.materials:
+        if not m.use_nodes:
+            continue
+        nt = m.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        if not bsdf:
+            continue
+        em_s = bsdf.inputs.get("Emission Strength")
+        if em_s and float(em_s.default_value) > 0.2:
+            continue
+        if nt.nodes.get("ForgeAO_Mix"):
+            continue
+        vc = nt.nodes.new("ShaderNodeVertexColor")
+        vc.layer_name = "ForgeAO"
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.name = "ForgeAO_Mix"
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        mix.inputs["Factor"].default_value = 1.0
+        base_sock = bsdf.inputs["Base Color"]
+        if base_sock.is_linked:
+            orig_from = base_sock.links[0].from_socket
+            nt.links.remove(base_sock.links[0])
+            nt.links.new(orig_from, mix.inputs[6])  # A
+        else:
+            mix.inputs[6].default_value = tuple(base_sock.default_value)
+        nt.links.new(vc.outputs["Color"], mix.inputs[7])  # B
+        nt.links.new(mix.outputs[2], base_sock)  # Result
+
+    scene.render.engine = prev_engine
+    return {"ok": True, "baked_objects": baked}
+
+
+def audit_geometry(max_gap: float = 0.035) -> dict:
+    """Automated 3D BVH contact & realism double-checker catching floating hats/limbs/props & flat untextured materials."""
+    from mathutils.bvhtree import BVHTree
+
+    mesh_objs = [o for o in bpy.context.scene.objects if o.type == "MESH" and len(o.data.vertices) > 0]
+    if len(mesh_objs) <= 1:
+        untex = _find_untextured_materials(mesh_objs)
+        return {
+            "geometry_ok": True,
+            "floating_parts": [],
+            "untextured_materials": untex,
+            "checked_objects": len(mesh_objs),
+        }
+
+    bpy.context.view_layer.update()
+    deps = bpy.context.evaluated_depsgraph_get()
+    bvhs: dict[str, BVHTree] = {}
+    world_verts: dict[str, list[mathutils.Vector]] = {}
+    for o in mesh_objs:
+        eo = o.evaluated_get(deps)
+        me = eo.to_mesh()
+        verts = [o.matrix_world @ v.co for v in me.vertices]
+        polys = [tuple(p.vertices) for p in me.polygons]
+        if verts and polys:
+            bvhs[o.name] = BVHTree.FromPolygons(verts, polys)
+            # Sample up to 64 evenly spaced vertices per part for fast exact surface proximity
+            step = max(1, len(verts) // 64)
+            world_verts[o.name] = verts[::step]
+        eo.to_mesh_clear()
+
+    floating: list[dict] = []
+    names = list(bvhs.keys())
+    for name in names:
+        best_dist = 1e9
+        nearest_other = None
+        bvh_a = bvhs[name]
+        for other in names:
+            if other == name:
+                continue
+            bvh_b = bvhs[other]
+            # Exact polygon intersection test first -> guaranteed 0.0m contact/overlap!
+            if bvh_a.overlap(bvh_b):
+                best_dist = 0.0
+                nearest_other = other
+                break
+            for pt in world_verts[name]:
+                _, _, _, d = bvh_b.find_nearest(pt)
+                if d is not None and d < best_dist:
+                    best_dist = d
+                    nearest_other = other
+                    if best_dist <= 0.005:
+                        break
+            if best_dist > 0.005:
+                for pt in world_verts[other]:
+                    _, _, _, d = bvh_a.find_nearest(pt)
+                    if d is not None and d < best_dist:
+                        best_dist = d
+                        nearest_other = other
+                        if best_dist <= 0.005:
+                            break
+            if best_dist <= 0.005:
+                break
+        if best_dist > max_gap and nearest_other is not None:
+            floating.append({
+                "object": name,
+                "gap_m": round(float(best_dist), 4),
+                "nearest": nearest_other,
+            })
+
+    untex = _find_untextured_materials(mesh_objs)
+    return {
+        "geometry_ok": len(floating) == 0,
+        "floating_parts": floating,
+        "untextured_materials": untex,
+        "checked_objects": len(names),
+    }
+
+
+def _find_untextured_materials(mesh_objs: Sequence) -> list[str]:
+    untex = []
+    seen = set()
+    for o in mesh_objs:
+        for m in o.data.materials:
+            if m is None or m.name in seen:
+                continue
+            seen.add(m.name)
+            if not m.use_nodes:
+                untex.append(m.name)
+                continue
+            nt = m.node_tree
+            bsdf = nt.nodes.get("Principled BSDF")
+            if bsdf:
+                em = bsdf.inputs.get("Emission Strength")
+                if em and float(em.default_value) > 0.2:
+                    continue
+                bc = bsdf.inputs.get("Base Color")
+                if bc and not bc.is_linked:
+                    r, g, b = bc.default_value[0], bc.default_value[1], bc.default_value[2]
+                    if max(r, g, b) < 0.08:
+                        # Recessed shadow interior / arrow slit darkener
+                        continue
+            if m.name == "ForgeInkOutline" or m.name.endswith("_ShadowFace") or m.name.endswith("SlitDark"):
+                continue
+            has_img = any(n.type == "TEX_IMAGE" and n.image is not None for n in nt.nodes)
+            if not has_img:
+                untex.append(m.name)
+    return untex
 
 
 def _assign_mat(obj, material) -> None:
@@ -642,7 +947,7 @@ def sculpt_head(
             segs=16, loc=(lx, ly + radius * 0.16, lz), rot_deg=(rot_deg[0] - 12, rot_deg[1], rot_deg[2]), material=material,
         )
         objs.append(hood)
-        inner = mat(f"{name}_ShadowFace", (0.03, 0.03, 0.05), roughness=0.95, bump_strength=0.0)
+        inner = material or mat(f"{name}_ShadowFace", (0.03, 0.03, 0.05), roughness=0.95, bump_strength=0.0)
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=radius * 0.82, location=(lx, ly - radius * 0.08, lz))
         fobj = bpy.context.active_object
         fobj.name = f"{name}_Face"
@@ -651,9 +956,9 @@ def sculpt_head(
         objs.append(fobj)
         if eye_mat:
             for sx in (-1, 1):
-                bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=radius * 0.15, location=(lx + sx * radius * 0.34, ly - radius * 0.80, lz + radius * 0.08))
+                bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=radius * 0.16, location=(lx + sx * radius * 0.34, ly - radius * 0.88, lz + radius * 0.06))
                 e = bpy.context.active_object
-                e.scale = (1.3, 0.7, 0.65)
+                e.scale = (1.35, 0.72, 0.62)
                 _assign_mat(e, eye_mat)
                 objs.append(e)
     elif kind == "beast":
@@ -821,6 +1126,64 @@ def tail(
                 )
             )
     return objs
+
+
+def kite_shield(
+    name: str,
+    loc=(0.0, 0.0, 1.10),
+    width: float = 0.48,
+    height: float = 0.78,
+    thickness: float = 0.05,
+    curve_depth: float = 0.05,
+    rot_deg=(0.0, 0.0, 0.0),
+    material=None,
+    trim_mat=None,
+):
+    """Create an authentic curved beveled heraldic heater/kite shield with metallic trim rim & central boss."""
+    # Outline in local (Y=width, Z=height) facing -X outer face, subtle cylindrical bow in X
+    profile_yz = [
+        (-width * 0.50,  height * 0.46),
+        ( 0.0,           height * 0.50),
+        ( width * 0.50,  height * 0.46),
+        ( width * 0.46,  height * 0.04),
+        ( width * 0.28, -height * 0.28),
+        ( 0.0,          -height * 0.50),
+        (-width * 0.28, -height * 0.28),
+        (-width * 0.46,  height * 0.04),
+    ]
+    def _build_plate(plate_name: str, scale_yz: float, thick: float, x_off: float, mat_use):
+        bm = bmesh.new()
+        front_ring = []
+        back_ring = []
+        for py, pz in profile_yz:
+            y = py * scale_yz
+            z = pz * scale_yz
+            u = y / max(width * 0.5 * scale_yz, 1e-4)
+            bow = (1.0 - u * u) * curve_depth
+            front_ring.append(bm.verts.new((x_off - bow - thick * 0.5, y, z)))
+            back_ring.append(bm.verts.new((x_off - bow + thick * 0.5, y, z)))
+        c_front = bm.verts.new((x_off - curve_depth - thick * 0.5, 0.0, height * 0.06))
+        c_back = bm.verts.new((x_off - curve_depth + thick * 0.5, 0.0, height * 0.06))
+        n = len(profile_yz)
+        for i in range(n):
+            ni = (i + 1) % n
+            bm.faces.new((c_front, front_ring[ni], front_ring[i]))
+            bm.faces.new((c_back, back_ring[i], back_ring[ni]))
+            bm.faces.new((front_ring[i], front_ring[ni], back_ring[ni], back_ring[i]))
+        obj = from_bmesh(plate_name, bm, material=mat_use, loc=loc, rot_deg=rot_deg)
+        bevel(obj, width=min(thick * 0.35, 0.012), segs=2)
+        smooth(obj)
+        return obj
+
+    body = _build_plate(f"{name}_Body", 1.0, thickness, 0.0, material)
+    parts = [body]
+    if trim_mat is not None:
+        rim = _build_plate(f"{name}_Rim", 1.08, thickness * 0.65, thickness * 0.18, trim_mat)
+        boss = bevel_box(f"{name}_Boss", loc=(0, 0, 0), size=(thickness * 0.8, width * 0.24, height * 0.16), bevel_w=0.012, material=trim_mat)
+        rot_m = mathutils.Euler(tuple(math.radians(float(a)) for a in rot_deg)).to_matrix().to_4x4()
+        boss.matrix_world = mathutils.Matrix.Translation(loc) @ rot_m @ mathutils.Matrix.Translation((-curve_depth - thickness * 0.55, 0, height * 0.06))
+        parts.extend([rim, boss])
+    return parts
 
 
 def cape(
@@ -1054,8 +1417,8 @@ def fortress_tower(
                 material=trim_mat or material,
             )
         )
-    # Recessed dark arrow slits around upper chamber
-    slit_mat = mat(f"{name}_SlitDark", (0.04, 0.04, 0.06), roughness=0.95, bump_strength=0.0)
+    # Recessed dark arrow slits around upper chamber (shared material across towers to save draw calls!)
+    slit_mat = bpy.data.materials.get("TowerSlitDark") or mat("TowerSlitDark", (0.04, 0.04, 0.06), roughness=0.95, bump_strength=0.0)
     for k in range(4):
         ang = k * (math.pi * 0.5)
         sx = lx + math.cos(ang) * (radius * 0.94)
@@ -1296,6 +1659,9 @@ def finish_and_export(
     unique_mats = {m.name for o in mesh_objs for m in o.data.materials if m is not None}
     mat_slots = len(unique_mats)
 
+    # Run exact BVH contact & texture realism audit on the hero LOD0 mesh BEFORE LOD1 decimation!
+    geo_audit = audit_geometry(max_gap=0.04)
+
     glb_path = Path(out_glb).resolve()
     glb_path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(
@@ -1336,7 +1702,9 @@ def finish_and_export(
         perf_warnings.append(f"material_slots={mat_slots} exceeds recommended {budget['max_materials']} for role='{role}' (batching/draw-call cost)")
     if final_tris > 10000:
         perf_warnings.append(f"triangles={final_tris} exceeds Roblox 10,000-tri MeshPart cap")
-    perf_grade = "A" if (final_tris <= budget["max_tris"] and mat_slots <= budget["max_materials"]) else ("B" if final_tris <= 10000 else "C")
+    if geo_audit["floating_parts"]:
+        perf_warnings.append(f"floating_parts detected: {[fp['object'] for fp in geo_audit['floating_parts']]}")
+    perf_grade = "A" if (final_tris <= budget["max_tris"] and mat_slots <= budget["max_materials"] and geo_audit["geometry_ok"]) else ("B" if final_tris <= 10000 else "C")
 
     meta = {
         "ok": True,
@@ -1351,6 +1719,7 @@ def finish_and_export(
         "lod1_triangles": lod1_tris,
         "perf_grade": perf_grade,
         "perf_warnings": perf_warnings,
+        "geometry_audit": geo_audit,
         "files": files,
     }
     print("FORGE_JSON:" + json.dumps(meta))

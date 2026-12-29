@@ -26,6 +26,13 @@ from .cc0_library import (
     search_ambientcg,
     search_polyhaven,
 )
+from .character_library import (
+    fetch_character,
+    fetch_quaternius_model,
+    list_character_animations,
+    search_characters,
+    search_quaternius,
+)
 from .mesh_generator import MESH_PRESETS, generate_mesh_asset
 from .pbr_generator import PBR_PRESETS, generate_pbr_pack
 from .recipes import get_recipe, list_recipes
@@ -64,11 +71,13 @@ def _print_json(data: object) -> None:
 def cmd_doctor(_args: argparse.Namespace) -> int:
     exe = find_blender()
     info = {
-        "toolkit_version": "0.6.0",
+        "toolkit_version": "0.7.0",
         "zero_api_keys_required": True,
         "python": sys.version.split()[0],
         "capabilities": {
-            "cc0_studio_libraries": {
+            "cc0_and_rigged_libraries": {
+                "opengame_characters": "2,375 artist-sculpted Mixamo-rigged 3D NPCs/knights/monsters + 168 animations across 15 styles (zero API key)",
+                "quaternius_cc0": "1,545 CC0 .glb modular buildings, dungeons, sci-fi corridors, weapons & nature (zero API key)",
                 "polyhaven": "878+ studio-scanned PBR packs, 522+ artist-modeled 3D assets (CC0, zero API key)",
                 "ambientcg": "2,000+ studio PBR materials (CC0, zero API key)",
             },
@@ -76,14 +85,14 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
                 "blender_found": exe is not None,
                 "blender_path": exe,
                 "blender_version": blender_version(exe) if exe else None,
-                "custom_script_helper": "toolkit.forge_bpy (pre-loaded as `forge`: monsters, NPCs, objects, maps, style transforms, LOD1)",
+                "custom_script_helper": "toolkit.forge_bpy (pbr_mat, weld_organic, bake_ao_vertex_dirt, audit_geometry, kite_shield, monsters, NPCs, maps, apply_style, LOD1)",
                 "sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
                 "blender_vfx_presets": sorted(BLENDER_VFX_PRESETS),
                 "sprite_modes": list(SPRITE_MODES),
-                "preview_renderer": "BLENDER_EEVEE_NEXT (2-angle AgX beauty turntable + 3D-to-2D sprite sheets)" if exe else None,
+                "preview_renderer": "BLENDER_EEVEE_NEXT (3-panel Hero + Head/Seam Close-Up + Reverse AgX turntable + 3D-to-2D sprite sheets)" if exe else None,
             },
             "recipes": [r["id"] for r in list_recipes()],
-            "offline_fallback": {
+            "offline_pbr_and_fallback": {
                 "pbr_presets": len(PBR_PRESETS),
                 "vfx_palettes": len(VFX_PALETTES),
                 "mesh_presets": len(MESH_PRESETS),
@@ -181,6 +190,44 @@ def cmd_fetch_style(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_search_characters(args: argparse.Namespace) -> int:
+    _print_json(search_characters(query=args.query, style=args.style, role=args.role, genre=args.genre, limit=args.limit))
+    return 0
+
+
+def cmd_fetch_character(args: argparse.Namespace) -> int:
+    res = fetch_character(
+        args.char_id,
+        Path(args.out),
+        max_tris=args.max_tris,
+        make_preview=not args.no_preview,
+        closeup=not args.no_closeup,
+    )
+    _print_json(res)
+    return 0 if res.get("ok") else 1
+
+
+def cmd_list_animations(args: argparse.Namespace) -> int:
+    _print_json(list_character_animations(query=args.query, limit=args.limit))
+    return 0
+
+
+def cmd_search_quaternius(args: argparse.Namespace) -> int:
+    _print_json(search_quaternius(query=args.query, pack=args.pack, limit=args.limit))
+    return 0
+
+
+def cmd_fetch_quaternius(args: argparse.Namespace) -> int:
+    res = fetch_quaternius_model(
+        args.asset_id,
+        Path(args.out),
+        max_tris=args.max_tris,
+        make_preview=not args.no_preview,
+    )
+    _print_json(res)
+    return 0 if res.get("ok") else 1
+
+
 def cmd_blender_exec(args: argparse.Namespace) -> int:
     if args.recipe:
         rec = get_recipe(args.recipe)
@@ -264,7 +311,7 @@ def cmd_sculpt_mesh(args: argparse.Namespace) -> int:
 
 def cmd_render_preview(args: argparse.Namespace) -> int:
     res = render_mesh_preview(
-        Path(args.mesh), Path(args.out), resolution=args.resolution, label=args.label
+        Path(args.mesh), Path(args.out), resolution=args.resolution, label=args.label, closeup=args.closeup
     )
     _print_json(res)
     return 0 if res.get("ok") else 1
@@ -377,10 +424,44 @@ def build_parser() -> argparse.ArgumentParser:
     p_doc = sub.add_parser("doctor", help="Inspect Blender 4.5 runtime, CC0 studio libraries, styles, presets & kits.")
     p_doc.set_defaults(func=cmd_doctor)
 
-    p_styles = sub.add_parser("list-styles", help="List all 8 cohesive game styles and their CC0 + Blender + Luau presets.")
+    p_styles = sub.add_parser("list-styles", help="List all 14 cohesive game styles and their CC0 + Blender + Luau presets.")
     p_styles.set_defaults(func=cmd_list_styles)
 
-    # --- Real CC0 Studio Libraries (Poly Haven + ambientCG) ---
+    # --- Real Rigged Character & CC0 Studio Libraries (OpenGame, Quaternius, Poly Haven, ambientCG) ---
+    p_sch = sub.add_parser("search-characters", help="Search 2,375 free Mixamo-rigged 3D NPCs, Knights, Monsters & Bosses (OpenGame DB).")
+    p_sch.add_argument("query", nargs="?", default="")
+    p_sch.add_argument("--style", default=None, help="Filter art style (e.g. Photoreal, Painterly, Stylized, Anime, Creature).")
+    p_sch.add_argument("--role", default=None, help="Filter role (e.g. Knight, Boss, Monster, Merchant).")
+    p_sch.add_argument("--genre", default=None, help="Filter genre (e.g. Dark fantasy, Horror, Sci-fi).")
+    p_sch.add_argument("--limit", type=int, default=12)
+    p_sch.set_defaults(func=cmd_search_characters)
+
+    p_fch = sub.add_parser("fetch-character", help="Download a rigged 3D character/monster GLB from OpenGame DB, optimize <=10k tris & render 3-panel close-up.")
+    p_fch.add_argument("char_id")
+    p_fch.add_argument("-o", "--out", required=True)
+    p_fch.add_argument("--max-tris", type=int, default=9500)
+    p_fch.add_argument("--no-closeup", action="store_true")
+    p_fch.add_argument("--no-preview", action="store_true")
+    p_fch.set_defaults(func=cmd_fetch_character)
+
+    p_lan = sub.add_parser("list-animations", help="Search 168 Mixamo-compatible animations in OpenGame Character DB.")
+    p_lan.add_argument("query", nargs="?", default="")
+    p_lan.add_argument("--limit", type=int, default=20)
+    p_lan.set_defaults(func=cmd_list_animations)
+
+    p_sq = sub.add_parser("search-quaternius", help="Search 1,545 CC0 Quaternius .glb modular buildings, dungeons, sci-fi & props.")
+    p_sq.add_argument("query", nargs="?", default="")
+    p_sq.add_argument("--pack", default=None)
+    p_sq.add_argument("--limit", type=int, default=15)
+    p_sq.set_defaults(func=cmd_search_quaternius)
+
+    p_fq = sub.add_parser("fetch-quaternius", help="Download a CC0 Quaternius .glb model, optimize for Roblox & render studio preview.")
+    p_fq.add_argument("asset_id")
+    p_fq.add_argument("-o", "--out", required=True)
+    p_fq.add_argument("--max-tris", type=int, default=9500)
+    p_fq.add_argument("--no-preview", action="store_true")
+    p_fq.set_defaults(func=cmd_fetch_quaternius)
+
     p_sc = sub.add_parser("search-cc0", help="Search real CC0 PBR textures & 3D models (Poly Haven / ambientCG).")
     p_sc.add_argument("query")
     p_sc.add_argument("--type", choices=("textures", "models", "hdris"), default="textures")
@@ -405,7 +486,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_fm.add_argument("--no-preview", action="store_true")
     p_fm.set_defaults(func=cmd_fetch_model)
 
-    p_fs = sub.add_parser("fetch-style", help="Download a curated real CC0 PBR + 3D model studio bundle for one of the 8 game styles.")
+    p_fs = sub.add_parser("fetch-style", help="Download a curated real CC0 PBR + 3D model studio bundle for one of the 14 game styles.")
     p_fs.add_argument("style", choices=sorted(STYLE_PROFILES))
     p_fs.add_argument("-o", "--out", required=True)
     p_fs.add_argument("--res", default="1k")
@@ -466,11 +547,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_sm.add_argument("--no-preview", action="store_true")
     p_sm.set_defaults(func=cmd_sculpt_mesh)
 
-    p_rp = sub.add_parser("render-preview", help="Render a 2-angle AgX EEVEE Next 3D studio beauty turntable for ANY .glb/.gltf/.obj/.fbx.")
+    p_rp = sub.add_parser("render-preview", help="Render a 2-angle (or 3-panel --closeup) AgX EEVEE Next 3D studio beauty turntable for ANY .glb/.gltf/.obj/.fbx.")
     p_rp.add_argument("mesh")
     p_rp.add_argument("-o", "--out", required=True)
     p_rp.add_argument("--resolution", type=int, default=512)
     p_rp.add_argument("--label", default=None)
+    p_rp.add_argument("--closeup", action="store_true", help="Include center Detail / Head & Seam Close-Up panel (1536x512).")
     p_rp.set_defaults(func=cmd_render_preview)
 
     p_om = sub.add_parser("optimize-mesh", help="Pack & auto-decimate ANY 3D mesh to Roblox <=10k-tri .glb.")

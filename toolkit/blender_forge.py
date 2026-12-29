@@ -16,7 +16,9 @@ Replaces crude pure-Python geometry with authentic Blender bmesh/curve/modifier 
 from __future__ import annotations
 
 import json
+import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -47,11 +49,15 @@ def _run_blender_script(script_code: str, timeout_sec: int = 120) -> tuple[bool,
         tf.write(script_code)
         script_path = Path(tf.name)
     try:
+        env = os.environ.copy()
+        env["FORGE_HOST_PYTHON"] = sys.executable
+        env["FORGE_REPO_ROOT"] = str(Path(__file__).resolve().parents[1])
         proc = subprocess.run(
             [exe, "--background", "--factory-startup", "--python", str(script_path)],
             capture_output=True,
             text=True,
             timeout=timeout_sec,
+            env=env,
             check=False,
         )
         return proc.returncode == 0, proc.stdout, proc.stderr
@@ -113,13 +119,25 @@ max_tris = {int(max_tris)}
 decimated = False
 if orig_tris > max_tris and orig_tris > 0:
     ratio = max(0.05, (max_tris * 0.94) / orig_tris)
+    # Pass 1: preserve UV seams cleanly so detailed PBR character textures do not tear across seams!
     for o in list(bpy.context.scene.objects):
         if o.type != 'MESH':
             continue
-        mod = o.modifiers.new(name='RobloxLimitDecimate', type='DECIMATE')
+        mod = o.modifiers.new(name='RobloxLimitDecimateUV', type='DECIMATE')
         mod.ratio = ratio
+        mod.delimit = {{'UV'}}
         mod.use_collapse_triangulate = False
     decimated = True
+    # Pass 2 fallback: if UV seam preservation still exceeds max_tris, gently collapse remaining tris
+    post_uv_tris = count_tris()
+    if post_uv_tris > max_tris:
+        ratio2 = max(0.08, (max_tris * 0.94) / post_uv_tris)
+        for o in list(bpy.context.scene.objects):
+            if o.type != 'MESH':
+                continue
+            mod2 = o.modifiers.new(name='RobloxLimitDecimateCap', type='DECIMATE')
+            mod2.ratio = ratio2
+            mod2.use_collapse_triangulate = False
 
 # Normalize optional height and seat cleanly on Z=0
 target_h = {target_height!r}
@@ -156,8 +174,9 @@ def render_mesh_preview(
     output_png: Path,
     resolution: int = 512,
     label: str | None = None,
+    closeup: bool = False,
 ) -> dict[str, Any]:
-    """Render a 2-angle studio 3D beauty turntable sheet (hero 3/4 + reverse 3/4) with real PBR shading."""
+    """Render a 2-angle (or 3-panel with upper-body/head close-up) studio 3D beauty sheet with real PBR shading."""
     mesh_path = Path(mesh_path).resolve()
     output_png = Path(output_png).resolve()
     output_png.parent.mkdir(parents=True, exist_ok=True)
@@ -166,6 +185,7 @@ def render_mesh_preview(
 
     with tempfile.TemporaryDirectory() as tmp:
         img_a = Path(tmp) / "view_a.png"
+        img_c = Path(tmp) / "view_c.png"
         img_b = Path(tmp) / "view_b.png"
         script = f"""
 import bpy, json, math, mathutils
@@ -218,12 +238,15 @@ for o in objs:
     me.calc_loop_triangles()
     total_verts += len(me.vertices)
     total_tris += len(me.loop_triangles)
+    for v in me.vertices:
+        wc = o.matrix_world @ v.co
+        if wc.x < min_v.x: min_v.x = wc.x
+        if wc.y < min_v.y: min_v.y = wc.y
+        if wc.z < min_v.z: min_v.z = wc.z
+        if wc.x > max_v.x: max_v.x = wc.x
+        if wc.y > max_v.y: max_v.y = wc.y
+        if wc.z > max_v.z: max_v.z = wc.z
     eo.to_mesh_clear()
-    for c in o.bound_box:
-        wc = o.matrix_world @ mathutils.Vector(c)
-        for k in range(3):
-            min_v[k] = min(min_v[k], wc[k])
-            max_v[k] = max(max_v[k], wc[k])
 
 center = (min_v + max_v) * 0.5
 dims = max_v - min_v
@@ -241,9 +264,9 @@ floor.data.materials.append(fmat)
 
 # Calibrated 3-point warm-key / cool-fill / golden-rim studio rig
 for loc, energy, col in [
-    ((center.x + radius * 2.4, center.y - radius * 2.4, center.z + radius * 2.2), radius * radius * 52, (1.0, 0.93, 0.84)),
-    ((center.x - radius * 2.6, center.y - radius * 1.4, center.z + radius * 1.2), radius * radius * 20, (0.62, 0.80, 1.0)),
-    ((center.x - radius * 0.8, center.y + radius * 2.8, center.z + radius * 1.8), radius * radius * 38, (1.0, 0.82, 0.64)),
+    ((center.x + radius * 2.4, center.y - radius * 2.4, center.z + radius * 2.2), radius * radius * 84, (1.0, 0.95, 0.88)),
+    ((center.x - radius * 2.6, center.y - radius * 1.4, center.z + radius * 1.2), radius * radius * 36, (0.68, 0.84, 1.0)),
+    ((center.x - radius * 0.8, center.y + radius * 2.8, center.z + radius * 1.8), radius * radius * 56, (1.0, 0.86, 0.68)),
 ]:
     ldata = bpy.data.lights.new('StudioLight', 'AREA')
     ldata.energy = energy
@@ -255,12 +278,12 @@ for loc, energy, col in [
     scene.collection.objects.link(lobj)
 
 cdata = bpy.data.cameras.new('PreviewCam')
-cdata.lens = 40
+cdata.lens = 42
 cobj = bpy.data.objects.new('PreviewCam', cdata)
 scene.collection.objects.link(cobj)
 scene.camera = cobj
 
-# Exact frustum-fit placement so tall weapons, wide gates, and compact props NEVER clip
+# Exact frustum-fit placement so every character, monster, weapon, and map fills ~84% cleanly!
 corners = [
     mathutils.Vector((x, y, z))
     for x in (min_v.x, max_v.x)
@@ -269,29 +292,37 @@ corners = [
 ]
 tan_half_fov = (cdata.sensor_width * 0.5) / cdata.lens
 
-def place_camera(dir_vec):
+def place_camera(dir_vec, target=None, margin=1.12, zoom_scale=1.0):
+    tgt = target if target is not None else center
     u = mathutils.Vector(dir_vec).normalized()
     quat = (-u).to_track_quat('-Z', 'Y')
     rot_m = quat.to_matrix()
     right = rot_m @ mathutils.Vector((1, 0, 0))
     up = rot_m @ mathutils.Vector((0, 1, 0))
-    req_d = radius * 2.4
+    req_d = 0.25
     for pt in corners:
-        rel = pt - center
+        rel = pt - tgt
         rx = abs(rel.dot(right))
         ry = abs(rel.dot(up))
-        rz = rel.dot(u)  # closer to camera -> positive
-        req_d = max(req_d, rz + (max(rx, ry) / tan_half_fov) * 1.18)
-    cobj.location = center + u * req_d
+        rz = rel.dot(u)
+        req_d = max(req_d, rz + (max(rx, ry) / tan_half_fov) * margin)
+    cobj.location = tgt + u * (req_d * zoom_scale)
     cobj.rotation_euler = quat.to_euler()
 
 # Shot A: Hero front 3/4 view
-place_camera((1.85, -2.05, 0.78))
+place_camera((1.65, -2.15, 0.68))
 scene.render.filepath = {str(img_a)!r}
 bpy.ops.render.render(write_still=True)
 
+# Optional Shot C: Tight upper-body / head / hat / face inspection close-up!
+if {bool(closeup)!r}:
+    upper_tgt = mathutils.Vector((center.x, center.y, min_v.z + dims.z * 0.72))
+    place_camera((0.85, -2.20, 0.32), target=upper_tgt, margin=1.05, zoom_scale=0.46)
+    scene.render.filepath = {str(img_c)!r}
+    bpy.ops.render.render(write_still=True)
+
 # Shot B: Reverse oblique detail angle
-place_camera((-1.75, 1.85, 0.92))
+place_camera((-1.65, 2.05, 0.78))
 scene.render.filepath = {str(img_b)!r}
 bpy.ops.render.render(write_still=True)
 
@@ -313,13 +344,27 @@ print('FORGE_JSON:' + json.dumps({{
 
         im_a = Image.open(img_a).convert("RGB")
         im_b = Image.open(img_b).convert("RGB")
-        sheet = Image.new("RGB", (resolution * 2, resolution))
-        sheet.paste(im_a, (0, 0))
-        sheet.paste(im_b, (resolution, 0))
+        if closeup and img_c.is_file():
+            im_c = Image.open(img_c).convert("RGB")
+            sheet = Image.new("RGB", (resolution * 3, resolution))
+            sheet.paste(im_a, (0, 0))
+            sheet.paste(im_c, (resolution, 0))
+            sheet.paste(im_b, (resolution * 2, 0))
+            badges = [
+                (f"{title} | {meta['triangles']} TRIS ({'ROBLOX OK' if meta['roblox_10k_ok'] else 'OVER 10K'})", 12),
+                ("DETAIL / HEAD & SEAM CLOSE-UP", resolution + 12),
+                ("REVERSE 3/4 CHECK", resolution * 2 + 12),
+            ]
+        else:
+            sheet = Image.new("RGB", (resolution * 2, resolution))
+            sheet.paste(im_a, (0, 0))
+            sheet.paste(im_b, (resolution, 0))
+            badges = [
+                (f"{title} | {meta['triangles']} TRIS ({'ROBLOX OK' if meta['roblox_10k_ok'] else 'OVER 10K'})", 12),
+                ("REVERSE 3/4 CHECK", resolution + 12),
+            ]
         draw = ImageDraw.Draw(sheet)
-        badge_l = f"{title} | {meta['triangles']} TRIS ({'ROBLOX OK' if meta['roblox_10k_ok'] else 'OVER 10K'})"
-        badge_r = "REVERSE 3/4 CHECK"
-        for text, x in ((badge_l, 12), (badge_r, resolution + 12)):
+        for text, x in badges:
             draw.rectangle([x - 4, 10, x + len(text) * 7 + 8, 30], fill=(14, 17, 22))
             draw.text((x + 2, 14), text, fill=(242, 245, 250))
         sheet.save(output_png)
@@ -1043,13 +1088,14 @@ if not OUT_GLB.is_file():
         return {
             "ok": False,
             "error": err_msg.strip(),
-            "hint": "Fix the Python/bpy error above and re-run. Available helpers: forge.bevel_box, forge.lathe, forge.sweep_beam, forge.tube, forge.fluted_column, forge.sculpt_rock, forge.crystal_spire, forge.foliage_frond, forge.boolean_cut, forge.import_asset, forge.mat, forge.mat_from_pbr_dir.",
+            "hint": "Fix the Python/bpy error above and re-run. Available helpers: forge.pbr_mat, forge.weld_organic, forge.bake_ao_vertex_dirt, forge.audit_geometry, forge.bevel_box, forge.lathe, forge.sweep_beam, forge.tube, forge.fluted_column, forge.sculpt_rock, forge.crystal_spire, forge.foliage_frond, forge.boolean_cut, forge.import_asset, forge.mat, forge.mat_from_pbr_dir.",
         }
 
     meta["asset_name"] = asset_name
     meta["glb"] = str(out_glb)
     if make_preview:
-        prev = render_mesh_preview(out_glb, out_dir / f"{asset_name}_preview.png", label=asset_name)
+        use_closeup = role in ("npc", "monster")
+        prev = render_mesh_preview(out_glb, out_dir / f"{asset_name}_preview.png", label=asset_name, closeup=use_closeup)
         if prev.get("ok"):
             meta["files"]["preview"] = f"{asset_name}_preview.png"
             meta["preview"] = str(out_dir / f"{asset_name}_preview.png")
