@@ -621,6 +621,20 @@ def cmd_craft(args: argparse.Namespace) -> int:
                 texture_size=args.texture_size,
                 studs_per_meter=args.studs_per_meter,
                 camera_m=args.camera_m,
+                pose_time=args.pose_time,
+            )
+        elif args.stage == "studio-verify":
+            from .studio_mcp_client import verify_asset_in_studio
+
+            result = verify_asset_in_studio(
+                args.target,
+                args.out,
+                studio_mcp=args.studio_mcp,
+                studio_id=args.studio_id,
+                texture_size=args.texture_size,
+                studs_per_meter=args.studs_per_meter,
+                camera_m=args.camera_m,
+                keep_in_workspace=args.keep_in_workspace,
             )
         else:
             result = craft.integrate(args.revision, project=args.project, studio_dump=args.studio_dump,
@@ -1041,13 +1055,26 @@ def build_parser() -> argparse.ArgumentParser:
     references.add_argument("--filters", type=Path, help="JSON object of exact brief fields")
     sprev = stages.add_parser(
         "studio-preview",
-        help="Emit a local Roblox Studio Play-client EditableMesh preview Luau script bound to a GLB or craft revision.",
+        help="Emit a local Roblox Studio EditableMesh preview Luau script bound to a GLB or craft revision.",
     )
     sprev.add_argument("target", type=Path, help="Path to a .glb file or verified craft rev-* directory")
     sprev.add_argument("--out", "-o", type=Path, required=True, help="Output .luau file or directory")
-    sprev.add_argument("--texture-size", type=int, default=64, help="Max EditableImage texture side (16-256)")
+    sprev.add_argument("--texture-size", type=int, default=96, help="Max EditableImage texture side (16-256)")
     sprev.add_argument("--studs-per-meter", type=float, default=1.0 / 0.28, help="Roblox studs per meter (default 1/0.28)")
     sprev.add_argument("--camera-m", type=float, default=None, help="Override camera distance in meters")
+    sprev.add_argument("--pose-time", type=float, default=None, help="Optional animation timestamp in seconds for Edit-mode pose check")
+    sver = stages.add_parser(
+        "studio-verify",
+        help="Connect to a running local Roblox Studio MCP, spawn a verified GLB locally, capture PNGs + StudioInspect, and clean up.",
+    )
+    sver.add_argument("target", type=Path, help="Path to a .glb file or verified craft rev-* directory")
+    sver.add_argument("--out", "-o", type=Path, required=True, help="Output directory for PNG captures and studio_dump.json")
+    sver.add_argument("--studio-mcp", default=None, help="Optional path to Roblox Studio MCP binary")
+    sver.add_argument("--studio-id", default=None, help="Optional Roblox Studio instance ID when multiple windows are open")
+    sver.add_argument("--texture-size", type=int, default=96, help="Max EditableImage texture side (16-256)")
+    sver.add_argument("--studs-per-meter", type=float, default=1.0 / 0.28, help="Roblox studs per meter (default 1/0.28)")
+    sver.add_argument("--camera-m", type=float, default=None, help="Override camera distance in meters")
+    sver.add_argument("--keep-in-workspace", action="store_true", help="Keep GameForgeStudioPreview in Workspace instead of cleaning up")
 
     p_qa = sub.add_parser("grade-visual", help="Run automated visual framing/contrast/color & glTF PBR/socket/collision QA grading.")
     p_qa.add_argument("--image", default=None, help="Path to a rendered PNG preview/icon/sprite.")

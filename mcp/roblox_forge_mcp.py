@@ -100,7 +100,7 @@ SERVER_INSTRUCTIONS = craft_workflow.START + "\n" + (
     "   - Desert Biome, Nature Pack 2, Buildings & Gameplay Props: `list_world` -> `generate_world` (saguaro cactus, sandstone arch, desert oasis, obelisk, glowing mushrooms, lotus pond, meadow, log cabin, stone bridge, market stall, street lamp, potion rack, animated obby checkpoint).\n"
     "   - Reconstructed Sculpted Hero Mobs, Bosses, NPCs & Hero Props: `list_mobs` -> `generate_mob` (metaball-sculpted abyss demon boss, plate paladin knight, crystal basalt golem, cyber mecha trooper, shrine merchant, winged ember drake, Damascus katana, animated treasure chest, articulated twin-barrel turret).\n"
     "3. REAL RIGGED, CC0 & BESPOKE BLENDER LIBRARIES: Call `forge_cc0` (`search_characters`/`fetch_character`, 2,375 Mixamo-rigged models + 168 anims; Quaternius 1,545 .glb; Poly Haven/ambientCG PBR), use `forge_blender(action='list_meshes'|'generate_mesh'|'build_scene')` (1,012 procedural presets), or run bespoke `forge_bpy` scripts with `forge.pbr_mat(...)` + `forge.weld_organic(...)` + `forge.bake_ao_vertex_dirt()`.\n"
-    "4. VISUAL QA, CRAFTSMANSHIP & STUDIO VERIFICATION: Start 3D reviews with `forge_audit(action='craft_guide')`, inspect all 7 Blender views via `craft_view`, pass `forge_audit` with 0 errors, and use `forge_audit(action='craft_studio_preview')` (or `forge://kits/studio-preview`) to preview the exact SHA-256-verified GLB on Roblox Studio's Play client without cloud publishing."
+    "4. VISUAL QA, CRAFTSMANSHIP & STUDIO VERIFICATION: Start 3D reviews with `forge_audit(action='craft_guide')`, inspect all 7 Blender views via `craft_view`, pass `forge_audit` with 0 errors, and use `forge_audit(action='craft_studio_verify')` (or `craft_studio_preview` / `forge://kits/studio-preview`) to verify the exact SHA-256-bound GLB live in Roblox Studio without cloud publishing."
 )
 
 FORGE_BPY_QUICKREF = """# `forge_bpy` Studio Modeling, Real PBR, Organic Welding, Cycles AO & BVH Audit Engine (pre-loaded as `forge`)
@@ -787,7 +787,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
         action = args.get("action", "audit")
         if action not in craft_workflow.PROPERTIES["action"]["enum"]:
             raise ValueError("Unknown forge_audit action. Start with craft_guide.")
-        if action in ("craft_guide", "craft_view", "craft_status", "craft_references", "craft_studio_preview"):
+        if action in ("craft_guide", "craft_view", "craft_status", "craft_references", "craft_studio_preview", "craft_studio_verify"):
             return craft_workflow.discovery(action, args)
         out: dict[str, Any] = {}
         if args.get("project_dir") or args.get("studio_dump"):

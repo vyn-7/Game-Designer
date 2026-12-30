@@ -180,7 +180,7 @@ The MCP server exposes 6 tools and returns rendered PNG previews inline so multi
 | `forge_blender` | Lists and exports all 1,012 animated 3D models. Assembles multi-prop scenes (`build_scene`), renders 2D inventory icons (`render_icon`), upgrades meshes with Cycles AO + LOD1 (`upgrade_mesh`), runs Blender `forge_bpy` scripts, and renders directional sprite sheets. |
 | `forge_cc0` | Searches and downloads free rigged characters (OpenGame 2,375 models + 168 animations), Quaternius `.glb` props (1,545 models), and Poly Haven / ambientCG PBR materials. |
 | `forge_vfx` | Generates 12 offline VFX textures or renders Blender 3D shader/pixel bloom VFX in 10 palettes. |
-| `forge_audit` | Runs strict static checks on Roblox projects, grades rendered PNG/GLB outputs, runs the 7-view 3D craftsmanship workflow (`craft_guide`, `craft_build`, `craft_inspect`, `craft_view`, `craft_status`, `craft_references`), and builds local Play-client Studio preview scripts (`craft_studio_preview`). |
+| `forge_audit` | Runs strict static checks on Roblox projects, grades rendered PNG/GLB outputs, runs the 7-view 3D craftsmanship workflow (`craft_guide`, `craft_build`, `craft_inspect`, `craft_view`, `craft_status`, `craft_references`), and verifies GLBs live in Roblox Studio without cloud publishing (`craft_studio_verify`, `craft_studio_preview`). |
 | `forge_recipe` | Lists 12 starter Blender recipes for monsters, NPCs, props, and environments. |
 
 Resources: `forge://craft/workflow`, `forge://api/forge_bpy`, `forge://styles/catalog`, `forge://recipes/list`, `forge://kits/studio-inspect`, `forge://kits/studio-preview`.
@@ -228,14 +228,18 @@ uv run python gds.py gen-mesh anime_action_sky_skiff -o ./out/skiff --hero --pre
 # Build and inspect a sentry with seven Blender views and a review checklist
 uv run python gds.py craft build --brief docs/sentry-brief.json -o ./out/reviews
 
-# Emit a local Roblox Studio Play-client EditableMesh preview script (no cloud publish needed)
-uv run python gds.py craft studio-preview ./out/reviews/rev-XXXX -o ./out/preview.luau
+# Verify a GLB or craft revision live inside your open Roblox Studio (no cloud uploads)
+uv run python gds.py craft studio-verify ./out/reviews/rev-XXXX -o ./out/studio_verify
 
 # Build a local interactive 3D gallery with animation, socket, and collision toggles
 uv run python gds.py gallery --style anime_action --export-meshes -o ./out/gallery
 ```
 
-New exports start as prototypes. [Review an asset](docs/CRAFT.md) to check its shape, materials and construction before integration. The [benchmark](docs/CRAFT.md#matched-benchmark) includes the original and revised turret renders.
+New exports start as prototypes. [Review an asset](docs/CRAFT.md) to check its shape, materials and construction before integration. The [benchmark](docs/CRAFT.md#matched-benchmark) includes the original and revised turret renders, and `craft studio-verify` inspects any GLB live inside Roblox Studio with zero cloud uploads:
+
+<p align="center">
+  <img src="docs/assets/studio_live_verification.png" width="100%" alt="Live Roblox Studio Edit-mode captures of the rebuilt turret, Abyssal Demon Boss, and saddle-notched Log Cabin">
+</p>
 
 | Category | Count | Presets (built across all 14 styles) |
 | --- | :---: | --- |

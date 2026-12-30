@@ -1,9 +1,10 @@
 """Pack any self-contained Game-Forge GLB into a repeatable local Roblox Studio
-Play-client preview script using EditableMesh, EditableImage and SurfaceAppearance.
+preview script using EditableMesh, EditableImage and SurfaceAppearance.
 
 Zero cloud uploads or published place permissions are required. Every generated
-script embeds the source GLB SHA-256 hash so Studio screenshots and StudioInspect
-telemetry stay bound to the exact reviewed revision.
+script embeds the source GLB SHA-256 hash, bakes glTF COLOR_0 vertex colors into
+SurfaceAppearance ColorMap (since Roblox SurfaceAppearance ignores EditableMesh
+vertex colors), and supports Edit-mode pose sampling and Play-client animation.
 """
 
 from __future__ import annotations
@@ -26,13 +27,21 @@ DEFAULT_STUDS_PER_METER = 1.0 / 0.28  # Roblox metric standard: 1 stud = 0.28 m
 RUNTIME_LUAU_PATH = Path(__file__).resolve().parents[1] / "kits/roblox/StudioPreview.luau"
 
 
-def _linear_to_srgb_u8(val: float) -> int:
+def _linear_to_srgb(val: float) -> float:
     c = max(0.0, min(1.0, float(val)))
-    s = c * 12.92 if c <= 0.0031308 else 1.055 * (c ** (1.0 / 2.4)) - 0.055
-    return max(0, min(255, int(round(s * 255.0))))
+    return c * 12.92 if c <= 0.0031308 else 1.055 * (c ** (1.0 / 2.4)) - 0.055
 
 
-def _read_colors_srgb(doc: dict[str, Any], data: memoryview, index: int) -> list[tuple[int, int, int]]:
+def _srgb_to_linear(val: float) -> float:
+    s = max(0.0, min(1.0, float(val)))
+    return s / 12.92 if s <= 0.04045 else ((s + 0.055) / 1.055) ** 2.4
+
+
+def _linear_to_srgb_u8(val: float) -> int:
+    return max(0, min(255, int(round(_linear_to_srgb(val) * 255.0))))
+
+
+def _read_colors_linear(doc: dict[str, Any], data: memoryview, index: int) -> list[tuple[float, float, float]]:
     acc = _item(doc["accessors"], index)
     if acc["type"] not in ("VEC3", "VEC4") or "sparse" in acc:
         raise ValueError("Unsupported COLOR_0 accessor")
@@ -47,13 +56,13 @@ def _read_colors_srgb(doc: dict[str, Any], data: memoryview, index: int) -> list
     offset, count = acc.get("byteOffset", 0), acc["count"]
     start = view.get("byteOffset", 0) + offset
     scale = 1.0 if ctype == 5126 else (255.0 if ctype == 5121 else 65535.0)
-    out: list[tuple[int, int, int]] = []
+    out: list[tuple[float, float, float]] = []
     for i in range(count):
         row = unpack.unpack_from(data, start + i * stride)
         out.append((
-            _linear_to_srgb_u8(row[0] / scale),
-            _linear_to_srgb_u8(row[1] / scale),
-            _linear_to_srgb_u8(row[2] / scale),
+            max(0.0, min(1.0, row[0] / scale)),
+            max(0.0, min(1.0, row[1] / scale)),
+            max(0.0, min(1.0, row[2] / scale)),
         ))
     return out
 
@@ -86,11 +95,165 @@ def _fit_size(w: int, h: int, max_side: int) -> tuple[int, int]:
     return max(2, int(round(w * scale))), max(2, int(round(h * scale)))
 
 
+def _bake_vertex_colors_into_albedo(
+    base_img: Image.Image,
+    prim_uv_colors: list[tuple[list[tuple[float, float]], list[tuple[float, float, float]], list[int]]],
+) -> Image.Image:
+    """Multiply glTF linear COLOR_0 into sRGB ColorMap for Roblox SurfaceAppearance."""
+    if not prim_uv_colors:
+        return base_img
+
+    # Check if vertex colors actually vary from white
+    has_tint = any(
+        min(c) < 0.99
+        for _, cols, _ in prim_uv_colors
+        for c in cols
+    )
+    if not has_tint:
+        return base_img
+
+    # Detect whether UVs fit inside a non-tiling [0, 1] atlas (e.g. styled 3x2 atlases)
+    # versus repeating box-projected world UVs spanning well outside [0, 1].
+    us = [u for uvs, _, _ in prim_uv_colors for u, _ in uvs]
+    vs = [v for uvs, _, _ in prim_uv_colors for _, v in uvs]
+    u_span = (max(us) - min(us)) if us else 0.0
+    v_span = (max(vs) - min(vs)) if vs else 0.0
+    in_atlas = (
+        u_span <= 1.05
+        and v_span <= 1.05
+        and min(us, default=0.0) >= -0.05
+        and max(us, default=1.0) <= 1.05
+        and min(vs, default=0.0) >= -0.05
+        and max(vs, default=1.0) <= 1.05
+    )
+
+    w, h = base_img.size
+    src_px = base_img.load()
+    if not in_atlas:
+        # Repeating PBR UVs (e.g. Blender mobs / cabins): apply mean vertex color / AO tint
+        # cleanly without colliding tiled UV islands on top of each other.
+        r_sum = g_sum = b_sum = 0.0
+        cnt = 0
+        for _, cols, _ in prim_uv_colors:
+            for r, g, b in cols:
+                r_sum += r
+                g_sum += g
+                b_sum += b
+                cnt += 1
+        if cnt == 0:
+            return base_img
+        mr, mg, mb = r_sum / cnt, g_sum / cnt, b_sum / cnt
+        out = Image.new("RGB", (w, h))
+        dst = out.load()
+        for y in range(h):
+            for x in range(w):
+                sr, sg, sb = src_px[x, y]
+                dst[x, y] = (
+                    _linear_to_srgb_u8(_srgb_to_linear(sr / 255.0) * mr),
+                    _linear_to_srgb_u8(_srgb_to_linear(sg / 255.0) * mg),
+                    _linear_to_srgb_u8(_srgb_to_linear(sb / 255.0) * mb),
+                )
+        return out
+
+    # Atlas UVs inside [0, 1]: barycentric rasterize linear COLOR_0 per texel + dilate gutters
+    acc_r = [0.0] * (w * h)
+    acc_g = [0.0] * (w * h)
+    acc_b = [0.0] * (w * h)
+    acc_w = [0.0] * (w * h)
+
+    for uvs, cols, indices in prim_uv_colors:
+        for i in range(0, len(indices), 3):
+            ia, ib, ic = indices[i], indices[i + 1], indices[i + 2]
+            u0, v0 = uvs[ia]
+            u1, v1 = uvs[ib]
+            u2, v2 = uvs[ic]
+            x0, y0 = u0 * w, v0 * h
+            x1, y1 = u1 * w, v1 * h
+            x2, y2 = u2 * w, v2 * h
+            c0, c1, c2 = cols[ia], cols[ib], cols[ic]
+
+            min_x = max(0, int(math.floor(min(x0, x1, x2))))
+            max_x = min(w - 1, int(math.ceil(max(x0, x1, x2))))
+            min_y = max(0, int(math.floor(min(y0, y1, y2))))
+            max_y = min(h - 1, int(math.ceil(max(y0, y1, y2))))
+            denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+            if abs(denom) < 1e-8:
+                # Thin UV strip: stamp centroid color into its texel so no color is dropped
+                cx = max(0, min(w - 1, int((x0 + x1 + x2) / 3.0)))
+                cy = max(0, min(h - 1, int((y0 + y1 + y2) / 3.0)))
+                q = cy * w + cx
+                acc_r[q] += (c0[0] + c1[0] + c2[0]) / 3.0
+                acc_g[q] += (c0[1] + c1[1] + c2[1]) / 3.0
+                acc_b[q] += (c0[2] + c1[2] + c2[2]) / 3.0
+                acc_w[q] += 1.0
+                continue
+            inv_d = 1.0 / denom
+            for py in range(min_y, max_y + 1):
+                sy = py + 0.5
+                for px in range(min_x, max_x + 1):
+                    sx = px + 0.5
+                    l0 = ((y1 - y2) * (sx - x2) + (x2 - x1) * (sy - y2)) * inv_d
+                    l1 = ((y2 - y0) * (sx - x2) + (x0 - x2) * (sy - y2)) * inv_d
+                    l2 = 1.0 - l0 - l1
+                    if l0 >= -0.02 and l1 >= -0.02 and l2 >= -0.02:
+                        q = py * w + px
+                        acc_r[q] += l0 * c0[0] + l1 * c1[0] + l2 * c2[0]
+                        acc_g[q] += l0 * c0[1] + l1 * c1[1] + l2 * c2[1]
+                        acc_b[q] += l0 * c0[2] + l1 * c1[2] + l2 * c2[2]
+                        acc_w[q] += 1.0
+
+    # Normalize painted texels, then dilate into atlas gutters to prevent seam bleeding
+    vcol: list[tuple[float, float, float] | None] = [
+        (acc_r[q] / acc_w[q], acc_g[q] / acc_w[q], acc_b[q] / acc_w[q]) if acc_w[q] > 0.0 else None
+        for q in range(w * h)
+    ]
+    for _ in range(4):
+        nxt = list(vcol)
+        changed = False
+        for y in range(h):
+            row = y * w
+            for x in range(w):
+                if vcol[row + x] is not None:
+                    continue
+                nr = ng = nb = 0.0
+                nc = 0
+                for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    ny, nx = y + dy, x + dx
+                    if 0 <= ny < h and 0 <= nx < w:
+                        val = vcol[ny * w + nx]
+                        if val is not None:
+                            nr += val[0]
+                            ng += val[1]
+                            nb += val[2]
+                            nc += 1
+                if nc:
+                    nxt[row + x] = (nr / nc, ng / nc, nb / nc)
+                    changed = True
+        vcol = nxt
+        if not changed:
+            break
+
+    out = Image.new("RGB", (w, h))
+    dst = out.load()
+    for y in range(h):
+        row = y * w
+        for x in range(w):
+            sr, sg, sb = src_px[x, y]
+            vc = vcol[row + x] or (1.0, 1.0, 1.0)
+            dst[x, y] = (
+                _linear_to_srgb_u8(_srgb_to_linear(sr / 255.0) * vc[0]),
+                _linear_to_srgb_u8(_srgb_to_linear(sg / 255.0) * vc[1]),
+                _linear_to_srgb_u8(_srgb_to_linear(sb / 255.0) * vc[2]),
+            )
+    return out
+
+
 def _encode_material(
     doc: dict[str, Any],
     data: memoryview,
     mat_idx: int | None,
     texture_size: int,
+    prim_uv_colors: list[tuple[list[tuple[float, float]], list[tuple[float, float, float]], list[int]]],
 ) -> dict[str, Any]:
     mat = doc["materials"][mat_idx] if (mat_idx is not None and mat_idx < len(doc.get("materials", []))) else {}
     pbr = mat.get("pbrMetallicRoughness", {})
@@ -111,29 +274,38 @@ def _encode_material(
                 pixelated = True
         return _load_glb_image(doc, data, tex["source"])
 
-    resample = Image.Resampling.NEAREST if pixelated else Image.Resampling.BILINEAR
     base_img = _tex_image(pbr.get("baseColorTexture"))
     nrm_img = _tex_image(mat.get("normalTexture"))
     orm_img = _tex_image(pbr.get("metallicRoughnessTexture"))
     emi_img = _tex_image(mat.get("emissiveTexture"))
-    if pixelated:
-        resample = Image.Resampling.NEAREST
+    resample = Image.Resampling.NEAREST if pixelated else Image.Resampling.BILINEAR
 
     if base_img is not None:
         tw, th = _fit_size(base_img.width, base_img.height, texture_size)
         base_img = base_img.resize((tw, th), resample)
-        fr, fg, fb = (_linear_to_srgb_u8(c) / 255.0 for c in base_factor[:3])
-        if any(abs(x - 1.0) > 1e-3 for x in (fr, fg, fb)):
-            r, g, b = base_img.split()
-            r = r.point([min(255, int(round(v * fr))) for v in range(256)])
-            g = g.point([min(255, int(round(v * fg))) for v in range(256)])
-            b = b.point([min(255, int(round(v * fb))) for v in range(256)])
-            base_img = Image.merge("RGB", (r, g, b))
+        # Apply glTF linear baseColorFactor cleanly in linear space
+        bf_r, bf_g, bf_b = (max(0.0, min(1.0, float(c))) for c in base_factor[:3])
+        if any(abs(x - 1.0) > 1e-3 for x in (bf_r, bf_g, bf_b)):
+            src = base_img.load()
+            tinted = Image.new("RGB", (tw, th))
+            dst = tinted.load()
+            for y in range(th):
+                for x in range(tw):
+                    sr, sg, sb = src[x, y]
+                    dst[x, y] = (
+                        _linear_to_srgb_u8(_srgb_to_linear(sr / 255.0) * bf_r),
+                        _linear_to_srgb_u8(_srgb_to_linear(sg / 255.0) * bf_g),
+                        _linear_to_srgb_u8(_srgb_to_linear(sb / 255.0) * bf_b),
+                    )
+            base_img = tinted
+        base_img = _bake_vertex_colors_into_albedo(base_img, prim_uv_colors)
         color_b64 = base64.b64encode(base_img.tobytes()).decode("ascii")
     else:
         tw, th = 2, 2
         rgb = bytes([_linear_to_srgb_u8(base_factor[0]), _linear_to_srgb_u8(base_factor[1]), _linear_to_srgb_u8(base_factor[2])])
-        color_b64 = base64.b64encode(rgb * 4).decode("ascii")
+        solid = Image.frombytes("RGB", (tw, th), rgb * 4)
+        solid = _bake_vertex_colors_into_albedo(solid, prim_uv_colors)
+        color_b64 = base64.b64encode(solid.tobytes()).decode("ascii")
 
     normal_b64 = ""
     if nrm_img is not None:
@@ -224,9 +396,10 @@ def _compute_flat_normals(positions: list[tuple[float, float, float]], indices: 
 def extract_glb_preview_data(
     glb_or_revision: Path,
     *,
-    texture_size: int = 64,
+    texture_size: int = 96,
     studs_per_meter: float = DEFAULT_STUDS_PER_METER,
     camera_m: float | None = None,
+    pose_time: float | None = None,
     model_name: str = "GameForgeStudioPreview",
     max_keyframes: int = 32,
 ) -> dict[str, Any]:
@@ -275,13 +448,15 @@ def extract_glb_preview_data(
         for child in reversed(node.get("children", [])):
             stack.append((child, ni, world))
 
+    mat_order: list[int | None] = []
     mat_map: dict[int | None, int] = {}
-    materials_out: list[dict[str, Any]] = []
+    mat_uv_colors: dict[int | None, list[tuple[list[tuple[float, float]], list[tuple[float, float, float]], list[int]]]] = {}
 
     def _register_mat(mat_idx: int | None) -> int:
         if mat_idx not in mat_map:
-            mat_map[mat_idx] = len(materials_out)
-            materials_out.append(_encode_material(doc, data, mat_idx, texture_size))
+            mat_map[mat_idx] = len(mat_order)
+            mat_order.append(mat_idx)
+            mat_uv_colors[mat_idx] = []
         return mat_map[mat_idx]
 
     world_min = [math.inf, math.inf, math.inf]
@@ -335,9 +510,11 @@ def extract_glb_preview_data(
                     )
                     for u, v in raw_uvs
                 ]
-                colors = _read_colors_srgb(doc, data, attrs["COLOR_0"]) if "COLOR_0" in attrs else None
+                colors_lin = _read_colors_linear(doc, data, attrs["COLOR_0"]) if "COLOR_0" in attrs else None
+                reg_idx = _register_mat(mat_idx)
+                if colors_lin is not None:
+                    mat_uv_colors[mat_idx].append((uvs, colors_lin, indices))
 
-                # Local bounding box center (CreateMeshPartAsync centers local mesh at bbox midpoint)
                 lmin = [min(p[i] for p in positions) for i in range(3)]
                 lmax = [max(p[i] for p in positions) for i in range(3)]
                 center = [(lmin[i] + lmax[i]) * 0.5 for i in range(3)]
@@ -368,9 +545,9 @@ def extract_glb_preview_data(
                         max(-127, min(127, int(round(nz * 127.0)))),
                     ))
                     uv_bytes.extend(struct.pack("<2f", u, v))
-                if colors is not None:
-                    for r, g, b in colors:
-                        col_bytes.extend(struct.pack("<3B", r, g, b))
+                if colors_lin is not None:
+                    for r, g, b in colors_lin:
+                        col_bytes.extend(struct.pack("<3B", _linear_to_srgb_u8(r), _linear_to_srgb_u8(g), _linear_to_srgb_u8(b)))
 
                 idx_u32 = len(positions) > 65535
                 idx_fmt = "<I" if idx_u32 else "<H"
@@ -380,16 +557,16 @@ def extract_glb_preview_data(
 
                 total_triangles += len(indices) // 3
                 prims_out.append({
-                    "material": _register_mat(mat_idx),
+                    "material": reg_idx,
                     "vertex_count": len(positions),
                     "index_count": len(indices),
                     "idx_u32": idx_u32,
-                    "has_colors": colors is not None,
+                    "has_colors": colors_lin is not None,
                     "center": [round(c, 5) for c in center],
                     "pos_b64": base64.b64encode(pos_bytes).decode("ascii"),
                     "nrm_b64": base64.b64encode(nrm_bytes).decode("ascii"),
                     "uv_b64": base64.b64encode(uv_bytes).decode("ascii"),
-                    "col_b64": base64.b64encode(col_bytes).decode("ascii") if colors is not None else "",
+                    "col_b64": base64.b64encode(col_bytes).decode("ascii") if colors_lin is not None else "",
                     "idx_b64": base64.b64encode(idx_bytes).decode("ascii"),
                 })
 
@@ -407,6 +584,11 @@ def extract_glb_preview_data(
 
     if total_triangles == 0:
         raise ValueError("GLB contains no triangles to preview")
+
+    materials_out = [
+        _encode_material(doc, data, mat_idx, texture_size, mat_uv_colors[mat_idx])
+        for mat_idx in mat_order
+    ]
 
     # Rigid animation extraction (first clip)
     anim_channels: list[dict[str, Any]] = []
@@ -445,13 +627,13 @@ def extract_glb_preview_data(
     cy = (world_min[1] + world_max[1]) * 0.5 + ground_offset_y
     cz = (world_min[2] + world_max[2]) * 0.5
     max_span = max(size_studs)
-    eff_cam_m = camera_m if camera_m is not None else round((max_span / studs_per_meter) * 1.85, 3)
-    dist = max(eff_cam_m * studs_per_meter, max_span * 1.35)
+    eff_cam_m = camera_m if camera_m is not None else round((max_span / studs_per_meter) * 1.65, 3)
+    dist = max(eff_cam_m * studs_per_meter, max_span * 1.25)
 
     camera_shots = [
         {
             "label": "three_quarter",
-            "position": [round(cx + dist * 0.68, 3), round(cy + dist * 0.34, 3), round(cz + dist * 0.68, 3)],
+            "position": [round(cx + dist * 0.68, 3), round(cy + dist * 0.32, 3), round(cz + dist * 0.68, 3)],
             "look_at": [round(cx, 3), round(cy, 3), round(cz, 3)],
         },
         {
@@ -471,12 +653,12 @@ def extract_glb_preview_data(
         },
         {
             "label": "closeup",
-            "position": [round(cx + dist * 0.38, 3), round(cy + dist * 0.24, 3), round(cz + dist * 0.38, 3)],
-            "look_at": [round(cx, 3), round(cy + size_studs[1] * 0.12, 3), round(cz, 3)],
+            "position": [round(cx + dist * 0.42, 3), round(cy + dist * 0.22, 3), round(cz + dist * 0.42, 3)],
+            "look_at": [round(cx, 3), round(cy + size_studs[1] * 0.10, 3), round(cz, 3)],
         },
     ]
 
-    return {
+    out_payload: dict[str, Any] = {
         "model_name": model_name,
         "asset_name": asset_name,
         "asset_sha256": asset_sha256,
@@ -498,6 +680,9 @@ def extract_glb_preview_data(
             "bounds_size_studs": [round(x, 4) for x in size_studs],
         },
     }
+    if pose_time is not None:
+        out_payload["pose_time"] = round(float(pose_time), 4)
+    return out_payload
 
 
 def _luau_long_string(text: str) -> str:
@@ -511,24 +696,25 @@ def generate_studio_preview_luau(
     glb_or_revision: Path,
     out_luau: Path,
     *,
-    texture_size: int = 64,
+    texture_size: int = 96,
     studs_per_meter: float = DEFAULT_STUDS_PER_METER,
     camera_m: float | None = None,
+    pose_time: float | None = None,
     model_name: str = "GameForgeStudioPreview",
 ) -> dict[str, Any]:
-    """Write a standalone --!strict Luau script ready for Roblox Studio MCP execute_luau (Client)."""
+    """Write a standalone --!strict Luau script ready for Roblox Studio MCP execute_luau (Edit or Client)."""
     payload = extract_glb_preview_data(
         glb_or_revision,
         texture_size=texture_size,
         studs_per_meter=studs_per_meter,
         camera_m=camera_m,
+        pose_time=pose_time,
         model_name=model_name,
     )
     stats = payload.pop("_stats")
     revision_folder = payload.pop("revision_folder")
 
     runtime_src = RUNTIME_LUAU_PATH.read_text()
-    # Replace the trailing `return StudioPreview` with payload decode + spawn + JSON return
     marker = "\nreturn StudioPreview\n"
     if marker not in runtime_src:
         raise RuntimeError("StudioPreview.luau runtime template is missing return marker")
@@ -565,9 +751,9 @@ def generate_studio_preview_luau(
         "camera_shots": payload["camera_shots"],
         "stats": stats,
         "studio_steps": [
-            "1. In Roblox Studio MCP, call start_stop_play(mode='start_play') on your open place (works on unpublished Place1 too).",
-            "2. Run the generated Luau script via execute_luau(datamodel_type='Client') and verify the returned asset_sha256 matches.",
-            "3. Call screen_capture using the returned camera_shots to verify silhouette, materials, grounding, and motion at camera_m.",
-            "4. Run kits/roblox/StudioInspect.luau via execute_luau(datamodel_type='Client') to save studio_dump.json, then stop play.",
+            "1. Run the generated Luau script via Roblox Studio MCP execute_luau(datamodel_type='Edit') (works on both published and unpublished places without cloud uploads or Security API toggles).",
+            "2. Confirm the returned asset_sha256 matches report.json and ground_clearance_studs is ~0.",
+            "3. Call screen_capture(datamodel_type='Edit') for each returned camera_shots entry to verify silhouette, PBR response, grounding, and posed animation extremes.",
+            "4. Run kits/roblox/StudioInspect.luau via execute_luau(datamodel_type='Edit'), then destroy GameForgeStudioPreview to leave the place untouched.",
         ],
     }

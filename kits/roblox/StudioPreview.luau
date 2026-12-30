@@ -1,8 +1,8 @@
 --!strict
--- Game-Forge local Roblox Studio Play-Client GLB preview runtime.
--- Builds EditableMesh + EditableImage + SurfaceAppearance instances directly on
--- the Play client so unpublished places (such as Place1) can inspect geometry,
--- PBR response, sockets, scale, and rigid animation without cloud publishing.
+-- Game-Forge local Roblox Studio GLB preview runtime (Edit & Play Client).
+-- Builds EditableMesh + EditableImage + SurfaceAppearance instances directly in
+-- Studio so unpublished or cloud places can inspect geometry, PBR response,
+-- sockets, scale, and rigid animations without uploading temporary cloud assets.
 
 local AssetService = game:GetService("AssetService")
 local RunService = game:GetService("RunService")
@@ -61,6 +61,7 @@ export type PreviewPayload = {
 	studs_per_meter: number,
 	ground_offset_y: number,
 	duration: number,
+	pose_time: number?,
 	camera_m: number,
 	camera_shots: { { label: string, position: { number }, look_at: { number } } },
 	materials: { MaterialPayload },
@@ -122,57 +123,71 @@ local function decodeBase64(encoded: string): buffer
 	return out
 end
 
-local function makeEditableImageRgb(w: number, h: number, b64: string): EditableImage?
+local function makeEditableImageRgb(w: number, h: number, b64: string, warnings: { string }): EditableImage?
 	if b64 == "" or w <= 0 or h <= 0 then
 		return nil
 	end
-	local src = decodeBase64(b64)
-	local count = w * h
-	local rgba = buffer.create(count * 4)
-	for p = 0, count - 1 do
-		local si = p * 3
-		local di = p * 4
-		buffer.writeu8(rgba, di, buffer.readu8(src, si))
-		buffer.writeu8(rgba, di + 1, buffer.readu8(src, si + 1))
-		buffer.writeu8(rgba, di + 2, buffer.readu8(src, si + 2))
-		buffer.writeu8(rgba, di + 3, 255)
+	local ok, imgOrErr = pcall(function()
+		local src = decodeBase64(b64)
+		local count = w * h
+		local rgba = buffer.create(count * 4)
+		for p = 0, count - 1 do
+			local si = p * 3
+			local di = p * 4
+			buffer.writeu8(rgba, di, buffer.readu8(src, si))
+			buffer.writeu8(rgba, di + 1, buffer.readu8(src, si + 1))
+			buffer.writeu8(rgba, di + 2, buffer.readu8(src, si + 2))
+			buffer.writeu8(rgba, di + 3, 255)
+		end
+		local img = AssetService:CreateEditableImage({ Size = Vector2.new(w, h) })
+		img:WritePixelsBuffer(Vector2.zero, Vector2.new(w, h), rgba)
+		return img
+	end)
+	if ok and imgOrErr then
+		return imgOrErr :: EditableImage
 	end
-	local img = AssetService:CreateEditableImage({ Size = Vector2.new(w, h) })
-	img:WritePixelsBuffer(Vector2.zero, Vector2.new(w, h), rgba)
-	return img
+	table.insert(warnings, `EditableImage unavailable: {tostring(imgOrErr)}`)
+	return nil
 end
 
-local function makeEditableImageGray(w: number, h: number, b64: string): EditableImage?
+local function makeEditableImageGray(w: number, h: number, b64: string, warnings: { string }): EditableImage?
 	if b64 == "" or w <= 0 or h <= 0 then
 		return nil
 	end
-	local src = decodeBase64(b64)
-	local count = w * h
-	local rgba = buffer.create(count * 4)
-	for p = 0, count - 1 do
-		local v = buffer.readu8(src, p)
-		local di = p * 4
-		buffer.writeu8(rgba, di, v)
-		buffer.writeu8(rgba, di + 1, v)
-		buffer.writeu8(rgba, di + 2, v)
-		buffer.writeu8(rgba, di + 3, 255)
+	local ok, imgOrErr = pcall(function()
+		local src = decodeBase64(b64)
+		local count = w * h
+		local rgba = buffer.create(count * 4)
+		for p = 0, count - 1 do
+			local v = buffer.readu8(src, p)
+			local di = p * 4
+			buffer.writeu8(rgba, di, v)
+			buffer.writeu8(rgba, di + 1, v)
+			buffer.writeu8(rgba, di + 2, v)
+			buffer.writeu8(rgba, di + 3, 255)
+		end
+		local img = AssetService:CreateEditableImage({ Size = Vector2.new(w, h) })
+		img:WritePixelsBuffer(Vector2.zero, Vector2.new(w, h), rgba)
+		return img
+	end)
+	if ok and imgOrErr then
+		return imgOrErr :: EditableImage
 	end
-	local img = AssetService:CreateEditableImage({ Size = Vector2.new(w, h) })
-	img:WritePixelsBuffer(Vector2.zero, Vector2.new(w, h), rgba)
-	return img
+	table.insert(warnings, `EditableImage unavailable: {tostring(imgOrErr)}`)
+	return nil
 end
 
-local function buildSurfaceAppearance(mat: MaterialPayload): SurfaceAppearance?
-	local colorImg = makeEditableImageRgb(mat.width, mat.height, mat.color_rgb_b64)
-	local normalImg = makeEditableImageRgb(mat.width, mat.height, mat.normal_rgb_b64)
-	local metalImg = makeEditableImageGray(mat.metal_size[1], mat.metal_size[2], mat.metal_l_b64)
-	local roughImg = makeEditableImageGray(mat.rough_size[1], mat.rough_size[2], mat.rough_l_b64)
-	local emissiveImg = makeEditableImageGray(mat.emissive_size[1], mat.emissive_size[2], mat.emissive_l_b64)
-
-	local baseOpts: { [string]: any } = {}
-	if colorImg then
-		baseOpts.ColorMap = Content.fromObject(colorImg)
+local function buildSurfaceAppearance(mat: MaterialPayload, warnings: { string }): SurfaceAppearance?
+	local colorImg = makeEditableImageRgb(mat.width, mat.height, mat.color_rgb_b64, warnings)
+	if not colorImg then
+		return nil
 	end
+	local normalImg = makeEditableImageRgb(mat.width, mat.height, mat.normal_rgb_b64, warnings)
+	local metalImg = makeEditableImageGray(mat.metal_size[1], mat.metal_size[2], mat.metal_l_b64, warnings)
+	local roughImg = makeEditableImageGray(mat.rough_size[1], mat.rough_size[2], mat.rough_l_b64, warnings)
+	local emissiveImg = makeEditableImageGray(mat.emissive_size[1], mat.emissive_size[2], mat.emissive_l_b64, warnings)
+
+	local baseOpts: { [string]: any } = { ColorMap = Content.fromObject(colorImg) }
 	if normalImg then
 		baseOpts.NormalMap = Content.fromObject(normalImg)
 	end
@@ -204,6 +219,7 @@ local function buildSurfaceAppearance(mat: MaterialPayload): SurfaceAppearance?
 		end
 		return sa :: SurfaceAppearance
 	end
+	table.insert(warnings, `CreateSurfaceAppearanceAsync failed: {tostring(sa)}`)
 	return nil
 end
 
@@ -269,19 +285,28 @@ local function sampleQuat(times: { number }, values: { { number } }, t: number):
 	return values[n]
 end
 
+local function chooseDefaultOrigin(groundY: number, groundOffsetY: number): Vector3
+	local spawnLoc = workspace:FindFirstChildOfClass("SpawnLocation")
+	if spawnLoc and (Vector3.new(spawnLoc.Position.X, 0, spawnLoc.Position.Z)).Magnitude < 14 then
+		return Vector3.new(0, groundY + groundOffsetY, -24)
+	end
+	return Vector3.new(0, groundY + groundOffsetY, 0)
+end
+
 function StudioPreview.Spawn(payload: PreviewPayload, originPosition: Vector3?): { [string]: any }
 	local existing = workspace:FindFirstChild(payload.model_name)
 	if existing then
 		existing:Destroy()
 	end
 
+	local warnings: { string } = {}
 	local baseplate = workspace:FindFirstChild("Baseplate")
 	local groundY = if baseplate and baseplate:IsA("BasePart")
 		then baseplate.Position.Y + baseplate.Size.Y * 0.5
 		else 0
 	local origin = if originPosition
 		then originPosition
-		else Vector3.new(0, groundY + payload.ground_offset_y, 0)
+		else chooseDefaultOrigin(groundY, payload.ground_offset_y)
 	local rootCFrame = CFrame.new(origin)
 
 	local model = Instance.new("Model")
@@ -292,7 +317,7 @@ function StudioPreview.Spawn(payload: PreviewPayload, originPosition: Vector3?):
 	local surfaceTemplates: { [number]: SurfaceAppearance? } = {}
 	local materialsBound = 0
 	for idx, mat in payload.materials do
-		local sa = buildSurfaceAppearance(mat)
+		local sa = buildSurfaceAppearance(mat, warnings)
 		surfaceTemplates[idx] = sa
 		if sa then
 			materialsBound += 1
@@ -302,7 +327,7 @@ function StudioPreview.Spawn(payload: PreviewPayload, originPosition: Vector3?):
 	local nodeById: { [number]: NodePayload } = {}
 	local nodeLocalT: { [number]: { number } } = {}
 	local nodeLocalQ: { [number]: { number } } = {}
-	local nodeParts: { [number]: { { part: MeshPart, center: Vector3 } } } = {}
+	local nodeParts: { [number]: { MeshPart } } = {}
 	local socketsCreated: { string } = {}
 	local totalTriangles = 0
 	local meshPartCount = 0
@@ -312,6 +337,20 @@ function StudioPreview.Spawn(payload: PreviewPayload, originPosition: Vector3?):
 		nodeLocalT[node.id] = { node.translation[1], node.translation[2], node.translation[3] }
 		nodeLocalQ[node.id] = { node.rotation[1], node.rotation[2], node.rotation[3], node.rotation[4] }
 		nodeParts[node.id] = {}
+	end
+
+	local function applyPose(sampleTime: number)
+		for _, ch in payload.animations do
+			if ch.path == "translation" then
+				nodeLocalT[ch.node] = sampleVec3(ch.times, ch.values, sampleTime)
+			elseif ch.path == "rotation" then
+				nodeLocalQ[ch.node] = sampleQuat(ch.times, ch.values, sampleTime)
+			end
+		end
+	end
+
+	if payload.pose_time ~= nil and #payload.animations > 0 then
+		applyPose(payload.pose_time)
 	end
 
 	local function computeWorldCFrame(nodeId: number, cache: { [number]: CFrame }): CFrame
@@ -395,15 +434,15 @@ function StudioPreview.Spawn(payload: PreviewPayload, originPosition: Vector3?):
 			part.Name = if #node.primitives > 1 then `{node.name}_{primIdx}` else node.name
 			part.Anchored = true
 			part.CanCollide = true
-			local center = Vector3.new(prim.center[1], prim.center[2], prim.center[3])
-			part.CFrame = worldCf * CFrame.new(center)
+			-- CreateMeshPartAsync preserves EditableMesh local vertex coordinates relative to part.CFrame
+			part.CFrame = worldCf
 
 			local saTemplate = surfaceTemplates[prim.material + 1]
 			if saTemplate then
 				saTemplate:Clone().Parent = part
 			end
 			part.Parent = model
-			table.insert(nodeParts[node.id], { part = part, center = center })
+			table.insert(nodeParts[node.id], part)
 			meshPartCount += 1
 			if not anchorPart then
 				anchorPart = part
@@ -427,8 +466,8 @@ function StudioPreview.Spawn(payload: PreviewPayload, originPosition: Vector3?):
 
 	model.Parent = workspace
 
-	if #payload.animations > 0 and payload.duration > 0 then
-		local elapsed = 0
+	if RunService:IsRunning() and #payload.animations > 0 and payload.duration > 0 then
+		local elapsed = payload.pose_time or 0
 		local conn: RBXScriptConnection? = nil
 		conn = RunService.RenderStepped:Connect(function(dt: number)
 			if not model.Parent then
@@ -438,19 +477,13 @@ function StudioPreview.Spawn(payload: PreviewPayload, originPosition: Vector3?):
 				return
 			end
 			elapsed = (elapsed + dt) % payload.duration
-			for _, ch in payload.animations do
-				if ch.path == "translation" then
-					nodeLocalT[ch.node] = sampleVec3(ch.times, ch.values, elapsed)
-				elseif ch.path == "rotation" then
-					nodeLocalQ[ch.node] = sampleQuat(ch.times, ch.values, elapsed)
-				end
-			end
+			applyPose(elapsed)
 			local frameCache: { [number]: CFrame } = {}
 			for nodeId, parts in nodeParts do
 				if #parts > 0 then
 					local worldCf = computeWorldCFrame(nodeId, frameCache)
-					for _, entry in parts do
-						entry.part.CFrame = worldCf * CFrame.new(entry.center)
+					for _, part in parts do
+						part.CFrame = worldCf
 					end
 				end
 			end
@@ -485,9 +518,12 @@ function StudioPreview.Spawn(payload: PreviewPayload, originPosition: Vector3?):
 		total_triangles = totalTriangles,
 		materials_bound = materialsBound,
 		animated_channels = #payload.animations,
+		pose_time = payload.pose_time or 0,
 		sockets = socketsCreated,
+		origin = { origin.X, origin.Y, origin.Z },
 		bounds_size_studs = { bbSize.X, bbSize.Y, bbSize.Z },
 		ground_clearance_studs = worldMinY - groundY,
+		warnings = warnings,
 		camera_shots = cameraShots,
 	}
 end

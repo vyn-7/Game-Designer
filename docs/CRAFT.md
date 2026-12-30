@@ -33,15 +33,21 @@ To evaluate a repair, export it separately and repeat `craft inspect` with the s
 3. **Production candidate** requires integration checks. Run `uv run python gds.py craft integrate REVISION --project ./MyGame`. Roblox requires a project with Luau scripts and zero static audit errors.
 4. **Accepted** requires a named gameplay review. Repeat the integration command with `--studio-dump inspection.json --capture gameplay.png --reviewer NAME --observation "OBSERVATION" --approve`. Supply a real StudioInspect dump and PNG from the target game. Check the exact revision in motion and describe the camera distance, contacts and surface response. A failed Studio audit or failed image check blocks acceptance. For `platform: other`, the project and Studio dump are omitted. Human reviewers are responsible for the capture's provenance and for verifying that the intended asset appears in it.
 
-### Local Studio preview without publishing
+### Local Studio preview and verification without publishing
 
-When Roblox Studio is open on an unpublished place (such as `Place1`), cloud asset creation is unavailable and temporary test uploads are undesirable. Emit a self-contained Play-client preview script directly from a verified revision folder or GLB:
+When Roblox Studio is open (either an unpublished `Place1` or a cloud-saved place), you can verify any GLB or verified revision folder directly inside Studio Edit mode with zero cloud uploads and without enabling runtime Security Mesh/Image APIs:
 
 ```bash
+# Automatic one-command live verification: spawn, capture multi-angle + posed PNGs, run StudioInspect, clean up
+uv run python gds.py craft studio-verify ./out/reviews/rev-XXXX -o ./out/studio_verify
+
+# Or emit a standalone --!strict Luau script bound to the GLB SHA-256
 uv run python gds.py craft studio-preview ./out/reviews/rev-XXXX -o ./out/preview.luau
 ```
 
-Or via MCP: `forge_audit(action="craft_studio_preview", revision="<craft.folder>", out_path="./out/preview.luau")`. Start Play mode via Roblox Studio MCP, execute the script in `Client` context to build `EditableMesh`, `EditableImage`, and `SurfaceAppearance` maps locally with rigid animation playback, confirm the returned `asset_sha256` matches `report.json`, and capture the returned `camera_shots` at `camera_m`.
+Or via MCP: `forge_audit(action="craft_studio_verify", revision="<craft.folder>", out_path="./out/studio_verify")` (returns the Studio PNG capture inline) or `forge_audit(action="craft_studio_preview", revision="<craft.folder>", out_path="./out/preview.luau")`. The packer bakes glTF `COLOR_0` vertex colors directly into `SurfaceAppearance` `ColorMap` (since Roblox `SurfaceAppearance` ignores `EditableMesh` vertex colors), preserves exact node hierarchy and rigid animation poses, verifies the returned `asset_sha256` against `report.json`, and removes the temporary preview model when finished.
+
+![Live Roblox Studio Edit-mode captures of the rebuilt industrial turret, Abyssal Demon Boss, and saddle-notched Log Cabin rendered via StudioPreview EditableMesh and SurfaceAppearance.](assets/studio_live_verification.png)
 
 Use `uv run python gds.py craft references ./out/reviews` to list accepted examples. Filter via `--filters query.json` with exact brief fields such as `{"category":"organic","direction":"stylized","platform":"roblox"}`. Include `reference` with the accepted revision folder in a future brief to record its asset hash, dimensions and design, and require a comparison. The library starts empty. Use only project assets or licensed references with documented provenance. The local records detect accidental mismatches and are not authenticated signatures.
 

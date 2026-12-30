@@ -10,7 +10,7 @@ START = (
     "For 3D assets start with forge_audit(action='craft_guide') or read forge://craft/workflow. "
     "Use craft_build for styled presets or craft_inspect on the exported GLB. Inspect the seven views "
     "with craft_view. Repair specific defects and compare using previous_revision. "
-    "Use craft_studio_preview to emit a local Play-client EditableMesh Luau script bound to the GLB SHA-256 for unpublished Roblox Studio places. "
+    "Use craft_studio_verify (or craft_studio_preview) to inspect the exact GLB SHA-256 live in Roblox Studio via EditableMesh + SurfaceAppearance without cloud uploads. "
     "An automated pass leaves a prototype. Never fill in human decisions or claim Studio acceptance."
 )
 EXAMPLE = {
@@ -50,17 +50,22 @@ BRIEF = {
 PROPERTIES = {
     "action": {"type": "string", "enum": ["audit", "craft_guide", "craft_build", "craft_inspect",
                                           "craft_view", "craft_status", "craft_references",
-                                          "craft_studio_preview"]},
+                                          "craft_studio_preview", "craft_studio_verify"]},
     "glb_path": {"type": "string", "description": "Path to a self-contained .glb file for inspection, grading, or Studio preview"},
     "craft_brief": BRIEF,
     "review_dir": {"type": "string", "description": "Library folder for builds, inspections and reference search"},
     "previous_revision": {"type": "string", "description": "Previous folder for comparison with identical brief and size"},
     "revision": {"type": "string", "description": "Exact craft.folder from a build or inspection"},
-    "out_path": {"type": "string", "description": "Output .luau path or directory for craft_studio_preview"},
-    "texture_size": {"type": "integer", "minimum": 16, "maximum": 256, "default": 64,
-                     "description": "Max texture side in pixels for craft_studio_preview EditableImage packing"},
+    "out_path": {"type": "string", "description": "Output .luau path (craft_studio_preview) or directory (craft_studio_verify)"},
+    "texture_size": {"type": "integer", "minimum": 16, "maximum": 256, "default": 96,
+                     "description": "Max texture side in pixels for Studio EditableImage packing"},
     "studs_per_meter": {"type": "number", "exclusiveMinimum": 0,
-                        "description": "Optional scale override for craft_studio_preview (defaults to 1/0.28 Roblox studs/m)"},
+                        "description": "Optional scale override for Studio preview (defaults to 1/0.28 Roblox studs/m)"},
+    "pose_time": {"type": "number", "minimum": 0,
+                  "description": "Optional animation timestamp in seconds for Edit-mode pose preview"},
+    "studio_mcp": {"type": "string", "description": "Optional explicit path to local Roblox Studio MCP binary for craft_studio_verify"},
+    "keep_in_workspace": {"type": "boolean", "default": False,
+                          "description": "For craft_studio_verify: leave GameForgeStudioPreview in Edit Workspace after capture"},
     "view": {"type": "string", "enum": list(VIEWS)},
     "size": {"type": "integer", "minimum": 64, "maximum": 2048, "default": 384},
     "filters": {"type": "object", "description": "Exact brief fields for craft_references"},
@@ -77,7 +82,7 @@ def guide():
             "For procedural assets find the exact preset and style with forge_blender list_meshes. Use craft_build to export and inspect together.",
             "Read defects, rules and all views. Examine silhouette first, then joints, mapping and motion. Treat review signals as questions.",
             "Rebuild only affected features. Keep the prior report and supply its folder as previous_revision. Check resolved and new signals.",
-            "Use the separate Roblox Studio MCP for StudioInspect and gameplay captures. For unpublished places (e.g. Place1) call craft_studio_preview to build a local Play-client EditableMesh + SurfaceAppearance script bound to the GLB SHA-256, run it during Play mode, verify at camera_m, and report missing checks explicitly.",
+            "Verify live in Roblox Studio using craft_studio_verify (connects to running Studio MCP, spawns EditableMesh + SurfaceAppearance in Edit mode with baked COLOR_0, captures multi-angle + animated-pose PNGs, runs StudioInspect, and cleans up) or craft_studio_preview to emit a standalone Luau script. Report missing checks explicitly.",
         ],
         "examples": [
             {"action": "craft_references", "review_dir": "./reviews", "filters": {"category": "hard_surface"}},
@@ -86,6 +91,7 @@ def guide():
             {"action": "craft_view", "revision": "<craft.folder>", "view": "clay"},
             {"action": "craft_status", "revision": "<craft.folder>"},
             {"action": "craft_studio_preview", "revision": "<craft.folder>", "out_path": "./out/preview.luau"},
+            {"action": "craft_studio_verify", "revision": "<craft.folder>", "out_path": "./out/studio_verify"},
         ],
         "views": list(VIEWS),
         "categories": craft.CATEGORIES,
@@ -115,9 +121,31 @@ def discovery(action, args):
         return generate_studio_preview_luau(
             Path(target),
             Path(out_path),
-            texture_size=int(args.get("texture_size", 64)),
+            texture_size=int(args.get("texture_size", 96)),
             studs_per_meter=float(args.get("studs_per_meter", DEFAULT_STUDS_PER_METER)),
+            pose_time=float(args["pose_time"]) if args.get("pose_time") is not None else None,
         ), None
+    if action == "craft_studio_verify":
+        from toolkit.studio_mcp_client import verify_asset_in_studio
+        from toolkit.studio_preview import DEFAULT_STUDS_PER_METER
+
+        target = args.get("revision") or args.get("glb_path")
+        if not target:
+            raise ValueError("Provide revision (craft.folder) or glb_path for craft_studio_verify")
+        out_path = args.get("out_path")
+        if not out_path:
+            tpath = Path(target)
+            out_path = str((tpath if tpath.is_dir() else tpath.parent) / "studio_verify")
+        res = verify_asset_in_studio(
+            Path(target),
+            Path(out_path),
+            studio_mcp=args.get("studio_mcp"),
+            texture_size=int(args.get("texture_size", 96)),
+            studs_per_meter=float(args.get("studs_per_meter", DEFAULT_STUDS_PER_METER)),
+            keep_in_workspace=bool(args.get("keep_in_workspace", False)),
+        )
+        prev = Path(res["preview"]) if res.get("preview") else None
+        return res, (prev if prev and prev.is_file() else None)
     if not args.get("revision"):
         raise ValueError("Provide the revision folder returned in craft.folder")
     folder = Path(args["revision"])
