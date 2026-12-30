@@ -63,6 +63,12 @@ PROPERTIES = {
                         "description": "Optional scale override for Studio preview (defaults to 1/0.28 Roblox studs/m)"},
     "pose_time": {"type": "number", "minimum": 0,
                   "description": "Optional animation timestamp in seconds for Edit-mode pose preview"},
+    "origin_offset": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
+                      "description": "Optional [X, Y, Z] stud offset for multi-asset diorama staging"},
+    "model_name": {"type": "string", "default": "GameForgeStudioPreview",
+                   "description": "Workspace Model name for Studio preview staging"},
+    "playtest": {"type": "boolean", "default": False,
+                 "description": "For craft_studio_verify: start Play mode, verify live RenderStepped animation on Client + console output, and stop Play"},
     "studio_mcp": {"type": "string", "description": "Optional explicit path to local Roblox Studio MCP binary for craft_studio_verify"},
     "keep_in_workspace": {"type": "boolean", "default": False,
                           "description": "For craft_studio_verify: leave GameForgeStudioPreview in Edit Workspace after capture"},
@@ -118,12 +124,15 @@ def discovery(action, args):
         if not out_path:
             tpath = Path(target)
             out_path = str((tpath if tpath.is_dir() else tpath.parent) / "studio_preview.luau")
+        offset = tuple(float(v) for v in args["origin_offset"]) if args.get("origin_offset") else None
         return generate_studio_preview_luau(
             Path(target),
             Path(out_path),
             texture_size=int(args.get("texture_size", 96)),
             studs_per_meter=float(args.get("studs_per_meter", DEFAULT_STUDS_PER_METER)),
             pose_time=float(args["pose_time"]) if args.get("pose_time") is not None else None,
+            origin_offset=offset,
+            model_name=str(args.get("model_name") or "GameForgeStudioPreview"),
         ), None
     if action == "craft_studio_verify":
         from toolkit.studio_mcp_client import verify_asset_in_studio
@@ -136,12 +145,16 @@ def discovery(action, args):
         if not out_path:
             tpath = Path(target)
             out_path = str((tpath if tpath.is_dir() else tpath.parent) / "studio_verify")
+        offset = tuple(float(v) for v in args["origin_offset"]) if args.get("origin_offset") else None
         res = verify_asset_in_studio(
             Path(target),
             Path(out_path),
             studio_mcp=args.get("studio_mcp"),
             texture_size=int(args.get("texture_size", 96)),
             studs_per_meter=float(args.get("studs_per_meter", DEFAULT_STUDS_PER_METER)),
+            origin_offset=offset,
+            model_name=str(args.get("model_name") or "GameForgeStudioPreview"),
+            playtest=bool(args.get("playtest", False)),
             keep_in_workspace=bool(args.get("keep_in_workspace", False)),
         )
         prev = Path(res["preview"]) if res.get("preview") else None

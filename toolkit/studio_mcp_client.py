@@ -190,11 +190,14 @@ def verify_asset_in_studio(
     texture_size: int = 96,
     studs_per_meter: float = DEFAULT_STUDS_PER_METER,
     camera_m: float | None = None,
+    origin_offset: tuple[float, float, float] | None = None,
+    model_name: str = "GameForgeStudioPreview",
     shots: tuple[str, ...] = ("three_quarter", "front", "side", "closeup"),
     capture_animated_pose: bool = True,
+    playtest: bool = False,
     keep_in_workspace: bool = False,
 ) -> dict[str, Any]:
-    """Spawn a verified GLB locally in Roblox Studio Edit mode, capture PNGs, run StudioInspect, and clean up."""
+    """Spawn a verified GLB locally in Roblox Studio (Edit or live Play Client), capture PNGs, run StudioInspect, and clean up."""
     cmd = find_studio_mcp_command(studio_mcp)
     if not cmd:
         raise RuntimeError(
@@ -211,6 +214,8 @@ def verify_asset_in_studio(
         studs_per_meter=studs_per_meter,
         camera_m=camera_m,
         pose_time=0.0,
+        origin_offset=origin_offset,
+        model_name=model_name,
     )
     expected_sha = meta["asset_sha256"]
     preview_data = extract_glb_preview_data(
@@ -223,7 +228,7 @@ def verify_asset_in_studio(
 
     luau_pose: Path | None = None
     pose_time = 0.0
-    if capture_animated_pose and duration > 0.0:
+    if not playtest and capture_animated_pose and duration > 0.0:
         pose_time = round(duration * 0.25, 4)
         luau_pose = out_path / "studio_preview_pose.luau"
         generate_studio_preview_luau(
@@ -233,7 +238,13 @@ def verify_asset_in_studio(
             studs_per_meter=studs_per_meter,
             camera_m=camera_m,
             pose_time=pose_time,
+            origin_offset=origin_offset,
+            model_name=model_name,
         )
+
+    dm_type = "Client" if playtest else "Edit"
+    console_output = ""
+    started_play = False
 
     with StudioMcpSession(cmd) as session:
         studios = session.list_studios()
@@ -243,27 +254,34 @@ def verify_asset_in_studio(
             )
         chosen = next((s for s in studios if s["id"] == studio_id), studios[0])
         sid = chosen["id"]
-        model_name = "GameForgeStudioPreview"
+        active_model_name = model_name
 
         try:
+            if playtest and chosen.get("mode") != "Play":
+                sp = session.call_tool("start_stop_play", {"studio_id": sid, "is_start": True}, timeout=60.0)
+                if sp.get("isError"):
+                    raise RuntimeError(f"start_stop_play(start) failed: {sp}")
+                started_play = True
+                time.sleep(3.0)
+
             exec_res = session.call_tool(
                 "execute_luau",
                 {
                     "studio_id": sid,
-                    "datamodel_type": "Edit",
+                    "datamodel_type": dm_type,
                     "code": luau_rest.read_text(),
                     "timeout": 90,
                 },
                 timeout=120.0,
             )
             if exec_res.get("isError"):
-                raise RuntimeError(f"StudioPreview execution failed: {exec_res}")
+                raise RuntimeError(f"StudioPreview execution failed ({dm_type}): {exec_res}")
             summary = json.loads(exec_res["content"][0]["text"])
             if summary.get("asset_sha256") != expected_sha:
                 raise RuntimeError(
                     f"Studio asset SHA-256 mismatch: expected {expected_sha}, got {summary.get('asset_sha256')}"
                 )
-            model_name = str(summary.get("model_name") or model_name)
+            active_model_name = str(summary.get("model_name") or model_name)
             time.sleep(0.45)
 
             captures: dict[str, dict[str, Any]] = {}
@@ -275,7 +293,7 @@ def verify_asset_in_studio(
                     "screen_capture",
                     {
                         "studio_id": sid,
-                        "datamodel_type": "Edit",
+                        "datamodel_type": dm_type,
                         "capture_id": f"Forge_{meta['asset_name']}_{label}",
                         "camera_position": shot["position"],
                         "look_at_position": shot["look_at"],
@@ -288,12 +306,12 @@ def verify_asset_in_studio(
                     "qa": grade_render_image(png_path, False),
                 }
 
-            # Run StudioInspect.luau while the rest-pose preview model is live in Workspace
+            # Run StudioInspect.luau while the preview model is live in Workspace
             inspect_res = session.call_tool(
                 "execute_luau",
                 {
                     "studio_id": sid,
-                    "datamodel_type": "Edit",
+                    "datamodel_type": dm_type,
                     "code": STUDIO_INSPECT_LUAU.read_text(),
                     "timeout": 30,
                 },
@@ -305,8 +323,28 @@ def verify_asset_in_studio(
             dump_path.write_text(inspect_res["content"][0]["text"])
             studio_audit = run_roblox_audit(studio_dump=dump_path).to_dict()
 
-            # Optional animated pose capture (e.g. peak turret yaw or sword swing)
-            if luau_pose is not None:
+            if playtest and capture_animated_pose and duration > 0.0:
+                # Capture a second real-time RenderStepped frame after 1.25s to prove live animation!
+                time.sleep(min(1.25, max(0.4, duration * 0.25)))
+                primary_shot = summary["camera_shots"][0]
+                cap_live = session.call_tool(
+                    "screen_capture",
+                    {
+                        "studio_id": sid,
+                        "datamodel_type": "Client",
+                        "capture_id": f"Forge_{meta['asset_name']}_play_motion",
+                        "camera_position": primary_shot["position"],
+                        "look_at_position": primary_shot["look_at"],
+                    },
+                    timeout=45.0,
+                )
+                live_png = _save_capture_png(cap_live, out_path / "animated_pose.png")
+                captures["animated_pose"] = {
+                    "path": str(live_png),
+                    "mode": "live_play_renderstepped",
+                    "qa": grade_render_image(live_png, False),
+                }
+            elif luau_pose is not None:
                 pose_res = session.call_tool(
                     "execute_luau",
                     {
@@ -339,8 +377,18 @@ def verify_asset_in_studio(
                         "ground_clearance_studs": pose_sum.get("ground_clearance_studs"),
                         "qa": grade_render_image(pose_png, False),
                     }
+
+            if playtest:
+                con = session.call_tool("get_console_output", {"studio_id": sid}, timeout=20.0)
+                if not con.get("isError") and con.get("content"):
+                    console_output = con["content"][0].get("text", "")
         finally:
-            if not keep_in_workspace:
+            if started_play:
+                try:
+                    session.call_tool("start_stop_play", {"studio_id": sid, "is_start": False}, timeout=45.0)
+                except Exception:
+                    pass
+            elif not playtest and not keep_in_workspace:
                 try:
                     session.call_tool(
                         "execute_luau",
@@ -348,7 +396,7 @@ def verify_asset_in_studio(
                             "studio_id": sid,
                             "datamodel_type": "Edit",
                             "code": (
-                                f"local m = workspace:FindFirstChild({json.dumps(model_name)}); "
+                                f"local m = workspace:FindFirstChild({json.dumps(active_model_name)}); "
                                 "if m then m:Destroy() end; return true"
                             ),
                             "timeout": 20,
@@ -366,6 +414,7 @@ def verify_asset_in_studio(
     return {
         "ok": True,
         "quality_level": "prototype",
+        "mode": "playtest_client" if playtest else "edit",
         "studio": {
             "id": sid,
             "name": chosen.get("name"),
@@ -382,12 +431,13 @@ def verify_asset_in_studio(
         "bounds_size_studs": summary.get("bounds_size_studs"),
         "ground_clearance_studs": summary.get("ground_clearance_studs"),
         "warnings": summary.get("warnings", []),
+        "console_output": console_output,
         "luau_script": str(luau_rest),
         "studio_dump": str(dump_path),
         "studio_audit": studio_audit,
         "preview": primary_preview,
         "captures": captures,
-        "cleaned_up": not keep_in_workspace,
+        "cleaned_up": True if playtest else (not keep_in_workspace),
         "next_human_review": (
             "Automated Studio verification captures evidence only and leaves the revision as a prototype. "
             "After a human reviews all 7 Blender views (craft review), pass --studio-dump and a verified PNG "

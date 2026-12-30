@@ -38,8 +38,14 @@ To evaluate a repair, export it separately and repeat `craft inspect` with the s
 When Roblox Studio is open (either an unpublished `Place1` or a cloud-saved place), you can verify any GLB or verified revision folder directly inside Studio Edit mode with zero cloud uploads and without enabling runtime Security Mesh/Image APIs:
 
 ```bash
-# Automatic one-command live verification: spawn, capture multi-angle + posed PNGs, run StudioInspect, clean up
+# Automatic Edit-mode live verification (zero cloud uploads, works without Security toggles)
 uv run python gds.py craft studio-verify ./out/reviews/rev-XXXX -o ./out/studio_verify
+
+# Live Play Client playtest verification (starts Play mode, checks real-time RenderStepped animation + console output, stops Play)
+uv run python gds.py craft studio-verify ./out/reviews/rev-XXXX -o ./out/studio_playtest --playtest
+
+# Stage multiple assets side-by-side in Studio for diorama scale review
+uv run python gds.py craft studio-verify ./out/cabin.glb -o ./out/diorama_cabin --offset 24,0,0 --model-name PreviewCabin --keep-in-workspace
 
 # Or emit a standalone --!strict Luau script bound to the GLB SHA-256
 uv run python gds.py craft studio-preview ./out/reviews/rev-XXXX -o ./out/preview.luau
@@ -48,6 +54,8 @@ uv run python gds.py craft studio-preview ./out/reviews/rev-XXXX -o ./out/previe
 Or via MCP: `forge_audit(action="craft_studio_verify", revision="<craft.folder>", out_path="./out/studio_verify")` (returns the Studio PNG capture inline) or `forge_audit(action="craft_studio_preview", revision="<craft.folder>", out_path="./out/preview.luau")`. The packer bakes glTF `COLOR_0` vertex colors directly into `SurfaceAppearance` `ColorMap` (since Roblox `SurfaceAppearance` ignores `EditableMesh` vertex colors), preserves exact node hierarchy and rigid animation poses, verifies the returned `asset_sha256` against `report.json`, and removes the temporary preview model when finished.
 
 ![Live Roblox Studio Edit-mode captures of the rebuilt industrial turret, Abyssal Demon Boss, and saddle-notched Log Cabin rendered via StudioPreview EditableMesh and SurfaceAppearance.](assets/studio_live_verification.png)
+
+![Live Roblox Studio Play-Client captures with real-time RenderStepped animation, FixedSize EditableMesh freezing, and native Neon/Metal solid materials across the industrial turret, animated treasure chest, and Paladin Knight.](assets/studio_playtest_live.png)
 
 Use `uv run python gds.py craft references ./out/reviews` to list accepted examples. Filter via `--filters query.json` with exact brief fields such as `{"category":"organic","direction":"stylized","platform":"roblox"}`. Include `reference` with the accepted revision folder in a future brief to record its asset hash, dimensions and design, and require a comparison. The library starts empty. Use only project assets or licensed references with documented provenance. The local records detect accidental mismatches and are not authenticated signatures.
 

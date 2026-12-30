@@ -615,6 +615,9 @@ def cmd_craft(args: argparse.Namespace) -> int:
         elif args.stage == "studio-preview":
             from .studio_preview import generate_studio_preview_luau
 
+            offset = tuple(float(v) for v in args.offset.split(",")) if args.offset else None
+            if offset is not None and len(offset) != 3:
+                raise ValueError("--offset expects X,Y,Z in studs")
             result = generate_studio_preview_luau(
                 args.target,
                 args.out,
@@ -622,10 +625,15 @@ def cmd_craft(args: argparse.Namespace) -> int:
                 studs_per_meter=args.studs_per_meter,
                 camera_m=args.camera_m,
                 pose_time=args.pose_time,
+                origin_offset=offset,
+                model_name=args.model_name,
             )
         elif args.stage == "studio-verify":
             from .studio_mcp_client import verify_asset_in_studio
 
+            offset = tuple(float(v) for v in args.offset.split(",")) if args.offset else None
+            if offset is not None and len(offset) != 3:
+                raise ValueError("--offset expects X,Y,Z in studs")
             result = verify_asset_in_studio(
                 args.target,
                 args.out,
@@ -634,6 +642,9 @@ def cmd_craft(args: argparse.Namespace) -> int:
                 texture_size=args.texture_size,
                 studs_per_meter=args.studs_per_meter,
                 camera_m=args.camera_m,
+                origin_offset=offset,
+                model_name=args.model_name,
+                playtest=args.playtest,
                 keep_in_workspace=args.keep_in_workspace,
             )
         else:
@@ -1063,9 +1074,11 @@ def build_parser() -> argparse.ArgumentParser:
     sprev.add_argument("--studs-per-meter", type=float, default=1.0 / 0.28, help="Roblox studs per meter (default 1/0.28)")
     sprev.add_argument("--camera-m", type=float, default=None, help="Override camera distance in meters")
     sprev.add_argument("--pose-time", type=float, default=None, help="Optional animation timestamp in seconds for Edit-mode pose check")
+    sprev.add_argument("--offset", default=None, help="Optional X,Y,Z stud offset for multi-asset diorama staging")
+    sprev.add_argument("--model-name", default="GameForgeStudioPreview", help="Workspace Model name for preview staging")
     sver = stages.add_parser(
         "studio-verify",
-        help="Connect to a running local Roblox Studio MCP, spawn a verified GLB locally, capture PNGs + StudioInspect, and clean up.",
+        help="Connect to a running local Roblox Studio MCP, spawn a verified GLB locally (Edit or live --playtest), capture PNGs + StudioInspect, and clean up.",
     )
     sver.add_argument("target", type=Path, help="Path to a .glb file or verified craft rev-* directory")
     sver.add_argument("--out", "-o", type=Path, required=True, help="Output directory for PNG captures and studio_dump.json")
@@ -1074,7 +1087,10 @@ def build_parser() -> argparse.ArgumentParser:
     sver.add_argument("--texture-size", type=int, default=96, help="Max EditableImage texture side (16-256)")
     sver.add_argument("--studs-per-meter", type=float, default=1.0 / 0.28, help="Roblox studs per meter (default 1/0.28)")
     sver.add_argument("--camera-m", type=float, default=None, help="Override camera distance in meters")
-    sver.add_argument("--keep-in-workspace", action="store_true", help="Keep GameForgeStudioPreview in Workspace instead of cleaning up")
+    sver.add_argument("--offset", default=None, help="Optional X,Y,Z stud offset for multi-asset diorama staging")
+    sver.add_argument("--model-name", default="GameForgeStudioPreview", help="Workspace Model name for preview staging")
+    sver.add_argument("--playtest", action="store_true", help="Start live Play mode, run on Play Client with live RenderStepped animation, inspect console, and stop Play")
+    sver.add_argument("--keep-in-workspace", action="store_true", help="Keep model in Edit Workspace after capture (ignored in --playtest)")
 
     p_qa = sub.add_parser("grade-visual", help="Run automated visual framing/contrast/color & glTF PBR/socket/collision QA grading.")
     p_qa.add_argument("--image", default=None, help="Path to a rendered PNG preview/icon/sprite.")

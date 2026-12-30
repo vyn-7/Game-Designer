@@ -260,6 +260,8 @@ def _encode_material(
     base_factor = pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
     metal_factor = float(pbr.get("metallicFactor", 1.0 if "metallicRoughnessTexture" in pbr else 0.0))
     rough_factor = float(pbr.get("roughnessFactor", 1.0 if "metallicRoughnessTexture" in pbr else 0.6))
+    emi_factor = mat.get("emissiveFactor", [0.0, 0.0, 0.0])
+    emi_strength = float(mat.get("extensions", {}).get("KHR_materials_emissive_strength", {}).get("emissiveStrength", 1.0))
 
     pixelated = False
 
@@ -279,6 +281,13 @@ def _encode_material(
     orm_img = _tex_image(pbr.get("metallicRoughnessTexture"))
     emi_img = _tex_image(mat.get("emissiveTexture"))
     resample = Image.Resampling.NEAREST if pixelated else Image.Resampling.BILINEAR
+
+    is_emissive_solid = (base_img is None) and (max(emi_factor[:3], default=0.0) * emi_strength > 0.15)
+    solid_rgb = [
+        _linear_to_srgb_u8(emi_factor[0] if is_emissive_solid else base_factor[0]),
+        _linear_to_srgb_u8(emi_factor[1] if is_emissive_solid else base_factor[1]),
+        _linear_to_srgb_u8(emi_factor[2] if is_emissive_solid else base_factor[2]),
+    ]
 
     if base_img is not None:
         tw, th = _fit_size(base_img.width, base_img.height, texture_size)
@@ -301,18 +310,17 @@ def _encode_material(
         base_img = _bake_vertex_colors_into_albedo(base_img, prim_uv_colors)
         color_b64 = base64.b64encode(base_img.tobytes()).decode("ascii")
     else:
-        tw, th = 2, 2
-        rgb = bytes([_linear_to_srgb_u8(base_factor[0]), _linear_to_srgb_u8(base_factor[1]), _linear_to_srgb_u8(base_factor[2])])
-        solid = Image.frombytes("RGB", (tw, th), rgb * 4)
-        solid = _bake_vertex_colors_into_albedo(solid, prim_uv_colors)
-        color_b64 = base64.b64encode(solid.tobytes()).decode("ascii")
+        # Textureless material (e.g. Neon emissive crystal/eyes/magma or solid metal):
+        # skip creating unnecessary EditableImages to conserve Play Client object budget!
+        tw, th = 0, 0
+        color_b64 = ""
 
     normal_b64 = ""
-    if nrm_img is not None:
+    if nrm_img is not None and tw > 0:
         nrm_resized = nrm_img.resize((tw, th), resample)
         normal_b64 = base64.b64encode(nrm_resized.tobytes()).decode("ascii")
 
-    if orm_img is not None:
+    if orm_img is not None and tw > 0:
         mw, mh = _fit_size(orm_img.width, orm_img.height, texture_size)
         orm_resized = orm_img.resize((mw, mh), resample)
         _, g_ch, b_ch = orm_resized.split()
@@ -323,16 +331,14 @@ def _encode_material(
         metal_size = [mw, mh]
         rough_size = [mw, mh]
     else:
-        rough_val = max(0, min(255, int(round(rough_factor * 255.0))))
-        metal_val = max(0, min(255, int(round(metal_factor * 255.0))))
-        rough_b64 = base64.b64encode(bytes([rough_val]) * 4).decode("ascii")
-        metal_b64 = base64.b64encode(bytes([metal_val]) * 4).decode("ascii")
-        metal_size = [2, 2]
-        rough_size = [2, 2]
+        rough_b64 = ""
+        metal_b64 = ""
+        metal_size = [0, 0]
+        rough_size = [0, 0]
 
     emissive_b64 = ""
     emissive_size = [0, 0]
-    if emi_img is not None:
+    if emi_img is not None and tw > 0:
         ew, eh = _fit_size(emi_img.width, emi_img.height, texture_size)
         emi_resized = emi_img.resize((ew, eh), resample)
         raw = emi_resized.tobytes()
@@ -346,6 +352,9 @@ def _encode_material(
         "width": tw,
         "height": th,
         "pixelated": pixelated,
+        "is_emissive": is_emissive_solid,
+        "metallic": round(metal_factor, 3),
+        "solid_rgb": solid_rgb,
         "color_rgb_b64": color_b64,
         "normal_rgb_b64": normal_b64,
         "metal_l_b64": metal_b64,
@@ -400,6 +409,7 @@ def extract_glb_preview_data(
     studs_per_meter: float = DEFAULT_STUDS_PER_METER,
     camera_m: float | None = None,
     pose_time: float | None = None,
+    origin_offset: tuple[float, float, float] | None = None,
     model_name: str = "GameForgeStudioPreview",
     max_keyframes: int = 32,
 ) -> dict[str, Any]:
@@ -459,9 +469,19 @@ def extract_glb_preview_data(
             mat_uv_colors[mat_idx] = []
         return mat_map[mat_idx]
 
+    # Identify nodes targeted by animations so we never merge independently animated nodes
+    animated_node_ids: set[int] = set()
+    if doc.get("animations"):
+        for ch in doc["animations"][0].get("channels", []):
+            nid = ch.get("target", {}).get("node")
+            if isinstance(nid, int):
+                animated_node_ids.add(nid)
+
+    # First collect raw decoded primitives per node, then coalesce sibling leaf nodes
+    # sharing (parent_id, material) when neither is animated (reduces draw calls & EditableMesh count!)
+    raw_node_records: list[dict[str, Any]] = []
     world_min = [math.inf, math.inf, math.inf]
     world_max = [-math.inf, -math.inf, -math.inf]
-    nodes_out: list[dict[str, Any]] = []
     total_triangles = 0
 
     for ni, parent_id, world in ordered_nodes:
@@ -470,7 +490,8 @@ def extract_glb_preview_data(
         t = [float(v) * studs_per_meter for v in node.get("translation", [0.0, 0.0, 0.0])]
         q = [float(v) for v in node.get("rotation", [0.0, 0.0, 0.0, 1.0])]
         s = [float(v) for v in node.get("scale", [1.0, 1.0, 1.0])]
-        prims_out: list[dict[str, Any]] = []
+        has_children = bool(node.get("children"))
+        raw_prims: list[dict[str, Any]] = []
 
         if "mesh" in node:
             mesh = _item(doc["meshes"], node["mesh"])
@@ -515,10 +536,6 @@ def extract_glb_preview_data(
                 if colors_lin is not None:
                     mat_uv_colors[mat_idx].append((uvs, colors_lin, indices))
 
-                lmin = [min(p[i] for p in positions) for i in range(3)]
-                lmax = [max(p[i] for p in positions) for i in range(3)]
-                center = [(lmin[i] + lmax[i]) * 0.5 for i in range(3)]
-
                 for p in raw_pos:
                     wx, wy, wz = (
                         _dot(world[0], (*p, 1.0)) * studs_per_meter,
@@ -532,52 +549,118 @@ def extract_glb_preview_data(
                     world_max[1] = max(world_max[1], wy)
                     world_max[2] = max(world_max[2], wz)
 
-                pos_bytes = bytearray()
-                nrm_bytes = bytearray()
-                uv_bytes = bytearray()
-                col_bytes = bytearray()
-                for (px, py, pz), (nx, ny, nz), (u, v) in zip(positions, normals, uvs):
-                    pos_bytes.extend(struct.pack("<3f", px, py, pz))
-                    nrm_bytes.extend(struct.pack(
-                        "<3b",
-                        max(-127, min(127, int(round(nx * 127.0)))),
-                        max(-127, min(127, int(round(ny * 127.0)))),
-                        max(-127, min(127, int(round(nz * 127.0)))),
-                    ))
-                    uv_bytes.extend(struct.pack("<2f", u, v))
-                if colors_lin is not None:
-                    for r, g, b in colors_lin:
-                        col_bytes.extend(struct.pack("<3B", _linear_to_srgb_u8(r), _linear_to_srgb_u8(g), _linear_to_srgb_u8(b)))
-
-                idx_u32 = len(positions) > 65535
-                idx_fmt = "<I" if idx_u32 else "<H"
-                idx_bytes = bytearray()
-                for ix in indices:
-                    idx_bytes.extend(struct.pack(idx_fmt, ix))
-
                 total_triangles += len(indices) // 3
-                prims_out.append({
-                    "material": reg_idx,
-                    "vertex_count": len(positions),
-                    "index_count": len(indices),
-                    "idx_u32": idx_u32,
-                    "has_colors": colors_lin is not None,
-                    "center": [round(c, 5) for c in center],
-                    "pos_b64": base64.b64encode(pos_bytes).decode("ascii"),
-                    "nrm_b64": base64.b64encode(nrm_bytes).decode("ascii"),
-                    "uv_b64": base64.b64encode(uv_bytes).decode("ascii"),
-                    "col_b64": base64.b64encode(col_bytes).decode("ascii") if colors_lin is not None else "",
-                    "idx_b64": base64.b64encode(idx_bytes).decode("ascii"),
+                raw_prims.append({
+                    "reg_idx": reg_idx,
+                    "positions": positions,
+                    "normals": normals,
+                    "uvs": uvs,
+                    "colors_lin": colors_lin,
+                    "indices": indices,
                 })
 
-        is_socket = (not prims_out) and name.startswith(("Socket_", "Pivot_"))
-        nodes_out.append({
+        raw_node_records.append({
             "id": ni,
             "name": name,
             "parent": parent_id,
-            "translation": [round(x, 5) for x in t],
-            "rotation": [round(x, 6) for x in q],
-            "scale": [round(x, 5) for x in s],
+            "translation": t,
+            "rotation": q,
+            "scale": s,
+            "has_children": has_children,
+            "animated": ni in animated_node_ids,
+            "raw_prims": raw_prims,
+        })
+
+    # Coalesce static leaf sibling nodes that share (parent, material) and identity rotation/translation
+    # (e.g. ChestLidOak + ChestLidEnds under Part_lid, or PaladinPlateArmor + PaladinPauldrons under Part_upper)
+    merged_records: list[dict[str, Any]] = []
+    merge_buckets: dict[tuple[int | None, int], dict[str, Any]] = {}
+    for rec in raw_node_records:
+        can_merge = (
+            len(rec["raw_prims"]) == 1
+            and not rec["has_children"]
+            and not rec["animated"]
+            and all(abs(v) < 1e-6 for v in rec["translation"])
+            and abs(rec["rotation"][3] - 1.0) < 1e-5
+            and all(abs(v) < 1e-5 for v in rec["rotation"][:3])
+        )
+        if can_merge:
+            key = (rec["parent"], rec["raw_prims"][0]["reg_idx"])
+            existing = merge_buckets.get(key)
+            if existing is not None:
+                dst = existing["raw_prims"][0]
+                src = rec["raw_prims"][0]
+                base_v = len(dst["positions"])
+                dst["positions"].extend(src["positions"])
+                dst["normals"].extend(src["normals"])
+                dst["uvs"].extend(src["uvs"])
+                if dst["colors_lin"] is not None and src["colors_lin"] is not None:
+                    dst["colors_lin"].extend(src["colors_lin"])
+                else:
+                    dst["colors_lin"] = None
+                dst["indices"].extend(ix + base_v for ix in src["indices"])
+                continue
+            merge_buckets[key] = rec
+        merged_records.append(rec)
+
+    nodes_out: list[dict[str, Any]] = []
+    for rec in merged_records:
+        prims_out: list[dict[str, Any]] = []
+        for rp in rec["raw_prims"]:
+            positions = rp["positions"]
+            normals = rp["normals"]
+            uvs = rp["uvs"]
+            colors_lin = rp["colors_lin"]
+            indices = rp["indices"]
+            lmin = [min(p[i] for p in positions) for i in range(3)]
+            lmax = [max(p[i] for p in positions) for i in range(3)]
+            center = [(lmin[i] + lmax[i]) * 0.5 for i in range(3)]
+
+            pos_bytes = bytearray()
+            nrm_bytes = bytearray()
+            uv_bytes = bytearray()
+            col_bytes = bytearray()
+            for (px, py, pz), (nx, ny, nz), (u, v) in zip(positions, normals, uvs):
+                pos_bytes.extend(struct.pack("<3f", px, py, pz))
+                nrm_bytes.extend(struct.pack(
+                    "<3b",
+                    max(-127, min(127, int(round(nx * 127.0)))),
+                    max(-127, min(127, int(round(ny * 127.0)))),
+                    max(-127, min(127, int(round(nz * 127.0)))),
+                ))
+                uv_bytes.extend(struct.pack("<2f", u, v))
+            if colors_lin is not None:
+                for r, g, b in colors_lin:
+                    col_bytes.extend(struct.pack("<3B", _linear_to_srgb_u8(r), _linear_to_srgb_u8(g), _linear_to_srgb_u8(b)))
+
+            idx_u32 = len(positions) > 65535
+            idx_fmt = "<I" if idx_u32 else "<H"
+            idx_bytes = bytearray()
+            for ix in indices:
+                idx_bytes.extend(struct.pack(idx_fmt, ix))
+
+            prims_out.append({
+                "material": rp["reg_idx"],
+                "vertex_count": len(positions),
+                "index_count": len(indices),
+                "idx_u32": idx_u32,
+                "has_colors": colors_lin is not None,
+                "center": [round(c, 5) for c in center],
+                "pos_b64": base64.b64encode(pos_bytes).decode("ascii"),
+                "nrm_b64": base64.b64encode(nrm_bytes).decode("ascii"),
+                "uv_b64": base64.b64encode(uv_bytes).decode("ascii"),
+                "col_b64": base64.b64encode(col_bytes).decode("ascii") if colors_lin is not None else "",
+                "idx_b64": base64.b64encode(idx_bytes).decode("ascii"),
+            })
+
+        is_socket = (not prims_out) and rec["name"].startswith(("Socket_", "Pivot_"))
+        nodes_out.append({
+            "id": rec["id"],
+            "name": rec["name"],
+            "parent": rec["parent"],
+            "translation": [round(x, 5) for x in rec["translation"]],
+            "rotation": [round(x, 6) for x in rec["rotation"]],
+            "scale": [round(x, 5) for x in rec["scale"]],
             "is_socket": is_socket,
             "primitives": prims_out,
         })
@@ -682,6 +765,8 @@ def extract_glb_preview_data(
     }
     if pose_time is not None:
         out_payload["pose_time"] = round(float(pose_time), 4)
+    if origin_offset is not None:
+        out_payload["origin_offset"] = [round(float(v), 4) for v in origin_offset]
     return out_payload
 
 
@@ -700,6 +785,7 @@ def generate_studio_preview_luau(
     studs_per_meter: float = DEFAULT_STUDS_PER_METER,
     camera_m: float | None = None,
     pose_time: float | None = None,
+    origin_offset: tuple[float, float, float] | None = None,
     model_name: str = "GameForgeStudioPreview",
 ) -> dict[str, Any]:
     """Write a standalone --!strict Luau script ready for Roblox Studio MCP execute_luau (Edit or Client)."""
@@ -709,6 +795,7 @@ def generate_studio_preview_luau(
         studs_per_meter=studs_per_meter,
         camera_m=camera_m,
         pose_time=pose_time,
+        origin_offset=origin_offset,
         model_name=model_name,
     )
     stats = payload.pop("_stats")

@@ -8,8 +8,8 @@ connected alongside the `game-designer-forge` toolkit.
 ### Option A: Zero-publish local Studio verification (works on published & unpublished places)
 
 1. Run automatic one-command verification against your open Roblox Studio window:
-   - MCP: `forge_audit(action="craft_studio_verify", revision="<craft.folder>", out_path="./out/studio_verify")` (returns the captured Roblox Studio viewport PNG inline).
-   - CLI: `uv run python gds.py craft studio-verify <rev-folder-or-glb> -o ./out/studio_verify`
+   - MCP: `forge_audit(action="craft_studio_verify", revision="<craft.folder>", out_path="./out/studio_verify", playtest=True)` (omit `playtest` for Edit mode without Security toggles; returns the captured Roblox Studio viewport PNG inline).
+   - CLI: `uv run python gds.py craft studio-verify <rev-folder-or-glb> -o ./out/studio_verify [--playtest] [--offset X,Y,Z]`
 2. Or emit a standalone `--!strict` Luau script (`craft_studio_preview` / `forge://kits/studio-preview`) and execute it in `Edit` mode (`execute_luau(datamodel_type = "Edit")`). It builds `EditableMesh`, `EditableImage`, and `SurfaceAppearance` maps locally (with glTF `COLOR_0` baked into `ColorMap`), supports posed animation checks (`pose_time`), seats the model flush on `Baseplate`, confirms `asset_sha256`, captures `camera_shots` at `camera_m`, runs `StudioInspect.luau`, and removes the temporary model when done.
 
 ### Option B: Published Rojo project asset sync

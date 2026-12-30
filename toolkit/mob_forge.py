@@ -233,6 +233,7 @@ def apply_box_uvs_and_ao(obj, uv_scale=0.8, ao_strength=0.42, base_dark=0.58, to
     """Apply clean distortion-free box UVs and anatomical curvature + height AO vertex colors (`Col`)."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bm.normal_update()
     uv_l = bm.loops.layers.uv.verify()
     vc_l = bm.loops.layers.color.get("Col") or bm.loops.layers.color.new("Col")
@@ -496,6 +497,10 @@ def add_crystal_prism(bm, base_pt, axis_dir, length, radius, sides=6):
         sn = (s + 1) % sides
         bm.faces.new((r0[s], r0[sn], r1[sn], r1[s])).smooth = False
         bm.faces.new((r1[s], r1[sn], tip)).smooth = False
+    try:
+        bm.faces.new(list(reversed(r0))).smooth = False
+    except ValueError:
+        pass
 
 def finalize_bm(name, bm, mat, parent=None, loc=(0, 0, 0), uv_scale=1.0, ao_strength=0.40, top_moss=0.0, solidify=0.0, subdiv=0):
     mesh = bpy.data.meshes.new(name)
@@ -866,7 +871,7 @@ def build_paladin_knight():
     scene.collection.objects.link(upper)
     upper.parent = root
 
-    bm_arm, bm_gld, bm_cl, bm_lth = bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new()
+    bm_arm, bm_pauld, bm_gld, bm_cl, bm_lth = bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new()
 
     # Compound-curved keeled Gothic Cuirass (tapered wasp waist swelling to bold chest keel!)
     cuirass_prof = [
@@ -897,13 +902,13 @@ def build_paladin_knight():
         add_lofted_rings(bm_arm, [
             [(math.cos(math.tau * s / 18) * r_bot, math.sin(math.tau * s / 18) * r_bot * 0.78, z0 - 0.075) for s in range(18)],
             [(math.cos(math.tau * s / 18) * r_top, math.sin(math.tau * s / 18) * r_top * 0.78, z0) for s in range(18)],
-        ], closed_u=True)
+        ], closed_u=True, cap_bottom=True, cap_top=True)
     # Sculpted curved gold gorget collar framing neck seamlessly
     add_lofted_rings(bm_gld, [
         [(math.cos(math.tau * s / 18) * 0.23, math.sin(math.tau * s / 18) * 0.20, 1.57) for s in range(18)],
         [(math.cos(math.tau * s / 18) * 0.16, math.sin(math.tau * s / 18) * 0.15, 1.66) for s in range(18)],
         [(math.cos(math.tau * s / 18) * 0.145, math.sin(math.tau * s / 18) * 0.14, 1.74) for s in range(18)],
-    ], closed_u=True)
+    ], closed_u=True, cap_bottom=True, cap_top=True)
 
     # True curved Gothic Armet Helmet with pointed swept beak visor + gold comb ridge + flowing crimson horsehair plume!
     helm_prof = [
@@ -945,14 +950,16 @@ def build_paladin_knight():
                     py = math.sin(u) * rad_p * (0.95 + 0.12 * v)
                     pz = z_t + math.cos(ang_z + 0.35) * rad_p * 0.72 - v * 0.10
                     row.append((px, py, pz))
+                if sx < 0:
+                    row.reverse()
                 p_rings.append(row)
-            add_lofted_rings(bm_arm, p_rings, closed_u=False)
+            add_lofted_rings(bm_pauld, p_rings, closed_u=False)
         # Gold trim arch on top pauldron
         add_organic_tube(bm_gld, [(sx * 0.34, -0.15, 1.54), (sx * 0.44, 0.0, 1.56), (sx * 0.34, 0.15, 1.54)], [0.016, 0.020, 0.016], sides=7)
 
     # Sculpted arms (right gripping longsword, left braced behind heraldic heater shield!)
     add_organic_tube(bm_arm, [(0.34, 0.0, 1.54), (0.48, -0.08, 1.28), (0.44, -0.30, 1.06)], [0.095, 0.082, 0.078], sides=10)
-    add_organic_tube(bm_arm, [(-0.34, 0.0, 1.54), (-0.48, -0.08, 1.28), (-0.44, -0.28, 1.08)], [0.095, 0.082, 0.078], sides=10)
+    add_organic_tube(bm_arm, [(-0.34, 0.0, 1.54), (-0.47, -0.09, 1.28), (-0.50, -0.29, 1.09)], [0.095, 0.082, 0.078], sides=10)
 
     # Gravity-pleated crimson cloth front tabard + sweeping layered royal cape!
     def add_draped_cloth(bm_t, top_w, bot_w, z_top, z_bot, y_top, y_bot, wave_amp, folds, side_sign=1.0):
@@ -973,8 +980,8 @@ def build_paladin_knight():
 
     add_draped_cloth(bm_cl, 0.28, 0.36, 0.96, 0.32, -0.20, -0.26, 0.020, 3.0, -1.0)
     add_draped_cloth(bm_cl, 0.62, 1.05, 1.62, 0.14,  0.18,  0.54, 0.048, 5.0,  1.0)
-    # Leather belt strap
-    add_organic_tube(bm_lth, [(math.cos(a) * 0.235, math.sin(a) * 0.18, 0.98) for a in [math.tau * s / 18.0 for s in range(19)]], [0.032] * 19, sides=8, cap_start=False, cap_end=False)
+    # Leather belt strap (slight seam tucked behind front tabard so start/end caps never share coincident edges)
+    add_organic_tube(bm_lth, [(math.cos(a) * 0.235, math.sin(a) * 0.18, 0.98) for a in [math.tau * (s / 18.0) * 0.97 + 0.09 for s in range(19)]], [0.032] * 19, sides=8, cap_start=True, cap_end=True)
 
     # Curved compound-arched Heraldic Heater Shield on left arm with embossed gold rim & cross!
     sh_c = mathutils.Vector((-0.52, -0.32, 1.10))
@@ -1005,16 +1012,17 @@ def build_paladin_knight():
     for k in range(10):
         t = k / 9.0
         z = sw_h.z + 0.12 + t * 1.12
-        w = 0.058 * (1.0 - 0.25 * t) if t < 0.84 else 0.044 * (1.0 - (t - 0.84) / 0.16)
-        th = 0.018 * (1.0 - 0.50 * t)
+        w = max(0.003, 0.058 * (1.0 - 0.25 * t) if t < 0.84 else 0.044 * (1.0 - (t - 0.84) / 0.16))
+        th = max(0.003, 0.018 * (1.0 - 0.50 * t))
         bl_rings.append([(sw_h.x - w, sw_h.y, z), (sw_h.x, sw_h.y - th, z), (sw_h.x + w, sw_h.y, z), (sw_h.x, sw_h.y + th, z)])
     add_lofted_rings(bm_arm, bl_rings, closed_u=True, cap_bottom=True, cap_top=True, smooth=False)
 
-    # Glowing holy visor slit inside helmet
+    # Glowing holy visor slit across front beak of Gothic armet helmet
     bm_vis = bmesh.new()
-    add_organic_tube(bm_vis, [(-0.08, -0.19, 1.85), (0.0, -0.225, 1.85), (0.08, -0.19, 1.85)], [0.014, 0.016, 0.014], sides=6)
+    add_organic_tube(bm_vis, [(-0.105, -0.210, 1.855), (0.0, -0.270, 1.855), (0.105, -0.210, 1.855)], [0.013, 0.016, 0.013], sides=6)
 
     finalize_bm("PaladinPlateArmor", bm_arm, m_steel, parent=upper, loc=(0, 0, 1.02), uv_scale=1.6)
+    finalize_bm("PaladinPauldrons", bm_pauld, m_steel, parent=upper, loc=(0, 0, 1.02), uv_scale=1.6, solidify=0.020)
     finalize_bm("PaladinGoldTrim", bm_gld, m_gold, parent=upper, loc=(0, 0, 1.02), uv_scale=2.0)
     finalize_bm("PaladinClothAndShield", bm_cl, m_cloth, parent=upper, loc=(0, 0, 1.02), uv_scale=2.2, solidify=0.022)
     finalize_bm("PaladinLeather", bm_lth, m_leath, parent=upper, loc=(0, 0, 1.02), uv_scale=2.0)
@@ -1227,7 +1235,7 @@ def build_shrine_merchant():
     add_lofted_rings(bm_s, [
         [(math.cos(math.tau * s / 24) * (0.28 + 0.012 * math.sin(s * 2)), math.sin(math.tau * s / 24) * 0.25, z) for s in range(24)]
         for z in (0.90, 1.00, 1.12)
-    ], closed_u=True)
+    ], closed_u=True, cap_bottom=True, cap_top=True)
     # Draped wide bell sleeves arching forward gracefully
     for sx, end_pt in ((1.0, (0.48, -0.26, 1.06)), (-1.0, (-0.28, -0.32, 1.08))):
         add_organic_tube(bm_r, [(sx * 0.26, 0.0, 1.48), (sx * 0.44, -0.10, 1.24), end_pt], [0.13, 0.16, 0.10], sides=12)
@@ -1440,7 +1448,7 @@ def build_treasure_chest():
             add_organic_tube(bm_i, [(sx, sy, 0.02), (sx, sy, 0.82)], [0.062, 0.062], sides=8)
         # Side carry ring
         r_pts = [(sx * 1.04, 0.15 * math.cos(a), 0.44 + 0.15 * math.sin(a)) for a in [math.tau * s / 16 for s in range(17)]]
-        add_organic_tube(bm_i, r_pts, [0.024] * len(r_pts), sides=7, cap_start=False, cap_end=False)
+        add_organic_tube(bm_i, r_pts, [0.024] * len(r_pts), sides=7, cap_start=True, cap_end=True)
     for sx in (-0.52, 0.0, 0.52):
         add_organic_tube(bm_i, [(sx, -0.57, 0.04), (sx, -0.57, 0.81)], [0.036, 0.036], sides=6)
         add_organic_tube(bm_i, [(sx,  0.57, 0.04), (sx,  0.57, 0.81)], [0.036, 0.036], sides=6)
@@ -1476,8 +1484,8 @@ def build_treasure_chest():
     scene.collection.objects.link(lid_piv)
     lid_piv.parent = root
 
-    bm_lw, bm_li = bmesh.new(), bmesh.new()
-    # Curved arched wooden barrel vault lid (12 smooth arched ribs from front to rear hinge!)
+    bm_lw, bm_le, bm_li = bmesh.new(), bmesh.new(), bmesh.new()
+    # Curved arched wooden barrel vault lid (solidified shell) + separate manifold side lunette end-caps!
     l_rings = []
     for sx in (-0.92, -0.52, 0.0, 0.52, 0.92):
         row = []
@@ -1488,18 +1496,19 @@ def build_treasure_chest():
             row.append((sx, py, pz))
         l_rings.append(row)
     add_lofted_rings(bm_lw, l_rings, closed_u=False)
-    # Side lunette end-caps on vaulted lid
-    for sx in (-0.92, 0.92):
-        c_v = bm_lw.verts.new((sx, 0.0, 0.81))
-        arc_vs = [bm_lw.verts.new((sx, 0.55 * math.cos(math.pi * s / 12.0), 0.81 + 0.44 * math.sin(math.pi * s / 12.0))) for s in range(13)]
+    # Manifold side lunette end-caps (solidified independently so zero T-junction nonmanifold edges!)
+    for sx in (-0.89, 0.89):
+        c_v = bm_le.verts.new((sx, 0.0, 0.81))
+        arc_vs = [bm_le.verts.new((sx, 0.53 * math.cos(math.pi * s / 12.0), 0.81 + 0.42 * math.sin(math.pi * s / 12.0))) for s in range(13)]
         for s in range(12):
-            bm_lw.faces.new((c_v, arc_vs[s], arc_vs[s + 1]) if sx > 0 else (c_v, arc_vs[s + 1], arc_vs[s])).smooth = False
+            bm_le.faces.new((c_v, arc_vs[s], arc_vs[s + 1]) if sx > 0 else (c_v, arc_vs[s + 1], arc_vs[s])).smooth = False
     # Forged iron arch straps over lid
     for sx in (-0.90, -0.52, 0.0, 0.52, 0.90):
         strap_pts = [(sx, 0.57 * math.cos(math.pi * s / 12.0), 0.81 + 0.465 * math.sin(math.pi * s / 12.0)) for s in range(13)]
         add_organic_tube(bm_li, strap_pts, [0.036] * len(strap_pts), sides=8)
 
     finalize_bm("ChestLidOak", bm_lw, m_wood, parent=lid_piv, loc=(0.0, 0.55, 0.81), uv_scale=1.2, solidify=0.06)
+    finalize_bm("ChestLidEnds", bm_le, m_wood, parent=lid_piv, loc=(0.0, 0.55, 0.81), uv_scale=1.2, solidify=0.05)
     finalize_bm("ChestLidIron", bm_li, m_iron, parent=lid_piv, loc=(0.0, 0.55, 0.81), uv_scale=1.8)
 
     # Smooth hinging animation: opens wide (+62 deg), pauses showing gold hoard, closes softly!

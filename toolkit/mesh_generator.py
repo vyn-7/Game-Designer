@@ -858,11 +858,19 @@ def write_obj(mesh: MeshData, path: Path) -> None:
     path.write_text("\n".join(lines) + "\n")
 
 
-def _linear_colors(mesh: MeshData) -> list[tuple[float, float, float]]:
+def _linear_colors(mesh: MeshData, *, baked_palette: bool = False) -> list[tuple[float, float, float]]:
     if not mesh.colors:
         return []
     if len(mesh.colors) != len(mesh.positions):
         raise ValueError("Expected one color per mesh vertex")
+
+    if baked_palette:
+        # Palette colors are baked directly into baseColorTexture so Roblox Studio's
+        # native 3D Importer (which ignores COLOR_0 when ColorMap is set) renders in
+        # full color, while glTF/Blender/Three.js multiply by this AO/shade channel.
+        if mesh.shade and len(mesh.shade) == len(mesh.positions):
+            return [(max(0.0, min(1.0, float(s))),) * 3 for s in mesh.shade]
+        return [(1.0, 1.0, 1.0)] * len(mesh.positions)
 
     def linear(c: int) -> float:
         s = c / 255.0
@@ -1008,7 +1016,7 @@ def write_glb(mesh: MeshData, path: Path) -> None:
         all_uvs = list(atlas_coords(mesh, design))
     else:
         all_uvs = list(mesh.uvs)
-    all_colors = _linear_colors(mesh)
+    all_colors = _linear_colors(mesh, baked_palette=bool(design))
 
     gltf: dict[str, Any] = {
         "asset": {"version": "2.0", "generator": "game-forge toolkit"},

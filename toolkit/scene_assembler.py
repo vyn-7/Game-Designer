@@ -197,7 +197,7 @@ def write_scene_glb(
         mesh = build_mesh(preset)
         design = mesh_catalog.DESIGNS.get(preset) if mesh.colors else None
         all_uvs = list(atlas_coords(mesh, design)) if design else list(mesh.uvs)
-        all_colors = _linear_colors(mesh)
+        all_colors = _linear_colors(mesh, baked_palette=bool(design))
 
         mat_idx: int | None = None
         if all_colors:

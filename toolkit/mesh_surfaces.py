@@ -159,12 +159,37 @@ def _tile(preset, mode):
     return tuple(im.resize((_TILE,_TILE), Image.Resampling.NEAREST) for im in (albedo, normal, orm))
 
 
+def _srgb_to_lin(v: int) -> float:
+    s = v / 255.0
+    return s / 12.92 if s <= 0.04045 else ((s + 0.055) / 1.055) ** 2.4
+
+
+def _lin_to_srgb_u8(c: float) -> int:
+    c = clamp01(c)
+    s = c * 12.92 if c <= 0.0031308 else 1.055 * (c ** (1.0 / 2.4)) - 0.055
+    return max(0, min(255, round(s * 255.0)))
+
+
+def _tint_albedo_tile(tile: Image.Image, palette_rgb: tuple[int, int, int]) -> Image.Image:
+    """Bake a style palette slot color into an albedo tile in linear space for native Roblox import."""
+    pr, pg, pb = (_srgb_to_lin(c) for c in palette_rgb)
+    r_ch, g_ch, b_ch = tile.split()
+    r_ch = r_ch.point([_lin_to_srgb_u8(_srgb_to_lin(v) * pr) for v in range(256)])
+    g_ch = g_ch.point([_lin_to_srgb_u8(_srgb_to_lin(v) * pg) for v in range(256)])
+    b_ch = b_ch.point([_lin_to_srgb_u8(_srgb_to_lin(v) * pb) for v in range(256)])
+    return Image.merge("RGB", (r_ch, g_ch, b_ch))
+
+
 @lru_cache(maxsize=128)
-def _atlas(presets, mode, finish, emissive_rgb):
+def _atlas(presets, mode, finish, palette_rgbs):
     layers = [Image.new("RGB", (3*_TILE, 2*_TILE)) for _ in range(3)]
     for i, preset in enumerate(presets):
-        for layer, tile in zip(layers, _tile(preset, mode)):
-            layer.paste(tile, (i%3*_TILE, i//3*_TILE))
+        albedo_tile, normal_tile, orm_tile = _tile(preset, mode)
+        tinted = _tint_albedo_tile(albedo_tile, palette_rgbs[i])
+        pos = (i % 3 * _TILE, i // 3 * _TILE)
+        layers[0].paste(tinted, pos)
+        layers[1].paste(normal_tile, pos)
+        layers[2].paste(orm_tile, pos)
     # Microtexture supplies local response; adjust its range for the art style.
     metallic, roughness = finish
     occlusion, rough, metal = layers[2].split()
@@ -175,7 +200,7 @@ def _atlas(presets, mode, finish, emissive_rgb):
     # 4th atlas image: selective emissive mask lighting ONLY slot 4 (col=1, row=1)
     # with a soft radial core glow so screens, runes, crystals and optics bloom richly.
     emissive = Image.new("RGB", (3*_TILE, 2*_TILE), (0, 0, 0))
-    r0, g0, b0 = emissive_rgb
+    r0, g0, b0 = palette_rgbs[4]
     glow_tile = Image.new("RGB", (_TILE, _TILE))
     px = glow_tile.load()
     half = (_TILE - 1) * 0.5
@@ -208,8 +233,8 @@ def bind(gltf, mesh, design, blob):
     mode = "pixel" if style in _PIXEL else "graphic" if style in ("cel_cartoon","lowpoly_vibrant","anime_action") else "physical"
     if design.category == "creatures" and mode == "physical" and style not in _TECH:
         mode = "graphic"
-    emissive_rgb = tuple(bytes.fromhex(FINISHES[style][1].split()[4]))
-    textures = _atlas(materials(design), mode, SURFACE_FINISHES[style], emissive_rgb)
+    palette_rgbs = tuple(tuple(bytes.fromhex(rgb)) for rgb in FINISHES[style][1].split())
+    textures = _atlas(materials(design), mode, SURFACE_FINISHES[style], palette_rgbs)
     gltf["images"], gltf["textures"] = [], []
     gltf["samplers"] = [{"magFilter": 9728, "minFilter": 9728} if mode == "pixel"
                         else {"magFilter": 9729, "minFilter": 9987}]

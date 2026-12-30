@@ -12,6 +12,9 @@ export type MaterialPayload = {
 	width: number,
 	height: number,
 	pixelated: boolean,
+	is_emissive: boolean?,
+	metallic: number?,
+	solid_rgb: { number }?,
 	color_rgb_b64: string,
 	normal_rgb_b64: string,
 	metal_l_b64: string,
@@ -62,6 +65,7 @@ export type PreviewPayload = {
 	ground_offset_y: number,
 	duration: number,
 	pose_time: number?,
+	origin_offset: { number }?,
 	camera_m: number,
 	camera_shots: { { label: string, position: { number }, look_at: { number } } },
 	materials: { MaterialPayload },
@@ -178,6 +182,9 @@ local function makeEditableImageGray(w: number, h: number, b64: string, warnings
 end
 
 local function buildSurfaceAppearance(mat: MaterialPayload, warnings: { string }): SurfaceAppearance?
+	if mat.color_rgb_b64 == "" or mat.width <= 0 or mat.height <= 0 then
+		return nil
+	end
 	local colorImg = makeEditableImageRgb(mat.width, mat.height, mat.color_rgb_b64, warnings)
 	if not colorImg then
 		return nil
@@ -304,9 +311,12 @@ function StudioPreview.Spawn(payload: PreviewPayload, originPosition: Vector3?):
 	local groundY = if baseplate and baseplate:IsA("BasePart")
 		then baseplate.Position.Y + baseplate.Size.Y * 0.5
 		else 0
-	local origin = if originPosition
+	local baseOrigin = if originPosition
 		then originPosition
 		else chooseDefaultOrigin(groundY, payload.ground_offset_y)
+	local origin = if payload.origin_offset
+		then baseOrigin + Vector3.new(payload.origin_offset[1], payload.origin_offset[2], payload.origin_offset[3])
+		else baseOrigin
 	local rootCFrame = CFrame.new(origin)
 
 	local model = Instance.new("Model")
@@ -374,7 +384,14 @@ function StudioPreview.Spawn(payload: PreviewPayload, originPosition: Vector3?):
 	for _, node in payload.nodes do
 		local worldCf = computeWorldCFrame(node.id, restCache)
 		for primIdx, prim in node.primitives do
-			local em = AssetService:CreateEditableMesh()
+			local okEm, emOrErr = pcall(function()
+				return AssetService:CreateEditableMesh()
+			end)
+			if not okEm or not emOrErr then
+				table.insert(warnings, `EditableMesh budget reached on {node.name}: {tostring(emOrErr)}`)
+				continue
+			end
+			local em = emOrErr :: EditableMesh
 			local posBuf = decodeBase64(prim.pos_b64)
 			local nrmBuf = decodeBase64(prim.nrm_b64)
 			local uvBuf = decodeBase64(prim.uv_b64)
@@ -430,16 +447,37 @@ function StudioPreview.Spawn(payload: PreviewPayload, originPosition: Vector3?):
 			end
 			totalTriangles += triCount
 
-			local part = AssetService:CreateMeshPartAsync(Content.fromObject(em))
+			-- Freeze into a FixedSize EditableMesh before CreateMeshPartAsync so Play Client
+			-- memory budgets stay ~10x smaller and multi-part bosses/chests never hit the 7-mesh cap.
+			local meshContent = Content.fromObject(em)
+			local okFixed, fixedOrErr = pcall(function()
+				return (AssetService :: any):CreateEditableMeshAsync(meshContent, { FixedSize = true })
+			end)
+			if okFixed and fixedOrErr then
+				em:Destroy()
+				meshContent = Content.fromObject(fixedOrErr :: EditableMesh)
+			end
+
+			local part = AssetService:CreateMeshPartAsync(meshContent)
 			part.Name = if #node.primitives > 1 then `{node.name}_{primIdx}` else node.name
 			part.Anchored = true
 			part.CanCollide = true
 			-- CreateMeshPartAsync preserves EditableMesh local vertex coordinates relative to part.CFrame
 			part.CFrame = worldCf
 
+			local matDef = payload.materials[prim.material + 1]
 			local saTemplate = surfaceTemplates[prim.material + 1]
 			if saTemplate then
 				saTemplate:Clone().Parent = part
+			elseif matDef then
+				if matDef.solid_rgb then
+					part.Color = Color3.fromRGB(matDef.solid_rgb[1], matDef.solid_rgb[2], matDef.solid_rgb[3])
+				end
+				if matDef.is_emissive then
+					part.Material = Enum.Material.Neon
+				elseif (matDef.metallic or 0) > 0.55 then
+					part.Material = Enum.Material.Metal
+				end
 			end
 			part.Parent = model
 			table.insert(nodeParts[node.id], part)

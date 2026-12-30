@@ -228,8 +228,8 @@ uv run python gds.py gen-mesh anime_action_sky_skiff -o ./out/skiff --hero --pre
 # Build and inspect a sentry with seven Blender views and a review checklist
 uv run python gds.py craft build --brief docs/sentry-brief.json -o ./out/reviews
 
-# Verify a GLB or craft revision live inside your open Roblox Studio (no cloud uploads)
-uv run python gds.py craft studio-verify ./out/reviews/rev-XXXX -o ./out/studio_verify
+# Verify a GLB or craft revision live inside your open Roblox Studio (add --playtest for live Play Client motion & console checks)
+uv run python gds.py craft studio-verify ./out/reviews/rev-XXXX -o ./out/studio_verify --playtest
 
 # Build a local interactive 3D gallery with animation, socket, and collision toggles
 uv run python gds.py gallery --style anime_action --export-meshes -o ./out/gallery

@@ -69,6 +69,21 @@ def test_styled_sentry_glb_packs_baked_color0_pbr_animations_and_valid_luau(tmp_
     assert "CreateEditableMesh" in src
     assert "CreateEditableImage" in src
     assert "CreateSurfaceAppearanceAsync" in src
+    assert "FixedSize = true" in src
+    assert "Enum.Material.Neon" in src
+
+    # Native Roblox 3D Importer ignores COLOR_0 when baseColorTexture is present:
+    # verify the raw GLB baseColorTexture PNG itself already contains the full style palette!
+    from toolkit.craft_metrics import _read
+
+    doc, blob = _read(glb)
+    img_view = doc["bufferViews"][doc["images"][0]["bufferView"]]
+    off = img_view.get("byteOffset", 0)
+    raw_tex = Image.open(io.BytesIO(blob[off : off + img_view["byteLength"]])).convert("RGB")
+    raw_bytes = raw_tex.tobytes()
+    raw_px = [(raw_bytes[i], raw_bytes[i + 1], raw_bytes[i + 2]) for i in range(0, len(raw_bytes), 3)]
+    assert any(max(p) < 110 for p in raw_px), "Raw GLB baseColorTexture missing dark palette colors for Roblox native import"
+    assert any((p[0] - p[2]) > 60 for p in raw_px), "Raw GLB baseColorTexture missing warm accent colors for Roblox native import"
 
     audit_dir = tmp_path / "audit_check"
     audit_dir.mkdir()
@@ -174,6 +189,11 @@ for raw in sys.stdin:
             else:
                 txt = "true"
             resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": txt}}], "isError": False}}}}
+        elif name == "start_stop_play":
+            msg = "Game Started" if args.get("is_start") else "Game Stopped"
+            resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": msg}}], "isError": False}}}}
+        elif name == "get_console_output":
+            resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": ""}}], "isError": False}}}}
         elif name == "screen_capture":
             resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": "Captured"}}, {{"type": "image", "data": JPEG_B64, "mimeType": "image/jpeg"}}], "isError": False}}}}
         else:
@@ -240,8 +260,82 @@ def test_studio_verify_end_to_end_with_mock_mcp_and_sha_check(tmp_path: Path, ca
     assert mcp_res["ok"] is True
     assert preview_png is not None and preview_png.is_file()
 
+    # Live --playtest mode + multi-asset origin_offset staging
+    play_out = tmp_path / "play_verify"
+    play_res = verify_asset_in_studio(
+        glb,
+        play_out,
+        studio_mcp=str(mock_bin),
+        texture_size=32,
+        origin_offset=(12.0, 0.0, -8.0),
+        model_name="DioramaSentry",
+        shots=("three_quarter",),
+        playtest=True,
+    )
+    assert play_res["ok"] is True
+    assert play_res["mode"] == "playtest_client"
+    assert play_res["console_output"] == ""
+    assert play_res["cleaned_up"] is True
+    assert {"three_quarter", "animated_pose"} <= set(play_res["captures"])
+    assert play_res["captures"]["animated_pose"]["mode"] == "live_play_renderstepped"
+    assert '"origin_offset":[12.0,0.0,-8.0]' in Path(play_res["luau_script"]).read_text()
+
     # SHA-256 mismatch from Studio must fail loudly
     bad_bin = tmp_path / "bad_studio_mcp.py"
     _write_mock_studio_mcp(bad_bin, "0" * 64, jpeg_b64)
     with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
         verify_asset_in_studio(glb, tmp_path / "bad_out", studio_mcp=str(bad_bin), texture_size=32)
+
+
+def test_sibling_static_nodes_coalesce_and_solid_emissive_skips_editable_image(tmp_path: Path):
+    import struct
+
+    verts = struct.pack("<9f", 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+    norms = struct.pack("<9f", 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0)
+    idx = struct.pack("<3H", 0, 1, 2) + b"\x00\x00"
+    blob = verts + norms + idx
+    doc = {
+        "asset": {"version": "2.0"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [
+            {"name": "Root", "children": [1, 2, 3]},
+            {"name": "LeafA", "mesh": 0},
+            {"name": "LeafB", "mesh": 0},
+            {"name": "GemGlow", "mesh": 1},
+        ],
+        "meshes": [
+            {"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1}, "indices": 2, "material": 0}]},
+            {"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1}, "indices": 2, "material": 1}]},
+        ],
+        "materials": [
+            {"name": "Steel", "pbrMetallicRoughness": {"baseColorFactor": [0.7, 0.72, 0.76, 1.0], "metallicFactor": 0.9, "roughnessFactor": 0.25}},
+            {"name": "RubyGlow", "pbrMetallicRoughness": {"baseColorFactor": [1.0, 0.1, 0.3, 1.0]}, "emissiveFactor": [1.0, 0.1, 0.3]},
+        ],
+        "buffers": [{"byteLength": len(blob)}],
+        "bufferViews": [
+            {"buffer": 0, "byteOffset": 0, "byteLength": len(verts)},
+            {"buffer": 0, "byteOffset": len(verts), "byteLength": len(norms)},
+            {"buffer": 0, "byteOffset": len(verts) + len(norms), "byteLength": 6},
+        ],
+        "accessors": [
+            {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [1, 1, 0]},
+            {"bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC3"},
+            {"bufferView": 2, "componentType": 5123, "count": 3, "type": "SCALAR"},
+        ],
+    }
+    js = json.dumps(doc, separators=(",", ":")).encode("utf-8")
+    js += b" " * ((4 - len(js) % 4) % 4)
+    glb_bytes = struct.pack("<3I", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(blob))
+    glb_bytes += struct.pack("<2I", len(js), 0x4E4F534A) + js
+    glb_bytes += struct.pack("<2I", len(blob), 0x004E4942) + blob
+    glb = tmp_path / "coalesce.glb"
+    glb.write_bytes(glb_bytes)
+
+    payload = extract_glb_preview_data(glb, texture_size=32)
+    # LeafA + LeafB share (parent=0, material=0) -> merged into 1 EditableMesh part; GemGlow stays separate -> 2 parts total, 3 tris!
+    assert payload["_stats"]["mesh_parts"] == 2
+    assert payload["_stats"]["triangles"] == 3
+    mats = {m["name"]: m for m in payload["materials"]}
+    assert mats["Steel"]["color_rgb_b64"] == "" and mats["Steel"]["metallic"] >= 0.8
+    assert mats["RubyGlow"]["color_rgb_b64"] == "" and mats["RubyGlow"]["is_emissive"] is True

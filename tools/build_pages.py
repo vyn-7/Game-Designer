@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
+import io
 import json
 import math
 import os
@@ -329,6 +330,35 @@ def _extract_glb_geometry(glb_path: Path) -> tuple[bytes, bytes, bytes, bytes, i
     has_any_col = False
     nodes = info.get("nodes", [])
     meshes = info.get("meshes", [])
+    materials = info.get("materials", [])
+    textures = info.get("textures", [])
+    images = info.get("images", [])
+    mat_albedo_cache: dict[int, tuple[int, int, bytes, tuple[float, float, float]]] = {}
+
+    def _srgb_lin(v: int) -> float:
+        s = v / 255.0
+        return s / 12.92 if s <= 0.04045 else ((s + 0.055) / 1.055) ** 2.4
+
+    def get_mat_albedo(mat_idx: int | None):
+        if mat_idx is None or mat_idx >= len(materials):
+            return None
+        if mat_idx in mat_albedo_cache:
+            return mat_albedo_cache[mat_idx]
+        pbr = materials[mat_idx].get("pbrMetallicRoughness", {})
+        bf = pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
+        factor = (float(bf[0]), float(bf[1]), float(bf[2]))
+        ref = pbr.get("baseColorTexture")
+        if ref is not None:
+            tex = textures[ref["index"]]
+            img_meta = images[tex["source"]]
+            bv = info["bufferViews"][img_meta["bufferView"]]
+            off = bin_base + bv.get("byteOffset", 0)
+            with Image.open(io.BytesIO(data[off : off + bv["byteLength"]])) as im:
+                rgb_im = im.convert("RGB")
+                mat_albedo_cache[mat_idx] = (rgb_im.width, rgb_im.height, rgb_im.tobytes(), factor)
+        else:
+            mat_albedo_cache[mat_idx] = (0, 0, b"", factor)
+        return mat_albedo_cache[mat_idx]
 
     def visit(node_idx: int, pt: tuple[float, float, float], pq: list[float], ps: tuple[float, float, float]) -> None:
         nonlocal total_v, total_i, has_any_col
@@ -366,8 +396,31 @@ def _extract_glb_geometry(glb_path: Path) -> tuple[bytes, bytes, bytes, bytes, i
                         fmt_c = f"<{c_stride}B"
                         c_vals = [(v[0] / 255.0, v[1] / 255.0, v[2] / 255.0) for v in struct.iter_unpack(fmt_c, c_raw)]
                     else:
-                        c_vals = [(0.52, 0.56, 0.62)] * v_cnt
+                        c_vals = [(1.0, 1.0, 1.0)] * v_cnt
                 else:
+                    c_vals = [(1.0, 1.0, 1.0)] * v_cnt
+
+                mat_albedo = get_mat_albedo(prim.get("material"))
+                uv_acc_idx = attrs.get("TEXCOORD_0")
+                if mat_albedo is not None:
+                    mw, mh, mbytes, (fr, fg, fb) = mat_albedo
+                    has_any_col = True
+                    if mw > 0 and mh > 0 and uv_acc_idx is not None:
+                        uv_raw = read_acc(uv_acc_idx)
+                        uvs = list(struct.iter_unpack("<2f", uv_raw))
+                        blended = []
+                        for (cr, cg, cb), (u, v) in zip(c_vals, uvs):
+                            px = int((u % 1.0) * (mw - 1))
+                            py = int((v % 1.0) * (mh - 1))
+                            q = (py * mw + px) * 3
+                            tr = _srgb_lin(mbytes[q]) * fr
+                            tg = _srgb_lin(mbytes[q + 1]) * fg
+                            tb = _srgb_lin(mbytes[q + 2]) * fb
+                            blended.append((cr * tr, cg * tg, cb * tb))
+                        c_vals = blended
+                    else:
+                        c_vals = [(cr * fr, cg * fg, cb * fb) for cr, cg, cb in c_vals]
+                elif c_acc_idx is None:
                     c_vals = [(0.52, 0.56, 0.62)] * v_cnt
 
                 identity_xform = (
