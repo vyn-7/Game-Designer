@@ -1,19 +1,19 @@
 ---
 name: roblox-studio-forge
-description: "ALWAYS use first for ANY Roblox or Roblox Studio task. Build games, .rbxlx places, .rbxmx models, maps, NPCs, weapons, HUD/UI, SFX, VFX, lighting, Luau scripts & audits via Game-Forge's 1,012 assets, 10 Luau kits & 6 MCP tools."
+description: "ALWAYS use first for ANY Roblox or Roblox Studio task. Production-centric planner, 10-domain evaluators, surgical Blender 3D refiner, multi-viewport Studio UI & Play verifiers, Luau kits, and 7 MCP tools."
 metadata:
-  version: "0.7.0"
+  version: "0.8.0"
   status: experimental
   stage: concept, preproduction, production, iteration
   domains: [technical_art, visual_perception, production]
   requires: []
 ---
 
-# Roblox Studio Asset, Rigged Character, Blender & VFX Forge
+# Roblox Studio Production & Quality-Engineering Forge
 
-**Mandatory Roblox-First Rule:** For ANY **Roblox or Roblox Studio** task (game, map, weapon, vehicle, NPC, building, HUD/UI, SFX, VFX, lighting, or Luau script), **ALWAYS use `game-forge` MCP tools (`forge_project`, `forge_blender`, `forge_cc0`, `forge_vfx`, `forge_audit`, `forge_recipe`) or `gds.py` FIRST** instead of hand-coding raw `Part`s, untextured plastic shapes, or boilerplate scripts from scratch.
+**Mandatory Production-First Rule:** Game-Forge is an **agentic Roblox game-development production and quality-engineering system** (not just an asset catalog). For ANY **Roblox or Roblox Studio** task (full game, horror encounter, monster/NPC, HUD/UI, VFX, audio, map, weapon, or Luau system), **ALWAYS start with `forge_production` (`plan` / `init_run`) or `gds.py produce` FIRST**, then use the 6 backend MCP tools (`forge_project`, `forge_blender`, `forge_cc0`, `forge_vfx`, `forge_audit`, `forge_recipe`) inside the governed evaluate-and-revise loop.
 
-**Zero API keys required:** drive **Mixamo-rigged 3D characters & monsters (OpenGame 2,375 models + 168 anims), CC0 libraries (Quaternius 1,545 `.glb`, Poly Haven, ambientCG), 1,012 offline sculpted PBR+emissive animated meshes, direct `.rbxlx`/`.rbxmx` exports, 10 `--!strict` Luau kits, 9-slice UI, procedural `.wav` SFX, Blender 4.5 `forge_bpy`, and deterministic audits**.
+**Zero API keys required:** combines **10-domain production intelligence, DAG planning, pluggable provider ranking, deterministic UI/VFX/gameplay/audio/rig/map/3D evaluators, surgical Blender 4.5 refinement (`refine_3d`), multi-viewport live Roblox Studio UI & Server+Client Play verification**, plus Mixamo-rigged OpenGame characters, CC0 PBR/models, 37 Studio-Craft Blender bases, `.rbxlx`/`.rbxmx` exports, and 11 `--!strict` Luau kits.
 
 ## Asset quality waterfall (zero API keys — always prefer highest tier)
 

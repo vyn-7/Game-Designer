@@ -18,7 +18,19 @@ from .production_evaluators import evaluate_gui_ui
 from .studio_mcp_client import StudioMcpSession, _save_capture_png, find_studio_mcp_command
 
 
-def _build_ui_harness_luau(script_source: str, gui_tag: str, *, playtest: bool) -> str:
+DEFAULT_TEST_VIEWPORTS: tuple[tuple[str, int, int], ...] = (
+    ("mobile_portrait", 390, 844),
+    ("desktop_hd", 1280, 720),
+)
+
+
+def _build_ui_harness_luau(
+    script_source: str,
+    gui_tag: str,
+    *,
+    playtest: bool,
+    test_viewports: tuple[tuple[str, int, int], ...] = DEFAULT_TEST_VIEWPORTS,
+) -> str:
     """Wrap arbitrary Luau ScreenGui source in a safe sandboxed Studio measurement harness."""
     # Escape Lua long-bracket safely by picking a bracket level not present in source.
     eq = "="
@@ -205,6 +217,61 @@ for i = 1, #interactiveBoxes do
     end
 end
 
+-- Responsive multi-viewport audit: clone GUI root children into simulated Mobile/Desktop container frames
+local vpSpecs = HttpService:JSONDecode({json.dumps(json.dumps([{"name": n, "w": w, "h": h} for n, w, h in test_viewports]))})
+local viewportAudits: {{ [string]: any }} = {{}}
+for _, spec in ipairs(vpSpecs) do
+    local simGui = Instance.new("ScreenGui")
+    simGui.Name = TAG .. "_Sim_" .. spec.name
+    simGui:SetAttribute("GameForgeUIPreviewTag", TAG)
+    simGui.IgnoreGuiInset = true
+    simGui.Parent = hostParent
+    local simRoot = Instance.new("Frame")
+    simRoot.Name = "SimViewport"
+    simRoot.Size = UDim2.fromOffset(spec.w, spec.h)
+    simRoot.BackgroundTransparency = 1
+    simRoot.ClipsDescendants = true
+    simRoot.Parent = simGui
+    for _, gui in ipairs(targetGuis) do
+        for _, child in ipairs(gui:GetChildren()) do
+            local okClone, cloned = pcall(function() return child:Clone() end)
+            if okClone and cloned then
+                cloned.Parent = simRoot
+            end
+        end
+    end
+    if IS_PLAY then
+        RunService.RenderStepped:Wait()
+        RunService.RenderStepped:Wait()
+    else
+        task.wait(0.08)
+    end
+    local vClipped, vSmall, vOff = {{}}, {{}}, {{}}
+    for _, inst in ipairs(simRoot:GetDescendants()) do
+        if inst:IsA("GuiObject") and inst.Visible then
+            local p = inst.AbsolutePosition - simRoot.AbsolutePosition
+            local s = inst.AbsoluteSize
+            if s.X > 0 and s.Y > 0 and (p.X < -4 or p.Y < -4 or (p.X + s.X) > (spec.w + 4) or (p.Y + s.Y) > (spec.h + 4)) then
+                table.insert(vOff, string.format("%s (%.0fx%.0f @ %.0f,%.0f)", inst.Name, s.X, s.Y, p.X, p.Y))
+            end
+            if (inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox")) and #inst.Text > 0 and not inst.TextFits then
+                table.insert(vClipped, inst.Name)
+            end
+            if (inst:IsA("TextButton") or inst:IsA("ImageButton") or inst:IsA("TextBox")) and math.min(s.X, s.Y) < 44 then
+                table.insert(vSmall, string.format("%s (%.0fx%.0fpx)", inst.Name, s.X, s.Y))
+            end
+        end
+    end
+    viewportAudits[spec.name] = {{
+        size = {{ spec.w, spec.h }},
+        clipped_texts = vClipped,
+        small_touch_targets = vSmall,
+        offscreen_controls = vOff,
+        passed = (#vClipped == 0 and #vSmall == 0 and #vOff == 0),
+    }}
+    simGui:Destroy()
+end
+
 return HttpService:JSONEncode({{
     ok = (#runtimeErrors == 0),
     viewport = {{ math.floor(vp.X), math.floor(vp.Y) }},
@@ -214,6 +281,7 @@ return HttpService:JSONEncode({{
     small_touch_targets = smallTargets,
     overlapping_buttons = overlapping,
     offscreen_controls = offscreen,
+    viewport_audits = viewportAudits,
     runtime_errors = runtimeErrors,
 }})
 """

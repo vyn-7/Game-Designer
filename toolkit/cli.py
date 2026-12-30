@@ -665,6 +665,7 @@ def cmd_produce(args: argparse.Namespace) -> int:
     from .production_intelligence import ROBLOX_ENGINE_METRICS, get_domain_intelligence, list_domains
     from .production_orchestrator import (
         approve_task,
+        compare_revisions,
         evaluate_task,
         get_run_status,
         init_production_run,
@@ -673,6 +674,7 @@ def cmd_produce(args: argparse.Namespace) -> int:
         set_cross_domain_contracts,
     )
     from .production_planner import build_production_plan
+    from .production_refiner import refine_3d_asset
     from .providers import discover_providers, select_provider
 
     try:
@@ -752,6 +754,44 @@ def cmd_produce(args: argparse.Namespace) -> int:
                 record_studio_verification(args.run_dir, args.task, res)
             _print_json(res)
             return 0 if res.get("ok") else 1
+        elif stage == "studio-verify-feature":
+            from .studio_feature_verify import verify_feature_in_studio
+
+            res = verify_feature_in_studio(
+                args.out,
+                bundle_name=args.bundle_name,
+                remotes=[x.strip() for x in args.remotes.split(",") if x.strip()] if args.remotes else None,
+                server_script=args.server_script,
+                client_script=args.client_script,
+                studio_mcp=args.studio_mcp,
+            )
+            if args.run_dir and args.task:
+                record_studio_verification(args.run_dir, args.task, res)
+            _print_json(res)
+            return 0 if res.get("ok") else 1
+        elif stage == "refine-3d":
+            ops = [x.strip() for x in args.ops.split(",") if x.strip()] if args.ops else None
+            res = refine_3d_asset(
+                args.glb,
+                args.out,
+                domain=args.domain,
+                operations=ops,
+                target_tris=args.target_tris,
+                export_lod1=args.lod1,
+            )
+            if args.run_dir and args.task:
+                ev_rec = evaluate_task(
+                    args.run_dir,
+                    args.task,
+                    Path(res["output_glb"]),
+                    notes=f"refine-3d: {', '.join(res['applied_operations'])}",
+                )
+                res["run_revision"] = ev_rec["revision_id"]
+                res["run_delta"] = ev_rec["delta"]
+            _print_json(res)
+            return 0 if res.get("passed") else 1
+        elif stage == "compare":
+            res = compare_revisions(args.run_dir, args.task, rev_a=args.rev_a, rev_b=args.rev_b, out_png=args.out_png)
         elif stage == "approve":
             res = approve_task(
                 args.run_dir,
@@ -1270,6 +1310,33 @@ def build_parser() -> argparse.ArgumentParser:
     pp_sui.add_argument("--ui-signals", default=None)
     pp_sui.add_argument("--edit-only", action="store_true", help="Mount in Edit StarterGui instead of live Play Client PlayerGui.")
     pp_sui.add_argument("--keep", action="store_true")
+
+    pp_sfeat = p_sub.add_parser("studio-verify-feature", help="Mount RemoteEvents + Server/Client scripts in open Studio, run dual Server+Client Playtest + fuzz probe, and clean up.")
+    pp_sfeat.add_argument("-o", "--out", type=Path, required=True)
+    pp_sfeat.add_argument("--server-script", type=Path, default=None)
+    pp_sfeat.add_argument("--client-script", type=Path, default=None)
+    pp_sfeat.add_argument("--remotes", default=None, help="Comma-separated RemoteEvent names to create in ReplicatedStorage bundle.")
+    pp_sfeat.add_argument("--bundle-name", default="GameForgeFeatureVerify")
+    pp_sfeat.add_argument("--run-dir", type=Path, default=None)
+    pp_sfeat.add_argument("--task", default=None)
+    pp_sfeat.add_argument("--studio-mcp", default=None)
+
+    pp_ref3d = p_sub.add_parser("refine-3d", help="Surgically refine any GLB in Blender (normals, welding, UV re-projection, floor clip, decimate/LOD1, collision hull) with before/after delta.")
+    pp_ref3d.add_argument("glb", type=Path)
+    pp_ref3d.add_argument("-o", "--out", type=Path, required=True)
+    pp_ref3d.add_argument("--domain", choices=("mesh_prop", "character_mob", "material_texture"), default="mesh_prop")
+    pp_ref3d.add_argument("--ops", default=None, help="Optional comma-separated operations; defaults to auto-selecting from evaluator defects.")
+    pp_ref3d.add_argument("--target-tris", type=int, default=4500)
+    pp_ref3d.add_argument("--lod1", action="store_true")
+    pp_ref3d.add_argument("--run-dir", type=Path, default=None)
+    pp_ref3d.add_argument("--task", default=None)
+
+    pp_cmp = p_sub.add_parser("compare", help="Compare two recorded revisions of a task with metric/defect diffs and optional Before/After PNG.")
+    pp_cmp.add_argument("--run-dir", type=Path, required=True)
+    pp_cmp.add_argument("--task", required=True)
+    pp_cmp.add_argument("--rev-a", default=None)
+    pp_cmp.add_argument("--rev-b", default=None)
+    pp_cmp.add_argument("--out-png", type=Path, default=None)
 
     pp_app = p_sub.add_parser("approve", help="Record explicit human review approval for a passing task and optionally save to project reference library.")
     pp_app.add_argument("--run-dir", type=Path, required=True)

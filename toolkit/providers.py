@@ -427,3 +427,48 @@ def select_provider(
         if verifier
         else None,
     }
+
+
+def invoke_custom_provider(
+    provider_id: str,
+    *,
+    prompt: str,
+    out_dir: Path,
+    asset_name: str = "generated_asset",
+    config_dir: Path | None = None,
+    timeout: int = 180,
+) -> dict[str, Any]:
+    """Execute a custom pluggable provider configured with a list `command` template in `.game-forge/providers.json`.
+
+    Safe list-argument execution (no shell=True). Template tokens `{prompt}`, `{out_dir}`, and
+    `{asset_name}` are substituted per argv item. Newly written files in `out_dir` are returned.
+    """
+    import subprocess
+
+    customs = _load_custom_providers(config_dir)
+    spec = next((c for c in customs if c.id == provider_id), None)
+    if spec is None:
+        raise ValueError(f"Custom provider `{provider_id}` not found in `.game-forge/providers.json`")
+    if spec.env_key and not os.environ.get(spec.env_key, "").strip():
+        raise RuntimeError(f"Provider `{provider_id}` requires environment variable `{spec.env_key}`")
+    cmd_tpl = spec.extra.get("command")
+    if not isinstance(cmd_tpl, list) or not cmd_tpl or not all(isinstance(x, str) for x in cmd_tpl):
+        raise ValueError(f"Custom provider `{provider_id}` has no executable string-list `command` template")
+
+    out_p = Path(out_dir)
+    out_p.mkdir(parents=True, exist_ok=True)
+    before = {p.resolve() for p in out_p.rglob("*") if p.is_file()}
+    tokens = {"prompt": prompt, "out_dir": str(out_p.resolve()), "asset_name": asset_name}
+    argv = [arg.format_map(tokens) for arg in cmd_tpl]
+
+    proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False)
+    after = {p.resolve() for p in out_p.rglob("*") if p.is_file()}
+    created = sorted(str(p) for p in (after - before))
+    return {
+        "ok": proc.returncode == 0,
+        "provider_id": provider_id,
+        "returncode": proc.returncode,
+        "created_files": created,
+        "stdout_tail": proc.stdout[-600:],
+        "stderr_tail": proc.stderr[-600:],
+    }

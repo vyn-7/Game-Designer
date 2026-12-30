@@ -82,6 +82,7 @@ from toolkit.nature_forge import (
 from toolkit.production_intelligence import PRODUCTION_DOMAINS, ROBLOX_ENGINE_METRICS, get_domain_intelligence, list_domains
 from toolkit.production_orchestrator import (
     approve_task,
+    compare_revisions,
     evaluate_task,
     get_run_status,
     init_production_run,
@@ -90,7 +91,8 @@ from toolkit.production_orchestrator import (
     set_cross_domain_contracts,
 )
 from toolkit.production_planner import build_production_plan
-from toolkit.providers import discover_providers, select_provider
+from toolkit.production_refiner import REFINER_OPERATIONS, refine_3d_asset
+from toolkit.providers import discover_providers, invoke_custom_provider, select_provider
 from toolkit.recipes import get_recipe, list_recipes
 from toolkit.roblox_auditor import run_roblox_audit
 from toolkit.roblox_cloud import upload_roblox_assets
@@ -157,11 +159,15 @@ TOOLS: list[dict[str, Any]] = [
                         "intelligence",
                         "providers",
                         "select_provider",
+                        "invoke_provider",
                         "init_run",
                         "set_contracts",
                         "evaluate",
+                        "refine_3d",
+                        "compare_revisions",
                         "status",
                         "studio_verify_ui",
+                        "studio_verify_feature",
                         "approve_task",
                         "search_references",
                     ],
@@ -187,6 +193,16 @@ TOOLS: list[dict[str, Any]] = [
                 "required_remotes": {"type": "array", "items": {"type": "string"}},
                 "required_ui_signals": {"type": "array", "items": {"type": "string"}},
                 "required_assets": {"type": "array", "items": {"type": "string"}},
+                "operations": {"type": "array", "items": {"type": "string", "enum": list(REFINER_OPERATIONS)}, "description": "Optional explicit surgical Blender operations for `refine_3d` (defaults to auto-selecting from evaluator defects)."},
+                "target_tris": {"type": "integer", "default": 4500, "description": "Target Roblox triangle budget for `refine_3d`."},
+                "export_lod1": {"type": "boolean", "default": False, "description": "For `refine_3d`: also emit a ~38% triangle LOD1 GLB."},
+                "rev_a": {"type": "string", "description": "Optional baseline revision_id for `compare_revisions`."},
+                "rev_b": {"type": "string", "description": "Optional target revision_id for `compare_revisions`."},
+                "server_script": {"type": "string", "description": "Server .luau script path for `studio_verify_feature`."},
+                "client_script": {"type": "string", "description": "Client .luau script path for `studio_verify_feature`."},
+                "bundle_name": {"type": "string", "default": "GameForgeFeatureVerify"},
+                "provider_id": {"type": "string", "description": "Custom provider ID from `.game-forge/providers.json` for `invoke_provider`."},
+                "asset_name": {"type": "string", "default": "generated_asset"},
                 "notes": {"type": "string"},
                 "reviewer": {"type": "string", "description": "Named human reviewer for `approve_task`."},
                 "observation": {"type": "string", "description": "Human review observation for `approve_task`."},
@@ -491,6 +507,66 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 allow_paid_external=bool(args.get("allow_paid_external", False)),
                 needs_rigged_deformation=bool(args.get("needs_rigged_deformation", False)),
             ), None
+        if act == "invoke_provider":
+            if not args.get("provider_id") or not args.get("request") or not args.get("out_dir"):
+                raise ValueError("Provide provider_id, request, and out_dir for invoke_provider")
+            return invoke_custom_provider(
+                args["provider_id"],
+                prompt=args["request"],
+                out_dir=Path(args["out_dir"]),
+                asset_name=str(args.get("asset_name") or "generated_asset"),
+            ), None
+        if act == "refine_3d":
+            if not args.get("artifact_path"):
+                raise ValueError("Provide artifact_path (.glb) for refine_3d")
+            in_glb = Path(args["artifact_path"])
+            out_dir = Path(args["out_dir"]) if args.get("out_dir") else in_glb.parent
+            out_glb = out_dir if out_dir.suffix.lower() == ".glb" else (out_dir / f"{in_glb.stem}_refined.glb")
+            res = refine_3d_asset(
+                in_glb,
+                out_glb,
+                domain=str(args.get("domain") or "mesh_prop"),
+                operations=args.get("operations"),
+                target_tris=int(args.get("target_tris", 4500)),
+                export_lod1=bool(args.get("export_lod1", False)),
+            )
+            if args.get("run_dir") and args.get("task_id"):
+                ev_rec = evaluate_task(
+                    Path(args["run_dir"]),
+                    args["task_id"],
+                    Path(res["output_glb"]),
+                    notes=f"refine_3d: {', '.join(res['applied_operations'])}",
+                )
+                res["run_revision"] = ev_rec["revision_id"]
+                res["run_delta"] = ev_rec["delta"]
+            return res, None
+        if act == "compare_revisions":
+            if not args.get("run_dir") or not args.get("task_id"):
+                raise ValueError("Provide run_dir and task_id for compare_revisions")
+            res = compare_revisions(
+                Path(args["run_dir"]),
+                args["task_id"],
+                rev_a=args.get("rev_a"),
+                rev_b=args.get("rev_b"),
+            )
+            prev = Path(res["preview"]) if res.get("preview") else None
+            return res, (prev if prev and prev.is_file() else None)
+        if act == "studio_verify_feature":
+            from toolkit.studio_feature_verify import verify_feature_in_studio
+
+            out_dir = Path(args["out_dir"]) if args.get("out_dir") else Path("./out/studio_feature_verify")
+            res = verify_feature_in_studio(
+                out_dir,
+                bundle_name=str(args.get("bundle_name") or "GameForgeFeatureVerify"),
+                remotes=args.get("required_remotes"),
+                server_script=Path(args["server_script"]) if args.get("server_script") else None,
+                client_script=Path(args["client_script"]) if args.get("client_script") else None,
+                studio_mcp=args.get("studio_mcp"),
+            )
+            if args.get("run_dir") and args.get("task_id"):
+                record_studio_verification(Path(args["run_dir"]), args["task_id"], res)
+            prev = Path(res["preview"]) if res.get("preview") else None
+            return res, (prev if prev and prev.is_file() else None)
         if act == "init_run":
             if not args.get("request") or not args.get("run_dir"):
                 raise ValueError("Provide request and run_dir for init_run")

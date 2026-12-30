@@ -430,3 +430,167 @@ return gui
     assert res["cleaned_up"] is True
     assert Path(res["preview"]).is_file()
     assert res["evaluation"]["metrics"]["studio_verified"] is True
+
+    # Confirm multi-viewport audit defects (e.g. mobile_portrait small button/overflow) are caught!
+    bad_vp = evaluate_gui_ui(
+        ui_script,
+        studio_ui_report={
+            "ok": True,
+            "viewport_audits": {
+                "mobile_portrait": {
+                    "size": [390, 844],
+                    "clipped_texts": ["TitleLabel"],
+                    "small_touch_targets": ["SprintButton (32x32px)"],
+                    "offscreen_controls": ["StatusPanel (420x120 @ 10,700)"],
+                }
+            },
+        },
+    )
+    vp_codes = {d["code"] for d in bad_vp["defects"]}
+    assert not bad_vp["passed"]
+    assert {"TEXT_CLIPPED_IN_STUDIO", "SMALL_TOUCH_TARGET", "PIXEL_ONLY_LAYOUT"} <= vp_codes
+
+
+def test_surgical_3d_refiner_collision_lod_compare_revisions_and_custom_provider(tmp_path: Path):
+    from toolkit.blender_bridge import find_blender
+    from toolkit.production_orchestrator import compare_revisions
+    from toolkit.production_refiner import generate_collision_hull, refine_3d_asset
+    from toolkit.providers import invoke_custom_provider
+    from toolkit.studio_feature_verify import verify_feature_in_studio
+
+    # 1. Custom pluggable provider execution via .game-forge/providers.json
+    gen_script = tmp_path / "fake_gen.py"
+    gen_script.write_text(
+        "import sys; from pathlib import Path\n"
+        "out = Path(sys.argv[1]); name = sys.argv[2]; prompt = sys.argv[3]\n"
+        "(out / f'{name}.txt').write_text(prompt)\n"
+    )
+    cfg = tmp_path / ".game-forge"
+    cfg.mkdir()
+    (cfg / "providers.json").write_text(
+        json.dumps(
+            {
+                "providers": [
+                    {
+                        "id": "local_script_gen",
+                        "name": "Local Script Generator",
+                        "kind": "generative_external",
+                        "domains": ["mesh_prop"],
+                        "cost": "free_local",
+                        "command": [sys.executable, str(gen_script), "{out_dir}", "{asset_name}", "{prompt}"],
+                    }
+                ]
+            }
+        )
+    )
+    prov_out = tmp_path / "prov_out"
+    inv = invoke_custom_provider("local_script_gen", prompt="rusty hospital door", out_dir=prov_out, asset_name="door", config_dir=tmp_path)
+    assert inv["ok"] is True
+    assert any(p.endswith("door.txt") for p in inv["created_files"])
+
+    # 2. Collision hull + surgical Blender refiner (with LOD1 + before/after delta)
+    turret_glb = tmp_path / "sentry.glb"
+    write_glb(build_mesh("realistic_industrial_defense_turret"), turret_glb)
+    hull = generate_collision_hull(turret_glb, tmp_path / "sentry_collision.json")
+    assert hull["proxy_colliders"] and hull["overall_bounds_studs"]["size"][1] > 1.0
+
+    if find_blender():
+        refined = refine_3d_asset(
+            turret_glb,
+            tmp_path / "sentry_refined.glb",
+            domain="mesh_prop",
+            operations=["weld_and_clean", "recalc_outward_normals", "decimate_to_budget"],
+            target_tris=2000,
+            export_lod1=True,
+            export_collision=True,
+        )
+        assert refined["ok"] is True
+        assert Path(refined["output_glb"]).is_file()
+        assert refined["lod1_glb"] and Path(refined["lod1_glb"]).is_file()
+        assert refined["collision_json"] and Path(refined["collision_json"]).is_file()
+        assert refined["delta"]["triangles_after"] <= 2050
+
+    # 3. compare_revisions with real Before/After PNG diff sheet
+    run_dir = tmp_path / "cmp_run"
+    init_production_run("Build a fire impact VFX flipbook", run_dir, domains=["vfx_particles"], probe_runtime=False)
+    bad_png = run_dir / "vfx_bad_2x2.png"
+    good_png = run_dir / "vfx_good_2x2.png"
+    Image.new("RGBA", (64, 64), (255, 80, 30, 255)).save(bad_png)
+    im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    for cy in (16, 48):
+        for cx in (16, 48):
+            for y in range(cy - 8, cy + 8):
+                for x in range(cx - 8, cx + 8):
+                    im.putpixel((x, y), (255, 220, 90, 230))
+    im.save(good_png)
+    evaluate_task(run_dir, "T01_vfx_particles", bad_png)
+    evaluate_task(run_dir, "T01_vfx_particles", good_png)
+    cmp_res = compare_revisions(run_dir, "T01_vfx_particles")
+    assert cmp_res["score_delta"] > 0
+    assert "FLIPBOOK_EDGE_CLIP" in cmp_res["resolved_defects"]
+    assert cmp_res["preview"] and Path(cmp_res["preview"]).is_file()
+
+    # 4. Dual Server+Client Studio feature verifier with mock Studio MCP
+    jpeg_buf = io.BytesIO()
+    Image.new("RGB", (160, 90), (24, 30, 42)).save(jpeg_buf, format="JPEG")
+    jpeg_b64 = base64.b64encode(jpeg_buf.getvalue()).decode("ascii")
+    mock_feat = tmp_path / "mock_studio_feat.py"
+    mock_feat.write_text(
+        f"""#!{sys.executable}
+import json, sys
+JPEG_B64 = {jpeg_b64!r}
+for raw in sys.stdin:
+    raw = raw.strip()
+    if not raw:
+        continue
+    req = json.loads(raw)
+    mid = req.get("id")
+    method = req.get("method")
+    if method == "notifications/initialized" or mid is None:
+        continue
+    if method == "initialize":
+        resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"serverInfo": {{"name": "MockStudio", "version": "1.0"}}}}}}
+    elif method == "tools/call":
+        name = req["params"]["name"]
+        args = req["params"].get("arguments", {{}})
+        if name == "list_roblox_studios":
+            resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": json.dumps({{"studios": [{{"id": "s1", "name": "MockPlace", "placeId": 1, "mode": "Edit"}}]}})}}], "isError": False}}}}
+        elif name == "start_stop_play":
+            resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": "OK"}}], "isError": False}}}}
+        elif name == "execute_luau":
+            dm = args.get("datamodel_type", "Edit")
+            if dm == "Client":
+                txt = json.dumps({{"ok": True, "found_remotes": 1, "probed_remotes": ["SprintToggle"]}})
+            elif dm == "Server":
+                txt = json.dumps({{"ok": True, "server_script_mounted": True}})
+            else:
+                txt = json.dumps({{"ok": True}})
+            resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": txt}}], "isError": False}}}}
+        elif name == "screen_capture":
+            resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": "Captured"}}, {{"type": "image", "data": JPEG_B64, "mimeType": "image/jpeg"}}], "isError": False}}}}
+        elif name == "get_console_output":
+            resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": ""}}], "isError": False}}}}
+        else:
+            resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": "unknown"}}], "isError": True}}}}
+    sys.stdout.write(json.dumps(resp) + "\\n")
+    sys.stdout.flush()
+"""
+    )
+    mock_feat.chmod(0o755)
+    srv_lua = tmp_path / "Srv.luau"
+    cli_lua = tmp_path / "Cli.luau"
+    srv_lua.write_text("--!strict\nreturn true\n")
+    cli_lua.write_text("--!strict\nreturn true\n")
+    feat_res = verify_feature_in_studio(
+        tmp_path / "feat_out",
+        remotes=["SprintToggle"],
+        server_script=srv_lua,
+        client_script=cli_lua,
+        studio_mcp=str(mock_feat),
+        wait_seconds=0.1,
+    )
+    assert feat_res["ok"] is True
+    assert feat_res["server_check"]["server_script_mounted"] is True
+    assert feat_res["client_check"]["probed_remotes"] == ["SprintToggle"]
+    assert Path(feat_res["preview"]).is_file()
+    assert feat_res["cleaned_up"] is True

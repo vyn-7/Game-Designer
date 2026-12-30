@@ -486,3 +486,96 @@ def get_run_status(run_dir: Path) -> dict[str, Any]:
             for tid, t in tasks.items()
         ],
     }
+
+
+def _find_revision_preview(rev_record: dict[str, Any]) -> Path | None:
+    for ap in rev_record.get("artifacts", []):
+        p = Path(ap)
+        if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+            return p
+        for cand in (p.with_name(f"{p.stem}_preview.png"), p.parent / "three_quarter.png", p.parent / "ui_studio_capture.png"):
+            if cand.is_file():
+                return cand
+    return None
+
+
+def compare_revisions(
+    run_dir: Path,
+    task_id: str,
+    *,
+    rev_a: str | None = None,
+    rev_b: str | None = None,
+    out_png: Path | None = None,
+) -> dict[str, Any]:
+    """Compare two revisions of a task with metric/defect diffs and an optional Before/After PNG sheet."""
+    rdir = Path(run_dir)
+    _, run = _load_run(rdir)
+    if task_id not in run["tasks"]:
+        raise ValueError(f"Unknown task_id `{task_id}`")
+    revs = run["tasks"][task_id].get("revisions", [])
+    if len(revs) < 2:
+        raise ValueError(f"Task `{task_id}` needs at least 2 recorded revisions to compare (found {len(revs)})")
+
+    id_a = rev_a or revs[-2]["revision_id"]
+    id_b = rev_b or revs[-1]["revision_id"]
+    path_a = rdir / "revisions" / f"{id_a}.json"
+    path_b = rdir / "revisions" / f"{id_b}.json"
+    if not path_a.is_file() or not path_b.is_file():
+        raise ValueError(f"Revision file not found ({id_a} vs {id_b})")
+
+    rec_a = json.loads(path_a.read_text())
+    rec_b = json.loads(path_b.read_text())
+    ev_a, ev_b = rec_a["evaluation"], rec_b["evaluation"]
+    codes_a = {d["code"] for d in ev_a.get("defects", [])}
+    codes_b = {d["code"] for d in ev_b.get("defects", [])}
+
+    metric_diffs: dict[str, dict[str, Any]] = {}
+    all_keys = sorted(set(ev_a.get("metrics", {})) | set(ev_b.get("metrics", {})))
+    for k in all_keys:
+        va = ev_a.get("metrics", {}).get(k)
+        vb = ev_b.get("metrics", {}).get(k)
+        if va != vb:
+            metric_diffs[k] = {"before": va, "after": vb}
+
+    diff_png_path: str | None = None
+    img_a = _find_revision_preview(rec_a)
+    img_b = _find_revision_preview(rec_b)
+    if img_a and img_b:
+        from PIL import Image, ImageDraw
+
+        tw, th, pad, hdr = 480, 320, 16, 48
+        canvas = Image.new("RGB", (tw * 2 + pad * 3, th + hdr + pad * 2), (16, 20, 28))
+        draw = ImageDraw.Draw(canvas)
+        draw.text(
+            (pad, 14),
+            f"{task_id}: {id_a} (score {ev_a['score']})  ->  {id_b} (score {ev_b['score']})  |  resolved={len(codes_a - codes_b)} new={len(codes_b - codes_a)}",
+            fill=(238, 244, 255),
+        )
+        for idx, (im_p, tag) in enumerate(((img_a, f"BEFORE: {id_a}"), (img_b, f"AFTER: {id_b}"))):
+            im = Image.open(im_p).convert("RGB")
+            im.thumbnail((tw, th), Image.Resampling.LANCZOS)
+            x = pad + idx * (tw + pad)
+            y = hdr + pad
+            draw.rectangle([x - 1, y - 1, x + tw, y + th], fill=(24, 30, 42), outline=(64, 78, 108))
+            canvas.paste(im, (x + (tw - im.width) // 2, y + (th - im.height) // 2))
+            draw.text((x + 8, y + 8), tag, fill=(255, 224, 130))
+        dest = Path(out_png) if out_png else (rdir / "revisions" / f"{id_a}_vs_{id_b}.png")
+        canvas.save(dest, optimize=True)
+        diff_png_path = str(dest.resolve())
+
+    return {
+        "ok": True,
+        "task_id": task_id,
+        "before_revision": id_a,
+        "after_revision": id_b,
+        "score_before": ev_a["score"],
+        "score_after": ev_b["score"],
+        "score_delta": ev_b["score"] - ev_a["score"],
+        "passed_before": ev_a["passed"],
+        "passed_after": ev_b["passed"],
+        "resolved_defects": sorted(codes_a - codes_b),
+        "remaining_defects": sorted(codes_a & codes_b),
+        "new_defects": sorted(codes_b - codes_a),
+        "metric_diffs": metric_diffs,
+        "preview": diff_png_path,
+    }

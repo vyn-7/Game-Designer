@@ -129,7 +129,7 @@ skills:
 
   - id: roblox-studio-forge
     path: skills/roblox-studio-forge/SKILL.md
-    summary: ALWAYS use first for any Roblox or Roblox Studio game, .rbxlx/.rbxmx export, 10 strict Luau kits, 1,012 assets, rigged OpenGame/CC0 models, UI, SFX, VFX, and audits.
+    summary: "ALWAYS use first for any Roblox or Roblox Studio task: 10-domain production planner, evaluators, surgical Blender 3D refiner, multi-viewport Studio UI/Play verifiers, Luau kits, and 7 MCP tools."
     stages: [concept, preproduction, production, iteration]
     task_types: [roblox_visuals]
     genres: [any]
@@ -141,9 +141,9 @@ skills:
       - [[roblox, studio, rojo, luau], [game, place, starter, template, shooter, rpg, horror, obby, simulator, tycoon, combat, hud, ui, gui, sound, sfx, audio, icon, weapon, vehicle, building, world, scene, arena, dungeon, town, vfx, fire, slash, beam, trail, particle, flipbook, lighting, atmosphere, pbr, texture, textures, mesh, meshes, meshpart, map, visuals, shaders, surfaceappearance, materialvariant, polish, realistic, stylized, anime, cyberpunk, voxel, lowpoly, low poly, dark fantasy, mecha, cartoon, pixel, medieval, eastern, desert, monster, npc, rigged, character, script, plugin, upload, cloud]]
       - [[generate, create, build, make, export, scaffold, audit], [roblox, roblox game, roblox studio, roblox project, roblox map, roblox vfx, roblox textures, roblox meshes, roblox ui, roblox hud, roblox sound, rbxlx, rbxmx, surfaceappearance, materialvariant, lightingrig, vfxkit, stylekit, hudkit, audiokit, combatkit, interactkit, datakit]]
     query_triggers: [roblox, studio, rojo, luau, rbxlx, rbxmx, meshpart, surfaceappearance, materialvariant]
-    strong_triggers: [roblox studio, roblox game, make a roblox, build a roblox, create a roblox, roblox map, roblox place, rbxlx, rbxmx, export-rbxlx, export-rbxmx, upload-roblox, roblox vfx, roblox lighting, roblox pbr, roblox meshes, roblox textures, roblox ui, roblox hud, roblox sfx, roblox audio, roblox plugin, roblox studio forge, surfaceappearance, materialvariant, flipbooklayout, lightingrig, vfxkit, stylekit, audiokit, hudkit, combatkit, interactkit, datakit, studioinspect, gds.py, audit-roblox, forge_project, forge_audit]
+    strong_triggers: [roblox studio, roblox game, make a roblox, build a roblox, create a roblox, roblox map, roblox place, rbxlx, rbxmx, export-rbxlx, export-rbxmx, upload-roblox, roblox vfx, roblox lighting, roblox pbr, roblox meshes, roblox textures, roblox ui, roblox hud, roblox sfx, roblox audio, roblox plugin, roblox studio forge, surfaceappearance, materialvariant, flipbooklayout, lightingrig, vfxkit, stylekit, audiokit, hudkit, combatkit, interactkit, datakit, studioinspect, gds.py, audit-roblox, forge_production, forge_project, forge_audit]
     requires: []
-    context_tokens_est: 1725
+    context_tokens_est: 1769
     status: experimental
 
   - id: blender-3d-vfx-forge

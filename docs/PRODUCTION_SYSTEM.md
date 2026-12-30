@@ -40,10 +40,17 @@ uv run python gds.py produce set-contracts --run-dir ./out/stalker_run --remotes
 uv run python gds.py produce evaluate --run-dir ./out/stalker_run --task T05_gui_ui --artifact ./ui/HorrorHud.luau
 uv run python gds.py produce evaluate --run-dir ./out/stalker_run --task T06_gameplay_system --artifact ./server/StaminaServer.luau
 
-# 5. Live-verify a ScreenGui inside your open Roblox Studio (real AbsoluteSize, TextFits, overlap, PNG capture)
+# 5. Live-verify a ScreenGui inside your open Roblox Studio across Mobile (390x844) + Desktop (1280x720) viewports
 uv run python gds.py produce studio-verify-ui ./ui/HorrorHud.luau -o ./out/stalker_run/studio_ui --run-dir ./out/stalker_run --task T05_gui_ui
 
-# 6. Check run status & run integrated feature check
+# 6. Live-verify Server + Client RemoteEvents & exploit rejection in Play mode
+uv run python gds.py produce studio-verify-feature -o ./out/stalker_run/studio_feature --remotes "SprintToggle,FlashlightToggle" --server-script ./server/StaminaServer.luau --client-script ./ui/HorrorHud.luau --run-dir ./out/stalker_run --task T06_gameplay_system
+
+# 7. Surgically refine any 3D GLB in Blender (normals, welding, UV re-projection, floor-clip lift, decimation, LOD1, collision hull)
+uv run python gds.py produce refine-3d ./out/monster.glb -o ./out/monster_refined.glb --domain character_mob --target-tris 4500 --lod1 --run-dir ./out/stalker_run --task T02_character_mob
+
+# 8. Compare before/after revisions (metrics, resolved defects, and side-by-side PNG diff) & check run status
+uv run python gds.py produce compare --run-dir ./out/stalker_run --task T05_gui_ui
 uv run python gds.py produce status --run-dir ./out/stalker_run
 uv run python gds.py produce evaluate --run-dir ./out/stalker_run --task T07_integrated_feature
 ```

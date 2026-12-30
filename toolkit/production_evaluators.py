@@ -312,6 +312,15 @@ def evaluate_gui_ui(
                     "RobloxStudio",
                 )
             )
+        for vp_name, vp_data in (studio_ui_report.get("viewport_audits") or {}).items():
+            if not isinstance(vp_data, dict):
+                continue
+            for clipped in vp_data.get("clipped_texts", []):
+                defects.append(_defect("TEXT_CLIPPED_IN_STUDIO", "error", f"Viewport `{vp_name}` clipped text: {clipped}", f"RobloxStudio:{vp_name}"))
+            for small in vp_data.get("small_touch_targets", []):
+                defects.append(_defect("SMALL_TOUCH_TARGET", "error", f"Viewport `{vp_name}` control below 44px: {small}", f"RobloxStudio:{vp_name}"))
+            for off in vp_data.get("offscreen_controls", []):
+                defects.append(_defect("PIXEL_ONLY_LAYOUT", "error", f"Viewport `{vp_name}` control overflows screen bounds: {off}", f"RobloxStudio:{vp_name}"))
 
     metrics = {
         "files_checked": len(files),
@@ -825,14 +834,17 @@ def evaluate_audio_ambience(
 def _read_accessor(doc: dict[str, Any], data: memoryview, index: int) -> list[tuple[float, ...]]:
     acc = _item(doc["accessors"], index)
     bv = _item(doc["bufferViews"], acc["bufferView"])
-    comp_map = {5120: ("b", 1), 5121: ("B", 1), 5122: ("h", 2), 5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
+    comp_map = {5120: ("b", 1, 127.0), 5121: ("B", 1, 255.0), 5122: ("h", 2, 32767.0), 5123: ("H", 2, 65535.0), 5125: ("I", 4, 1.0), 5126: ("f", 4, 1.0)}
     cnt_map = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
-    fmt_c, c_sz = comp_map[acc["componentType"]]
+    fmt_c, c_sz, norm_div = comp_map[acc["componentType"]]
     n_comp = cnt_map[acc["type"]]
     step = bv.get("byteStride") or (c_sz * n_comp)
     base = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
     st = struct.Struct(f"<{n_comp}{fmt_c}")
-    return [st.unpack_from(data, base + i * step) for i in range(acc["count"])]
+    raw_vals = [st.unpack_from(data, base + i * step) for i in range(acc["count"])]
+    if acc.get("normalized") and norm_div != 1.0:
+        return [tuple(c / norm_div for c in row) for row in raw_vals]
+    return raw_vals
 
 
 def _sample_channel(times: list[float], vals: list[tuple[float, ...]], t: float, is_quat: bool) -> tuple[float, ...]:
@@ -1074,8 +1086,7 @@ def evaluate_3d_asset(
         for prim in mesh.get("primitives", []):
             if "COLOR_0" in prim.get("attributes", {}):
                 acc_idx = prim["attributes"]["COLOR_0"]
-                acc_type = doc["accessors"][acc_idx]["type"]
-                vals = _values(doc, blob, acc_idx, acc_type)
+                vals = _read_accessor(doc, blob, acc_idx)
                 for v in vals[:512]:
                     r, g, b = v[0], v[1], v[2]
                     if (max(r, g, b) - min(r, g, b)) > 0.12:
@@ -1092,14 +1103,20 @@ def evaluate_3d_asset(
             )
         )
 
+    cm = m.get("metrics", {})
+    ga = m.get("geometry_audit", {})
     metrics = {
         "triangles": tris,
-        "vertices": m.get("vertices"),
+        "dimensions_m": cm.get("dimensions"),
         "materials": len(doc.get("materials", [])),
         "has_base_color_texture": has_base_tex,
         "roblox_native_color_baked": (not has_base_tex) or base_tex_chromatic or (not has_chromatic_color0),
-        "stretched_uv_pct": m.get("uv_stretch_over_8_pct"),
-        "disconnected_islands": m.get("islands"),
+        "stretched_uv_pct": round(100.0 * float(cm.get("stretched_uv_area_fraction", 0.0)), 2),
+        "open_edges": cm.get("open_edges", 0),
+        "nonmanifold_edges": cm.get("nonmanifold_edges", 0),
+        "degenerate_triangles": cm.get("degenerate_triangles", 0),
+        "islands": ga.get("checked_objects", 0),
+        "floating_islands": len(ga.get("floating_parts", [])),
     }
     return _finalize_eval(domain if domain in ("mesh_prop", "character_mob", "material_texture") else "mesh_prop", metrics, defects)
 
