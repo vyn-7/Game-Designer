@@ -149,7 +149,7 @@ python3 tools/install_skills.py --print-mcp
 | `forge_cc0` | Search OpenGame and Quaternius, or fetch Poly Haven and ambientCG assets. First downloads need a network connection. |
 | `forge_blender` | Model with [forge_bpy](toolkit/forge_bpy.py), browse/export 1,012 PBR+emissive animated meshes with sockets & collision, assemble 3D scenes (`build_scene`), render transparent 2D inventory icons (`render_icon`), upgrade to Cycles-AO Hero + LOD1, and render sprites with normal maps. |
 | `forge_vfx` | Generate a texture pack or render Blender effects in 10 palettes. |
-| `forge_project` | Check environment, browse styles, scaffold Rojo/Three.js/Godot/Unity projects, generate 9-slice 2D UI kits (`gen_ui_kit`), synthesize procedural `.wav` SFX packs (`gen_sfx_pack`), or export an interactive 3D gallery. |
+| `forge_project` | Check environment, browse styles, scaffold playable Roblox genre projects (`init_roblox --genre`), export direct Roblox Studio `.rbxlx` places / `.rbxmx` models, Open Cloud batch upload (`upload_roblox`), scaffold Three.js/Godot/Unity starters, generate 9-slice UI & `.wav` SFX packs, or export a 3D gallery. |
 | `forge_audit` | Inspect Roblox project files / StudioInspect dumps AND run automated visual QA grading (`image_path` / `glb_path`). |
 
 Clients with resource support can open `forge://api/forge_bpy`, `forge://styles/catalog`, `forge://recipes/list` and `forge://kits/studio-inspect`. The server also offers `forge_hero_asset`, `forge_vfx_suite` and `forge_roblox_scene` prompts.
@@ -277,11 +277,21 @@ uv run python gds.py blender-vfx pixel_explosion_4x4 -o ./assets/vfx --palette f
 
 </details>
 
-### Scaffold and audit a Roblox project
+### Scaffold a playable Roblox Studio game (`.rbxlx` + 10 `--!strict` Luau kits)
+
+Generate a complete playable Roblox project with **10 `--!strict` Luau modules** (`LightingRig`, `VfxKit`, `StyleKit`, `PbrBinder`, `CameraFeel`, `AudioKit`, `HudKit`, `CombatKit`, `InteractKit`, `DataKit`), a drop-in Roblox Studio toolbar plugin (`studio_tools/GameForgePlugin.luau`), 9-slice UI, procedural `.wav` SFX, and a **double-click-to-open `.rbxlx` place** with walkable decomposed collision, calibrated Lighting/Atmosphere, and `Attachment` sockets:
 
 ```bash
-uv run python gds.py init-roblox -o ./my-game --name SunlitKeep --style medieval_fantasy --source cc0
-uv run python gds.py audit-roblox --project ./my-game
+# Playable genre starter (arena_shooter | dungeon_rpg | survival_horror | town_sim) + .rbxlx place
+uv run python gds.py init-roblox -o ./my-game --name NeonArena --style cyberpunk_neon --genre arena_shooter
+uv run python gds.py audit-roblox --project ./my-game --strict
+
+# Export a standalone double-click .rbxlx place or drag-and-drop .rbxmx model directly
+uv run python gds.py export-rbxlx --style dark_fantasy --genre dungeon_rpg -o ./sanctum.rbxlx
+uv run python gds.py export-rbxmx cyberpunk_neon_vintage_terminal -o ./terminal.rbxmx
+
+# Optional Roblox Open Cloud batch upload (SHA-256 cached) -> auto-generates AssetRegistry.luau
+uv run python gds.py upload-roblox ./my-game/assets --dry-run --registry-luau ./my-game/src/shared/ForgeKit/AssetRegistry.luau
 ```
 
 ## Visual Styles (14)
@@ -310,9 +320,9 @@ uv run python gds.py audit-roblox --project ./my-game
 
 ## Repository Layout
 
-- `gds.py`, `toolkit/` — CLI and asset runtime (`character_library.py`, `cc0_library.py`, `forge_bpy.py`, `blender_forge.py`, `sprite_forge.py`, `blender_vfx.py`, `recipes.py`, `style_profiles.py`, `roblox_scaffold.py`, `engine_scaffold.py`, `scene_assembler.py`, `ui_forge.py`, `audio_forge.py`, `visual_qa.py`, `mesh_gallery.py`, `roblox_auditor.py`, `pbr_generator.py`, `vfx_generator.py`, `mesh_generator.py`, `mesh_catalog.py`, `mesh_surfaces.py`, `mesh_shading.py`, `mesh_sockets.py`, `mesh_collision.py`, `mesh_animation.py`, `mesh_workshop.py`, `styled_*.py`, `*_surfaces.py`).
+- `gds.py`, `toolkit/` — CLI and asset runtime (`character_library.py`, `cc0_library.py`, `forge_bpy.py`, `blender_forge.py`, `sprite_forge.py`, `blender_vfx.py`, `recipes.py`, `style_profiles.py`, `roblox_scaffold.py`, `roblox_rbxlx.py`, `roblox_cloud.py`, `engine_scaffold.py`, `scene_assembler.py`, `ui_forge.py`, `audio_forge.py`, `visual_qa.py`, `mesh_gallery.py`, `roblox_auditor.py`, `pbr_generator.py`, `vfx_generator.py`, `mesh_generator.py`, `mesh_catalog.py`, `mesh_surfaces.py`, `mesh_shading.py`, `mesh_sockets.py`, `mesh_collision.py`, `mesh_animation.py`, `mesh_workshop.py`, `styled_*.py`, `*_surfaces.py`).
 - `mcp/roblox_forge_mcp.py` — Zero-dependency 6-tool multimodal stdio MCP server.
-- `kits/roblox/` — `--!strict` Luau & Rojo 7.7.1+ modules (`LightingRig`, `VfxKit`, `StyleKit`, `PbrBinder`, `CameraFeel`, `StudioInspect`).
+- `kits/roblox/` — 10 `--!strict` Luau & Rojo 7.7.1+ modules (`LightingRig`, `VfxKit`, `StyleKit`, `PbrBinder`, `CameraFeel`, `AudioKit`, `HudKit`, `CombatKit`, `InteractKit`, `DataKit`), `StudioInspect.luau`, and drop-in Studio toolbar plugin `GameForgePlugin.luau`.
 - `skills/` — 17 runtime skills (`blender-3d-vfx-forge`, `roblox-studio-forge`, `game-design-router`, and 14 domain specialists) with cookbooks and `evidence-notes.md`.
 - `router/` & `tools/` — Deterministic skill selector (`select_skills.py`), validator (`validate.py`), and harness installer (`install_skills.py`).
 - `research/`, `bench/`, `eval/`, `docs/` — 407 sources, 346 claims, 124 benchmark cases, [DECISIONS.md](docs/DECISIONS.md), [LIMITATIONS.md](docs/LIMITATIONS.md), and [RESULTS.md](docs/RESULTS.md).

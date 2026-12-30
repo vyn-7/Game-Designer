@@ -45,6 +45,8 @@ from .mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes, reso
 from .pbr_generator import PBR_PRESETS, generate_pbr_pack
 from .recipes import get_recipe, list_recipes
 from .roblox_auditor import run_roblox_audit
+from .roblox_cloud import upload_roblox_assets
+from .roblox_rbxlx import ROBLOX_GENRES, export_rbxlx_place, export_rbxmx_model
 from .roblox_scaffold import ROBLOX_KIT_DIR, init_roblox_project
 from .sprite_forge import SPRITE_MODES, render_sprite_sheet
 from .style_profiles import STYLE_PROFILES, get_style_profile
@@ -116,6 +118,7 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
         "pbr_presets": sorted(PBR_PRESETS),
         "mesh_presets": sorted(MESH_PRESETS),
         "scene_templates": sorted(SCENE_TEMPLATES),
+        "roblox_genres": sorted(ROBLOX_GENRES),
         "sfx_presets": list(SFX_NAMES),
         "engines": list(ENGINES),
         "blender_sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
@@ -508,9 +511,49 @@ def cmd_init_roblox(args: argparse.Namespace) -> int:
         texture_size=args.size,
         with_assets=not args.no_assets,
         source=args.source,
+        genre=args.genre,
+        export_rbxlx=args.rbxlx,
     )
     _print_json(res)
     return 0
+
+
+def cmd_export_rbxlx(args: argparse.Namespace) -> int:
+    res = export_rbxlx_place(
+        out_path=Path(args.out),
+        style=args.style,
+        genre=args.genre,
+        scene_template=args.scene,
+        name=args.name,
+        studs_per_meter=args.studs_per_meter,
+    )
+    _print_json(res)
+    return 0 if res.get("ok") else 1
+
+
+def cmd_export_rbxmx(args: argparse.Namespace) -> int:
+    res = export_rbxmx_model(
+        preset=args.preset,
+        out_path=Path(args.out),
+        studs_per_meter=args.studs_per_meter,
+        asset_id=args.asset_id,
+    )
+    _print_json(res)
+    return 0 if res.get("ok") else 1
+
+
+def cmd_upload_roblox(args: argparse.Namespace) -> int:
+    res = upload_roblox_assets(
+        assets_dir=Path(args.assets_dir),
+        creator_id=args.creator_id,
+        api_key=args.api_key,
+        is_group=args.group,
+        cache_path=Path(args.cache) if args.cache else None,
+        registry_luau=Path(args.registry_luau) if args.registry_luau else None,
+        dry_run=args.dry_run,
+    )
+    _print_json(res)
+    return 0 if res.get("ok") else 1
 
 
 def cmd_audit_roblox(args: argparse.Namespace) -> int:
@@ -786,16 +829,44 @@ def build_parser() -> argparse.ArgumentParser:
     p_qa.add_argument("--transparent", action="store_true", help="Assert transparent RGBA background (for icons/sprites/VFX).")
     p_qa.set_defaults(func=cmd_grade_visual)
 
-    p_init = sub.add_parser("init-roblox", help="Scaffold a Rojo 7.7.1+ Roblox project with ForgeKit Luau modules and assets.")
+    p_init = sub.add_parser("init-roblox", help="Scaffold a Rojo 7.7.1+ Roblox project with 10 --!strict ForgeKit modules, playable genre starter, .rbxlx place, and assets.")
     p_init.add_argument("-o", "--out", required=True)
     p_init.add_argument("--name", default="RobloxForgeGame")
     p_init.add_argument("--style", choices=sorted(STYLE_PROFILES), default="dark_fantasy")
+    p_init.add_argument("--genre", choices=sorted(ROBLOX_GENRES), default=None, help="Optional playable genre starter (arena_shooter, dungeon_rpg, survival_horror, town_sim) with UI, SFX & .rbxlx place.")
+    p_init.add_argument("--rbxlx", action="store_true", help="Also export a double-click-to-open <name>.rbxlx Roblox Studio place file.")
     p_init.add_argument("--source", choices=("auto", "cc0", "blender", "offline"), default="auto")
     p_init.add_argument("--mood", choices=LIGHTING_MOODS, default=None)
     p_init.add_argument("--vfx-palette", choices=sorted(VFX_PALETTES), default=None)
     p_init.add_argument("--size", type=int, default=512)
     p_init.add_argument("--no-assets", action="store_true")
     p_init.set_defaults(func=cmd_init_roblox)
+
+    p_rx = sub.add_parser("export-rbxlx", help="Export a double-click-to-open Roblox Studio .rbxlx place with 10 ForgeKit modules, calibrated Lighting, walkable scene collision & Attachment sockets.")
+    p_rx.add_argument("-o", "--out", required=True, help="Output .rbxlx file path.")
+    p_rx.add_argument("--style", choices=sorted(STYLE_PROFILES), default="cyberpunk_neon")
+    p_rx.add_argument("--genre", choices=sorted(ROBLOX_GENRES), default="arena_shooter")
+    p_rx.add_argument("--scene", choices=sorted(SCENE_TEMPLATES), default=None)
+    p_rx.add_argument("--name", default="GameForgePlace")
+    p_rx.add_argument("--studs-per-meter", type=float, default=3.57)
+    p_rx.set_defaults(func=cmd_export_rbxlx)
+
+    p_rm = sub.add_parser("export-rbxmx", help="Export any of the 1,012 presets as a drag-and-drop Roblox Studio .rbxmx Model XML with walkable collision & Attachment sockets.")
+    p_rm.add_argument("preset", choices=sorted(MESH_PRESETS), metavar="PRESET")
+    p_rm.add_argument("-o", "--out", required=True, help="Output .rbxmx file path.")
+    p_rm.add_argument("--studs-per-meter", type=float, default=3.57)
+    p_rm.add_argument("--asset-id", default=None)
+    p_rm.set_defaults(func=cmd_export_rbxmx)
+
+    p_up = sub.add_parser("upload-roblox", help="Optional Roblox Open Cloud batch asset uploader (SHA-256 cached) + --!strict AssetRegistry.luau generator.")
+    p_up.add_argument("assets_dir")
+    p_up.add_argument("--creator-id", default=None, help="Roblox userId or groupId (or ROBLOX_CREATOR_ID env var).")
+    p_up.add_argument("--api-key", default=None, help="Roblox Open Cloud API key (or ROBLOX_OPEN_CLOUD_KEY env var).")
+    p_up.add_argument("--group", action="store_true", help="Upload under a groupId instead of userId.")
+    p_up.add_argument("--cache", default=None, help="Optional path to ASSET_IDS.json cache.")
+    p_up.add_argument("--registry-luau", default=None, help="Output path for generated AssetRegistry.luau.")
+    p_up.add_argument("--dry-run", action="store_true", help="Plan uploads and emit AssetRegistry.luau without calling Roblox Open Cloud.")
+    p_up.set_defaults(func=cmd_upload_roblox)
 
     p_aud = sub.add_parser("audit-roblox", help="Deterministically audit a Roblox project and/or live StudioInspect JSON dump.")
     p_aud.add_argument("--project", default=None)

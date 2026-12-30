@@ -471,3 +471,66 @@ def test_mcp_server_v07_6_tools_instructions_resources_prompts_and_inline_image(
     assert vfx_content[1]["mimeType"] == "image/png"
     raw_png = base64.b64decode(vfx_content[1]["data"])
     assert raw_png[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_roblox_playable_genres_rbxlx_rbxmx_and_open_cloud_dry_run(tmp_path: Path):
+    import xml.etree.ElementTree as ET
+    from mcp.roblox_forge_mcp import dispatch_tool
+    from toolkit.roblox_cloud import _sha256_file, upload_roblox_assets
+    from toolkit.roblox_rbxlx import ROBLOX_GENRES, export_rbxmx_model
+
+    for genre, style in (
+        ("arena_shooter", "cyberpunk_neon"),
+        ("dungeon_rpg", "dark_fantasy"),
+        ("survival_horror", "retro_psx_horror"),
+        ("town_sim", "mythic_eastern"),
+    ):
+        proj = tmp_path / f"genre_{genre}"
+        res = roblox_scaffold.init_roblox_project(
+            proj, name=f"Forge_{genre}", style=style, genre=genre, source="offline", texture_size=32
+        )
+        assert res["genre"] == genre
+        assert len(res["kit_modules"]) == 10
+        assert Path(res["studio_plugin"]).is_file()
+        assert Path(res["rbxlx_place"]).is_file()
+        assert (proj / "src/shared/ForgeKit/AssetRegistry.luau").is_file()
+        assert (proj / "assets/ui/ui_manifest.json").is_file()
+        assert (proj / "assets/audio/audio_manifest.json").is_file()
+
+        report = roblox_auditor.run_roblox_audit(project_dir=proj)
+        assert report.passed(strict=True) is True, (genre, report.to_dict())
+
+        root_el = ET.parse(res["rbxlx_place"]).getroot()
+        assert root_el.tag == "roblox" and root_el.attrib.get("version") == "4"
+        classes = [el.attrib.get("class") for el in root_el.iter("Item")]
+        assert classes.count("ModuleScript") == 10
+        assert {"Workspace", "Lighting", "Atmosphere", "BloomEffect", "SpawnLocation", "Attachment", "ProximityPrompt"} <= set(classes)
+
+    # Single-asset drag-and-drop .rbxmx model export
+    rbxmx = tmp_path / "terminal.rbxmx"
+    m_info = export_rbxmx_model("cyberpunk_neon_vintage_terminal", rbxmx)
+    assert m_info["ok"] is True and rbxmx.is_file()
+    m_classes = [el.attrib.get("class") for el in ET.parse(rbxmx).getroot().iter("Item")]
+    assert "Attachment" in m_classes and "ProximityPrompt" in m_classes
+
+    # Open Cloud SHA-256 caching + AssetRegistry.luau generation (dry-run, zero network)
+    assets_dir = tmp_path / "genre_arena_shooter" / "assets"
+    wav_file = assets_dir / "audio" / "weapon_fire.wav"
+    sha = _sha256_file(wav_file)
+    (assets_dir / "ASSET_IDS.json").write_text(
+        json.dumps({sha: {"file": "audio/weapon_fire.wav", "asset_id": "rbxassetid://123456789", "asset_type": "Audio"}})
+    )
+    up = upload_roblox_assets(assets_dir, registry_luau=tmp_path / "Reg.luau", dry_run=True)
+    assert up["ok"] is True and up["cached"] == 1 and up["assets_scanned"] >= 20
+    assert "rbxassetid://123456789" in (tmp_path / "Reg.luau").read_text()
+
+    # MCP forge_project export_rbxlx / export_rbxmx / upload_roblox actions
+    rx_res, _ = dispatch_tool("forge_project", {
+        "action": "export_rbxlx", "style": "mecha_scifi", "genre": "arena_shooter", "out_dir": str(tmp_path / "mcp_place.rbxlx")
+    })
+    assert rx_res["ok"] is True and (tmp_path / "mcp_place.rbxlx").is_file()
+    rm_res, _ = dispatch_tool("forge_project", {
+        "action": "export_rbxmx", "preset": "dark_fantasy_doorway_wall", "out_dir": str(tmp_path / "mcp_door.rbxmx")
+    })
+    assert rm_res["ok"] is True and rm_res["parts"] == 3
+    assert set(ROBLOX_GENRES) == {"arena_shooter", "dungeon_rpg", "survival_horror", "town_sim"}

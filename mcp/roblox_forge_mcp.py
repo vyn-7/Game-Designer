@@ -72,6 +72,8 @@ from toolkit.mesh_catalog import CATEGORIES, DESIGNS
 from toolkit.mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes, resolve_mesh_presets
 from toolkit.recipes import get_recipe, list_recipes
 from toolkit.roblox_auditor import run_roblox_audit
+from toolkit.roblox_cloud import upload_roblox_assets
+from toolkit.roblox_rbxlx import ROBLOX_GENRES, export_rbxlx_place, export_rbxmx_model
 from toolkit.roblox_scaffold import ROBLOX_KIT_DIR, init_roblox_project
 from toolkit.sprite_forge import SPRITE_MODES, render_sprite_sheet
 from toolkit.style_profiles import STYLE_PROFILES
@@ -212,13 +214,18 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "forge_project",
-        "description": "Inspect local capabilities (`doctor`), list all 14 styles (`list_styles`), scaffold a Rojo Roblox project (`init_roblox`), scaffold a Three.js/Godot/Unity starter pack with meshes, VFX, UI & SFX (`init_engine`), generate a style-matched 9-slice 2D HUD/UI kit (`gen_ui_kit`), synthesize a 13-file procedural .wav SFX + ambience pack (`gen_sfx_pack`), export an interactive 3D gallery (`build_gallery`), or return `StudioInspect.luau` (`get_studio_inspect`).",
+        "description": "Inspect capabilities (`doctor`), list 14 styles (`list_styles`), scaffold a Rojo Roblox project + playable genre starter (`init_roblox`), export double-click Roblox Studio `.rbxlx` places (`export_rbxlx`) or `.rbxmx` models (`export_rbxmx`), batch-upload via Roblox Open Cloud (`upload_roblox`), scaffold Three.js/Godot/Unity starters (`init_engine`), generate 9-slice 2D UI kits (`gen_ui_kit`), synthesize procedural `.wav` SFX packs (`gen_sfx_pack`), export an interactive 3D gallery (`build_gallery`), or return `StudioInspect.luau` (`get_studio_inspect`).",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["doctor", "list_styles", "init_roblox", "init_engine", "gen_ui_kit", "gen_sfx_pack", "build_gallery", "get_studio_inspect"]},
+                "action": {"type": "string", "enum": ["doctor", "list_styles", "init_roblox", "export_rbxlx", "export_rbxmx", "upload_roblox", "init_engine", "gen_ui_kit", "gen_sfx_pack", "build_gallery", "get_studio_inspect"]},
                 "engine": {"type": "string", "enum": list(ENGINES), "description": "For action='init_engine': threejs, godot, or unity."},
-                "out_dir": {"type": "string", "description": "Output directory for init_roblox, init_engine, or build_gallery."},
+                "genre": {"type": "string", "enum": sorted(ROBLOX_GENRES), "description": "Optional playable Roblox genre starter (arena_shooter, dungeon_rpg, survival_horror, town_sim)."},
+                "template": {"type": "string", "enum": sorted(SCENE_TEMPLATES), "description": "Optional scene template override for export_rbxlx."},
+                "preset": {"type": "string", "description": "For action='export_rbxmx': preset ID from list_meshes."},
+                "assets_dir": {"type": "string", "description": "For action='upload_roblox': directory containing generated meshes/vfx/ui/audio."},
+                "dry_run": {"type": "boolean", "default": True, "description": "For action='upload_roblox': preview uploads & emit AssetRegistry.luau without network calls."},
+                "out_dir": {"type": "string", "description": "Output directory (or .rbxlx/.rbxmx file path) for scaffold/export actions."},
                 "name": {"type": "string", "default": "RobloxForgeGame"},
                 "style": {"type": "string", "enum": sorted(STYLE_PROFILES), "default": "dark_fantasy"},
                 "category": {"type": "string", "enum": ["classic", *CATEGORIES], "description": "Optional category filter for build_gallery."},
@@ -598,6 +605,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 "mesh_categories": ["classic", *CATEGORIES],
                 "mesh_lookup_hint": "Call forge_blender(action='list_meshes', style=..., category=..., query=...) to search all 1,012 presets; export single/batch kits via action='generate_mesh', assemble complete 4m-grid dioramas via action='build_scene', or upgrade to Cycles-AO Hero + LOD1 via action='upgrade_mesh'.",
                 "scene_templates": sorted(SCENE_TEMPLATES),
+                "roblox_genres": sorted(ROBLOX_GENRES),
                 "sfx_presets": list(SFX_NAMES),
                 "engines": list(ENGINES),
                 "styles": sorted(STYLE_PROFILES),
@@ -635,6 +643,29 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 vfx_palette=args.get("vfx_palette"),
                 texture_size=int(args.get("size", 512)),
                 with_assets=bool(args.get("with_assets", True)),
+                genre=args.get("genre"),
+                export_rbxlx=bool(args.get("export_rbxlx", False)),
+            ), None
+        if act == "export_rbxlx":
+            out_p = Path(args["out_dir"])
+            if out_p.suffix.lower() != ".rbxlx":
+                out_p = out_p / f"{args.get('name', 'GameForgePlace')}.rbxlx"
+            return export_rbxlx_place(
+                out_path=out_p,
+                style=args.get("style", "cyberpunk_neon"),
+                genre=args.get("genre", "arena_shooter"),
+                scene_template=args.get("template"),
+                name=args.get("name", "GameForgePlace"),
+            ), None
+        if act == "export_rbxmx":
+            out_p = Path(args["out_dir"])
+            if out_p.suffix.lower() != ".rbxmx":
+                out_p = out_p / f"{args['preset']}.rbxmx"
+            return export_rbxmx_model(preset=args["preset"], out_path=out_p), None
+        if act == "upload_roblox":
+            return upload_roblox_assets(
+                assets_dir=Path(args["assets_dir"]),
+                dry_run=bool(args.get("dry_run", True)),
             ), None
         if act == "init_engine":
             return init_engine_project(

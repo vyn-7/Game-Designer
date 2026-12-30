@@ -143,7 +143,7 @@ skills:
     query_triggers: [roblox, studio, rojo, meshpart, surfaceappearance, materialvariant]
     strong_triggers: [roblox vfx, roblox lighting, roblox pbr, roblox meshes, roblox textures, roblox studio forge, surfaceappearance, materialvariant, flipbooklayout, lightingrig, vfxkit, stylekit, studioinspect, gds.py, audit-roblox, forge_project, forge_audit]
     requires: []
-    context_tokens_est: 1680
+    context_tokens_est: 1746
     status: experimental
 
   - id: blender-3d-vfx-forge

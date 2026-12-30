@@ -15,12 +15,16 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from .audio_forge import generate_sfx_pack
 from .blender_bridge import find_blender
 from .blender_forge import BLENDER_SCULPT_PRESETS, sculpt_mesh_in_blender
 from .cc0_library import fetch_style_cc0_pack
 from .mesh_generator import generate_mesh_asset
 from .pbr_generator import generate_pbr_pack
+from .roblox_cloud import upload_roblox_assets
+from .roblox_rbxlx import ROBLOX_GENRES, build_genre_scripts, export_rbxlx_place
 from .style_profiles import get_style_profile
+from .ui_forge import generate_ui_kit
 from .vfx_generator import generate_vfx_pack
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -80,8 +84,12 @@ def init_roblox_project(
     texture_size: int = 512,
     with_assets: bool = True,
     source: str = "auto",
+    genre: str | None = None,
+    export_rbxlx: bool = False,
 ) -> dict[str, Any]:
-    """Create a Rojo 7.7.1+ project with ForgeKit Luau modules and studio-grade assets."""
+    """Create a Rojo 7.7.1+ project with 10 --!strict ForgeKit Luau modules, Studio plugin, and studio assets."""
+    if genre is not None and genre not in ROBLOX_GENRES:
+        raise ValueError(f"Unknown genre '{genre}'. Choose from: {', '.join(ROBLOX_GENRES)}")
     profile = get_style_profile(style)
     resolved_mood = mood or profile["mood"]
     resolved_palette = vfx_palette or profile["vfx_palette"]
@@ -101,19 +109,39 @@ def init_roblox_project(
     (target / "default.project.json").write_text(json.dumps(proj, indent=2) + "\n")
     shutil.copy2(ROBLOX_KIT_DIR / "rokit.toml", target / "rokit.toml")
 
-    kit_modules = ("LightingRig.luau", "VfxKit.luau", "PbrBinder.luau", "CameraFeel.luau", "StyleKit.luau")
+    kit_modules = (
+        "LightingRig.luau",
+        "VfxKit.luau",
+        "PbrBinder.luau",
+        "CameraFeel.luau",
+        "StyleKit.luau",
+        "AudioKit.luau",
+        "HudKit.luau",
+        "CombatKit.luau",
+        "InteractKit.luau",
+        "DataKit.luau",
+    )
     for mod in kit_modules:
         shutil.copy2(ROBLOX_KIT_DIR / mod, shared_kit / mod)
     shutil.copy2(ROBLOX_KIT_DIR / "StudioInspect.luau", tools_dir / "StudioInspect.luau")
+    if (ROBLOX_KIT_DIR / "GameForgePlugin.luau").is_file():
+        shutil.copy2(ROBLOX_KIT_DIR / "GameForgePlugin.luau", tools_dir / "GameForgePlugin.luau")
 
     server_main = server_dir / "Main.server.luau"
-    if not server_main.exists():
-        server_main.write_text(STARTER_SERVER_MAIN.format(mood=resolved_mood))
     client_main = client_dir / "Main.client.luau"
-    if not client_main.exists():
-        client_main.write_text(
-            STARTER_CLIENT_MAIN.format(style=style, vfx_palette=resolved_palette)
-        )
+    if genre is not None:
+        s_src, c_src = build_genre_scripts(genre, style, resolved_mood, resolved_palette)
+        if not server_main.exists():
+            server_main.write_text(s_src)
+        if not client_main.exists():
+            client_main.write_text(c_src)
+    else:
+        if not server_main.exists():
+            server_main.write_text(STARTER_SERVER_MAIN.format(mood=resolved_mood))
+        if not client_main.exists():
+            client_main.write_text(
+                STARTER_CLIENT_MAIN.format(style=style, vfx_palette=resolved_palette)
+            )
 
     has_blender = find_blender() is not None
     use_blender_sculpt = has_blender and source in ("auto", "blender", "cc0")
@@ -145,9 +173,31 @@ def init_roblox_project(
                     continue
             generated["meshes"].append(generate_mesh_asset(m, target / "assets/meshes"))
 
+        if genre is not None:
+            generated["ui"] = generate_ui_kit(
+                target / "assets/ui", style=style, size=min(256, max(128, texture_size))
+            )
+            generated["audio"] = generate_sfx_pack(target / "assets/audio", style=style)
+            upload_roblox_assets(
+                target / "assets",
+                registry_luau=shared_kit / "AssetRegistry.luau",
+                dry_run=True,
+            )
+
+    rbxlx_info = None
+    if export_rbxlx or genre is not None:
+        rbxlx_path = target / f"{name}.rbxlx"
+        rbxlx_info = export_rbxlx_place(
+            rbxlx_path,
+            style=style,
+            genre=genre or "arena_shooter",
+            name=name,
+        )
+
     style_summary = {
         "name": name,
         "style": style,
+        "genre": genre,
         "style_label": profile["label"],
         "asset_source": source,
         "mood": resolved_mood,
@@ -157,6 +207,7 @@ def init_roblox_project(
         "ambient_weather": profile["ambient_weather"],
         "pbr_presets": list(resolved_pbr),
         "mesh_presets": list(resolved_meshes),
+        "rbxlx_place": rbxlx_info["file"] if rbxlx_info else None,
     }
     (target / "FORGE_STYLE_GUIDE.json").write_text(json.dumps(style_summary, indent=2) + "\n")
 
@@ -164,11 +215,14 @@ def init_roblox_project(
         "project_dir": str(target),
         "name": name,
         "style": style,
+        "genre": genre,
         "asset_source": source,
         "mood": resolved_mood,
         "vfx_palette": resolved_palette,
         "kit_modules": list(kit_modules),
         "studio_inspect": str(tools_dir / "StudioInspect.luau"),
+        "studio_plugin": str(tools_dir / "GameForgePlugin.luau"),
+        "rbxlx_place": rbxlx_info["file"] if rbxlx_info else None,
         "style_guide": str(target / "FORGE_STYLE_GUIDE.json"),
         "generated": generated,
     }
