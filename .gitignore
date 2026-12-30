@@ -51,3 +51,4 @@ uv.lock
 *.rbxl.lock
 *.rbxlx.lock
 generated_assets/
+site/

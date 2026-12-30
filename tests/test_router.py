@@ -292,3 +292,22 @@ def test_paths_from_another_project(tmp_path, monkeypatch, capsys):
     ]
     assert ss.main(["--paths", "--query", ""]) == 0
     assert capsys.readouterr().out.splitlines() == [str(ss.ROOT / "skills/game-design-router/SKILL.md")]
+
+
+def test_roblox_studio_first_routing_and_pages_builder(tmp_path):
+    from tools.build_pages import build_pages_site
+
+    for query in (
+        "Make a Roblox shooter game with weapons and a HUD",
+        "Build a horror map in Roblox Studio",
+        "Create a medieval RPG in Roblox with sound effects",
+        "Export an rbxlx place for my Roblox game",
+        "Help me script a Roblox Studio simulator",
+    ):
+        selected = ids(ss.select_skills({"query": query}))
+        assert selected and selected[0] == "roblox-studio-forge", (query, selected)
+
+    res = build_pages_site(tmp_path / "site")
+    assert res["ok"] is True and res["live_glbs"] >= 30 and res["total_entries"] >= 1015
+    assert (tmp_path / "site" / "index.html").is_file()
+    assert (tmp_path / "site" / ".nojekyll").is_file()

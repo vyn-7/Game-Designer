@@ -166,3 +166,15 @@ def test_check_rejects_invalid_combinations(isolated_home, args):
         installer.main(["--check", *args])
     assert error.value.code == 2
     assert not isolated_home.exists()
+
+
+def test_write_rules_creates_and_is_idempotent(tmp_path, capsys):
+    target = tmp_path / "AGENTS.md"
+    installer.main(["--write-rules", str(target)])
+    assert target.is_file()
+    first = target.read_text()
+    assert "Roblox Studio" in first and "forge_project" in first
+    capsys.readouterr()
+    installer.main(["--write-rules", str(target)])
+    assert "already present" in capsys.readouterr().out
+    assert target.read_text() == first

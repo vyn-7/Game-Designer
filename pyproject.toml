@@ -1,13 +1,22 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "game-forge"
-version = "0.7.0"
-description = "Local AI game asset, Blender 3D/VFX, 2D sprite, and Roblox Studio production toolkit with rigged 3D libraries, multimodal MCP server, Luau kits, and 17 agent skills."
+version = "0.8.0"
+description = "Zero-API-key Roblox Studio (.rbxlx/.rbxmx + 10 strict Luau kits), 1,012 animated 3D PBR assets, multi-node scenes, 9-slice UI, procedural SFX, Blender 3D/VFX & multimodal MCP server."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
+keywords = ["roblox", "roblox-studio", "luau", "3d-assets", "blender", "mcp", "game-dev", "threejs", "godot", "unity"]
 dependencies = ["pyyaml>=6", "pillow>=10"]
+
+[project.urls]
+Homepage = "https://github.com/vyn-7/Game-Forge"
+Repository = "https://github.com/vyn-7/Game-Forge"
+Issues = "https://github.com/vyn-7/Game-Forge/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
@@ -15,9 +24,17 @@ dev = ["pytest>=8"]
 [project.scripts]
 game-forge = "toolkit.cli:main"
 gds = "toolkit.cli:main"
+game-forge-mcp = "mcp.roblox_forge_mcp:main"
+
+[tool.setuptools]
+packages = ["toolkit", "mcp", "tools", "kits.roblox"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+"kits.roblox" = ["*.luau", "*.json", "*.toml"]
 
 [tool.uv]
-package = false
+package = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

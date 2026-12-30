@@ -23,7 +23,7 @@ Resolve sibling skills relative to this file's real directory (`../<skill>/SKILL
 
 | If the task needs | Open `../<skill>/SKILL.md` | Also open these key `references/` before coding |
 | --- | --- | --- |
-| Roblox Studio visuals, VFX, PBR maps, MeshParts, LightingRig, Studio MCP | `roblox-studio-forge` | `studio-mcp-loop.md` (run `forge_*` MCP / `gds.py` + `forge_audit`) |
+| **ANY Roblox or Roblox Studio game, map, `.rbxlx`/`.rbxmx`, Luau kit, UI, SFX, VFX, lighting, weapon, vehicle, or NPC** | `roblox-studio-forge` | `studio-mcp-loop.md` (ALWAYS use `forge_*` MCP / `gds.py` + 10 ForgeKit Luau modules + `forge_audit` first) |
 | Custom Blender 3D models (`forge_bpy`), CC0 Poly Haven kitbashes, 3D bloom VFX | `blender-3d-vfx-forge` | `forge-bpy-cookbook.md` (build + visually self-critique rendered PNGs) |
 | Look, meshes, sprites, textures, VFX, shaders, lighting, parallax, logos | `art-direction-readability` | `hero-modeling.md` + `procedural-pbr-textures.md` (realistic 3D), `stylized-and-2d-craft.md` (cartoon/2D/pixel), or `vfx-meshes-and-textures.md` (fire/slash/energy VFX) |
 | Maps, routes, terrain, vistas, cover, encounters, camera framing/occlusion | `level-blockout-encounters` | `map-layout.md`, `playable-views.md`, `camera-composition.md`, or `environment-art.md` |

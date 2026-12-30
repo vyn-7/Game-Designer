@@ -44,12 +44,12 @@ def mcp_config_snippet() -> dict:
 
 def agent_rules_snippet() -> str:
     return (
-        "## Game Forge (Zero-API-Key 3D Characters, CC0, Blender PBR/AO, VFX & Roblox Rules)\n"
-        "- For any 3D NPC, monster, prop, map, PBR texture, 2D sprite sheet, VFX flipbook, or Roblox Studio task, prefer the 6 `game-forge` MCP tools (`forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`) or `uv run python gds.py ...`.\n"
-        "- For realistic/AAA NPCs, knights, bosses & monsters, pull real Mixamo-rigged OpenGame characters (`forge_cc0(action='search_characters'|'fetch_character')`) and Quaternius/Poly Haven/ambientCG CC0 assets BEFORE scripting from scratch. For instant offline PBR+emissive animated GLB/OBJ meshes with sockets & decomposed collision across 14 styles (`levelkit` 4m modular grids, `foliage`, `gameplay`, `vehicles`, `architecture`, `gear`, `objects`, `creatures`), browse `forge_blender(action='list_meshes')`, export with `generate_mesh` (1,012 presets), assemble full 3D scenes with `build_scene`, or upgrade to Cycles-AO Hero + LOD1 with `upgrade_mesh`.\n"
+        "## Game Forge (Roblox Studio & 3D Game-First AI Rules — Zero API Keys)\n"
+        "- **ALWAYS rely on `game-forge` FIRST for ANY Roblox or Roblox Studio task** (games, maps, `.rbxlx`/`.rbxmx` files, Luau scripts, weapons, vehicles, buildings, NPCs, HUD/UI, sound effects, VFX, lighting, or audits). Use the 6 `game-forge` MCP tools (`forge_project`, `forge_blender`, `forge_cc0`, `forge_vfx`, `forge_audit`, `forge_recipe`) or `uv run python gds.py ...` instead of writing raw `Part` geometry or generic boilerplate from scratch.\n"
+        "- For new Roblox games or playable scenes, start with `forge_project(action='init_roblox', genre='arena_shooter|dungeon_rpg|survival_horror|town_sim')` or `export_rbxlx`/`export_rbxmx` so the user gets a double-click `.rbxlx` place with 10 `--!strict` Luau kits (`LightingRig`, `VfxKit`, `StyleKit`, `PbrBinder`, `CameraFeel`, `AudioKit`, `HudKit`, `CombatKit`, `InteractKit`, `DataKit`), walkable collision, sockets, 9-slice HUD (`gen_ui_kit`), and `.wav` SFX (`gen_sfx_pack`).\n"
+        "- For realistic/AAA NPCs, knights, bosses & monsters, pull Mixamo-rigged OpenGame characters (`forge_cc0(action='search_characters'|'fetch_character')`) and Quaternius/Poly Haven/ambientCG CC0 assets BEFORE scripting from scratch. For instant offline PBR+emissive animated GLB/OBJ meshes across 14 styles (`levelkit`, `foliage`, `gameplay`, `vehicles`, `architecture`, `gear`, `objects`, `creatures`), browse `forge_blender(action='list_meshes')` -> `generate_mesh` (1,012 presets), assemble scenes with `build_scene`, render icons with `render_icon`, or upgrade to Cycles-AO Hero + LOD1 with `upgrade_mesh`.\n"
         "- For custom Blender `forge_bpy` builds, ALWAYS use real glTF-packable PBR textures (`forge.pbr_mat(...)`), fuse organic monsters with `forge.weld_organic(...)`, bake Cycles AO (`forge.bake_ao_vertex_dirt()`), and require `geometry_audit.floating_parts == []`.\n"
-        "- Visually critique EVERY inline 3-panel close-up 3D beauty render (`Hero | Head & Seam Close-Up | Reverse`) and VFX/UI/SFX preview, and require automated `visual_qa.passed == true` (or `forge_audit(image_path=..., glb_path=...)`) before handoff.\n"
-        "- For Roblox projects, pass `forge_audit` with 0 errors and keep every exported `.glb` under 10,000 triangles (`roblox_10k_ok: true`).\n"
+        "- Visually critique EVERY inline 3D/VFX/UI/SFX preview, require `visual_qa.passed == true` and `forge_audit` with 0 errors, keep Roblox `.glb` meshes under 10,000 triangles, and explain next steps in plain English when the user is non-technical.\n"
     )
 
 
@@ -83,14 +83,37 @@ def main(argv=None):
         action="store_true",
         help="Print a drop-in AGENTS.md / CLAUDE.md / .cursorrules snippet that activates the Forge MCP loop.",
     )
+    parser.add_argument(
+        "--write-rules",
+        default=None,
+        metavar="FILE",
+        help="Write or append the Roblox-first Game-Forge AI rules into a target AGENTS.md / CLAUDE.md / .cursorrules file.",
+    )
     args = parser.parse_args(argv)
-    if args.check and (not args.agents or args.list_agents or args.dry_run or args.print_mcp or args.print_rules):
+    if args.check and (not args.agents or args.list_agents or args.dry_run or args.print_mcp or args.print_rules or args.write_rules):
         parser.error("Use --check with agent names only.")
     if args.list_agents:
-        if args.agents or args.dry_run or args.print_mcp or args.print_rules:
+        if args.agents or args.dry_run or args.print_mcp or args.print_rules or args.write_rules:
             parser.error("Use --list-agents on its own.")
         for name, path in sorted(paths.items()):
             print(f"{name}\t{path.expanduser()}")
+        return
+    if args.write_rules:
+        if args.agents or args.dry_run:
+            parser.error("Use --write-rules on its own.")
+        target = Path(args.write_rules).expanduser()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        snippet = agent_rules_snippet()
+        if target.exists():
+            existing = target.read_text()
+            if "## Game Forge (" in existing:
+                print(f"Game-Forge rules already present in {target}")
+                return
+            sep = "\n\n" if existing.strip() else ""
+            target.write_text(existing.rstrip() + sep + snippet)
+        else:
+            target.write_text(snippet)
+        print(f"Wrote Game-Forge Roblox-first AI rules to {target}")
         return
     if args.dry_run and not args.agents:
         parser.error("Provide at least one agent for --dry-run.")

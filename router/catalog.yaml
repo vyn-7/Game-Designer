@@ -129,21 +129,21 @@ skills:
 
   - id: roblox-studio-forge
     path: skills/roblox-studio-forge/SKILL.md
-    summary: Build realistic Roblox 3D NPCs, monsters, props, maps, rigged OpenGame/CC0 assets, PBR/Cycles-AO Blender builds, VFX & --!strict Luau kits across 14 styles with zero API keys.
+    summary: ALWAYS use first for any Roblox or Roblox Studio game, .rbxlx/.rbxmx export, 10 strict Luau kits, 1,012 assets, rigged OpenGame/CC0 models, UI, SFX, VFX, and audits.
     stages: [concept, preproduction, production, iteration]
     task_types: [roblox_visuals]
     genres: [any]
     platforms: [roblox]
     domains: [technical_art, visual_perception, production]
     defect_triggers: [roblox_plastic_parts, roblox_default_sparkles, roblox_flat_lighting, roblox_legacy_luau]
-    object_triggers: [roblox, meshpart, surfaceappearance, materialvariant, particleemitter, flipbook]
+    object_triggers: [roblox, meshpart, surfaceappearance, materialvariant, particleemitter, flipbook, rbxlx, rbxmx]
     intent_groups:
-      - [[roblox, studio, rojo, luau], [vfx, fire, slash, beam, trail, particle, flipbook, lighting, atmosphere, pbr, texture, textures, mesh, meshes, meshpart, map, visuals, shaders, surfaceappearance, materialvariant, polish, realistic, stylized, anime, cyberpunk, horror, voxel, lowpoly, low poly, dark fantasy, mecha, cartoon, pixel, medieval, eastern, desert, monster, npc, rigged, character]]
-      - [[generate, create, build, scaffold, audit], [roblox project, roblox map, roblox vfx, roblox textures, roblox meshes, surfaceappearance, materialvariant, lightingrig, vfxkit, stylekit]]
-    query_triggers: [roblox, studio, rojo, meshpart, surfaceappearance, materialvariant]
-    strong_triggers: [roblox vfx, roblox lighting, roblox pbr, roblox meshes, roblox textures, roblox studio forge, surfaceappearance, materialvariant, flipbooklayout, lightingrig, vfxkit, stylekit, studioinspect, gds.py, audit-roblox, forge_project, forge_audit]
+      - [[roblox, studio, rojo, luau], [game, place, starter, template, shooter, rpg, horror, obby, simulator, tycoon, combat, hud, ui, gui, sound, sfx, audio, icon, weapon, vehicle, building, world, scene, arena, dungeon, town, vfx, fire, slash, beam, trail, particle, flipbook, lighting, atmosphere, pbr, texture, textures, mesh, meshes, meshpart, map, visuals, shaders, surfaceappearance, materialvariant, polish, realistic, stylized, anime, cyberpunk, voxel, lowpoly, low poly, dark fantasy, mecha, cartoon, pixel, medieval, eastern, desert, monster, npc, rigged, character, script, plugin, upload, cloud]]
+      - [[generate, create, build, make, export, scaffold, audit], [roblox, roblox game, roblox studio, roblox project, roblox map, roblox vfx, roblox textures, roblox meshes, roblox ui, roblox hud, roblox sound, rbxlx, rbxmx, surfaceappearance, materialvariant, lightingrig, vfxkit, stylekit, hudkit, audiokit, combatkit, interactkit, datakit]]
+    query_triggers: [roblox, studio, rojo, luau, rbxlx, rbxmx, meshpart, surfaceappearance, materialvariant]
+    strong_triggers: [roblox studio, roblox game, make a roblox, build a roblox, create a roblox, roblox map, roblox place, rbxlx, rbxmx, export-rbxlx, export-rbxmx, upload-roblox, roblox vfx, roblox lighting, roblox pbr, roblox meshes, roblox textures, roblox ui, roblox hud, roblox sfx, roblox audio, roblox plugin, roblox studio forge, surfaceappearance, materialvariant, flipbooklayout, lightingrig, vfxkit, stylekit, audiokit, hudkit, combatkit, interactkit, datakit, studioinspect, gds.py, audit-roblox, forge_project, forge_audit]
     requires: []
-    context_tokens_est: 1746
+    context_tokens_est: 1803
     status: experimental
 
   - id: blender-3d-vfx-forge
