@@ -349,10 +349,19 @@ def _extract_glb_geometry(glb_path: Path) -> tuple[bytes, bytes, bytes, bytes, i
                     has_any_col = True
                     c_acc = info["accessors"][c_acc_idx]
                     c_raw = read_acc(c_acc_idx)
-                    if c_acc["type"] == "VEC4":
-                        c_vals = [(r, g, b) for r, g, b, _ in struct.iter_unpack("<4f", c_raw)]
+                    c_ct = c_acc["componentType"]
+                    c_stride = 4 if c_acc["type"] == "VEC4" else 3
+                    if c_ct == 5126:
+                        fmt_c = f"<{c_stride}f"
+                        c_vals = [(v[0], v[1], v[2]) for v in struct.iter_unpack(fmt_c, c_raw)]
+                    elif c_ct == 5123:
+                        fmt_c = f"<{c_stride}H"
+                        c_vals = [(v[0] / 65535.0, v[1] / 65535.0, v[2] / 65535.0) for v in struct.iter_unpack(fmt_c, c_raw)]
+                    elif c_ct == 5121:
+                        fmt_c = f"<{c_stride}B"
+                        c_vals = [(v[0] / 255.0, v[1] / 255.0, v[2] / 255.0) for v in struct.iter_unpack(fmt_c, c_raw)]
                     else:
-                        c_vals = list(struct.iter_unpack("<3f", c_raw))
+                        c_vals = [(0.52, 0.56, 0.62)] * v_cnt
                 else:
                     c_vals = [(0.52, 0.56, 0.62)] * v_cnt
 
