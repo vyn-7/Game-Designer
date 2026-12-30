@@ -441,25 +441,42 @@ def test_mcp_server_v07_6_tools_instructions_resources_prompts_and_inline_image(
 
     init_res = responses[0]["result"]
     assert init_res["serverInfo"]["name"] == "game-forge"
-    assert init_res["serverInfo"]["version"] == "0.7.0"
-    assert "search_characters" in init_res["instructions"] and "pbr_mat" in init_res["instructions"]
+    assert init_res["serverInfo"]["version"] == "0.8.0"
+    assert "forge_production" in init_res["instructions"] and "craft_studio_verify" in init_res["instructions"]
     assert {"tools", "resources", "prompts"} <= set(init_res["capabilities"])
 
     tool_names = [t["name"] for t in responses[1]["result"]["tools"]]
-    assert set(tool_names) == {"forge_cc0", "forge_blender", "forge_vfx", "forge_project", "forge_audit", "forge_recipe"}
-    assert len(tool_names) == 6
+    assert set(tool_names) == {
+        "forge_production",
+        "forge_cc0",
+        "forge_blender",
+        "forge_vfx",
+        "forge_project",
+        "forge_audit",
+        "forge_recipe",
+    }
+    assert len(tool_names) == 7
+    assert tool_names[0] == "forge_production"
     cc0_tool = next(t for t in responses[1]["result"]["tools"] if t["name"] == "forge_cc0")
     assert {"search_characters", "fetch_character", "search_quaternius", "fetch_quaternius"} <= set(cc0_tool["inputSchema"]["properties"]["action"]["enum"])
     blender_tool = next(t for t in responses[1]["result"]["tools"] if t["name"] == "forge_blender")
     assert "render_sprite" in blender_tool["inputSchema"]["properties"]["action"]["enum"]
 
     res_uris = {r["uri"] for r in responses[2]["result"]["resources"]}
-    assert res_uris == {"forge://craft/workflow", "forge://api/forge_bpy", "forge://styles/catalog", "forge://recipes/list", "forge://kits/studio-inspect", "forge://kits/studio-preview"}
+    assert res_uris == {
+        "forge://craft/workflow",
+        "forge://api/forge_bpy",
+        "forge://styles/catalog",
+        "forge://recipes/list",
+        "forge://kits/studio-inspect",
+        "forge://production/playbook",
+        "forge://kits/studio-preview",
+    }
     api_text = responses[3]["result"]["contents"][0]["text"]
     assert "forge.pbr_mat" in api_text and "forge.weld_organic" in api_text and "forge.bake_ao_vertex_dirt" in api_text and "forge.audit_geometry" in api_text
 
     prompt_names = {p["name"] for p in responses[4]["result"]["prompts"]}
-    assert prompt_names == {"forge_hero_asset", "forge_vfx_suite", "forge_roblox_scene"}
+    assert prompt_names == {"forge_produce_feature", "forge_hero_asset", "forge_vfx_suite", "forge_roblox_scene"}
     assert "horned abyss demon" in responses[5]["result"]["messages"][0]["content"]["text"]
 
     rec_payload = json.loads(responses[6]["result"]["content"][0]["text"])

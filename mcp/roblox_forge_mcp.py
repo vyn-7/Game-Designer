@@ -79,6 +79,18 @@ from toolkit.nature_forge import (
     generate_nature_variants,
     list_nature_presets,
 )
+from toolkit.production_intelligence import PRODUCTION_DOMAINS, ROBLOX_ENGINE_METRICS, get_domain_intelligence, list_domains
+from toolkit.production_orchestrator import (
+    approve_task,
+    evaluate_task,
+    get_run_status,
+    init_production_run,
+    record_studio_verification,
+    search_project_references,
+    set_cross_domain_contracts,
+)
+from toolkit.production_planner import build_production_plan
+from toolkit.providers import discover_providers, select_provider
 from toolkit.recipes import get_recipe, list_recipes
 from toolkit.roblox_auditor import run_roblox_audit
 from toolkit.roblox_cloud import upload_roblox_assets
@@ -89,18 +101,17 @@ from toolkit.style_profiles import STYLE_PROFILES
 from toolkit.vfx_generator import VFX_PALETTES, generate_vfx_pack
 from toolkit.world_forge import WORLD_PRESETS, generate_world_asset, list_world_presets
 
-SERVER_INFO = {"name": "game-forge", "version": "0.7.0"}
+SERVER_INFO = {"name": "game-forge", "version": "0.8.0"}
 PROTOCOL_VERSION = "2024-11-05"
 
-SERVER_INSTRUCTIONS = craft_workflow.START + "\n" + (
-    "ROBLOX STUDIO & 3D GAME-FORGE FIRST RULE: Whenever the user asks to create, build, script, or upgrade ANYTHING for Roblox or Roblox Studio (a full game, map, place, weapon, vehicle, NPC, building, HUD/UI, sound effect, VFX, lighting, or Luau module), ALWAYS use these `game-forge` MCP tools FIRST instead of hand-coding raw `Part`s, generic plastic builds, or boilerplate scripts from scratch:\n"
-    "1. PLAYABLE ROBLOX GAMES, SMOOTH TERRAIN BIOMES & `.rbxlx`/`.rbxmx` EXPORTS: Call `forge_project(action='init_roblox'|'export_rbxlx', genre=..., biome='sakura_shrine|alpine_trail|desert_oasis|medieval_dock')` to output double-click Roblox Studio places pre-wired with all 11 `--!strict` Luau kits (including `TerrainRig`), walkable collision, Attachment sockets, native ParticleEmitters, 9-slice HUD (`gen_ui_kit`), and `.wav` SFX (`gen_sfx_pack`).\n"
-    "2. 37 STUDIO-CRAFT BLENDER ASSETS FIRST (ZERO BLOCKY SHAPES!): Use `forge_blender`:\n"
-    "   - Trees & Nature (with `--variants` & `realistic|anime|stylized|voxel` styles): `list_nature` -> `generate_nature` (sakura, pine, oak, maple, willow, palm, snow pine, horror tree, bamboo, mossy boulders, shrub, torii, lantern, campfire, dock).\n"
-    "   - Desert Biome, Nature Pack 2, Buildings & Gameplay Props: `list_world` -> `generate_world` (saguaro cactus, sandstone arch, desert oasis, obelisk, glowing mushrooms, lotus pond, meadow, log cabin, stone bridge, market stall, street lamp, potion rack, animated obby checkpoint).\n"
-    "   - Reconstructed Sculpted Hero Mobs, Bosses, NPCs & Hero Props: `list_mobs` -> `generate_mob` (metaball-sculpted abyss demon boss, plate paladin knight, crystal basalt golem, cyber mecha trooper, shrine merchant, winged ember drake, Damascus katana, animated treasure chest, articulated twin-barrel turret).\n"
-    "3. REAL RIGGED, CC0 & BESPOKE BLENDER LIBRARIES: Call `forge_cc0` (`search_characters`/`fetch_character`, 2,375 Mixamo-rigged models + 168 anims; Quaternius 1,545 .glb; Poly Haven/ambientCG PBR), use `forge_blender(action='list_meshes'|'generate_mesh'|'build_scene')` (1,012 procedural presets), or run bespoke `forge_bpy` scripts with `forge.pbr_mat(...)` + `forge.weld_organic(...)` + `forge.bake_ao_vertex_dirt()`.\n"
-    "4. VISUAL QA, CRAFTSMANSHIP & STUDIO VERIFICATION: Start 3D reviews with `forge_audit(action='craft_guide')`, inspect all 7 Blender views via `craft_view`, pass `forge_audit` with 0 errors, and use `forge_audit(action='craft_studio_verify')` (or `craft_studio_preview` / `forge://kits/studio-preview`) to verify the exact SHA-256-bound GLB live in Roblox Studio without cloud publishing."
+SERVER_INSTRUCTIONS = (
+    "GAME-FORGE PRODUCTION SYSTEM FIRST RULE: Game-Forge is an agentic game-development production and quality-engineering system for Roblox (not just an asset catalog).\n"
+    "Whenever the user asks to design, build, fix, or verify a Roblox game, feature, monster/NPC, UI/HUD, VFX, map, audio, or gameplay system, follow this production loop:\n"
+    "1. PLAN & SPECIFY FIRST: Call `forge_production(action='plan', request=...)` (or `init_run` for tracked multi-step work) to decompose the request into a dependency DAG across the 10 production domains (`gui_ui`, `mesh_prop`, `character_mob`, `rig_animation`, `vfx_particles`, `material_texture`, `map_environment`, `audio_ambience`, `gameplay_system`, `integrated_feature`), pull actionable Roblox constraints (`intelligence`), select optimal providers (`providers`/`select_provider`), and check approved project references.\n"
+    "2. CONSTRUCT WITH THE RIGHT BACKEND: Use bespoke Blender `forge_blender(action='run_script')` / Studio-Craft bases / rigged `forge_cc0` characters / strict `--!strict` Luau kits (`forge_project`) / `forge_vfx` as selected by the plan instead of hand-coding primitive Part stacks or disconnected boilerplate.\n"
+    "3. EVALUATE, DIAGNOSE & ITERATE: Run `forge_production(action='evaluate', run_dir=..., task_id=..., artifact_path=...)` for EVERY produced artifact (UI scripts, VFX textures/scripts, Luau gameplay security/contracts, WAV audio DSP, glTF animation floor/anchor checks, maps, 3D GLBs, and cross-domain integration). Read the returned `defects` and `corrective_actions`, repair root causes, and re-evaluate to confirm defect resolution.\n"
+    "4. VERIFY LIVE IN ROBLOX STUDIO (ZERO CLOUD UPLOADS): Use `forge_audit(action='craft_studio_verify', playtest=True)` for 3D GLBs and `forge_production(action='studio_verify_ui', artifact_path=..., out_dir=...)` for live ScreenGui layout/touch-target/TextFits/console checks. Never fabricate human approvals or claim Studio verification without real evidence.\n"
+    + craft_workflow.START
 )
 
 FORGE_BPY_QUICKREF = """# `forge_bpy` Studio Modeling, Real PBR, Organic Welding, Cycles AO & BVH Audit Engine (pre-loaded as `forge`)
@@ -133,6 +144,58 @@ Available inside `forge_blender(action="run_script", code=...)` alongside `bpy`,
 """
 
 TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "forge_production",
+        "description": "Game-Forge production brain & quality-engineering orchestrator. Start here for ANY Roblox game or feature: decompose requests into multi-domain production DAGs (`plan`), query actionable domain rules/constraints/corrective playbooks (`intelligence`), discover & rank generation providers (`providers`, `select_provider`), run tracked iterative production workspaces (`init_run`, `set_contracts`, `evaluate`, `status`, `approve_task`, `search_references`), and live-verify ScreenGui layouts inside Roblox Studio (`studio_verify_ui`).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "plan",
+                        "intelligence",
+                        "providers",
+                        "select_provider",
+                        "init_run",
+                        "set_contracts",
+                        "evaluate",
+                        "status",
+                        "studio_verify_ui",
+                        "approve_task",
+                        "search_references",
+                    ],
+                },
+                "request": {"type": "string", "description": "Natural-language game or feature request for `plan` or `init_run`."},
+                "domain": {"type": "string", "enum": list(PRODUCTION_DOMAINS), "description": "Target production domain for `intelligence`, `select_provider`, or `search_references`."},
+                "domains": {"type": "array", "items": {"type": "string", "enum": list(PRODUCTION_DOMAINS)}, "description": "Optional explicit domain subset for `plan`/`init_run`."},
+                "style": {"type": "string", "enum": sorted(STYLE_PROFILES)},
+                "genre": {"type": "string"},
+                "device": {"type": "string", "enum": ["mobile", "desktop", "console"], "default": "mobile"},
+                "camera_m": {"type": "number"},
+                "allow_paid_external": {"type": "boolean", "default": False},
+                "needs_rigged_deformation": {"type": "boolean", "default": False},
+                "run_dir": {"type": "string", "description": "Directory for persistent Production Run workspace (`plan.json`, `run.json`, revisions)."},
+                "task_id": {"type": "string", "description": "Task ID from `plan.json` (e.g. `T01_gui_ui`, `T02_gameplay_system`)."},
+                "artifact_path": {"type": "string", "description": "Primary artifact path (.luau, .glb, .png, .wav, .rbxlx, manifest/studio_dump .json, or project dir)."},
+                "secondary_path": {"type": "string", "description": "Optional paired artifact (e.g. VFX script + flipbook PNG, or WAV + Sound script)."},
+                "out_dir": {"type": "string", "description": "Output directory for `studio_verify_ui` captures."},
+                "playtest": {"type": "boolean", "default": True, "description": "For `studio_verify_ui`: mount inside live Play Client PlayerGui (default true) or Edit StarterGui (false)."},
+                "studio_mcp": {"type": "string", "description": "Optional explicit path to local Roblox Studio MCP binary."},
+                "is_looping": {"type": "boolean", "default": False, "description": "For `audio_ambience` evaluation: enable loop seam click detection."},
+                "require_skinned": {"type": "boolean", "default": False, "description": "For `rig_animation` evaluation: require glTF skins/bone rig."},
+                "required_remotes": {"type": "array", "items": {"type": "string"}},
+                "required_ui_signals": {"type": "array", "items": {"type": "string"}},
+                "required_assets": {"type": "array", "items": {"type": "string"}},
+                "notes": {"type": "string"},
+                "reviewer": {"type": "string", "description": "Named human reviewer for `approve_task`."},
+                "observation": {"type": "string", "description": "Human review observation for `approve_task`."},
+                "reference_dir": {"type": "string", "description": "Directory storing accepted cross-domain project references."},
+                "review_dir": {"type": "string", "description": "Optional craft review archive for approved 3D references."},
+            },
+            "required": ["action"],
+        },
+    },
     {
         "name": "forge_cc0",
         "description": "Search & download FREE zero-API-key real studio 3D libraries: OpenGame Character DB (2,375 artist-sculpted, Mixamo-rigged NPCs/knights/monsters/bosses + 168 animations across 15 styles), Quaternius CC0 (1,545 modular buildings/dungeons/props), Poly Haven (878+ PBR scans, 522+ props), and ambientCG (2,000+ PBR) — auto-decimated <=9,500 tris with inline 3-panel preview.",
@@ -314,6 +377,12 @@ RESOURCES: list[dict[str, Any]] = [
         "mimeType": "text/plain",
     },
     {
+        "uri": "forge://production/playbook",
+        "name": "Game-Forge Production Intelligence & Provider Playbook",
+        "description": "Structured JSON overview of all 10 game-production domains, Roblox engine metrics, and discovered local/external providers.",
+        "mimeType": "application/json",
+    },
+    {
         "uri": "forge://kits/studio-preview",
         "name": "StudioPreview.luau",
         "description": "Local Roblox Studio Play-client EditableMesh + EditableImage + SurfaceAppearance GLB preview runtime.",
@@ -322,6 +391,15 @@ RESOURCES: list[dict[str, Any]] = [
 ]
 
 PROMPTS: list[dict[str, Any]] = [
+    {
+        "name": "forge_produce_feature",
+        "description": "Production-centric end-to-end Roblox feature/game workflow: Plan DAG -> Specify -> Select Providers -> Construct -> Evaluate & Revise -> Live Roblox Studio Verification.",
+        "arguments": [
+            {"name": "request", "description": "What Roblox game, mechanic, creature, UI, VFX, or integrated feature to build.", "required": True},
+            {"name": "style", "description": "Optional art style from the 14 Forge profiles.", "required": False},
+            {"name": "run_dir", "description": "Workspace directory to track plan.json, run.json, and revisions.", "required": False},
+        ],
+    },
     {
         "name": "forge_hero_asset",
         "description": "Guided Plan -> CC0/Blender forge_bpy Monster/NPC/Object/Map Build -> Visual Critique -> Style/LOD Export (+ optional 2D Sprite Sheet).",
@@ -381,6 +459,117 @@ def _find_preview_path(payload: Any) -> Path | None:
 
 def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
     """Execute a consolidated tool and return (json_payload, optional_preview_png_path)."""
+    if name == "forge_production":
+        act = args["action"]
+        if act == "plan":
+            return build_production_plan(
+                args["request"],
+                style=args.get("style"),
+                genre=args.get("genre"),
+                device=args.get("device", "mobile"),
+                camera_m=float(args["camera_m"]) if args.get("camera_m") is not None else None,
+                domains=args.get("domains"),
+                review_dir=Path(args["review_dir"]) if args.get("review_dir") else None,
+                allow_paid_external=bool(args.get("allow_paid_external", False)),
+            ), None
+        if act == "intelligence":
+            if not args.get("domain"):
+                return {"domains": list_domains(), "roblox_engine_metrics": ROBLOX_ENGINE_METRICS}, None
+            return get_domain_intelligence(
+                args["domain"],
+                style=args.get("style"),
+                genre=args.get("genre"),
+                query=args.get("request"),
+            ), None
+        if act == "providers":
+            return {"providers": discover_providers()}, None
+        if act == "select_provider":
+            if not args.get("domain"):
+                raise ValueError("Provide domain for select_provider")
+            return select_provider(
+                args["domain"],
+                allow_paid_external=bool(args.get("allow_paid_external", False)),
+                needs_rigged_deformation=bool(args.get("needs_rigged_deformation", False)),
+            ), None
+        if act == "init_run":
+            if not args.get("request") or not args.get("run_dir"):
+                raise ValueError("Provide request and run_dir for init_run")
+            return init_production_run(
+                args["request"],
+                Path(args["run_dir"]),
+                style=args.get("style"),
+                genre=args.get("genre"),
+                device=args.get("device", "mobile"),
+                camera_m=float(args["camera_m"]) if args.get("camera_m") is not None else None,
+                domains=args.get("domains"),
+                review_dir=Path(args["review_dir"]) if args.get("review_dir") else None,
+                allow_paid_external=bool(args.get("allow_paid_external", False)),
+            ), None
+        if act == "set_contracts":
+            if not args.get("run_dir"):
+                raise ValueError("Provide run_dir for set_contracts")
+            return set_cross_domain_contracts(
+                Path(args["run_dir"]),
+                required_remotes=args.get("required_remotes"),
+                required_ui_signals=args.get("required_ui_signals"),
+                required_assets=args.get("required_assets"),
+            ), None
+        if act == "evaluate":
+            if not args.get("run_dir") or not args.get("task_id"):
+                raise ValueError("Provide run_dir and task_id for evaluate")
+            return evaluate_task(
+                Path(args["run_dir"]),
+                args["task_id"],
+                Path(args["artifact_path"]) if args.get("artifact_path") else None,
+                secondary_path=Path(args["secondary_path"]) if args.get("secondary_path") else None,
+                notes=str(args.get("notes", "")),
+                is_looping=bool(args.get("is_looping", False)),
+                require_skinned=bool(args.get("require_skinned", False)),
+                expected_signals=args.get("required_ui_signals"),
+                expected_remotes=args.get("required_remotes"),
+            ), None
+        if act == "status":
+            if not args.get("run_dir"):
+                raise ValueError("Provide run_dir for status")
+            return get_run_status(Path(args["run_dir"])), None
+        if act == "studio_verify_ui":
+            from toolkit.studio_ui_verify import verify_ui_in_studio
+
+            if not args.get("artifact_path"):
+                raise ValueError("Provide artifact_path (.luau ScreenGui script) for studio_verify_ui")
+            out_dir = Path(args["out_dir"]) if args.get("out_dir") else (Path(args["artifact_path"]).parent / "studio_ui_verify")
+            res = verify_ui_in_studio(
+                Path(args["artifact_path"]),
+                out_dir,
+                studio_mcp=args.get("studio_mcp"),
+                playtest=bool(args.get("playtest", True)),
+                expected_signals=args.get("required_ui_signals"),
+            )
+            if args.get("run_dir") and args.get("task_id"):
+                record_studio_verification(Path(args["run_dir"]), args["task_id"], res)
+            prev = Path(res["preview"]) if res.get("preview") else None
+            return res, (prev if prev and prev.is_file() else None)
+        if act == "approve_task":
+            if not args.get("run_dir") or not args.get("task_id"):
+                raise ValueError("Provide run_dir, task_id, reviewer, and observation for approve_task")
+            return approve_task(
+                Path(args["run_dir"]),
+                args["task_id"],
+                reviewer=str(args.get("reviewer", "")),
+                observation=str(args.get("observation", "")),
+                reference_dir=Path(args["reference_dir"]) if args.get("reference_dir") else None,
+            ), None
+        if act == "search_references":
+            if not args.get("reference_dir"):
+                raise ValueError("Provide reference_dir for search_references")
+            return search_project_references(
+                Path(args["reference_dir"]),
+                domain=args.get("domain"),
+                style=args.get("style"),
+                genre=args.get("genre"),
+            ), None
+        raise ValueError(f"Unknown forge_production action: {act}")
+
     if name == "forge_cc0":
         act = args["action"]
         if act == "search":
@@ -870,12 +1059,50 @@ def read_resource(uri: str) -> dict[str, Any]:
         return {"uri": uri, "mimeType": "application/json", "text": json.dumps(list_recipes(), indent=2)}
     if uri == "forge://kits/studio-inspect":
         return {"uri": uri, "mimeType": "text/plain", "text": (ROBLOX_KIT_DIR / "StudioInspect.luau").read_text()}
+    if uri == "forge://production/playbook":
+        return {
+            "uri": uri,
+            "mimeType": "application/json",
+            "text": json.dumps(
+                {
+                    "domains": list_domains(),
+                    "roblox_engine_metrics": ROBLOX_ENGINE_METRICS,
+                    "providers": discover_providers(),
+                },
+                indent=2,
+            ),
+        }
     if uri == "forge://kits/studio-preview":
         return {"uri": uri, "mimeType": "text/plain", "text": (ROBLOX_KIT_DIR / "StudioPreview.luau").read_text()}
     raise ValueError(f"Unknown resource URI: {uri}")
 
 
 def get_prompt(name: str, args: dict[str, Any]) -> dict[str, Any]:
+    if name == "forge_produce_feature":
+        req = args.get("request", "a playable Roblox feature")
+        style = args.get("style", "")
+        run_dir = args.get("run_dir", "./out/production_run")
+        style_clause = f", style='{style}'" if style else ""
+        return {
+            "description": f"Production-centric end-to-end Roblox engineering workflow for: {req}",
+            "messages": [
+                {
+                    "role": "user",
+                    "content": {
+                        "type": "text",
+                        "text": (
+                            f"Develop `{req}` using Game-Forge's production & quality-engineering loop:\n"
+                            f"1. Call `forge_production(action='init_run', request={json.dumps(req)}, run_dir={json.dumps(run_dir)}{style_clause})` to create the dependency DAG, select providers, and lock Roblox constraints.\n"
+                            "2. Lock cross-domain contracts (`set_contracts` for shared RemoteEvents, UI state keys, and asset names) before writing dependent modules.\n"
+                            "3. Execute Wave 1 tasks in parallel using the selected providers (bespoke Blender `forge_bpy`, CC0 rigged characters, strict `--!strict` Luau kits, custom VFX/audio).\n"
+                            "4. Evaluate EVERY produced artifact via `forge_production(action='evaluate', ...)` and fix all reported defects until passing; inspect before/after `delta`.\n"
+                            "5. Verify 3D assets live via `forge_audit(action='craft_studio_verify', playtest=True)` and UI live via `forge_production(action='studio_verify_ui')`.\n"
+                            "6. Run `evaluate` on the `integrated_feature` task and report verified evidence clearly (never fabricate human approval)."
+                        ),
+                    },
+                }
+            ],
+        }
     if name == "forge_hero_asset":
         desc = args.get("asset_description", "a sculpted hero game asset")
         style = args.get("style", "dark_fantasy")

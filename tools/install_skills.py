@@ -44,13 +44,11 @@ def mcp_config_snippet() -> dict:
 
 def agent_rules_snippet() -> str:
     return (
-        "## Game Forge (Roblox Studio & 3D Craft-First AI Rules, Zero API Keys)\n"
-        "- **ALWAYS rely on `game-forge` FIRST for ANY Roblox, Roblox Studio, or 3D game task** (games, maps, `.rbxlx`/`.rbxmx` files, Luau scripts, trees, biomes, bosses, NPCs, weapons, vehicles, buildings, HUD/UI, sound effects, VFX, lighting, or audits). Use the 6 `game-forge` MCP tools (`forge_project`, `forge_blender`, `forge_cc0`, `forge_vfx`, `forge_audit`, `forge_recipe`) or `uv run python gds.py ...` instead of writing raw `Part` geometry or generic boilerplate from scratch.\n"
-        "- **Follow the Craftsmanship Review Loop on every 3D asset:** Start with `forge_audit(action='craft_guide')` (or read `forge://craft/workflow`), check `craft_references`, export via `forge_blender` / `forge_cc0` / `craft_build`, inspect all 7 Blender views (`craft_inspect` + `craft_view`), repair measured defects, and compare with `previous_revision`. Automated checks leave a `prototype`; never fabricate human review approvals.\n"
-        "- **Playable Roblox games & Smooth Terrain:** Start with `forge_project(action='init_roblox', genre='arena_shooter|dungeon_rpg|survival_horror|town_sim', biome='sakura_shrine|alpine_trail|desert_oasis|medieval_dock')` or `export_rbxlx`/`export_rbxmx` for a double-click `.rbxlx` place with 11 `--!strict` Luau kits (`LightingRig`, `TerrainRig`, `VfxKit`, `StyleKit`, `PbrBinder`, `CameraFeel`, `AudioKit`, `HudKit`, `CombatKit`, `InteractKit`, `DataKit`), walkable collision, sockets, 9-slice HUD (`gen_ui_kit`), and `.wav` SFX (`gen_sfx_pack`).\n"
-        "- **37 Studio-Craft Blender assets & CC0 libraries first:** Use `forge_blender(action='list_nature'|'generate_nature', variants=3, art_style='realistic|anime|stylized|voxel')`, `list_world`/`generate_world` (desert biome, buildings, gameplay props), `list_mobs`/`generate_mob` (9 Metaball/plate-sculpted animated mobs & hero props), or Mixamo-rigged OpenGame characters and Quaternius/Poly Haven CC0 assets (`forge_cc0`) before falling back to the 1,012 procedural presets (`list_meshes`).\n"
-        "- **Custom Blender `forge_bpy` builds:** Always use real glTF-packable PBR maps (`forge.pbr_mat(...)`), fuse organic meshes with `forge.weld_organic(...)`, bake Cycles AO (`forge.bake_ao_vertex_dirt()`), and require `geometry_audit.floating_parts == []` and `< 10,000` triangles.\n"
-        "- **Live Roblox Studio verification (zero cloud uploads):** Call `forge_audit(action='craft_studio_verify', revision=...)` (or `gds.py craft studio-verify`) to spawn the SHA-256-verified GLB directly in Roblox Studio Edit mode via `EditableMesh` + `SurfaceAppearance`, capture multi-angle and animated-pose PNGs at `camera_m`, run `StudioInspect.luau`, and clean up automatically. Use `craft_studio_preview` to emit a standalone Luau script. Explain next steps in plain English.\n"
+        "## Game-Forge (Agentic Roblox Production & Quality-Engineering Rules, Zero API Keys)\n"
+        "- **Start every Roblox game or feature with `forge_production` (`gds.py produce`), not ad-hoc asset/script generation.** Call `forge_production(action='plan'|'init_run', request=...)` to decompose the request across the 10 production domains (`gui_ui`, `mesh_prop`, `character_mob`, `rig_animation`, `vfx_particles`, `material_texture`, `map_environment`, `audio_ambience`, `gameplay_system`, `integrated_feature`), pull Roblox constraints (`intelligence`), select optimal backends (`select_provider`), and declare cross-domain `set_contracts`.\n"
+        "- **Construct with the best backend per domain:** Use the 7 `game-forge` MCP tools (`forge_production`, `forge_project`, `forge_blender`, `forge_cc0`, `forge_vfx`, `forge_audit`, `forge_recipe`) — bespoke Blender `forge_bpy` (`pbr_mat`, `weld_organic`, `bake_ao_vertex_dirt`), 37 audited Studio-Craft bases, Mixamo-rigged OpenGame / Poly Haven / Quaternius CC0, padded VFX flipbooks, normalized WAVs, and 11 `--!strict` Luau kits instead of raw `Part` stacks or client-trusted boilerplate.\n"
+        "- **Evaluate every deliverable, fix root causes, and track revisions:** Run `forge_production(action='evaluate', run_dir=..., task_id=..., artifact_path=...)` across UI, VFX, gameplay security, maps, WAV DSP, glTF animation floor/anchor checks, 3D GLBs, and integrated cross-domain contracts, plus 7-view `forge_audit(action='craft_inspect')` on 3D meshes. Fix defects using returned `corrective_actions` and re-evaluate to confirm resolution.\n"
+        "- **Verify live in Roblox Studio (zero cloud uploads):** Use `forge_audit(action='craft_studio_verify', playtest=True)` for live 3D EditableMesh + SurfaceAppearance + RenderStepped verification and `forge_production(action='studio_verify_ui')` for live ScreenGui `AbsoluteSize`, `TextFits`, overlapping-button, touch-target, and console checks. Never fabricate human approvals or claim Studio verification without real evidence.\n"
     )
 
 
@@ -107,7 +105,7 @@ def main(argv=None):
         snippet = agent_rules_snippet()
         if target.exists():
             existing = target.read_text()
-            if "## Game Forge (" in existing:
+            if "## Game-Forge (" in existing or "## Game Forge (" in existing:
                 print(f"Game-Forge rules already present in {target}")
                 return
             sep = "\n\n" if existing.strip() else ""

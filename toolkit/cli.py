@@ -661,6 +661,116 @@ def cmd_craft(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_produce(args: argparse.Namespace) -> int:
+    from .production_intelligence import ROBLOX_ENGINE_METRICS, get_domain_intelligence, list_domains
+    from .production_orchestrator import (
+        approve_task,
+        evaluate_task,
+        get_run_status,
+        init_production_run,
+        record_studio_verification,
+        search_project_references,
+        set_cross_domain_contracts,
+    )
+    from .production_planner import build_production_plan
+    from .providers import discover_providers, select_provider
+
+    try:
+        stage = args.produce_stage
+        if stage == "plan":
+            res: Any = build_production_plan(
+                args.request,
+                style=args.style,
+                genre=args.genre,
+                device=args.device,
+                camera_m=args.camera_m,
+                domains=[d.strip() for d in args.domains.split(",") if d.strip()] if args.domains else None,
+                review_dir=args.review_dir,
+                allow_paid_external=args.allow_paid_external,
+            )
+        elif stage == "intelligence":
+            res = (
+                get_domain_intelligence(args.domain, style=args.style, genre=args.genre, query=args.query)
+                if args.domain
+                else {"domains": list_domains(), "roblox_engine_metrics": ROBLOX_ENGINE_METRICS}
+            )
+        elif stage == "providers":
+            res = (
+                select_provider(
+                    args.domain,
+                    allow_paid_external=args.allow_paid_external,
+                    needs_rigged_deformation=args.rigged,
+                )
+                if args.domain
+                else {"providers": discover_providers()}
+            )
+        elif stage == "init":
+            res = init_production_run(
+                args.request,
+                args.run_dir,
+                style=args.style,
+                genre=args.genre,
+                device=args.device,
+                camera_m=args.camera_m,
+                domains=[d.strip() for d in args.domains.split(",") if d.strip()] if args.domains else None,
+                review_dir=args.review_dir,
+                allow_paid_external=args.allow_paid_external,
+            )
+        elif stage == "set-contracts":
+            res = set_cross_domain_contracts(
+                args.run_dir,
+                required_remotes=[x.strip() for x in args.remotes.split(",") if x.strip()] if args.remotes is not None else None,
+                required_ui_signals=[x.strip() for x in args.ui_signals.split(",") if x.strip()] if args.ui_signals is not None else None,
+                required_assets=[x.strip() for x in args.assets.split(",") if x.strip()] if args.assets is not None else None,
+            )
+        elif stage == "evaluate":
+            res = evaluate_task(
+                args.run_dir,
+                args.task,
+                args.artifact,
+                secondary_path=args.secondary,
+                notes=args.notes or "",
+                is_looping=args.looping,
+                require_skinned=args.require_skinned,
+            )
+            _print_json(res)
+            return 0 if res["evaluation"]["passed"] else 1
+        elif stage == "status":
+            res = get_run_status(args.run_dir)
+        elif stage == "studio-verify-ui":
+            from .studio_ui_verify import verify_ui_in_studio
+
+            res = verify_ui_in_studio(
+                args.script,
+                args.out,
+                studio_mcp=args.studio_mcp,
+                playtest=not args.edit_only,
+                expected_signals=[x.strip() for x in args.ui_signals.split(",") if x.strip()] if args.ui_signals else None,
+                keep_in_studio=args.keep,
+            )
+            if args.run_dir and args.task:
+                record_studio_verification(args.run_dir, args.task, res)
+            _print_json(res)
+            return 0 if res.get("ok") else 1
+        elif stage == "approve":
+            res = approve_task(
+                args.run_dir,
+                args.task,
+                reviewer=args.reviewer,
+                observation=args.observation,
+                reference_dir=args.reference_dir,
+            )
+        elif stage == "references":
+            res = search_project_references(args.reference_dir, domain=args.domain, style=args.style, genre=args.genre)
+        else:
+            raise ValueError(f"Unknown produce stage: {stage}")
+    except (OSError, ValueError, RuntimeError) as exc:
+        _print_json({"ok": False, "reason": str(exc)})
+        return 1
+    _print_json(res)
+    return 0
+
+
 def cmd_grade_visual(args: argparse.Namespace) -> int:
     res = grade_visual_artifact(
         image_path=Path(args.image) if args.image else None,
@@ -1091,6 +1201,88 @@ def build_parser() -> argparse.ArgumentParser:
     sver.add_argument("--model-name", default="GameForgeStudioPreview", help="Workspace Model name for preview staging")
     sver.add_argument("--playtest", action="store_true", help="Start live Play mode, run on Play Client with live RenderStepped animation, inspect console, and stop Play")
     sver.add_argument("--keep-in-workspace", action="store_true", help="Keep model in Edit Workspace after capture (ignored in --playtest)")
+
+    p_prod = sub.add_parser(
+        "produce",
+        help="Agentic game-development production planner, domain intelligence, provider selector, evaluators, and live Studio UI verifier.",
+    )
+    p_prod.set_defaults(func=cmd_produce)
+    p_sub = p_prod.add_subparsers(dest="produce_stage", required=True)
+
+    from .production_intelligence import PRODUCTION_DOMAINS
+
+    pp_plan = p_sub.add_parser("plan", help="Decompose a Roblox game or feature request into a multi-domain production DAG.")
+    pp_plan.add_argument("request", help="Natural-language game or feature request.")
+    pp_plan.add_argument("--style", choices=sorted(STYLE_PROFILES), default=None)
+    pp_plan.add_argument("--genre", default=None)
+    pp_plan.add_argument("--device", choices=("mobile", "desktop", "console"), default="mobile")
+    pp_plan.add_argument("--camera-m", type=float, default=None)
+    pp_plan.add_argument("--domains", default=None, help="Optional comma-separated domain list.")
+    pp_plan.add_argument("--review-dir", type=Path, default=None)
+    pp_plan.add_argument("--allow-paid-external", action="store_true")
+
+    pp_intel = p_sub.add_parser("intelligence", help="Query actionable standards, Roblox constraints, and fix playbooks for a domain.")
+    pp_intel.add_argument("domain", nargs="?", choices=list(PRODUCTION_DOMAINS), default=None)
+    pp_intel.add_argument("--style", choices=sorted(STYLE_PROFILES), default=None)
+    pp_intel.add_argument("--genre", default=None)
+    pp_intel.add_argument("--query", default=None)
+
+    pp_prov = p_sub.add_parser("providers", help="Discover local/external providers or rank optimal providers for a domain.")
+    pp_prov.add_argument("--domain", choices=list(PRODUCTION_DOMAINS), default=None)
+    pp_prov.add_argument("--allow-paid-external", action="store_true")
+    pp_prov.add_argument("--rigged", action="store_true")
+
+    pp_init = p_sub.add_parser("init", help="Create a persistent Production Run workspace (plan.json + run.json + revisions/).")
+    pp_init.add_argument("request", help="Natural-language game or feature request.")
+    pp_init.add_argument("-o", "--run-dir", type=Path, required=True)
+    pp_init.add_argument("--style", choices=sorted(STYLE_PROFILES), default=None)
+    pp_init.add_argument("--genre", default=None)
+    pp_init.add_argument("--device", choices=("mobile", "desktop", "console"), default="mobile")
+    pp_init.add_argument("--camera-m", type=float, default=None)
+    pp_init.add_argument("--domains", default=None)
+    pp_init.add_argument("--review-dir", type=Path, default=None)
+    pp_init.add_argument("--allow-paid-external", action="store_true")
+
+    pp_con = p_sub.add_parser("set-contracts", help="Declare cross-domain RemoteEvent, UI signal, and asset contracts on a run.")
+    pp_con.add_argument("--run-dir", type=Path, required=True)
+    pp_con.add_argument("--remotes", default=None, help="Comma-separated required RemoteEvent names.")
+    pp_con.add_argument("--ui-signals", default=None, help="Comma-separated required UI state/signal identifiers.")
+    pp_con.add_argument("--assets", default=None, help="Comma-separated required asset filenames or stems.")
+
+    pp_eval = p_sub.add_parser("evaluate", help="Run the domain evaluator on a task artifact, record a revision, and report fixes + delta.")
+    pp_eval.add_argument("--run-dir", type=Path, required=True)
+    pp_eval.add_argument("--task", required=True, help="Task ID (e.g. T01_gui_ui).")
+    pp_eval.add_argument("--artifact", type=Path, default=None)
+    pp_eval.add_argument("--secondary", type=Path, default=None)
+    pp_eval.add_argument("--notes", default="")
+    pp_eval.add_argument("--looping", action="store_true")
+    pp_eval.add_argument("--require-skinned", action="store_true")
+
+    pp_st = p_sub.add_parser("status", help="Show run dashboard, ready-next wave tasks, and open defects.")
+    pp_st.add_argument("--run-dir", type=Path, required=True)
+
+    pp_sui = p_sub.add_parser("studio-verify-ui", help="Mount a Luau ScreenGui live in Roblox Studio, measure real layout/TextFits/touch targets, capture PNG, and clean up.")
+    pp_sui.add_argument("script", type=Path, help="Path to Luau ScreenGui script/module.")
+    pp_sui.add_argument("-o", "--out", type=Path, required=True, help="Output directory for PNG capture and harness.")
+    pp_sui.add_argument("--run-dir", type=Path, default=None)
+    pp_sui.add_argument("--task", default=None)
+    pp_sui.add_argument("--studio-mcp", default=None)
+    pp_sui.add_argument("--ui-signals", default=None)
+    pp_sui.add_argument("--edit-only", action="store_true", help="Mount in Edit StarterGui instead of live Play Client PlayerGui.")
+    pp_sui.add_argument("--keep", action="store_true")
+
+    pp_app = p_sub.add_parser("approve", help="Record explicit human review approval for a passing task and optionally save to project reference library.")
+    pp_app.add_argument("--run-dir", type=Path, required=True)
+    pp_app.add_argument("--task", required=True)
+    pp_app.add_argument("--reviewer", required=True)
+    pp_app.add_argument("--observation", required=True)
+    pp_app.add_argument("--reference-dir", type=Path, default=None)
+
+    pp_ref = p_sub.add_parser("references", help="Search accepted cross-domain project references.")
+    pp_ref.add_argument("reference_dir", type=Path)
+    pp_ref.add_argument("--domain", choices=list(PRODUCTION_DOMAINS), default=None)
+    pp_ref.add_argument("--style", choices=sorted(STYLE_PROFILES), default=None)
+    pp_ref.add_argument("--genre", default=None)
 
     p_qa = sub.add_parser("grade-visual", help="Run automated visual framing/contrast/color & glTF PBR/socket/collision QA grading.")
     p_qa.add_argument("--image", default=None, help="Path to a rendered PNG preview/icon/sprite.")

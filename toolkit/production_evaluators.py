@@ -1,0 +1,1199 @@
+"""Specialized domain evaluators for Game-Forge's production quality-engineering loop.
+
+Every evaluator performs real, deterministic technical & structural checks on concrete
+artifacts (Luau UI scripts, VFX flipbooks & emitter scripts, gameplay Luau modules,
+.rbxlx/StudioInspect maps, WAV audio + Sound scripts, glTF rigs/animations, 3D GLBs,
+and multi-domain integrated runs) and maps every failed check to concrete corrective
+operations from `production_intelligence.prescribe_fixes`.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import io
+import json
+import math
+import re
+import struct
+import wave
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Any
+
+from PIL import Image
+
+from .craft_metrics import _dot, _item, _read, _transform, _values, measure_glb
+from .production_intelligence import ROBLOX_ENGINE_METRICS, prescribe_fixes
+from .roblox_auditor import run_roblox_audit
+
+
+def _now_iso() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+
+
+def _defect(code: str, severity: str, message: str, location: str = "") -> dict[str, str]:
+    out = {"code": code, "severity": severity, "message": message}
+    if location:
+        out["location"] = location
+    return out
+
+
+def _finalize_eval(domain: str, metrics: dict[str, Any], defects: list[dict[str, str]]) -> dict[str, Any]:
+    errors = [d for d in defects if d["severity"] == "error"]
+    warnings = [d for d in defects if d["severity"] == "warning"]
+    score = max(0, 100 - len(errors) * 20 - len(warnings) * 6)
+    return {
+        "ok": True,
+        "domain": domain,
+        "passed": len(errors) == 0,
+        "score": score,
+        "error_count": len(errors),
+        "warning_count": len(warnings),
+        "metrics": metrics,
+        "defects": defects,
+        "corrective_actions": prescribe_fixes(domain, [d["code"] for d in defects]),
+        "evaluated_at": _now_iso(),
+    }
+
+
+def _relative_luminance(rgb: tuple[int, int, int]) -> float:
+    def _lin(c: int) -> float:
+        s = max(0.0, min(1.0, c / 255.0))
+        return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
+
+    r, g, b = _lin(rgb[0]), _lin(rgb[1]), _lin(rgb[2])
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _contrast_ratio(c1: tuple[int, int, int], c2: tuple[int, int, int]) -> float:
+    l1 = _relative_luminance(c1)
+    l2 = _relative_luminance(c2)
+    hi, lo = max(l1, l2), min(l1, l2)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+# =====================================================================
+# 1. GUI & FUNCTIONAL UI EVALUATOR
+# =====================================================================
+_UI_BUTTON_RE = re.compile(r'Instance\.new\(\s*["\'](TextButton|ImageButton|TextBox)["\']\s*\)')
+_UI_ELEM_RE = re.compile(r'Instance\.new\(\s*["\'](ScreenGui|Frame|ScrollingFrame|TextLabel|TextButton|ImageButton|ImageLabel|TextBox)["\']\s*\)')
+_UDIM2_OFFSET_RE = re.compile(r"UDim2\.fromOffset\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\)")
+_UDIM2_NEW_RE = re.compile(r"UDim2\.new\(\s*([0-9.eE+-]+)\s*,\s*([0-9.eE+-]+)\s*,\s*([0-9.eE+-]+)\s*,\s*([0-9.eE+-]+)\s*\)")
+_MINSIZE_RE = re.compile(r"\.MinSize\s*=\s*Vector2\.new\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\)")
+_RGB_PROP_RE = re.compile(r"\.(TextColor3|BackgroundColor3)\s*=\s*Color3\.fromRGB\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)")
+
+
+def evaluate_gui_ui(
+    artifact_path: Path,
+    *,
+    expected_signals: list[str] | None = None,
+    studio_ui_report: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Evaluate a Roblox Luau UI script (or directory of UI scripts) for responsiveness, wiring, and accessibility."""
+    target = Path(artifact_path)
+    if not target.exists():
+        raise ValueError(f"UI artifact not found: {target}")
+
+    files = sorted(target.rglob("*.luau")) if target.is_dir() else [target]
+    if not files:
+        raise ValueError(f"No .luau UI files found under {target}")
+
+    defects: list[dict[str, str]] = []
+    combined_src = ""
+    total_elements = 0
+    total_buttons = 0
+    scale_uses = 0
+    offset_only_uses = 0
+    layout_constraints = 0
+    activated_handlers = 0
+    click_only_handlers = 0
+    min_touch_seen: float | None = None
+    min_contrast_seen: float | None = None
+
+    for f in files:
+        src = f.read_text(encoding="utf-8", errors="replace")
+        combined_src += "\n" + src
+        loc = f.name
+
+        if f.suffix == ".luau" and not src.lstrip().startswith("--!strict"):
+            defects.append(_defect("LEGACY_LUAU_API", "warning", "UI script missing `--!strict` header.", loc))
+
+        # Static Luau audit via existing roblox_auditor (single-file temp check if needed)
+        if f.suffix == ".luau":
+            rep = run_roblox_audit(project_dir=f.parent) if target.is_dir() else None
+            if rep is not None and f == files[0]:
+                for item in rep.errors:
+                    if item.rule != "MISSING_LIGHTING_RIG":
+                        defects.append(_defect("LUAU_AUDIT_ERROR", "error", f"{item.rule}: {item.message}", item.file))
+
+        elems = _UI_ELEM_RE.findall(src)
+        btns = _UI_BUTTON_RE.findall(src)
+        total_elements += len(elems)
+        total_buttons += len(btns)
+
+        has_layout = bool(re.search(r"UIListLayout|UIGridLayout|UIAspectRatioConstraint|UISizeConstraint|UIPadding|UITextSizeConstraint", src))
+        if has_layout:
+            layout_constraints += len(re.findall(r"UIListLayout|UIGridLayout|UIAspectRatioConstraint|UISizeConstraint|UIPadding|UITextSizeConstraint", src))
+
+        scale_uses += len(re.findall(r"UDim2\.fromScale\(", src))
+        for m in _UDIM2_NEW_RE.finditer(src):
+            sx, ox, sy, oy = float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4))
+            if abs(sx) > 1e-6 or abs(sy) > 1e-6:
+                scale_uses += 1
+            elif abs(ox) > 0 or abs(oy) > 0:
+                offset_only_uses += 1
+        for m in _UDIM2_OFFSET_RE.finditer(src):
+            offset_only_uses += 1
+            w, h = float(m.group(1)), float(m.group(2))
+            if w > 0 and h > 0:
+                min_dim = min(w, h)
+                # Track small sizes when buttons exist in this file
+                if btns and min_dim < ROBLOX_ENGINE_METRICS["min_touch_target_px"]:
+                    # Check if this line mentions a button/btn/close/slot
+                    line_start = src.rfind("\n", 0, m.start()) + 1
+                    line_end = src.find("\n", m.end())
+                    line = src[line_start : (line_end if line_end != -1 else len(src))].lower()
+                    if any(k in line for k in ("btn", "button", "close", "buy", "use", "equip", "slot", "toggle", "tab")):
+                        min_touch_seen = min(min_touch_seen, min_dim) if min_touch_seen is not None else min_dim
+                        defects.append(
+                            _defect(
+                                "SMALL_TOUCH_TARGET",
+                                "error",
+                                f"Interactive control sized {w:.0f}x{h:.0f}px is below 44px mobile touch minimum.",
+                                loc,
+                            )
+                        )
+
+        for m in _MINSIZE_RE.finditer(src):
+            mw, mh = float(m.group(1)), float(m.group(2))
+            min_dim = min(mw, mh)
+            min_touch_seen = min(min_touch_seen, min_dim) if min_touch_seen is not None else min_dim
+            if btns and min_dim < ROBLOX_ENGINE_METRICS["min_touch_target_px"]:
+                defects.append(
+                    _defect(
+                        "SMALL_TOUCH_TARGET",
+                        "warning",
+                        f"UISizeConstraint.MinSize ({mw:.0f}x{mh:.0f}px) is below 44px mobile touch minimum.",
+                        loc,
+                    )
+                )
+
+        if elems and offset_only_uses > 0 and scale_uses == 0 and not has_layout:
+            defects.append(
+                _defect(
+                    "PIXEL_ONLY_LAYOUT",
+                    "error",
+                    f"UI uses {offset_only_uses} hardcoded pixel offsets with zero Scale sizing or UILayout/Constraints (will break across mobile/desktop viewports).",
+                    loc,
+                )
+            )
+
+        act = len(re.findall(r"\.Activated\s*:\s*Connect\b", src))
+        clk = len(re.findall(r"\.MouseButton1(?:Click|Down)\s*:\s*Connect\b", src))
+        foc = len(re.findall(r"\.FocusLost\s*:\s*Connect\b", src))
+        activated_handlers += act + foc
+        click_only_handlers += clk
+
+        if btns and (act + clk + foc) == 0:
+            defects.append(
+                _defect(
+                    "DEAD_UI_CONTROLS",
+                    "error",
+                    f"Created {len(btns)} interactive button/input control(s) with zero event handlers connected.",
+                    loc,
+                )
+            )
+        elif btns and act == 0 and clk > 0:
+            defects.append(
+                _defect(
+                    "MOBILE_INPUT_COMPAT",
+                    "warning",
+                    "Buttons connect only MouseButton1Click instead of cross-platform `.Activated` (touch + gamepad + mouse).",
+                    loc,
+                )
+            )
+
+        # Check unsafe client authority inside UI scripts
+        if re.search(r"leaderstats\s*[.\[].*\.Value\s*[+-]?=|Humanoid\.Health\s*=", src) and "OnServerEvent" not in src:
+            defects.append(
+                _defect(
+                    "UNSAFE_CLIENT_AUTHORITY",
+                    "error",
+                    "UI script mutates leaderstats or Humanoid.Health directly on client instead of calling a server-validated RemoteEvent.",
+                    loc,
+                )
+            )
+
+        # Check paired TextColor3 vs BackgroundColor3 contrast within 12-line windows
+        lines = src.splitlines()
+        has_stroke = "UIStroke" in src
+        for i, line in enumerate(lines):
+            m_txt = re.search(r"\.TextColor3\s*=\s*Color3\.fromRGB\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", line)
+            if not m_txt:
+                continue
+            fg = (int(m_txt.group(1)), int(m_txt.group(2)), int(m_txt.group(3)))
+            window = "\n".join(lines[max(0, i - 8) : min(len(lines), i + 9)])
+            m_bg = re.search(r"\.BackgroundColor3\s*=\s*Color3\.fromRGB\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", window)
+            if m_bg and "BackgroundTransparency = 1" not in window:
+                bg = (int(m_bg.group(1)), int(m_bg.group(2)), int(m_bg.group(3)))
+                ratio = _contrast_ratio(fg, bg)
+                min_contrast_seen = min(min_contrast_seen, ratio) if min_contrast_seen is not None else ratio
+                if ratio < ROBLOX_ENGINE_METRICS["min_contrast_ratio_normal"]:
+                    sev = "warning" if has_stroke else "error"
+                    defects.append(
+                        _defect(
+                            "LOW_CONTRAST_TEXT",
+                            sev,
+                            f"TextColor3 {fg} on BackgroundColor3 {bg} has contrast ratio {ratio:.2f}:1 (< 4.5:1).",
+                            f"{loc}:{i + 1}",
+                        )
+                    )
+
+        # Check RenderStepped/Heartbeat cleanup inside UI scripts
+        if re.search(r"RunService\.(?:RenderStepped|Heartbeat)\s*:\s*Connect", src) and not re.search(
+            r":Disconnect\(|Destroying|AncestryChanged|Janitor|Trove", src
+        ):
+            defects.append(
+                _defect(
+                    "CONNECTION_LEAK_RISK",
+                    "warning",
+                    "UI connects to RunService without disconnecting on destroy/cleanup.",
+                    loc,
+                )
+            )
+
+    if expected_signals:
+        for sig in expected_signals:
+            if sig not in combined_src:
+                defects.append(
+                    _defect(
+                        "MISSING_CONTRACT_SYMBOL",
+                        "error",
+                        f"Expected UI signal/remote/state binding `{sig}` not found in UI source.",
+                        str(target.name),
+                    )
+                )
+
+    # Incorporate live Roblox Studio UI measurement report if supplied
+    if studio_ui_report:
+        for clipped in studio_ui_report.get("clipped_texts", []):
+            defects.append(
+                _defect(
+                    "TEXT_CLIPPED_IN_STUDIO",
+                    "error",
+                    f"Live Studio text clipped (`TextFits == false`) on `{clipped}`.",
+                    "RobloxStudio",
+                )
+            )
+        for ov in studio_ui_report.get("overlapping_buttons", []):
+            defects.append(
+                _defect(
+                    "OVERLAPPING_INTERACTIVE_BOUNDS",
+                    "error",
+                    f"Live Studio interactive controls overlap: {ov}.",
+                    "RobloxStudio",
+                )
+            )
+        for small in studio_ui_report.get("small_touch_targets", []):
+            defects.append(
+                _defect(
+                    "SMALL_TOUCH_TARGET",
+                    "error",
+                    f"Live Studio rendered control below 44px touch target: {small}.",
+                    "RobloxStudio",
+                )
+            )
+        if studio_ui_report.get("console_output"):
+            defects.append(
+                _defect(
+                    "STUDIO_RUNTIME_ERROR",
+                    "error",
+                    f"Roblox Studio console reported runtime output: {studio_ui_report['console_output']}",
+                    "RobloxStudio",
+                )
+            )
+
+    metrics = {
+        "files_checked": len(files),
+        "ui_elements": total_elements,
+        "interactive_controls": total_buttons,
+        "scale_uses": scale_uses,
+        "offset_only_uses": offset_only_uses,
+        "layout_constraints": layout_constraints,
+        "activated_handlers": activated_handlers,
+        "click_only_handlers": click_only_handlers,
+        "min_touch_px": min_touch_seen,
+        "min_contrast_ratio": round(min_contrast_seen, 2) if min_contrast_seen is not None else None,
+        "studio_verified": bool(studio_ui_report and studio_ui_report.get("ok")),
+    }
+    return _finalize_eval("gui_ui", metrics, defects)
+
+
+# =====================================================================
+# 2. VFX & PARTICLE SYSTEM EVALUATOR
+# =====================================================================
+def evaluate_vfx_particles(
+    *,
+    texture_path: Path | None = None,
+    script_path: Path | None = None,
+    grid: tuple[int, int] | None = None,
+    max_live_particles: int = 60,
+) -> dict[str, Any]:
+    """Evaluate a VFX flipbook texture (alpha/edge clipping/frames) and/or Luau VFX script."""
+    if texture_path is None and script_path is None:
+        raise ValueError("Provide texture_path and/or script_path for VFX evaluation")
+
+    defects: list[dict[str, str]] = []
+    metrics: dict[str, Any] = {}
+
+    if texture_path is not None:
+        tp = Path(texture_path)
+        if not tp.is_file():
+            raise ValueError(f"VFX texture not found: {tp}")
+        im = Image.open(tp).convert("RGBA")
+        w, h = im.size
+        raw = im.tobytes()
+        # Infer grid from filename (e.g. fire_burst_4x4.png) if not given
+        if grid is None:
+            mg = re.search(r"(\d+)x(\d+)", tp.stem.lower())
+            if mg:
+                grid = (int(mg.group(1)), int(mg.group(2)))
+            else:
+                grid = (1, 1)
+        cols, rows = max(1, grid[0]), max(1, grid[1])
+        alphas = [raw[i + 3] for i in range(0, len(raw), 4)]
+        transparent_ratio = sum(1 for a in alphas if a < 245) / max(1, len(alphas))
+        opaque_ratio = sum(1 for a in alphas if a > 20) / max(1, len(alphas))
+        metrics["texture_size"] = [w, h]
+        metrics["grid"] = [cols, rows]
+        metrics["transparent_ratio"] = round(transparent_ratio, 4)
+        metrics["opaque_ratio"] = round(opaque_ratio, 4)
+
+        if transparent_ratio < 0.05:
+            defects.append(
+                _defect("VFX_MISSING_ALPHA", "error", "VFX texture has <5% transparent area (opaque square will show in-game).", tp.name)
+            )
+        if opaque_ratio < 0.01:
+            defects.append(
+                _defect("EMPTY_FLIPBOOK_FRAME", "error", "VFX texture is almost completely blank/transparent.", tp.name)
+            )
+
+        # Check every flipbook cell for edge clipping and empty cells
+        cw, ch = w // cols, h // rows
+        clipped_cells = 0
+        empty_cells = 0
+        for r in range(rows):
+            for c in range(cols):
+                x0, y0 = c * cw, r * ch
+                x1, y1 = min(w, x0 + cw), min(h, y0 + ch)
+                cell_opaque = 0
+                border_opaque = 0
+                border_total = 0
+                for y in range(y0, y1):
+                    row_off = y * w * 4
+                    for x in range(x0, x1):
+                        a = raw[row_off + x * 4 + 3]
+                        if a > 32:
+                            cell_opaque += 1
+                        if x == x0 or x == x1 - 1 or y == y0 or y == y1 - 1:
+                            border_total += 1
+                            if a > 40:
+                                border_opaque += 1
+                if cell_opaque < max(4, int((cw * ch) * 0.002)):
+                    empty_cells += 1
+                if border_total > 0 and (border_opaque / border_total) > 0.06:
+                    clipped_cells += 1
+
+        metrics["clipped_cells"] = clipped_cells
+        metrics["empty_cells"] = empty_cells
+        if clipped_cells > 0:
+            defects.append(
+                _defect(
+                    "FLIPBOOK_EDGE_CLIP",
+                    "error",
+                    f"{clipped_cells}/{cols * rows} VFX flipbook cell(s) have opaque pixels touching cell edges (causes visible hard square borders).",
+                    tp.name,
+                )
+            )
+        if empty_cells > (cols * rows) // 2:
+            defects.append(
+                _defect(
+                    "EMPTY_FLIPBOOK_FRAME",
+                    "warning",
+                    f"{empty_cells}/{cols * rows} flipbook frames are effectively blank.",
+                    tp.name,
+                )
+            )
+
+    if script_path is not None:
+        sp = Path(script_path)
+        if not sp.is_file():
+            raise ValueError(f"VFX script not found: {sp}")
+        src = sp.read_text(encoding="utf-8", errors="replace")
+        emitters = len(re.findall(r'Instance\.new\(\s*["\']ParticleEmitter["\']\s*\)', src))
+        metrics["particle_emitters"] = emitters
+        if emitters > 0:
+            has_texture = bool(re.search(r"\.Texture\s*=\s*(?![\"\']\s*[\"\'])", src))
+            has_default_sparkle = bool(re.search(r"rbxasset://textures/particles/sparkles_main\.dds|rbxassetid://241650934", src))
+            if not has_texture or has_default_sparkle:
+                defects.append(
+                    _defect(
+                        "DEFAULT_SPARKLE_TEXTURE",
+                        "error",
+                        "ParticleEmitter uses missing or default Roblox sparkle texture instead of an authored VFX texture.",
+                        sp.name,
+                    )
+                )
+            if "Transparency" not in src or "NumberSequence" not in src:
+                defects.append(
+                    _defect(
+                        "MISSING_ALPHA_FADE",
+                        "warning",
+                        "ParticleEmitter does not configure a Transparency/Size NumberSequence fade.",
+                        sp.name,
+                    )
+                )
+            # Estimate continuous particle overdraw
+            rates = [float(x) for x in re.findall(r"\.Rate\s*=\s*([0-9.]+)", src)]
+            lt_matches = re.findall(r"\.Lifetime\s*=\s*NumberRange\.new\(\s*([0-9.]+)(?:\s*,\s*([0-9.]+))?\s*\)", src)
+            max_lt = max((float(m[1] or m[0]) for m in lt_matches), default=1.0)
+            max_rate = max(rates, default=0.0)
+            est_live = max_rate * max_lt
+            metrics["estimated_live_particles"] = round(est_live, 1)
+            if est_live > max_live_particles:
+                defects.append(
+                    _defect(
+                        "EXCESSIVE_PARTICLE_OVERDRAW",
+                        "error",
+                        f"Estimated live particle count {est_live:.0f} (Rate {max_rate} * Lifetime {max_lt}) exceeds budget ({max_live_particles}).",
+                        sp.name,
+                    )
+                )
+            is_burst = ":Emit(" in src
+            has_cleanup = bool(re.search(r"Debris:AddItem|task\.delay\(|:Destroy\(\)|\.Enabled\s*=\s*false", src))
+            if not has_cleanup and not is_burst:
+                defects.append(
+                    _defect(
+                        "MISSING_VFX_CLEANUP",
+                        "warning",
+                        "Dynamic ParticleEmitter script has no explicit `:Emit()`, disable, or cleanup lifecycle.",
+                        sp.name,
+                    )
+                )
+
+    return _finalize_eval("vfx_particles", metrics, defects)
+
+
+# =====================================================================
+# 3. GAMEPLAY SYSTEM & LUAU ARCHITECTURE EVALUATOR
+# =====================================================================
+def evaluate_gameplay_system(
+    project_or_script: Path,
+    *,
+    expected_remotes: list[str] | None = None,
+    expected_exports: list[str] | None = None,
+) -> dict[str, Any]:
+    """Audit Luau gameplay code for strict typing, server authority, leak safety, and contracts."""
+    target = Path(project_or_script)
+    if not target.exists():
+        raise ValueError(f"Gameplay target not found: {target}")
+
+    files = sorted(target.rglob("*.luau")) if target.is_dir() else [target]
+    if not files:
+        raise ValueError(f"No .luau scripts found under {target}")
+
+    defects: list[dict[str, str]] = []
+    combined = ""
+    remote_handlers = 0
+
+    if target.is_dir():
+        rep = run_roblox_audit(project_dir=target)
+        for item in rep.errors:
+            if item.rule != "MISSING_LIGHTING_RIG":
+                defects.append(_defect("LEGACY_LUAU_API" if "LEGACY" in item.rule else item.rule, "error", item.message, item.file))
+        for item in rep.warnings:
+            if item.rule != "MISSING_LIGHTING_RIG":
+                defects.append(_defect(item.rule, "warning", item.message, item.file))
+
+    for f in files:
+        src = f.read_text(encoding="utf-8", errors="replace")
+        combined += "\n" + src
+        loc = f.name
+
+        if not target.is_dir():
+            if not src.lstrip().startswith("--!strict"):
+                defects.append(_defect("LEGACY_LUAU_API", "warning", "Missing `--!strict` directive.", loc))
+            if re.search(r"\b(?:wait|spawn|delay)\s*\(", src):
+                defects.append(_defect("LEGACY_LUAU_API", "error", "Uses legacy `wait`/`spawn`/`delay` instead of `task.*`.", loc))
+
+        # Inspect OnServerEvent handlers for client-trusted mutations & missing validation
+        for m in re.finditer(r"\.OnServerEvent\s*:\s*Connect\(\s*function\(\s*([^)]*)\)", src):
+            remote_handlers += 1
+            params = [p.strip().split(":")[0].strip() for p in m.group(1).split(",") if p.strip()]
+            body = src[m.end() : m.end() + 900]
+            extra_params = params[1:]
+            if extra_params:
+                has_type_check = "typeof(" in body or "type(" in body or "assert(" in body
+                trusts_amount = bool(
+                    re.search(
+                        r"TakeDamage\(\s*(?:" + "|".join(re.escape(p) for p in extra_params) + r")\b"
+                        r"|\.Value\s*\+=\s*(?:" + "|".join(re.escape(p) for p in extra_params) + r")\b",
+                        body,
+                    )
+                )
+                if trusts_amount:
+                    defects.append(
+                        _defect(
+                            "UNVALIDATED_REMOTE_SERVER",
+                            "error",
+                            f"OnServerEvent directly applies client-supplied parameter ({', '.join(extra_params)}) to damage or currency without server authority.",
+                            loc,
+                        )
+                    )
+                elif not has_type_check:
+                    defects.append(
+                        _defect(
+                            "UNVALIDATED_REMOTE_SERVER",
+                            "error",
+                            f"OnServerEvent accepts client payload ({', '.join(extra_params)}) with no `typeof()` runtime validation.",
+                            loc,
+                        )
+                    )
+            if not re.search(r"os\.clock|tick\(|cooldown|rateLimit|lastUse|debounce", body, re.IGNORECASE):
+                defects.append(
+                    _defect(
+                        "MISSING_RATE_LIMIT",
+                        "warning",
+                        "OnServerEvent handler has no visible per-player rate limit or cooldown guard.",
+                        loc,
+                    )
+                )
+
+        # DataStore safety
+        if re.search(r":(?:GetAsync|SetAsync|UpdateAsync)\(", src):
+            if "pcall(" not in src:
+                defects.append(
+                    _defect("UNSAFE_DATASTORE", "error", "DataStoreService async call is not wrapped in `pcall`.", loc)
+                )
+            if ":SetAsync(" in src and ":UpdateAsync(" not in src:
+                defects.append(
+                    _defect("UNSAFE_DATASTORE", "warning", "Uses `SetAsync` instead of race-safe `UpdateAsync`.", loc)
+                )
+
+        # Nested Heartbeat/RenderStepped connection leak pattern
+        if re.search(r"\.(?:Touched|Equipped|Activated)\s*:\s*Connect\([\s\S]{0,400}RunService\.(?:Heartbeat|RenderStepped)\s*:\s*Connect", src):
+            if ":Disconnect(" not in src:
+                defects.append(
+                    _defect(
+                        "CONNECTION_LEAK_RISK",
+                        "error",
+                        "Connects RunService.Heartbeat/RenderStepped inside an event handler without disconnecting.",
+                        loc,
+                    )
+                )
+
+    if expected_remotes:
+        for rem in expected_remotes:
+            if rem not in combined:
+                defects.append(_defect("MISSING_CONTRACT_SYMBOL", "error", f"Declared Remote `{rem}` missing from gameplay scripts.", target.name))
+    if expected_exports:
+        for sym in expected_exports:
+            if sym not in combined:
+                defects.append(_defect("MISSING_CONTRACT_SYMBOL", "error", f"Declared export/tag `{sym}` missing from gameplay scripts.", target.name))
+
+    metrics = {
+        "files_checked": len(files),
+        "remote_server_handlers": remote_handlers,
+        "expected_remotes_checked": len(expected_remotes or ()),
+        "expected_exports_checked": len(expected_exports or ()),
+    }
+    return _finalize_eval("gameplay_system", metrics, defects)
+
+
+# =====================================================================
+# 4. MAP & ENVIRONMENT EVALUATOR
+# =====================================================================
+def evaluate_map_environment(
+    *,
+    studio_dump: Path | None = None,
+    rbxlx_path: Path | None = None,
+    scene_manifest: Path | None = None,
+) -> dict[str, Any]:
+    """Evaluate map lighting, raw plastic ratio, unanchored parts, avatar clearance, and perf budgets."""
+    if studio_dump is None and rbxlx_path is None and scene_manifest is None:
+        raise ValueError("Provide studio_dump, rbxlx_path, or scene_manifest")
+
+    defects: list[dict[str, str]] = []
+    metrics: dict[str, Any] = {}
+
+    if studio_dump is not None:
+        sd = Path(studio_dump)
+        data = json.loads(sd.read_text())
+        lighting = data.get("lighting", {})
+        stats = data.get("stats", {})
+        metrics["studio_lighting"] = lighting
+        metrics["studio_stats"] = stats
+
+        if not lighting.get("has_atmosphere"):
+            defects.append(_defect("MISSING_ATMOSPHERE", "error", "Scene lacks Lighting.Atmosphere.", sd.name))
+        if not lighting.get("global_shadows", True):
+            defects.append(_defect("MISSING_ATMOSPHERE", "warning", "Lighting.GlobalShadows is disabled.", sd.name))
+        total_parts = int(stats.get("total_parts", 0))
+        raw_plastic = int(stats.get("raw_plastic_parts", 0))
+        if total_parts > 4 and (raw_plastic / total_parts) > 0.25:
+            defects.append(
+                _defect(
+                    "TOO_MUCH_RAW_PLASTIC",
+                    "error",
+                    f"{raw_plastic}/{total_parts} parts ({raw_plastic * 100 / total_parts:.0f}%) are untextured Plastic/SmoothPlastic (>25%).",
+                    sd.name,
+                )
+            )
+        if int(stats.get("unanchored_static_suspects", 0)) > 0:
+            defects.append(
+                _defect(
+                    "UNANCHORED_STATIC_PARTS",
+                    "error",
+                    f"Found {stats['unanchored_static_suspects']} unanchored static world parts.",
+                    sd.name,
+                )
+            )
+        if int(stats.get("shadow_lights", 0)) > ROBLOX_ENGINE_METRICS["max_mobile_shadow_lights"]:
+            defects.append(
+                _defect(
+                    "TOO_MANY_SHADOW_LIGHTS",
+                    "warning",
+                    f"Found {stats['shadow_lights']} shadow-casting lights (mobile budget <= {ROBLOX_ENGINE_METRICS['max_mobile_shadow_lights']}).",
+                    sd.name,
+                )
+            )
+        if int(stats.get("default_sparkle_emitters", 0)) > 0:
+            defects.append(
+                _defect("DEFAULT_SPARKLE_TEXTURE", "error", "Map contains default Roblox sparkle ParticleEmitters.", sd.name)
+            )
+
+    if rbxlx_path is not None:
+        rp = Path(rbxlx_path)
+        root = ET.fromstring(rp.read_text(encoding="utf-8", errors="replace"))
+        items = list(root.iter("Item"))
+        classes = [el.attrib.get("class", "") for el in items]
+        parts = [el for el in items if el.attrib.get("class") in ("Part", "MeshPart", "WedgePart", "TrussPart")]
+        unanchored = 0
+        raw_plastic = 0
+        for p in parts:
+            props = p.find("Properties")
+            if props is None:
+                continue
+            anch = props.find("./bool[@name='Anchored']")
+            if anch is not None and anch.text == "false":
+                unanchored += 1
+            mat = props.find("./token[@name='Material']")
+            if mat is not None and mat.text in ("256", "272"):
+                raw_plastic += 1
+        has_atmo = "Atmosphere" in classes
+        metrics["rbxlx_items"] = len(items)
+        metrics["rbxlx_parts"] = len(parts)
+        metrics["rbxlx_unanchored"] = unanchored
+        metrics["rbxlx_raw_plastic"] = raw_plastic
+        metrics["rbxlx_has_atmosphere"] = has_atmo
+        if not has_atmo:
+            defects.append(_defect("MISSING_ATMOSPHERE", "error", ".rbxlx place is missing Lighting.Atmosphere.", rp.name))
+        if len(parts) > 4 and (raw_plastic / len(parts)) > 0.25:
+            defects.append(_defect("TOO_MUCH_RAW_PLASTIC", "error", f"{raw_plastic}/{len(parts)} parts in .rbxlx are raw Plastic/SmoothPlastic.", rp.name))
+        if unanchored > 0:
+            defects.append(_defect("UNANCHORED_STATIC_PARTS", "warning", f"{unanchored} parts in .rbxlx have Anchored=false.", rp.name))
+
+    if scene_manifest is not None:
+        mp = Path(scene_manifest)
+        man = json.loads(mp.read_text())
+        placements = man.get("placements", man.get("objects", []))
+        unique_presets = len({p.get("preset", p.get("name")) for p in placements if isinstance(p, dict)})
+        metrics["manifest_placements"] = len(placements)
+        metrics["manifest_unique_assets"] = unique_presets
+        # Check avatar doorway/corridor clearances if annotated
+        for p in placements:
+            if not isinstance(p, dict):
+                continue
+            name = str(p.get("preset", p.get("name", ""))).lower()
+            size_studs = p.get("size_studs")
+            if size_studs and len(size_studs) == 3 and ("door" in name or "gate" in name):
+                if size_studs[0] < ROBLOX_ENGINE_METRICS["min_doorway_width_studs"] or size_studs[1] < ROBLOX_ENGINE_METRICS["min_doorway_height_studs"]:
+                    defects.append(
+                        _defect(
+                            "AVATAR_SCALE_MISMATCH",
+                            "error",
+                            f"Doorway `{name}` size {size_studs} studs is smaller than R15 minimum (7x9 studs).",
+                            mp.name,
+                        )
+                    )
+        if len(placements) >= 6 and unique_presets < 3:
+            defects.append(
+                _defect("LOW_LANDMARK_VARIETY", "warning", f"Scene has {len(placements)} placements using only {unique_presets} unique asset type(s).", mp.name)
+            )
+
+    return _finalize_eval("map_environment", metrics, defects)
+
+
+# =====================================================================
+# 5. AUDIO & AMBIENCE EVALUATOR (REAL WAV DSP + LUAU HYGIENE)
+# =====================================================================
+def evaluate_audio_ambience(
+    *,
+    wav_path: Path | None = None,
+    script_path: Path | None = None,
+    is_looping: bool = False,
+) -> dict[str, Any]:
+    """Perform real PCM waveform DSP checks (headroom, silence, DC offset, loop seam click) + Luau Sound checks."""
+    if wav_path is None and script_path is None:
+        raise ValueError("Provide wav_path and/or script_path for audio evaluation")
+
+    defects: list[dict[str, str]] = []
+    metrics: dict[str, Any] = {}
+
+    if wav_path is not None:
+        wp = Path(wav_path)
+        if not wp.is_file():
+            raise ValueError(f"Audio file not found: {wp}")
+        with wave.open(str(wp), "rb") as wf:
+            nch = wf.getnchannels()
+            sw = wf.getsampwidth()
+            sr = wf.getframerate()
+            nf = wf.getnframes()
+            raw = wf.readframes(nf)
+        if sw not in (1, 2, 4):
+            raise ValueError(f"Unsupported WAV sample width: {sw}")
+        if sw == 2:
+            samples = struct.unpack(f"<{nf * nch}h", raw)
+            scale = 32768.0
+        elif sw == 1:
+            samples = tuple(b - 128 for b in raw)
+            scale = 128.0
+        else:
+            samples = struct.unpack(f"<{nf * nch}i", raw)
+            scale = 2147483648.0
+
+        norm = [s / scale for s in samples]
+        peak = max((abs(s) for s in norm), default=0.0)
+        rms = math.sqrt(sum(s * s for s in norm) / max(1, len(norm)))
+        dc = sum(norm) / max(1, len(norm))
+        dur = nf / max(1, sr)
+        seam_jump = abs(norm[-1] - norm[0]) if len(norm) >= 2 else 0.0
+
+        metrics.update({
+            "sample_rate": sr,
+            "channels": nch,
+            "duration_s": round(dur, 3),
+            "peak_amp": round(peak, 4),
+            "peak_dbfs": round(20.0 * math.log10(max(1e-6, peak)), 2),
+            "rms": round(rms, 4),
+            "dc_offset": round(dc, 5),
+            "loop_seam_delta": round(seam_jump, 4),
+        })
+
+        if peak >= 0.985:
+            defects.append(_defect("AUDIO_CLIPPING", "error", f"Peak amplitude {peak:.3f} clips (>= -0.13 dBFS).", wp.name))
+        if rms < 0.003:
+            defects.append(_defect("AUDIO_SILENT", "error", f"Audio is effectively silent (RMS {rms:.5f}).", wp.name))
+        if abs(dc) > 0.025:
+            defects.append(_defect("AUDIO_DC_OFFSET", "warning", f"DC offset {dc:.4f} exceeds 0.025.", wp.name))
+        if is_looping and seam_jump > 0.08:
+            defects.append(
+                _defect(
+                    "LOOP_SEAM_CLICK",
+                    "error",
+                    f"Looping audio boundary jump {seam_jump:.3f} (>0.08) will cause an audible click on loop wrap.",
+                    wp.name,
+                )
+            )
+
+    if script_path is not None:
+        sp = Path(script_path)
+        src = sp.read_text(encoding="utf-8", errors="replace")
+        has_sound = bool(re.search(r'Instance\.new\(\s*["\']Sound["\']\s*\)', src))
+        metrics["creates_sound"] = has_sound
+        if has_sound and "SoundGroup" not in src:
+            defects.append(_defect("MISSING_SOUND_GROUP", "warning", "Luau Sound setup does not bind a SoundGroup for mix control.", sp.name))
+        if has_sound and not re.search(r"RollOffMaxDistance|RollOffMinDistance", src):
+            defects.append(_defect("MISSING_SOUND_GROUP", "warning", "3D Sound does not configure RollOffMinDistance/RollOffMaxDistance.", sp.name))
+
+    return _finalize_eval("audio_ambience", metrics, defects)
+
+
+# =====================================================================
+# 6. RIGGING & ANIMATION EVALUATOR (REAL GLTF KEYFRAME FLOOR & PIVOT AUDIT)
+# =====================================================================
+def _read_accessor(doc: dict[str, Any], data: memoryview, index: int) -> list[tuple[float, ...]]:
+    acc = _item(doc["accessors"], index)
+    bv = _item(doc["bufferViews"], acc["bufferView"])
+    comp_map = {5120: ("b", 1), 5121: ("B", 1), 5122: ("h", 2), 5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
+    cnt_map = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+    fmt_c, c_sz = comp_map[acc["componentType"]]
+    n_comp = cnt_map[acc["type"]]
+    step = bv.get("byteStride") or (c_sz * n_comp)
+    base = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
+    st = struct.Struct(f"<{n_comp}{fmt_c}")
+    return [st.unpack_from(data, base + i * step) for i in range(acc["count"])]
+
+
+def _sample_channel(times: list[float], vals: list[tuple[float, ...]], t: float, is_quat: bool) -> tuple[float, ...]:
+    if not times or not vals:
+        return (0.0, 0.0, 0.0, 1.0) if is_quat else (0.0, 0.0, 0.0)
+    if t <= times[0] or len(times) == 1:
+        return vals[0]
+    if t >= times[-1]:
+        return vals[-1]
+    lo = 0
+    for i in range(len(times) - 1):
+        if times[i] <= t <= times[i + 1]:
+            lo = i
+            break
+    span = max(1e-8, times[lo + 1] - times[lo])
+    alpha = (t - times[lo]) / span
+    a, b = vals[lo], vals[lo + 1]
+    if is_quat:
+        dot = sum(x * y for x, y in zip(a, b))
+        if dot < 0.0:
+            b = tuple(-y for y in b)
+        res = tuple(x + (y - x) * alpha for x, y in zip(a, b))
+        mag = math.sqrt(sum(c * c for c in res)) or 1.0
+        return tuple(c / mag for c in res)
+    return tuple(x + (y - x) * alpha for x, y in zip(a, b))
+
+
+def evaluate_rig_animation(
+    *,
+    glb_path: Path | None = None,
+    script_path: Path | None = None,
+    require_skinned: bool = False,
+) -> dict[str, Any]:
+    """Audit GLB rig hierarchy, skin presence, keyframe floor penetration, base anchor drift, and Luau Animator usage."""
+    if glb_path is None and script_path is None:
+        raise ValueError("Provide glb_path and/or script_path for rig/animation evaluation")
+
+    defects: list[dict[str, str]] = []
+    metrics: dict[str, Any] = {}
+
+    if glb_path is not None:
+        gp = Path(glb_path)
+        doc, blob = _read(gp)
+        skins = doc.get("skins", [])
+        anims = doc.get("animations", [])
+        nodes = doc.get("nodes", [])
+        scene = _item(doc["scenes"], doc.get("scene", 0))
+        root_ids = set(scene.get("nodes", []))
+        metrics["skins"] = len(skins)
+        metrics["animations"] = len(anims)
+        metrics["nodes"] = len(nodes)
+
+        if require_skinned and not skins:
+            defects.append(
+                _defect("MISSING_RIG_PLAN", "error", "Task requires a skinned deforming rig, but GLB contains 0 glTF skins.", gp.name)
+            )
+
+        if not anims:
+            defects.append(
+                _defect("STIFF_OR_MISSING_KEYFRAMES", "warning", "GLB contains 0 animation clips.", gp.name)
+            )
+        else:
+            # Precompute local AABB corners per mesh node for fast world-Y sampling across keyframes
+            mesh_corners: dict[int, list[tuple[float, float, float]]] = {}
+            for ni, node in enumerate(nodes):
+                if "mesh" not in node:
+                    continue
+                mesh = _item(doc["meshes"], node["mesh"])
+                mn = [float("inf")] * 3
+                mx = [float("-inf")] * 3
+                for prim in mesh["primitives"]:
+                    pts = _values(doc, blob, prim["attributes"]["POSITION"], "VEC3")
+                    for x, y, z in pts:
+                        mn[0], mn[1], mn[2] = min(mn[0], x), min(mn[1], y), min(mn[2], z)
+                        mx[0], mx[1], mx[2] = max(mx[0], x), max(mx[1], y), max(mx[2], z)
+                if mn[0] < float("inf"):
+                    mesh_corners[ni] = [
+                        (x, y, z)
+                        for x in (mn[0], mx[0])
+                        for y in (mn[1], mx[1])
+                        for z in (mn[2], mx[2])
+                    ]
+
+            worst_floor_y = float("inf")
+            clip_summaries: list[dict[str, Any]] = []
+            for a_idx, anim in enumerate(anims):
+                channels = anim.get("channels", [])
+                samplers = anim.get("samplers", [])
+                # Check if static root mesh with children is being animated (turret stand turning!)
+                animated_targets: dict[int, set[str]] = {}
+                parsed_ch: list[tuple[int, str, list[float], list[tuple[float, ...]]]] = []
+                max_t = 0.0
+                for ch in channels:
+                    tgt = ch.get("target", {})
+                    ni = tgt.get("node")
+                    path = tgt.get("path")
+                    if ni is None or path not in ("translation", "rotation", "scale"):
+                        continue
+                    animated_targets.setdefault(ni, set()).add(path)
+                    smp = samplers[ch["sampler"]]
+                    times = [float(v[0]) for v in _read_accessor(doc, blob, smp["input"])]
+                    vals = [tuple(float(c) for c in v) for v in _read_accessor(doc, blob, smp["output"])]
+                    if times:
+                        max_t = max(max_t, max(times))
+                    parsed_ch.append((ni, path, times, vals))
+
+                for r_id in root_ids:
+                    r_node = nodes[r_id]
+                    if r_id in animated_targets and "mesh" in r_node and r_node.get("children"):
+                        r_name = str(r_node.get("name", "")).lower()
+                        if any(k in r_name for k in ("turret", "chest", "windmill", "lamp", "stand", "pedestal", "cannon")):
+                            defects.append(
+                                _defect(
+                                    "BASE_ANCHOR_DRIFT",
+                                    "error",
+                                    f"Root static base `{r_node.get('name')}` is animated directly while owning moving children.",
+                                    gp.name,
+                                )
+                            )
+
+                if max_t <= 1e-4 or not parsed_ch:
+                    defects.append(
+                        _defect("STIFF_OR_MISSING_KEYFRAMES", "error", f"Animation clip #{a_idx} has zero duration or no TRS channels.", gp.name)
+                    )
+                    continue
+
+                # Sample 9 poses across [0, max_t] and compute minimum world Y across all mesh corners
+                min_clip_y = float("inf")
+                for step in range(9):
+                    t = (max_t * step) / 8.0
+                    overrides: dict[int, dict[str, Any]] = {}
+                    for ni, path, times, vals in parsed_ch:
+                        overrides.setdefault(ni, {})[path] = _sample_channel(times, vals, t, path == "rotation")
+                    # Traverse scene hierarchy
+                    stack: list[tuple[int, list[list[float]]]] = [(ri, _transform({})) for ri in scene["nodes"]]
+                    while stack:
+                        ni, pmat = stack.pop()
+                        nd = dict(nodes[ni])
+                        if ni in overrides:
+                            for k, v in overrides[ni].items():
+                                nd[k] = list(v)
+                        lmat = _transform(nd)
+                        cols = list(zip(*lmat))
+                        wmat = [[_dot(r, c) for c in cols] for r in pmat]
+                        if ni in mesh_corners:
+                            for pt in mesh_corners[ni]:
+                                wy = _dot(wmat[1], (*pt, 1.0))
+                                min_clip_y = min(min_clip_y, wy)
+                        for ch_id in nd.get("children", []):
+                            stack.append((ch_id, wmat))
+                worst_floor_y = min(worst_floor_y, min_clip_y)
+                clip_summaries.append({"name": anim.get("name", f"clip_{a_idx}"), "duration_s": round(max_t, 3), "min_y_m": round(min_clip_y, 4)})
+                if min_clip_y < -0.02:
+                    defects.append(
+                        _defect(
+                            "FLOOR_PENETRATION",
+                            "error",
+                            f"Animation `{anim.get('name', a_idx)}` clips {abs(min_clip_y) * 1000:.1f} mm below ground plane (Y={min_clip_y:.4f} m).",
+                            gp.name,
+                        )
+                    )
+            metrics["clip_summaries"] = clip_summaries
+            metrics["worst_floor_y_m"] = round(worst_floor_y, 4) if worst_floor_y < float("inf") else None
+
+    if script_path is not None:
+        sp = Path(script_path)
+        src = sp.read_text(encoding="utf-8", errors="replace")
+        if re.search(r"Humanoid\s*:\s*LoadAnimation\(", src):
+            defects.append(
+                _defect("DEPRECATED_ANIMATION_API", "error", "Uses deprecated `Humanoid:LoadAnimation()` instead of `Animator:LoadAnimation()`.", sp.name)
+            )
+        metrics["uses_animator"] = "Animator" in src
+
+    return _finalize_eval("rig_animation", metrics, defects)
+
+
+# =====================================================================
+# 7. 3D ASSET & MATERIAL EVALUATOR (WRAPS CRAFT_METRICS + ROBLOX COLOR CHECK)
+# =====================================================================
+def evaluate_3d_asset(
+    glb_path: Path,
+    *,
+    domain: str = "mesh_prop",
+    max_triangles: int = 9999,
+) -> dict[str, Any]:
+    """Evaluate a 3D GLB for topology, UV stretch, detached parts, triangle budget, and Roblox native color baking."""
+    gp = Path(glb_path)
+    if not gp.is_file():
+        raise ValueError(f"GLB not found: {gp}")
+
+    m = measure_glb(gp)
+    defects: list[dict[str, str]] = []
+    for f in m.get("findings", []):
+        code = str(f.get("code", "GEOMETRY_DEFECT"))
+        sev = str(f.get("severity", "error"))
+        msg = str(f.get("message", code))
+        defects.append(_defect(code, sev if sev in ("error", "warning") else "error", msg, gp.name))
+
+    tris = int(m.get("triangles", 0))
+    if tris > max_triangles or tris >= ROBLOX_ENGINE_METRICS["max_mesh_triangles"]:
+        defects.append(
+            _defect(
+                "TRIANGLE_BUDGET",
+                "error",
+                f"Mesh has {tris} triangles (limit {min(max_triangles, 9999)}).",
+                gp.name,
+            )
+        )
+
+    # Check Roblox native 3D Importer compatibility:
+    # If baseColorTexture exists AND COLOR_0 has strong chromatic colors while baseColorTexture is near-white -> warn/error!
+    doc, blob = _read(gp)
+    has_base_tex = False
+    base_tex_chromatic = False
+    for mat in doc.get("materials", []):
+        bref = mat.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+        if bref is None:
+            continue
+        has_base_tex = True
+        tex = doc["textures"][bref["index"]]
+        img = doc["images"][tex["source"]]
+        bv = doc["bufferViews"][img["bufferView"]]
+        off = bv.get("byteOffset", 0)
+        im = Image.open(io.BytesIO(blob[off : off + bv["byteLength"]])).convert("RGB")
+        px = im.tobytes()
+        # Sample up to 2048 pixels
+        step = max(3, (len(px) // 2048 // 3) * 3)
+        min_luma = 255
+        max_sat = 0
+        for i in range(0, len(px), step):
+            r, g, b = px[i], px[i + 1], px[i + 2]
+            min_luma = min(min_luma, (r + g + b) // 3)
+            max_sat = max(max_sat, max(r, g, b) - min(r, g, b))
+        if min_luma < 180 or max_sat > 25:
+            base_tex_chromatic = True
+
+    has_chromatic_color0 = False
+    for mesh in doc.get("meshes", []):
+        for prim in mesh.get("primitives", []):
+            if "COLOR_0" in prim.get("attributes", {}):
+                acc_idx = prim["attributes"]["COLOR_0"]
+                acc_type = doc["accessors"][acc_idx]["type"]
+                vals = _values(doc, blob, acc_idx, acc_type)
+                for v in vals[:512]:
+                    r, g, b = v[0], v[1], v[2]
+                    if (max(r, g, b) - min(r, g, b)) > 0.12:
+                        has_chromatic_color0 = True
+                        break
+
+    if has_base_tex and has_chromatic_color0 and not base_tex_chromatic:
+        defects.append(
+            _defect(
+                "COLOR0_ONLY_ALBEDO",
+                "error",
+                "GLB puts colors in COLOR_0 while baseColorTexture is near-white; Roblox Studio native 3D Importer / SurfaceAppearance ignores COLOR_0.",
+                gp.name,
+            )
+        )
+
+    metrics = {
+        "triangles": tris,
+        "vertices": m.get("vertices"),
+        "materials": len(doc.get("materials", [])),
+        "has_base_color_texture": has_base_tex,
+        "roblox_native_color_baked": (not has_base_tex) or base_tex_chromatic or (not has_chromatic_color0),
+        "stretched_uv_pct": m.get("uv_stretch_over_8_pct"),
+        "disconnected_islands": m.get("islands"),
+    }
+    return _finalize_eval(domain if domain in ("mesh_prop", "character_mob", "material_texture") else "mesh_prop", metrics, defects)
+
+
+# =====================================================================
+# 8. INTEGRATED FEATURE EVALUATOR (CROSS-DOMAIN CONTRACT & RUN GATE)
+# =====================================================================
+def evaluate_integrated_feature(run_dir: Path) -> dict[str, Any]:
+    """Verify all tasks in a Production Run pass AND cross-domain contracts align cleanly."""
+    rdir = Path(run_dir)
+    run_path = rdir / "run.json"
+    plan_path = rdir / "plan.json"
+    if not run_path.is_file() or not plan_path.is_file():
+        raise ValueError(f"Production run files missing in {rdir}")
+
+    run = json.loads(run_path.read_text())
+    plan = json.loads(plan_path.read_text())
+    defects: list[dict[str, str]] = []
+
+    task_states = run.get("tasks", {})
+    non_integ = [t for t in plan.get("tasks", []) if t["domain"] != "integrated_feature"]
+    passed_tasks = 0
+    studio_verified_tasks = 0
+    artifact_texts: list[str] = []
+    artifact_names: set[str] = set()
+
+    for t in non_integ:
+        tid = t["id"]
+        st = task_states.get(tid, {})
+        latest = st.get("latest_evaluation")
+        if not latest:
+            defects.append(_defect("SUBTASK_BLOCKED", "error", f"Task `{tid}` ({t['domain']}) has not been evaluated yet.", tid))
+            continue
+        if not latest.get("passed"):
+            defects.append(
+                _defect(
+                    "SUBTASK_BLOCKED",
+                    "error",
+                    f"Task `{tid}` ({t['domain']}) failed evaluation with {latest.get('error_count', 1)} error(s).",
+                    tid,
+                )
+            )
+        else:
+            passed_tasks += 1
+        if (st.get("studio_verification") or {}).get("ok"):
+            studio_verified_tasks += 1
+        for ap in st.get("artifacts", []):
+            p = Path(ap)
+            artifact_names.add(p.name)
+            artifact_names.add(p.stem)
+            if p.is_file() and p.suffix.lower() in (".luau", ".lua", ".json", ".rbxmx", ".rbxlx"):
+                artifact_texts.append(p.read_text(encoding="utf-8", errors="replace"))
+
+    combined_text = "\n".join(artifact_texts)
+    contracts = run.get("cross_domain_contracts") or plan.get("cross_domain_contracts") or {}
+    for rem in contracts.get("required_remotes", []):
+        # Must appear in at least 2 distinct artifact files (producer + consumer) when >=2 script files exist
+        hits = sum(1 for txt in artifact_texts if rem in txt)
+        if hits == 0:
+            defects.append(_defect("BROKEN_CROSS_DOMAIN_CONTRACT", "error", f"Required Remote `{rem}` missing from all produced scripts.", "contracts"))
+        elif len(artifact_texts) >= 2 and hits < 2:
+            defects.append(
+                _defect(
+                    "BROKEN_CROSS_DOMAIN_CONTRACT",
+                    "warning",
+                    f"Remote `{rem}` only appears in 1 script (check both Server & Client/UI wiring).",
+                    "contracts",
+                )
+            )
+    for sig in contracts.get("required_ui_signals", []):
+        if sig not in combined_text:
+            defects.append(_defect("BROKEN_CROSS_DOMAIN_CONTRACT", "error", f"Required UI signal `{sig}` missing across produced scripts.", "contracts"))
+    for asset in contracts.get("required_assets", []):
+        if asset not in artifact_names and asset not in combined_text:
+            defects.append(_defect("BROKEN_CROSS_DOMAIN_CONTRACT", "error", f"Required asset `{asset}` not produced or referenced.", "contracts"))
+
+    if studio_verified_tasks == 0:
+        defects.append(
+            _defect(
+                "MISSING_STUDIO_EVIDENCE",
+                "warning",
+                "No task in this run has live Roblox Studio verification evidence yet.",
+                "RobloxStudio",
+            )
+        )
+
+    metrics = {
+        "constituent_tasks": len(non_integ),
+        "passed_tasks": passed_tasks,
+        "studio_verified_tasks": studio_verified_tasks,
+        "contracts_checked": (
+            len(contracts.get("required_remotes", []))
+            + len(contracts.get("required_ui_signals", []))
+            + len(contracts.get("required_assets", []))
+        ),
+    }
+    return _finalize_eval("integrated_feature", metrics, defects)

@@ -1,0 +1,71 @@
+# Game-Forge Production & Quality-Engineering System
+
+Game-Forge is an **agentic game-development production system** built to make AI coding agents reliably produce polished Roblox games. Its 3D generators, Blender scripts, CC0 connectors, and Luau kits act as interchangeable construction backends governed by planning, actionable standards, domain evaluators, revision diffs, and live Roblox Studio verification.
+
+## Architecture
+
+| Pillar | Module | Purpose |
+| --- | --- | --- |
+| **A. Game-Dev Intelligence** | [production_intelligence.py](../toolkit/production_intelligence.py) | Actionable specifications, Roblox engine metrics (R15 avatar size/jump, 10k tri cap, 44px touch targets, 4.5:1 text contrast, Play Client `EditableMesh` limits), known AI failure modes, matched skills (`router/catalog.yaml`), and symptom-to-fix playbooks across all 10 domains. |
+| **B. Planner & Run Orchestrator** | [production_planner.py](../toolkit/production_planner.py), [production_orchestrator.py](../toolkit/production_orchestrator.py) | Decomposes natural-language game/feature requests into a dependency DAG with parallel execution waves, tracks persistent runs (`plan.json`, `run.json`, `revisions/`), computes before/after defect deltas, and preserves human-approved cross-domain references. |
+| **C. Pluggable Providers** | [providers.py](../toolkit/providers.py) | Auto-discovers local backends (Blender 4.5 `forge_bpy`, Studio-Craft bases, OpenGame Mixamo-rigged CC0, strict Luau kits, procedural VFX/audio/meshes, live Roblox Studio MCP) plus optional external generative APIs via `.game-forge/providers.json` or env vars, ranking them per domain and constraints. |
+| **D. Specialized Evaluators & Live Studio Verification** | [production_evaluators.py](../toolkit/production_evaluators.py), [studio_ui_verify.py](../toolkit/studio_ui_verify.py), [studio_mcp_client.py](../toolkit/studio_mcp_client.py) | Deterministic quality gates across all 10 domains plus live Roblox Studio Edit/Play verification for both 3D assets (`EditableMesh` + `SurfaceAppearance` + `RenderStepped`) and rendered `ScreenGui` layouts (`AbsoluteSize`, `TextFits`, overlapping controls, `<44px` touch targets, console errors). |
+
+## The 10 Production Domains
+
+1. `gui_ui` — Responsive Scale/Layout checks, `>= 44px` mobile touch targets, WCAG contrast ratio, dead-button detection, unsafe client authority detection, and live Roblox Studio UI verification.
+2. `mesh_prop` — Silhouette, topology, detached island check, UV stretch (`<= 8:1`), `< 10,000` tri cap, native Roblox `baseColorTexture` palette check, 7-view Blender craft inspection, and live Studio preview.
+3. `character_mob` — Organic continuity, readable face/hands/weapon silhouette, ground contact, material separation, and live Studio Play-Client verification.
+4. `rig_animation` — Skin/rig verification, animation clip duration/keyframes, multi-frame world-Y floor penetration detection, static root-base anchor drift detection (e.g. turret base rotating with head), and deprecated `Humanoid:LoadAnimation` check.
+5. `vfx_particles` — Flipbook RGBA alpha hygiene, per-cell border clipping detection, empty frame checks, Roblox default sparkle rejection, mobile `Rate * Lifetime` overdraw cap, and lifecycle cleanup.
+6. `material_texture` — PBR channel verification, roughness/metalness contrast, and Roblox `SurfaceAppearance` compatibility.
+7. `map_environment` — Roblox R15 doorway (`>= 7x9` studs) & jump (`<= 7.2` studs) scale metrics, `Atmosphere` + `GlobalShadows`, raw plastic ratio (`<= 25%`), shadow-light cap (`<= 4`), and unanchored static part detection.
+8. `audio_ambience` — Real PCM `.wav` DSP analysis (clipping peak, RMS silence, DC offset, looping zero-crossing seam click detection) and Roblox `SoundGroup` / spatial `RollOff` checks.
+9. `gameplay_system` — Strict `--!strict` Luau audit, `OnServerEvent` payload validation & client-trusted mutation detection, rate-limit checks, `DataStoreService` `pcall` safety, nested `Heartbeat` leak checks, and contract verification.
+10. `integrated_feature` — Cross-domain run gate verifying all constituent tasks pass, shared RemoteEvents/UI signals/assets wire across artifacts, and live Studio evidence is recorded before human acceptance.
+
+## Quick CLI Usage
+
+```bash
+# 1. Plan a multi-domain Roblox feature into parallel execution waves
+uv run python gds.py produce plan "Stalker horror monster for an abandoned hospital with heartbeat HUD, fog VFX, and chase audio"
+
+# 2. Initialize a tracked Production Run workspace
+uv run python gds.py produce init "Horror stalker encounter with heartbeat HUD and stamina system" -o ./out/stalker_run
+
+# 3. Declare cross-domain contracts verified at integration time
+uv run python gds.py produce set-contracts --run-dir ./out/stalker_run --remotes "StaminaSprint,StalkerAlert" --ui-signals "StaminaRatio,HeartbeatIntensity"
+
+# 4. Evaluate artifacts, inspect corrective actions, fix, and re-evaluate to verify delta
+uv run python gds.py produce evaluate --run-dir ./out/stalker_run --task T05_gui_ui --artifact ./ui/HorrorHud.luau
+uv run python gds.py produce evaluate --run-dir ./out/stalker_run --task T06_gameplay_system --artifact ./server/StaminaServer.luau
+
+# 5. Live-verify a ScreenGui inside your open Roblox Studio (real AbsoluteSize, TextFits, overlap, PNG capture)
+uv run python gds.py produce studio-verify-ui ./ui/HorrorHud.luau -o ./out/stalker_run/studio_ui --run-dir ./out/stalker_run --task T05_gui_ui
+
+# 6. Check run status & run integrated feature check
+uv run python gds.py produce status --run-dir ./out/stalker_run
+uv run python gds.py produce evaluate --run-dir ./out/stalker_run --task T07_integrated_feature
+```
+
+## Pluggable External Providers
+
+Game-Forge works 100% locally with zero API keys by default. To register optional external generative backends alongside local deterministic tools, either set supported env vars (`TRIPO_API_KEY`, `GEMINI_API_KEY`, `ELEVENLABS_API_KEY`) or add `.game-forge/providers.json`:
+
+```json
+{
+  "providers": [
+    {
+      "id": "team_custom_3d",
+      "name": "Internal Studio 3D Generator",
+      "kind": "generative_external",
+      "domains": ["mesh_prop", "character_mob"],
+      "cost": "free_local",
+      "determinism": 0.7,
+      "quality_ceiling": 0.9,
+      "roblox_compatibility": 0.85,
+      "invocation_hint": "python scripts/gen3d.py --prompt ... -> gds.py craft inspect"
+    }
+  ]
+}
+```

@@ -2,16 +2,16 @@
 
 <h1><img src="docs/assets/game-forge.svg" alt="Game Forge" width="100%"></h1>
 
-Free offline tool for Roblox Studio games. Generates playable `.rbxlx` places with 1,012 animated 3D models, HUD menus, sound effects, and Luau scripts.
+Free offline agentic game-development production and quality-engineering system for Roblox Studio. Plans multi-domain game features, selects the best construction backend, evaluates UI/VFX/audio/rigs/gameplay/maps/3D assets, prescribes concrete fixes, and verifies live inside Roblox Studio.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/vyn-7/Game-Forge/validate.yml?branch=main&style=flat-square&label=CI&labelColor=18181B)](https://github.com/vyn-7/Game-Forge/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563EB?style=flat-square&labelColor=18181B)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&labelColor=18181B)](pyproject.toml)
-[![Roblox Studio](https://img.shields.io/badge/Roblox%20Studio-.rbxlx%20Ready-00A2FF?style=flat-square&labelColor=18181B)](#quick-start)
+[![Roblox Studio](https://img.shields.io/badge/Roblox%20Studio-Live%20Verified-00A2FF?style=flat-square&labelColor=18181B)](#quick-start)
 [![Blender 4.x](https://img.shields.io/badge/Blender-4.x-EA7600?style=flat-square&labelColor=18181B)](toolkit/forge_bpy.py)
-[![MCP Server](https://img.shields.io/badge/AI%20Assistants-6%20MCP%20Tools-0D9488?style=flat-square&labelColor=18181B)](#connect-an-ai-assistant)
+[![MCP Server](https://img.shields.io/badge/AI%20Assistants-7%20MCP%20Tools-0D9488?style=flat-square&labelColor=18181B)](#connect-an-ai-assistant)
 
-[Quick start](#quick-start) | [Beginner guide](docs/GETTING_STARTED.md) | [Live 3D catalog](https://vyn-7.github.io/Game-Forge/) | [AI assistant setup](#connect-an-ai-assistant) | [Art styles](#14-art-styles)
+[Production system](docs/PRODUCTION_SYSTEM.md) | [Quick start](#quick-start) | [Beginner guide](docs/GETTING_STARTED.md) | [Live 3D catalog](https://vyn-7.github.io/Game-Forge/) | [AI assistant setup](#connect-an-ai-assistant) | [Art styles](#14-art-styles)
 
 </div>
 
@@ -41,16 +41,15 @@ Free offline tool for Roblox Studio games. Generates playable `.rbxlx` places wi
 
 ## What this repo does
 
-Game Forge generates Roblox Studio places and game assets locally with no paid API keys.
+Game-Forge is an **agentic game-development production and quality-engineering system** for Roblox Studio. Instead of acting as a passive asset library, it gives AI coding agents a complete local production environment to plan multi-domain features, pick the best construction backend, catch their own defects, fix root causes, and verify results live inside Roblox Studio with zero paid API keys.
 
-- Playable `.rbxlx` places you can double-click in Roblox Studio, including 4 Smooth Terrain biomes (`sakura_shrine`, `alpine_trail`, `desert_oasis`, `medieval_dock`), calibrated lighting, ambient falling petal/snow/leaf particle emitters, 11 strict Luau scripts (including `TerrainRig`), and a dockable Roblox Studio plugin (`GameForgePlugin.luau` + `studio-bridge`).
-- **37 Blender-sculpted Studio-Craft assets** (all under Roblox's 10k-tri limit with 512px PBR maps and unified animations):
-  - **15 Trees & Essentials (`gen-nature`, with `--variants N` & `--art-style realistic|anime|stylized|voxel`)**: Sakura Cherry Blossom, Alpine Pine, Broadleaf Oak, Autumn Maple, Weeping Willow, Tropical Palm, Snow Pine, Gnarled Horror Tree, Bamboo Grove, Mossy Boulders, Wildflower Shrub, Torii Shrine Gate, Stone Lantern, Campfire with sparks, and Wooden Dock Pier.
-  - **13 Desert Biome, Nature Pack 2, Buildings & Gameplay Props (`gen-world`)**: Saguaro Cactus, Navajo Sandstone Canyon Arch, Turquoise Desert Oasis Spring, Glowing Desert Obelisk, Bioluminescent Mushrooms, Blooming Lotus Pond, Swaying Meadow, Log Cabin, Mossy Stone Arch Bridge, Market Stall, Wrought-Iron Street Lamp, Glowing Potion Shelf, and Animated Obby Checkpoint.
-  - **9 Reconstructed Hero Mobs, Bosses, NPCs & Hero Props (`gen-mob`)**: Metaball-sculpted Horned Abyssal Demon Boss, Gothic Plate Paladin Knight, Volcanic Basalt & Crystal Golem, Cyberpunk Exo-Armor Mecha Trooper, Wandering Shrine Spirit Merchant, Winged Ember Drake, Damascus Katana, Animated Opening Treasure Chest, and Articulated Twin-Barrel Turret.
-- 1,012 fast procedural 3D models across 14 art styles, plus 9-slice HUD kits, 2D inventory icons, 13 `.wav` SFX, and combat VFX sheets.
-- Style-matched 9-slice HUD menus and rendered 2D inventory icons. Also includes 13 `.wav` sound effects and combat VFX sheets.
-- Starter project setups for Three.js, Godot 4, and Unity.
+See [docs/PRODUCTION_SYSTEM.md](docs/PRODUCTION_SYSTEM.md) for the full architecture.
+
+- **Production Intelligence & Planning (`gds.py produce` / MCP `forge_production`)**: Decomposes any Roblox game or feature request (from a horror stalker encounter to a full game) into a dependency DAG with parallel execution waves across 10 specialized domains (`gui_ui`, `mesh_prop`, `character_mob`, `rig_animation`, `vfx_particles`, `material_texture`, `map_environment`, `audio_ambience`, `gameplay_system`, `integrated_feature`), linked to 17 evidence-backed game-design skills and explicit Roblox engine metrics.
+- **Deterministic Evaluators & Iterative Revision Diffs**: Automatically catches primitive or broken output before it ships: pixel-only/unwired/low-contrast HUDs, clipped VFX flipbooks and default Roblox sparkles, client-trusted `OnServerEvent` exploits and `Heartbeat` leaks, clipping or clicking `.wav` loops, floor-penetrating animation keyframes, undersized R15 doorways, and detached 3D geometry. Tracks before/after defect resolution across revisions and preserves human-approved references.
+- **Live Roblox Studio Verification (Zero Cloud Uploads)**: Verifies both 3D GLBs (`craft studio-verify --playtest` with `EditableMesh` `FixedSize` freezing, `SurfaceAppearance`, and live `RenderStepped` animation) and rendered `ScreenGui` layouts (`produce studio-verify-ui` measuring real `AbsoluteSize`, `TextFits`, overlapping buttons, `<44px` touch targets, and console errors) directly inside your open Roblox Studio.
+- **Pluggable Construction Backends (Zero Lock-In)**: Routes each task to the strongest available backend (bespoke Blender 4.5 `forge_bpy`, 37 audited Studio-Craft Blender bases, Mixamo-rigged OpenGame / Quaternius / Poly Haven CC0 libraries, 11 `--!strict` Luau kits & `.rbxlx` Smooth Terrain places, padded flipbook VFX & normalized WAV synth, 1,012 fast stylized blockout presets, or optional external generative providers configured via `.game-forge/providers.json`).
+- **Built-in Assets & Starter Kits**: Includes 4 Smooth Terrain biomes (`sakura_shrine`, `alpine_trail`, `desert_oasis`, `medieval_dock`), a dockable Roblox Studio plugin (`GameForgePlugin.luau`), 37 Blender-sculpted environment/mob bases, 1,012 stylized presets with Roblox native full-color textures, 9-slice HUD kits, 13 `.wav` SFX, and starter scaffolds for Three.js, Godot 4, and Unity.
 
 ## Quick start
 

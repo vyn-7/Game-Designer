@@ -1,24 +1,25 @@
-# Game-Forge AI Assistant Instructions (Roblox Studio & 3D Craft First)
+# Game-Forge AI Assistant Instructions (Production & Quality-Engineering First)
 
-Whenever the user asks to create, build, design, script, inspect, or improve **anything for Roblox or Roblox Studio** (or any 3D game asset, map, UI, sound effect, sprite, or VFX):
+Game-Forge is an **agentic game-development production and quality-engineering system** for Roblox — not just an asset library or script dump. Its built-in Blender scripts, CC0 catalogs, VFX/audio tools, and Luau kits are backend constructors governed by a structured production loop.
 
-1. **Always start with Game-Forge MCP tools first.** Never write raw `Instance.new("Part")` block stacks, untextured plastic builds, or boilerplate Luau scripts from scratch.
-   - Use the 6 `game-forge` MCP tools (`forge_project`, `forge_blender`, `forge_cc0`, `forge_vfx`, `forge_audit`, `forge_recipe`) when connected, or run `uv run python gds.py ...` (or `game-forge ...`).
-2. **Follow the 3D Asset Craftsmanship workflow on every mesh:**
-   - Start by calling `forge_audit(action="craft_guide")` or reading MCP resource `forge://craft/workflow`.
-   - Check accepted examples with `forge_audit(action="craft_references", review_dir=...)` before modeling.
-   - Inspect every exported GLB with `forge_audit(action="craft_inspect", glb_path=..., review_dir=..., craft_brief=...)` (or `craft_build` for styled presets) and examine all 7 Blender views (`front`, `side`, `rear`, `three_quarter`, `detail`, `clay`, `wire`) using `forge_audit(action="craft_view", revision=..., view=...)`.
-   - Fix measured defects (`DETACHED_COMPONENTS`, `UV_STRETCH`, `TOPOLOGY`, animation clipping) in geometry or UVs, then compare against the prior export with `previous_revision`.
-   - Never fabricate human review approvals: an automated pass always leaves a `prototype` until a human completes `review-template.json` and approves verified gameplay evidence (`craft review` then `craft integrate`).
-3. **Roblox Studio asset and project workflow:**
-   - **Playable games & Smooth Terrain places:** Call `forge_project(action="init_roblox", style=..., genre="arena_shooter|dungeon_rpg|survival_horror|town_sim", biome="sakura_shrine|alpine_trail|desert_oasis|medieval_dock")` or `forge_project(action="export_rbxlx")` to output a double-click `.rbxlx` place pre-wired with all 11 `--!strict` Luau kits (including `TerrainRig`), walkable collision, `Attachment` sockets, native `ParticleEmitter`s, 9-slice HUD (`gen_ui_kit`), and `.wav` SFX (`gen_sfx_pack`).
-   - **Trees, nature, desert biomes, buildings & everyday props:** Prefer the **28 Blender 4.5 sculpted environment presets** first: `forge_blender(action="list_nature"|"generate_nature", variants=3, art_style="realistic|anime|stylized|voxel")` (15 trees/essentials with falling petals, leaves, snow, or sparks) and `forge_blender(action="list_world"|"generate_world")` (13 desert biome assets, glowing mushrooms, lotus pond, notched log cabin, stone bridge, market stall, street lamp, potion rack, obby checkpoint).
-   - **Bosses, monsters, NPCs & hero interactive props:** Call `forge_blender(action="list_mobs"|"generate_mob")` (9 Metaball/plate-sculpted animated models) or pull Mixamo-rigged OpenGame characters and Quaternius/Poly Haven CC0 assets (`forge_cc0`) before falling back to the 1,012 procedural presets (`list_meshes`).
-   - **Icons, HUD, sounds & VFX:** Use `forge_blender(action="render_icon")`, `forge_project(action="gen_ui_kit" | "gen_sfx_pack")`, and `forge_vfx`.
-4. **Live Roblox Studio verification (works on both published and unpublished places with zero cloud uploads):**
-   - When Roblox Studio MCP is available locally, call `forge_audit(action="craft_studio_verify", revision=..., out_path=...)` (or `gds.py craft studio-verify`) to spawn the SHA-256-verified GLB directly in Roblox Studio Edit mode via `EditableMesh` + `EditableImage` + `SurfaceAppearance` (with glTF `COLOR_0` baked into `ColorMap`), capture multi-angle and animated-pose PNG screenshots at `camera_m`, collect `StudioInspect.luau` telemetry, and clean up the temporary preview model automatically.
-   - To emit a standalone `--!strict` Luau preview script without connecting directly, call `forge_audit(action="craft_studio_preview", revision=...)` (or read `forge://kits/studio-preview`).
+Whenever the user asks to design, build, fix, or improve **anything for Roblox or Roblox Studio** (a full game, horror encounter, monster/NPC, UI/HUD, VFX, map, weapon, audio, or gameplay mechanic):
+
+1. **Start with the Production System (`forge_production` / `gds.py produce`), not ad-hoc generation:**
+   - Call `forge_production(action="plan", request=...)` or `forge_production(action="init_run", request=..., run_dir=...)` first.
+   - Use the returned dependency DAG (`execution_waves`), domain constraints (`intelligence`), provider rankings (`select_provider`), matched skills, and approved references to plan what to build, in what order, and which backend fits best.
+   - Declare shared RemoteEvents, UI state keys, and asset names via `set_contracts` so cross-domain wiring is verified automatically.
+2. **Choose the right construction backend for each domain:**
+   - **Custom 3D props, monsters, and environments:** Prefer bespoke Blender `forge_blender(action="run_script")` (`forge_bpy` Metaballs/Voxel-Remesh/bevels/Cycles AO), audited Studio-Craft bases (`generate_mob`, `generate_nature`, `generate_world`), or Mixamo-rigged OpenGame / Poly Haven / Quaternius CC0 (`forge_cc0`) rather than stacking raw `Instance.new("Part")` boxes or unrefined low-detail shapes.
+   - **GUI / HUD:** Build responsive `--!strict` Luau ScreenGuis using Scale sizing, layout constraints, `>= 44px` touch targets, `>= 4.5:1` contrast, `.Activated` handlers, and server-authoritative bindings.
+   - **VFX, Audio & Gameplay Systems:** Use padded non-clipping flipbooks (`forge_vfx`), normalized non-clipping WAVs + `SoundGroup`s (`gen_sfx_pack`), and strict server-validated Luau kits (`forge_project` / `kits/roblox/`).
+3. **Evaluate EVERY deliverable, fix root causes, and track revisions:**
+   - Run `forge_production(action="evaluate", run_dir=..., task_id=..., artifact_path=...)` across all 10 domains (`gui_ui`, `mesh_prop`, `character_mob`, `rig_animation`, `vfx_particles`, `material_texture`, `map_environment`, `audio_ambience`, `gameplay_system`, `integrated_feature`).
+   - Read every returned defect and `corrective_actions` entry, fix the actual geometry/UV/UI/audio/script root cause, and re-evaluate to confirm `delta.resolved_defects` and `delta.new_defects == []`.
+   - For 3D meshes, also run `forge_audit(action="craft_inspect", ...)` and inspect all 7 Blender views (`front`, `side`, `rear`, `three_quarter`, `detail`, `clay`, `wire`) with `craft_view`.
+4. **Verify live in Roblox Studio (published or unpublished places, zero cloud uploads):**
+   - **3D assets & animation:** Run `forge_audit(action="craft_studio_verify", revision=..., out_path=..., playtest=True)` to spawn the exact SHA-256-verified GLB via `EditableMesh` (with `FixedSize = true` freeze and baked palette `ColorMap`) + `SurfaceAppearance`, verify live `RenderStepped` motion, capture multi-angle PNGs + `StudioInspect.luau` telemetry, and clean up automatically.
+   - **Live UI / HUD:** Run `forge_production(action="studio_verify_ui", artifact_path=..., out_dir=...)` to mount the `ScreenGui` live inside Roblox Studio, measure real `AbsoluteSize`, `TextFits`, overlapping buttons, `<44px` touch targets, capture a real viewport PNG, check console output, and clean up.
    - If Roblox Studio is not open or Studio MCP is unavailable, report that plainly and do not claim live Studio verification.
-5. **Quality gates and plain communication:**
-   - Keep every Roblox `.glb` under 10,000 triangles with `geometry_audit.floating_parts == []` and pass `forge_audit` with 0 errors.
-   - Explain how to open or test deliverables in Roblox Studio using plain step-by-step language for non-coders.
+5. **Honest quality gates and plain communication:**
+   - Never fabricate human approvals (`approve_task` / `craft review` / `craft integrate --approve` require a real human reviewer). Automated passes leave work as `evaluated` / `studio_verified` / `prototype`.
+   - Keep every Roblox `.glb` under 10,000 triangles with `0` audit errors, and explain how to open or test deliverables in Roblox Studio in clear, non-technical steps.
