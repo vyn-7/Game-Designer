@@ -49,12 +49,13 @@ CATEGORIES = (*_PACKS, "vehicles")
 def build(mesh):
     from .mesh_animation import compute_animations
     from .mesh_collision import compute_collision
-    from .mesh_shading import bake_cavity_and_wear
+    from .mesh_shading import apply_auto_smooth_normals, bake_cavity_and_wear
     from .mesh_sockets import compute_sockets
 
     entry = DESIGNS[mesh.name]
     pack = styled_vehicles if entry.category == "vehicles" else _PACKS[entry.category]
     pack.build(Workshop(mesh, entry.style), entry.family)
+    apply_auto_smooth_normals(mesh, entry)
     mesh.shade = bake_cavity_and_wear(mesh, entry)
     mesh.sockets = compute_sockets(mesh, entry)
     mesh.collision = compute_collision(mesh, entry)

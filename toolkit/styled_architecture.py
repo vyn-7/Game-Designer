@@ -346,7 +346,8 @@ def _beacon(b, h):
             b.beam((s*.89,.25,t*.89), (-s*.42,deck,t*.42), .09,.09,3)
         _post(b,s*.59,deck,0,1.4,.10)
     b.box((0,deck,0), (1.7,.2,1.7),1)
-    b.lathe((0,deck,0), [(.48,.06),(.31,.3),(.40,.41),(.40,1.08),(.30,1.27)],4)
+    with b.part("core", pivot=(0.0, deck+.68, 0.0)):
+        b.lathe((0,deck,0), [(.48,.06),(.31,.3),(.40,.41),(.40,1.08),(.30,1.27)],4)
     _roof(b, deck+1.4,1.08,1.8)
     b.rod((0,deck+1.4,0), (0,deck+3.16,0), .07,3,6,.035)
     b.gem((0,deck+3.16,0), (.22,.30,.22),4)
@@ -363,22 +364,23 @@ def _altar(b, h):
     for x in (-.42,.42):
         b.rod((x,top,-.55),(x,top-.59,-.55),.036,3,6)
     yc = top-1.13
-    # A pierced wheel sits in a cast rim. Spokes bloom into a rosette,
-    # vanes or a tracery sun according to the aperture count.
+    # A pierced wheel sits in a cast rim; rotates cleanly around its center axis.
     rays = _STYLES[b.style][2]
-    b.ring((0,yc,-.55), .78,.072,3,axis='z',segments=24)
-    b.rod((0,yc,-.70),(0,yc,-.40),.26,1,b.sides)
-    b.gem((0,yc,-.39),(.39,.52,.21),4)
-    for i in range(rays):
-        a = tau*i/rays
-        bend = .47 if b.style in ("mythic_eastern","desert_nomad","anime_action") else .0
-        outer = .79 if i%2==0 or bend else .66
-        def petal(r,offset):
-            angle = a+bend*r
-            return (r*cos(angle)-offset*sin(angle),yc+r*sin(angle)+offset*cos(angle))
-        blade = [petal(.16,0),petal(.48,-.094),petal(outer,0),petal(.48,.094)]
-        b.fin(blade,-.55,.105,2)
-        b.beam((*petal(.19,0),-.49),(*petal(outer,0),-.49),.031,.043,3)
+    with b.part("halo", pivot=(0.0, yc, -.55)):
+        b.ring((0,yc,-.55), .78,.072,3,axis='z',segments=24)
+        b.rod((0,yc,-.70),(0,yc,-.40),.26,1,b.sides)
+        for i in range(rays):
+            a = tau*i/rays
+            bend = .47 if b.style in ("mythic_eastern","desert_nomad","anime_action") else .0
+            outer = .79 if i%2==0 or bend else .66
+            def petal(r,offset):
+                angle = a+bend*r
+                return (r*cos(angle)-offset*sin(angle),yc+r*sin(angle)+offset*cos(angle))
+            blade = [petal(.16,0),petal(.48,-.094),petal(outer,0),petal(.48,.094)]
+            b.fin(blade,-.55,.105,2)
+            b.beam((*petal(.19,0),-.49),(*petal(outer,0),-.49),.031,.043,3)
+    with b.part("core", pivot=(0.0, yc, -.39)):
+        b.gem((0,yc,-.39),(.39,.52,.21),4)
     if not b.retro:
         arch(b,0,top-.73,-.34,1.31,.82,.31,.141)
     b.box((0,.93,.52), (1.58,.69,.70),0)
@@ -446,31 +448,31 @@ def _windmill(b, h):
                 r = .81 if stepped else .84 if east else .93
                 b.box((r*c,top*.715,r*s),(.16,.52,.32),0,a)
                 b.box(((r+.08)*c,top*.715,(r+.08)*s),(.029,.39,.21),4,a)
-    # A twisted sail broadens towards the tip. The sail's trailing edge
-    # sits behind its leading edge to maintain a consistent pitch.
+    # A twisted sail broadens towards the tip; hub + sails spin 360° while tower stays planted!
     sails = 3 if industrial else 6 if east or style == "desert_nomad" else 4
     hub = 1.97
-    b.rod((0,cy,.38),(0,cy,hub+.14),.21,0)
-    b.rod((0,cy,hub-.11),(0,cy,hub+.09),.34,3,10)
-    b.rod((0,cy,hub+.09),(0,cy,hub+.21),.245,4,10,.121)
-    spans = 4 if b.retro else 9 if industrial else 6
-    for i in range(sails):
-        angle = tau*i/sails+.39
-        c, s = cos(angle), sin(angle)
-        def point(t,v):
-            span = .39+1.96*t
-            sweep = .5*t*t if industrial else -.22*t*t if east else 0
-            chord = (.19+.37*sin(t*2.87)) if industrial else (.17+.33*t)
-            offset = sweep+chord*v
-            return (span*c-offset*s,cy+span*s+offset*c,hub-.19*v*(1-.64*t)+.045*sin(v*pi))
-        b.beam((0,cy,hub),point(0,0),.11,.11,3)
-        rows = [[point(j/spans,v) for v in (0,.5,1)] for j in range(spans+1)]
-        shell(b,rows,(0,0,-.044),lambda j,k: 3 if industrial and j==spans-1 else 2)
-        for j in range(spans):
-            b.beam(rows[j][0],rows[j+1][0],.077,.086,3)
-            if not industrial and not b.retro:
-                b.beam(rows[j][0],rows[j][1],.035,.051,5)
-                b.beam(rows[j][1],rows[j][2],.035,.051,5)
+    b.rod((0,cy,.38),(0,cy,hub-.05),.21,0)
+    with b.part("blades", pivot=(0.0, cy, hub)):
+        b.rod((0,cy,hub-.11),(0,cy,hub+.09),.34,3,10)
+        b.rod((0,cy,hub+.09),(0,cy,hub+.21),.245,4,10,.121)
+        spans = 4 if b.retro else 9 if industrial else 6
+        for i in range(sails):
+            angle = tau*i/sails+.39
+            c, s = cos(angle), sin(angle)
+            def point(t,v):
+                span = .39+1.96*t
+                sweep = .5*t*t if industrial else -.22*t*t if east else 0
+                chord = (.19+.37*sin(t*2.87)) if industrial else (.17+.33*t)
+                offset = sweep+chord*v
+                return (span*c-offset*s,cy+span*s+offset*c,hub-.19*v*(1-.64*t)+.045*sin(v*pi))
+            b.beam((0,cy,hub),point(0,0),.11,.11,3)
+            rows = [[point(j/spans,v) for v in (0,.5,1)] for j in range(spans+1)]
+            shell(b,rows,(0,0,-.044),lambda j,k: 3 if industrial and j==spans-1 else 2)
+            for j in range(spans):
+                b.beam(rows[j][0],rows[j+1][0],.077,.086,3)
+                if not industrial and not b.retro:
+                    b.beam(rows[j][0],rows[j][1],.035,.051,5)
+                    b.beam(rows[j][1],rows[j][2],.035,.051,5)
 
 
 def _pier(b, h):

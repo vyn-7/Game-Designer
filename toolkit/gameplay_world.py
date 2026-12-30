@@ -253,8 +253,9 @@ def _alchemy_cauldron(b, s):
     for side in (-1, 1):
         b.rod((side * .88, 1.02*sy, 0), (side * .96, 1.02*sy, 0), .095, 3, _steps(b, 8, 4))
         b.ring((side * .98, .92*sy, 0), .15, .036, 3, "x", _steps(b, 12, 6))
-    b.rod((-.12, 1.24*sy, .04), (.54, 1.98*sy, -.12), .038, 3, _steps(b, 8, 4))
-    b.gem((.56, 2.00*sy, -.13), (.11, .13, .11), 2, 6)
+    with b.part("ladle", pivot=(0.0, 1.26*sy, 0.0)):
+        b.rod((-.12, 1.24*sy, .04), (.54, 1.98*sy, -.12), .038, 3, _steps(b, 8, 4))
+        b.gem((.56, 2.00*sy, -.13), (.11, .13, .11), 2, 6)
 
 
 def _guild_banner(b, s):
@@ -297,7 +298,8 @@ def _guild_banner(b, s):
         if abs(i - cols / 2 + .5) < 1.2 and 2 <= j <= rows_n - 3:
             return 4
         return 2 if (j + i) % 2 or s.archetype != "pixel" else 1
-    shell(b, grid, (0, 0, -.038), cloth_color, 3)
+    with b.part("cloth", pivot=(0.0, bar_y, .11)):
+        shell(b, grid, (0, 0, -.038), cloth_color, 3)
 
 
 def _vending_kiosk(b, s):

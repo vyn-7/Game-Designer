@@ -9,21 +9,23 @@ if TYPE_CHECKING:
 
 # Radial cuts, then sRGB swatches for recesses, body, panels, edging, focal point and highlights.
 FINISHES = {
-    "realistic_industrial": (10, "202830 475358 858b83 de853a ffd455 e1dcc7"),
-    "anime_action": (10, "231a45 583e83 cd395c ffa864 52edf3 fff1e0"),
-    "dark_fantasy": (8, "161424 343249 604467 a08160 e35736 dfc79e"),
-    "cyberpunk_neon": (6, "0d1429 273457 6552a6 f74799 35f6f3 d2f5ff"),
-    "stylized_adventure": (10, "302038 995036 448878 e6a650 8ee396 ffedbc"),
+    "realistic_industrial": (12, "202830 475358 858b83 de853a ffd455 e1dcc7"),
+    "anime_action": (12, "231a45 583e83 cd395c ffa864 52edf3 fff1e0"),
+    "dark_fantasy": (12, "161424 343249 604467 a08160 e35736 dfc79e"),
+    "cyberpunk_neon": (12, "0d1429 273457 6552a6 f74799 35f6f3 d2f5ff"),
+    "stylized_adventure": (12, "302038 995036 448878 e6a650 8ee396 ffedbc"),
     "lowpoly_vibrant": (6, "252347 2858a4 19acb0 f8bd36 ff5e49 fff4cb"),
     "retro_psx_horror": (5, "171d1a 404138 736450 9a4936 c6df7e dacca5"),
     "voxel_craft": (4, "292335 834630 b47f48 59b18a ffd04a ffe4bd"),
-    "mecha_scifi": (8, "182330 465671 becbd5 ef6042 59defb f1f7ff"),
+    "mecha_scifi": (12, "182330 465671 becbd5 ef6042 59defb f1f7ff"),
     "cel_cartoon": (12, "301c47 8551bc f3595c f8ae2b 6aefce fff0df"),
     "pixel_3d_hd2d": (8, "282342 73454a a96444 f8bc54 63dec0 ffe2ad"),
-    "medieval_fantasy": (10, "232638 48303a 45648b c99b56 cb333f e3dcc4"),
+    "medieval_fantasy": (12, "232638 48303a 45648b c99b56 cb333f e3dcc4"),
     "mythic_eastern": (12, "172632 963835 24776c e8b958 83f3c0 fff1dc"),
-    "desert_nomad": (8, "352236 914731 d78c49 f6c673 2bcecb ffe8bc"),
+    "desert_nomad": (10, "352236 914731 d78c49 f6c673 2bcecb ffe8bc"),
 }
+
+FACETED_STYLES = frozenset({"lowpoly_vibrant", "retro_psx_horror", "voxel_craft", "pixel_3d_hd2d"})
 
 
 # Style-calibrated glTF PBR finish (metallicFactor, roughnessFactor).
@@ -62,17 +64,56 @@ def _sub(a, b):
     return tuple(x-y for x, y in zip(a, b))
 
 
+class _PartScope:
+    def __init__(self, workshop: Workshop, name: str, pivot: tuple[float, float, float], parent: str):
+        self._w = workshop
+        self._name = name
+        self._pivot = (float(pivot[0]), float(pivot[1]), float(pivot[2]))
+        self._parent = parent
+        self._prev = "root"
+
+    def __enter__(self):
+        self._prev = self._w._active_part
+        self._w._register_part(self._name, self._pivot, self._parent)
+        self._w._active_part = self._name
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self._w._active_part = self._prev
+        return False
+
+
 class Workshop:
-    """Split vertices at hard edges so the exported normals preserve the facets."""
+    """Solid geometry builder with auto-smooth crease shading and articulated part tagging."""
 
     def __init__(self, mesh: MeshData, style: str):
         self.mesh = mesh
         self.style = style
         self.retro = style == "retro_psx_horror"
+        self.faceted = style in FACETED_STYLES
         self.sides, swatches = FINISHES[style]
         self.palette = [tuple(bytes.fromhex(s)) for s in swatches.split()]
+        self._active_part = "root"
+        self._part_map: dict[str, dict] = {}
         # The packed ORM map carries local metalness and roughness.
         mesh.metallic = mesh.roughness = 1.0
+
+    def _register_part(self, name: str, pivot: tuple[float, float, float], parent: str) -> dict:
+        entry = self._part_map.get(name)
+        if entry is None:
+            entry = {"name": name, "parent": parent, "pivot": pivot, "tris": []}
+            self._part_map[name] = entry
+            self.mesh.parts.append(entry)
+        return entry
+
+    def part(self, name: str, pivot: tuple[float, float, float] = (0.0, 0.0, 0.0), parent: str | None = None):
+        """Tag all geometry built inside this block as an articulated child node around `pivot`."""
+        parent_name = self._active_part if parent is None else parent
+        return _PartScope(self, name, pivot, parent_name)
+
+    def _record_tris(self, tri_start: int, tri_end: int) -> None:
+        if self._active_part != "root" and tri_end > tri_start:
+            self._part_map[self._active_part]["tris"].extend(range(tri_start, tri_end))
 
     def _face(self, points, color, uv=None):
         a, b, c = points[:3]
@@ -81,23 +122,28 @@ class Workshop:
             uv = ((0, 0), (1, 0), (1, 1), (0, 1))
         m = self.mesh
         start = len(m.positions)
+        t_start = len(m.indices) // 3
         for p, t in zip(points, uv):
             m.add_vertex(p, n, t)
             m.colors.append(self.palette[color])
         m.add_tri(start, start+1, start+2)
         if len(points) == 4:
             m.add_tri(start, start+2, start+3)
+        self._record_tris(t_start, len(m.indices) // 3)
 
     def box(self, center, size, color, yaw=0.0):
         from .mesh_generator import _add_beveled_box
 
         m = self.mesh
         start = len(m.positions)
+        t_start = len(m.indices) // 3
         if self.retro or self.style in ("lowpoly_vibrant", "voxel_craft"):
             self.beam((0, -size[1]/2, 0), (0, size[1]/2, 0), size[0], size[2], color)
+            t_start = len(m.indices) // 3  # already recorded by beam()
         else:
             _add_beveled_box(m, 0, 0, 0, *size, bevel=min(0.055, min(size)*0.14))
             m.colors.extend([self.palette[color]] * (len(m.positions)-start))
+            self._record_tris(t_start, len(m.indices) // 3)
         cx, cy, cz = center
         c, s = cos(yaw), sin(yaw)
         for i in range(start, len(m.positions)):
@@ -145,6 +191,8 @@ class Workshop:
     def rod(self, start, end, radius, color, sides=8, top=None):
         if self.retro:
             sides = min(sides, 4)
+        elif not self.faceted and sides >= 8:
+            sides = max(sides, 10)
         def section(r):
             return [(r*cos(tau*i/sides), r*sin(tau*i/sides)) for i in range(sides)]
         self._extrude(start, end, section(radius), section(radius if top is None else top), color)

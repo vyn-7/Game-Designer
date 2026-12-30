@@ -178,7 +178,7 @@ def test_all_1012_mesh_presets_write_valid_obj_and_glb(tmp_path: Path):
         assert json_type == 0x4E4F534A
         gltf = json.loads(raw[20:20 + json_len].decode("utf-8").strip())
         assert gltf["asset"]["version"] == "2.0"
-        assert len(gltf["meshes"]) == 1
+        assert len(gltf["meshes"]) >= 1
 
 
 def test_blender_forge_monsters_styles_lod_sprites_vfx_and_error_recovery(tmp_path: Path):

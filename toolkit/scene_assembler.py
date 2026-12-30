@@ -9,7 +9,7 @@ from typing import Any
 
 from . import mesh_catalog
 from .mesh_animation import append_gltf_animations
-from .mesh_generator import build_mesh, list_meshes
+from .mesh_generator import _linear_colors, _pack_primitive, build_mesh, extract_mesh_parts, list_meshes
 from .mesh_surfaces import atlas_coords, bind
 from .style_profiles import get_style_profile
 
@@ -189,82 +189,19 @@ def write_scene_glb(
     }
     blob = b""
 
-    # Cache unique preset -> (mesh_idx, built_mesh) so repeated tiles share 1 mesh + 1 material!
-    mesh_cache: dict[str, tuple[int, Any]] = {}
+    # Cache unique preset -> (part_specs, built_mesh) so repeated tiles & articulated props share GPU meshes!
+    mesh_cache: dict[str, tuple[list[dict[str, Any]], Any]] = {}
     unique_presets = list(dict.fromkeys(pl["preset"] for pl in placements))
 
     for preset in unique_presets:
         mesh = build_mesh(preset)
         design = mesh_catalog.DESIGNS.get(preset) if mesh.colors else None
+        all_uvs = list(atlas_coords(mesh, design)) if design else list(mesh.uvs)
+        all_colors = _linear_colors(mesh)
 
-        pos_b, nrm_b, uv_b, idx_b = bytearray(), bytearray(), bytearray(), bytearray()
-        min_p = [float("inf"), float("inf"), float("inf")]
-        max_p = [float("-inf"), float("-inf"), float("-inf")]
-        for x, y, z in mesh.positions:
-            pos_b.extend(struct.pack("<3f", x, y, z))
-            min_p[0], min_p[1], min_p[2] = min(min_p[0], x), min(min_p[1], y), min(min_p[2], z)
-            max_p[0], max_p[1], max_p[2] = max(max_p[0], x), max(max_p[1], y), max(max_p[2], z)
-        for nx, ny, nz in mesh.normals:
-            nrm_b.extend(struct.pack("<3f", nx, ny, nz))
-        uv_iter = atlas_coords(mesh, design) if design else mesh.uvs
-        for u, v in uv_iter:
-            uv_b.extend(struct.pack("<2f", u, v))
-        use_u32 = len(mesh.positions) > 65535
-        idx_fmt, idx_ct = ("<I", 5125) if use_u32 else ("<H", 5123)
-        for idx in mesh.indices:
-            idx_b.extend(struct.pack(idx_fmt, idx))
-
-        b_pos, b_nrm, b_uv, b_idx = pad4(pos_b), pad4(nrm_b), pad4(uv_b), pad4(idx_b)
-        vcount, icount = len(mesh.positions), len(mesh.indices)
-
-        def add_view(raw: bytes, target: int | None = None) -> int:
-            nonlocal blob
-            vi = len(gltf["bufferViews"])
-            entry: dict[str, Any] = {"buffer": 0, "byteOffset": len(blob), "byteLength": len(raw)}
-            if target is not None:
-                entry["target"] = target
-            gltf["bufferViews"].append(entry)
-            blob += raw
-            return vi
-
-        def add_acc(bv: int, ct: int, count: int, atype: str, mn=None, mx=None) -> int:
-            ai = len(gltf["accessors"])
-            acc: dict[str, Any] = {"bufferView": bv, "componentType": ct, "count": count, "type": atype}
-            if mn is not None and mx is not None:
-                acc["min"], acc["max"] = mn, mx
-            gltf["accessors"].append(acc)
-            return ai
-
-        acc_pos = add_acc(add_view(b_pos, 34962), 5126, vcount, "VEC3", min_p, max_p)
-        acc_nrm = add_acc(add_view(b_nrm, 34962), 5126, vcount, "VEC3")
-        acc_uv = add_acc(add_view(b_uv, 34962), 5126, vcount, "VEC2")
-        acc_idx = add_acc(add_view(b_idx, 34963), idx_ct, icount, "SCALAR")
-
-        prim: dict[str, Any] = {
-            "attributes": {"POSITION": acc_pos, "NORMAL": acc_nrm, "TEXCOORD_0": acc_uv},
-            "indices": acc_idx,
-            "mode": 4,
-        }
-
-        if mesh.colors:
-            def linear(c: int) -> float:
-                s = c / 255.0
-                return s / 12.92 if s <= 0.04045 else ((s + 0.055) / 1.055) ** 2.4
-
-            pal = {rgb: tuple(map(linear, rgb)) for rgb in set(mesh.colors)}
-            if mesh.shade and len(mesh.shade) == vcount:
-                c_raw = b"".join(
-                    struct.pack("<3f", min(1.0, r * s), min(1.0, g * s), min(1.0, b * s))
-                    for (r, g, b), s in ((pal[rgb], sh) for rgb, sh in zip(mesh.colors, mesh.shade))
-                )
-            else:
-                packed = {rgb: struct.pack("<3f", *vals) for rgb, vals in pal.items()}
-                c_raw = b"".join(packed[rgb] for rgb in mesh.colors)
-            acc_col = add_acc(add_view(pad4(c_raw), 34962), 5126, vcount, "VEC3")
-            prim["attributes"]["COLOR_0"] = acc_col
-
+        mat_idx: int | None = None
+        if all_colors:
             if design:
-                # Bind embedded 4-map atlas into a temporary glTF fragment, then merge indices cleanly.
                 sub_gltf: dict[str, Any] = {"bufferViews": list(gltf["bufferViews"])}
                 img_base = len(gltf.get("images", []))
                 tex_base = len(gltf.get("textures", []))
@@ -278,7 +215,6 @@ def write_scene_glb(
                         "source": t_obj["source"] + img_base,
                         "sampler": t_obj["sampler"] + samp_base,
                     })
-                # Remap material texture indices by tex_base.
                 pbr = mat["pbrMetallicRoughness"]
                 pbr["baseColorTexture"]["index"] += tex_base
                 pbr["metallicRoughnessTexture"]["index"] += tex_base
@@ -294,13 +230,47 @@ def write_scene_glb(
                 mat = {"pbrMetallicRoughness": {"metallicFactor": mesh.metallic, "roughnessFactor": mesh.roughness}}
             mat_idx = len(gltf["materials"])
             gltf["materials"].append(mat)
-            prim["material"] = mat_idx
 
-        mesh_idx = len(gltf["meshes"])
-        gltf["meshes"].append({"name": preset, "primitives": [prim]})
-        mesh_cache[preset] = (mesh_idx, mesh)
+        parts = extract_mesh_parts(mesh)
+        blob_ba = bytearray(blob)
+        part_specs: list[dict[str, Any]] = []
+        for part in parts:
+            pname = part["name"]
+            px, py, pz = part["pivot"]
+            tris = part["tris"]
+            m_idx: int | None = None
+            if tris:
+                if len(parts) == 1:
+                    prim = _pack_primitive(gltf, blob_ba, mesh.positions, mesh.normals, all_uvs, mesh.indices, all_colors, mat_idx)
+                else:
+                    remap: dict[int, int] = {}
+                    p_pos, p_nrm, p_uv, p_col, p_idx = [], [], [], [], []
+                    for t in tris:
+                        for old_i in mesh.indices[t * 3: t * 3 + 3]:
+                            ni = remap.get(old_i)
+                            if ni is None:
+                                ni = len(p_pos)
+                                remap[old_i] = ni
+                                vx, vy, vz = mesh.positions[old_i]
+                                p_pos.append((vx - px, vy - py, vz - pz))
+                                p_nrm.append(mesh.normals[old_i])
+                                p_uv.append(all_uvs[old_i])
+                                if all_colors:
+                                    p_col.append(all_colors[old_i])
+                            p_idx.append(ni)
+                    prim = _pack_primitive(gltf, blob_ba, p_pos, p_nrm, p_uv, p_idx, p_col, mat_idx)
+                m_idx = len(gltf["meshes"])
+                gltf["meshes"].append({"name": preset if pname == "root" else f"{preset}_{pname}", "primitives": [prim]})
+            part_specs.append({
+                "name": pname,
+                "parent": part["parent"],
+                "local_translation": part["local_translation"],
+                "mesh_idx": m_idx,
+            })
+        blob = bytes(blob_ba)
+        mesh_cache[preset] = (part_specs, mesh)
 
-    # Create hierarchical scene nodes (wrapping animated instances so world translation stays intact!).
+    # Create hierarchical scene nodes preserving articulated sub-parts & instancing!
     world_collision: list[dict[str, Any]] = []
     placed_records: list[dict[str, Any]] = []
     total_tris = 0
@@ -312,7 +282,7 @@ def write_scene_glb(
         pos = [float(v) for v in pl.get("position", [0.0, 0.0, 0.0])]
         yaw = float(pl.get("yaw_deg", 0.0))
         scale = float(pl.get("scale", 1.0))
-        mesh_idx, mesh = mesh_cache[preset]
+        part_specs, mesh = mesh_cache[preset]
         total_tris += len(mesh.indices) // 3
 
         node: dict[str, Any] = {"name": pid, "translation": pos}
@@ -321,20 +291,37 @@ def write_scene_glb(
         if abs(scale - 1.0) > 1e-4:
             node["scale"] = [scale, scale, scale]
 
-        if mesh.animations:
-            # Parent transform node holds world pos/yaw/scale; child mesh node animates cleanly in local space!
-            child_idx = len(gltf["nodes"]) + 1
-            node["children"] = [child_idx]
+        has_parts = len(part_specs) > 1
+        if mesh.animations or has_parts:
             parent_idx = len(gltf["nodes"])
             gltf["nodes"].append(node)
-            gltf["nodes"].append({"name": f"{pid}_anim", "mesh": mesh_idx})
             gltf["nodes"][0]["children"].append(parent_idx)
-            # Prefix clip names by placement ID to keep multi-instance tracks distinct.
-            prefixed = [{**c, "name": f"{pid}_{c['name']}"} for c in mesh.animations]
-            blob = append_gltf_animations(gltf, blob, prefixed, target_node=child_idx)
-            animated_nodes += 1
+
+            inst_node_map: dict[str, int] = {}
+            for ps in part_specs:
+                pname = ps["name"]
+                pnode: dict[str, Any] = {"name": f"{pid}_root" if pname == "root" else f"{pid}_{pname}"}
+                if ps["mesh_idx"] is not None:
+                    pnode["mesh"] = ps["mesh_idx"]
+                tx, ty, tz = ps["local_translation"]
+                if pname != "root" and (abs(tx) > 1e-6 or abs(ty) > 1e-6 or abs(tz) > 1e-6):
+                    pnode["translation"] = [tx, ty, tz]
+                idx = len(gltf["nodes"])
+                gltf["nodes"].append(pnode)
+                inst_node_map[pname] = idx
+                if pname == "root":
+                    gltf["nodes"][parent_idx].setdefault("children", []).append(idx)
+            for ps in part_specs:
+                if ps["parent"] is not None and ps["parent"] in inst_node_map:
+                    gltf["nodes"][inst_node_map[ps["parent"]]].setdefault("children", []).append(inst_node_map[ps["name"]])
+
+            if mesh.animations:
+                prefixed = [{**c, "name": f"{pid}_{c['name']}"} for c in mesh.animations]
+                blob = append_gltf_animations(gltf, blob, prefixed, target_node=inst_node_map["root"], node_map=inst_node_map)
+                animated_nodes += 1
         else:
-            node["mesh"] = mesh_idx
+            if part_specs[0]["mesh_idx"] is not None:
+                node["mesh"] = part_specs[0]["mesh_idx"]
             node_idx = len(gltf["nodes"])
             gltf["nodes"].append(node)
             gltf["nodes"][0]["children"].append(node_idx)

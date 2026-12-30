@@ -84,50 +84,49 @@ def _hero_tree(b, bio: _Biome):
     tx, ty, tz = lean * .18, 2.38 * bio.scale_h, .08
 
     if bio.kind == "desert":
-        # Sweeping desert date palm with 6 curved arched palm fronds + date clusters.
-        for i in range(6):
-            ang = tau * i / 6.0 + .22
-            ca, sa = cos(ang), sin(ang)
-            nx, nz = -sa, ca
-            # Continuous arched frond strip using shell (+Y outward normal: i along +len, j across -side -> +side).
-            rows = []
-            for s in range(5):
-                t = s / 4.0
-                r_out = .12 + 1.38 * t
-                y_arc = ty + .10 + .42 * sin(t * pi * .82) - .58 * (t ** 2.2)
-                w = .26 * sin(max(.12, t) * pi * .88) * (1.0 - .35 * t)
-                cx_p, cz_p = tx + ca * r_out, tz + sa * r_out
-                # Outward normal = d/di (+radial) x d/dj (-right -> +right) = +Y (bright upper frond face!).
-                rows.append([
-                    (cx_p - sa * w, y_arc - .03, cz_p + ca * w),
-                    (cx_p, y_arc + .03, cz_p),
-                    (cx_p + sa * w, y_arc - .03, cz_p - ca * w),
-                ])
-            shell(b, rows, (0, -.04, 0), lambda i, j: 2 if j == 0 else 3, 3)
-        for i in range(3):
-            a = tau * i / 3.0
-            b.gem((tx + cos(a) * .26, ty - .16, tz + sin(a) * .26), (.22, .30, .22), 4, 6)
+        # Sweeping desert date palm with 6 curved arched palm fronds + date clusters (pivoted at crown!).
+        with b.part("canopy", pivot=(tx, ty - .12, tz)):
+            for i in range(6):
+                ang = tau * i / 6.0 + .22
+                ca, sa = cos(ang), sin(ang)
+                rows = []
+                for s in range(5):
+                    t = s / 4.0
+                    r_out = .12 + 1.38 * t
+                    y_arc = ty + .10 + .42 * sin(t * pi * .82) - .58 * (t ** 2.2)
+                    w = .26 * sin(max(.12, t) * pi * .88) * (1.0 - .35 * t)
+                    cx_p, cz_p = tx + ca * r_out, tz + sa * r_out
+                    rows.append([
+                        (cx_p - sa * w, y_arc - .03, cz_p + ca * w),
+                        (cx_p, y_arc + .03, cz_p),
+                        (cx_p + sa * w, y_arc - .03, cz_p - ca * w),
+                    ])
+                shell(b, rows, (0, -.04, 0), lambda i, j: 2 if j == 0 else 3, 3)
+            for i in range(3):
+                a = tau * i / 3.0
+                b.gem((tx + cos(a) * .26, ty - .16, tz + sin(a) * .26), (.22, .30, .22), 4, 6)
         return
 
     if bio.kind in ("tech", "scifi"):
-        # Armored cyber/sci-fi data-tree with glowing trunk conduits & floating holographic canopy fins.
+        # Armored cyber/sci-fi data-tree with glowing trunk conduits & swaying holographic canopy fins.
         for s in (-1, 1):
             b.beam((s * .22, .24, .18), (tx + s * .14, ty - .12, tz + .12), .05, .05, 4)
         tiers = 3 if bio.kind == "tech" else 2
-        b.rod((tx, ty - .42, tz), (tx, ty + tiers * .40, tz), .08, 3, 6, .03)
-        for k in range(tiers):
-            yk = ty - .34 + k * .48
-            rad = 1.18 - k * .28
-            b.ring((tx, yk, tz), rad, .055, 3, "y", 8 if bio.kind == "scifi" else 6)
-            b.ring((tx, yk + .04, tz), rad * .76, .042, 4, "y", 6)
-            for i in range(4):
-                ang = tau * i / 4.0 + k * .45
-                b.beam((tx, yk - .18, tz), (tx + cos(ang) * rad * .95, yk, tz + sin(ang) * rad * .95), .07, .07, 2)
-        b.gem((tx, ty + tiers * .40, tz), (.42, .68, .42), 4, 6)
+        with b.part("canopy", pivot=(tx, ty - .32, tz)):
+            b.rod((tx, ty - .42, tz), (tx, ty + tiers * .40, tz), .08, 3, 6, .03)
+            for k in range(tiers):
+                yk = ty - .34 + k * .48
+                rad = 1.18 - k * .28
+                b.ring((tx, yk, tz), rad, .055, 3, "y", 10 if bio.kind == "scifi" else 8)
+                b.ring((tx, yk + .04, tz), rad * .76, .042, 4, "y", 8)
+                for i in range(4):
+                    ang = tau * i / 4.0 + k * .45
+                    b.beam((tx, yk - .18, tz), (tx + cos(ang) * rad * .95, yk, tz + sin(ang) * rad * .95), .07, .07, 2)
+            b.gem((tx, ty + tiers * .40, tz), (.42, .68, .42), 4, 6)
         return
 
     if bio.kind in ("dark", "horror"):
-        # Twisted gnarled deadwood / gothic thorn tree with skyward skeletal limbs & hanging rune/ember wisps.
+        # Twisted gnarled deadwood / gothic thorn tree: roots/trunk planted; hanging wisps & upper crown sway!
         limbs = 3 if b.retro else 5
         for i in range(limbs):
             ang = tau * i / limbs + .30
@@ -138,14 +137,16 @@ def _hero_tree(b, bio: _Biome):
             b.rod((tx, y0, tz), mid, .11, 1, 4 if b.retro else 6, .07)
             b.rod(mid, tip, .07, 2, 4 if b.retro else 5, .02)
             if i < (2 if b.retro else 3):
-                b.rod(mid, (mid[0], mid[1] - .36, mid[2]), .024, 3, 4)
-                b.gem((mid[0], mid[1] - .46, mid[2]), (.18, .28, .18), 4, 4)
+                with b.part("canopy", pivot=(tx, ty - .20, tz)):
+                    b.rod(mid, (mid[0], mid[1] - .36, mid[2]), .024, 3, 4)
+                    b.gem((mid[0], mid[1] - .46, mid[2]), (.18, .28, .18), 4, 4)
         if not b.retro:
-            _blob_crown(b, tx, ty + .48, tz, .74, .34, .70, 2, 6, stepped=False)
+            with b.part("canopy", pivot=(tx, ty - .20, tz)):
+                _blob_crown(b, tx, ty + .48, tz, .74, .34, .70, 2, 6, stepped=False)
         return
 
     # Forest / Eastern Sakura / Stylized / Cartoon / Voxel / Pixel / Faceted / Industrial:
-    # Asymmetric spreading branches carrying layered sculpted foliage cloud pods!
+    # Flared roots & trunk stay anchored; upper canopy pods gently sway in breeze!
     pods = [
         (tx, ty + .42, tz, .92, .56, .88, 2),
         (tx + .72, ty + .06, tz + .36, .66, .42, .64, 3 if bio.kind == "eastern" else 2),
@@ -154,13 +155,14 @@ def _hero_tree(b, bio: _Biome):
     ]
     if bio.clusters >= 5:
         pods.append((tx - .26, ty + .76, tz + .22, .54, .38, .54, 5 if bio.kind == "eastern" else 3))
-    for idx, (px, py, pz, rx, ry, rz, col) in enumerate(pods):
-        b.rod((tx, ty - .42 + (idx % 2) * .22, tz), (px, py - ry * .35, pz), .10, 1, sides, .055)
-        _blob_crown(b, px, py, pz, rx, ry, rz, col, sides, stepped=stepped)
-    if bio.glow or bio.kind in ("eastern", "stylized", "pixel"):
-        for k in range(3):
-            a = tau * k / 3.0 + .5
-            b.gem((tx + cos(a) * .54, ty + .14, tz + sin(a) * .54), (.18, .22, .18), 4, 4)
+    with b.part("canopy", pivot=(tx, ty - .32, tz)):
+        for idx, (px, py, pz, rx, ry, rz, col) in enumerate(pods):
+            b.rod((tx, ty - .42 + (idx % 2) * .22, tz), (px, py - ry * .35, pz), .10, 1, sides, .055)
+            _blob_crown(b, px, py, pz, rx, ry, rz, col, sides, stepped=stepped)
+        if bio.glow or bio.kind in ("eastern", "stylized", "pixel"):
+            for k in range(3):
+                a = tau * k / 3.0 + .5
+                b.gem((tx + cos(a) * .54, ty + .14, tz + sin(a) * .54), (.18, .22, .18), 4, 4)
 
 
 def _cliff_boulder(b, bio: _Biome):
@@ -249,47 +251,50 @@ def _shrub_cluster(b, bio: _Biome):
         return
 
     if bio.kind in ("tech", "scifi"):
-        # Illuminated hydro-pod base with glowing optic fiber flora fronds.
+        # Illuminated hydro-pod base with swaying optic fiber flora fronds.
         b.ring((0.0, .24, 0.0), .74, .065, 3, "y", 8)
-        for i in range(bio.clusters + 2):
-            ang = tau * i / (bio.clusters + 2)
-            ca, sa = cos(ang), sin(ang)
-            mid = (ca * .38, .66, sa * .38)
-            tip = (ca * .78, .92 + .18 * (i % 2), sa * .78)
-            b.rod((ca * .18, .22, sa * .18), mid, .065, 1, 5, .045)
-            b.rod(mid, tip, .045, 2, 5, .018)
-            b.gem(tip, (.16, .20, .16), 4, 6)
+        with b.part("canopy", pivot=(0.0, .24, 0.0)):
+            for i in range(bio.clusters + 2):
+                ang = tau * i / (bio.clusters + 2)
+                ca, sa = cos(ang), sin(ang)
+                mid = (ca * .38, .66, sa * .38)
+                tip = (ca * .78, .92 + .18 * (i % 2), sa * .78)
+                b.rod((ca * .18, .22, sa * .18), mid, .065, 1, 5, .045)
+                b.rod(mid, tip, .045, 2, 5, .018)
+                b.gem(tip, (.16, .20, .16), 4, 6)
         return
 
     if stepped:
         # Layered stepped pixel/voxel foliage cluster with colorful berry cubes.
-        for cx, cy, cz, rx, ry, rz, col in (
-            (0.0, .58, 0.0, .72, .44, .70, 2),
-            (.48, .44, .26, .46, .34, .44, 3 if bio.kind == "pixel" else 2),
-            (-.46, .46, -.22, .48, .34, .46, 1),
-        ):
-            _blob_crown(b, cx, cy, cz, rx, ry, rz, col, 4, stepped=True)
-        for k in range(4):
-            a = tau * k / 4.0 + .4
-            b.box((cos(a) * .54, .68 + .08 * (k % 2), sin(a) * .54), (.16, .16, .16), 4)
+        with b.part("canopy", pivot=(0.0, .24, 0.0)):
+            for cx, cy, cz, rx, ry, rz, col in (
+                (0.0, .58, 0.0, .72, .44, .70, 2),
+                (.48, .44, .26, .46, .34, .44, 3 if bio.kind == "pixel" else 2),
+                (-.46, .46, -.22, .48, .34, .46, 1),
+            ):
+                _blob_crown(b, cx, cy, cz, rx, ry, rz, col, 4, stepped=True)
+            for k in range(4):
+                a = tau * k / 4.0 + .4
+                b.box((cos(a) * .54, .68 + .08 * (k % 2), sin(a) * .54), (.16, .16, .16), 4)
         return
 
-    # Organic radiating arched fern/briar frond cluster + blossoms/berries.
-    fronds = 5 if b.retro else (bio.clusters + 3)
-    for i in range(fronds):
-        ang = tau * i / fronds + .18
-        ca, sa = cos(ang), sin(ang)
-        reach = (.78 if i % 2 else 1.04) * bio.scale_h
-        h_mid = .56 + .22 * (i % 2)
-        h_tip = .38 + .26 * ((i + 1) % 2)
-        b.rod((ca * .14, .18, sa * .14), (ca * reach * .54, h_mid, sa * reach * .54),
-              .12, 1 if bio.kind in ("dark", "horror") else 2, 4 if b.retro else 5, .09)
-        b.rod((ca * reach * .50, h_mid, sa * reach * .50), (ca * reach, h_tip, sa * reach),
-              .11, 2 if i % 2 else 3, 4 if b.retro else 5, .016)
-    _blob_crown(b, 0.0, .56, 0.0, .52, .34, .50, 2, sides, stepped=False)
-    for k in range(2 if b.retro else 3):
-        a = tau * k / (2 if b.retro else 3) + .3
-        b.gem((cos(a) * .38, .72, sin(a) * .38), (.18, .22, .18), 4, 4)
+    # Organic radiating arched fern/briar frond cluster + blossoms/berries (soil base stays anchored!).
+    with b.part("canopy", pivot=(0.0, .24, 0.0)):
+        fronds = 5 if b.retro else (bio.clusters + 3)
+        for i in range(fronds):
+            ang = tau * i / fronds + .18
+            ca, sa = cos(ang), sin(ang)
+            reach = (.78 if i % 2 else 1.04) * bio.scale_h
+            h_mid = .56 + .22 * (i % 2)
+            h_tip = .38 + .26 * ((i + 1) % 2)
+            b.rod((ca * .14, .18, sa * .14), (ca * reach * .54, h_mid, sa * reach * .54),
+                  .12, 1 if bio.kind in ("dark", "horror") else 2, 4 if b.retro else 5, .09)
+            b.rod((ca * reach * .50, h_mid, sa * reach * .50), (ca * reach, h_tip, sa * reach),
+                  .11, 2 if i % 2 else 3, 4 if b.retro else 5, .016)
+        _blob_crown(b, 0.0, .56, 0.0, .52, .34, .50, 2, sides, stepped=False)
+        for k in range(2 if b.retro else 3):
+            a = tau * k / (2 if b.retro else 3) + .3
+            b.gem((cos(a) * .38, .72, sin(a) * .38), (.18, .22, .18), 4, 4)
 
 
 def _mushroom_cap(b, x, y, z, r, h, sides, stepped=False):

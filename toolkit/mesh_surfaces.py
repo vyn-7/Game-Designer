@@ -13,13 +13,13 @@ from .pbr_generator import PBR_PRESETS, _generate_buffers, _generate_pixel_grid_
 _MATERIALS = {
     "realistic_industrial": ("weathered_painted_metal", "brushed_steel", "brushed_steel"),
     "anime_action": ("stylized_wood_planks", "glazed_pagoda_tile", "aged_brass"),
-    "dark_fantasy": ("stone_masonry", "wet_slate_flagstone", "aged_brass"),
-    "cyberpunk_neon": ("brushed_steel", "scifi_hex_panel", "brushed_steel"),
+    "dark_fantasy": ("stone_masonry", "wet_slate_flagstone", "forged_damascus_steel"),
+    "cyberpunk_neon": ("brushed_steel", "weathered_painted_metal", "brushed_steel"),
     "stylized_adventure": ("stylized_wood_planks", "painted_plaster", "aged_brass"),
     "lowpoly_vibrant": ("lowpoly_faceted_stone", "painted_plaster", "brushed_steel"),
     "retro_psx_horror": ("aged_timber", "rusted_corrugated_iron", "weathered_painted_metal"),
     "voxel_craft": ("pixel_wood_planks", "pixel_stone_brick", "pixel_wood_planks"),
-    "mecha_scifi": ("brushed_steel", "scifi_hex_panel", "brushed_steel"),
+    "mecha_scifi": ("brushed_steel", "weathered_painted_metal", "brushed_steel"),
     "cel_cartoon": ("painted_plaster", "anime_cel_stone", "brushed_steel"),
     "pixel_3d_hd2d": ("pixel_wood_planks", "pixel_stone_brick", "pixel_wood_planks"),
     "medieval_fantasy": ("aged_timber", "stone_masonry", "aged_brass"),
@@ -193,7 +193,7 @@ def _atlas(presets, mode, finish, emissive_rgb):
     encoded = []
     for image in layers:
         buf = BytesIO()
-        image.save(buf, format="PNG", compress_level=2)
+        image.save(buf, format="PNG", compress_level=6)
         encoded.append(buf.getvalue())
     return encoded
 
@@ -222,8 +222,8 @@ def bind(gltf, mesh, design, blob):
             "metallicRoughnessTexture": {"index": 2},
             "metallicFactor": mesh.metallic, "roughnessFactor": mesh.roughness,
         },
-        "occlusionTexture": {"index": 2, "strength": .68},
-        "normalTexture": {"index": 1, "scale": {"graphic": .075, "pixel": .12, "physical": .22}[mode]},
+        "occlusionTexture": {"index": 2, "strength": .74},
+        "normalTexture": {"index": 1, "scale": {"graphic": .30, "pixel": .22, "physical": .42}[mode]},
         "emissiveTexture": {"index": 3},
         "emissiveFactor": [1.0, 1.0, 1.0] if strength > 1.0 else [strength, strength, strength],
     }

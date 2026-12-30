@@ -47,6 +47,7 @@ class MeshData:
     sockets: dict[str, Vec3] = field(default_factory=dict)
     collision: list[dict[str, Any]] = field(default_factory=list)
     animations: list[dict[str, Any]] = field(default_factory=list)
+    parts: list[dict[str, Any]] = field(default_factory=list)
     metallic: float = 0.0
     roughness: float = 0.72
 
@@ -265,6 +266,18 @@ def build_mesh(preset: str, scale: float = 1.0) -> MeshData:
                 if m.collision:
                     from .mesh_collision import scale_collision
                     m.collision = scale_collision(m.collision, scale)
+                if m.parts:
+                    m.parts = [
+                        {
+                            **p,
+                            "pivot": (
+                                round(p["pivot"][0] * scale, 5),
+                                round(p["pivot"][1] * scale, 5),
+                                round(p["pivot"][2] * scale, 5),
+                            ),
+                        }
+                        for p in m.parts
+                    ]
                 if m.animations:
                     from .mesh_animation import scale_animations
                     m.animations = scale_animations(m.animations, scale)
@@ -845,147 +858,274 @@ def write_obj(mesh: MeshData, path: Path) -> None:
     path.write_text("\n".join(lines) + "\n")
 
 
-def write_glb(mesh: MeshData, path: Path) -> None:
-    """Export standard glTF 2.0 binary (.glb) directly importable into Roblox Studio & Unity."""
-    pos_bytes = bytearray()
-    nrm_bytes = bytearray()
-    uv_bytes = bytearray()
-    min_p = [float("inf"), float("inf"), float("inf")]
-    max_p = [float("-inf"), float("-inf"), float("-inf")]
+def _linear_colors(mesh: MeshData) -> list[tuple[float, float, float]]:
+    if not mesh.colors:
+        return []
+    if len(mesh.colors) != len(mesh.positions):
+        raise ValueError("Expected one color per mesh vertex")
 
-    for x, y, z in mesh.positions:
-        pos_bytes.extend(struct.pack("<3f", x, y, z))
-        min_p[0], min_p[1], min_p[2] = min(min_p[0], x), min(min_p[1], y), min(min_p[2], z)
-        max_p[0], max_p[1], max_p[2] = max(max_p[0], x), max(max_p[1], y), max(max_p[2], z)
-    for nx, ny, nz in mesh.normals:
-        nrm_bytes.extend(struct.pack("<3f", nx, ny, nz))
-    design = mesh_catalog.DESIGNS.get(mesh.name) if mesh.colors else None
-    if design:
-        from .mesh_surfaces import atlas_coords, bind
-    for u, v in (atlas_coords(mesh, design) if design else mesh.uvs):
-        uv_bytes.extend(struct.pack("<2f", u, v))
+    def linear(c: int) -> float:
+        s = c / 255.0
+        return s / 12.92 if s <= 0.04045 else ((s + 0.055) / 1.055) ** 2.4
 
-    use_u32 = len(mesh.positions) > 65535
-    idx_fmt = "<I" if use_u32 else "<H"
-    idx_comp_type = 5125 if use_u32 else 5123
-    idx_bytes = bytearray()
-    for idx in mesh.indices:
-        idx_bytes.extend(struct.pack(idx_fmt, idx))
+    palette = {rgb: tuple(map(linear, rgb)) for rgb in set(mesh.colors)}
+    if mesh.shade and len(mesh.shade) == len(mesh.positions):
+        return [
+            (min(1.0, r * sh), min(1.0, g * sh), min(1.0, b * sh))
+            for (r, g, b), sh in ((palette[rgb], s) for rgb, s in zip(mesh.colors, mesh.shade))
+        ]
+    return [palette[rgb] for rgb in mesh.colors]
 
+
+def _pack_primitive(
+    gltf: dict[str, Any],
+    blob: bytearray,
+    positions: list[Vec3],
+    normals: list[Vec3],
+    uvs: list[Vec2],
+    indices: list[int],
+    colors_lin: list[tuple[float, float, float]],
+    material_idx: int | None,
+) -> dict[str, Any]:
     def pad4(buf: bytearray) -> bytes:
         rem = len(buf) % 4
         if rem:
             buf.extend(b"\x00" * (4 - rem))
         return bytes(buf)
 
-    b_pos = pad4(pos_bytes)
-    b_nrm = pad4(nrm_bytes)
-    b_uv = pad4(uv_bytes)
-    b_idx = pad4(idx_bytes)
+    def add_view(raw: bytes, target: int) -> int:
+        vi = len(gltf["bufferViews"])
+        gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(raw), "target": target})
+        blob.extend(raw)
+        return vi
 
-    off_pos = 0
-    off_nrm = off_pos + len(b_pos)
-    off_uv = off_nrm + len(b_nrm)
-    off_idx = off_uv + len(b_uv)
-    bin_blob = b_pos + b_nrm + b_uv + b_idx
+    def add_acc(bv: int, ct: int, count: int, atype: str, mn=None, mx=None) -> int:
+        ai = len(gltf["accessors"])
+        acc: dict[str, Any] = {"bufferView": bv, "componentType": ct, "count": count, "type": atype}
+        if mn is not None and mx is not None:
+            acc["min"], acc["max"] = mn, mx
+        gltf["accessors"].append(acc)
+        return ai
 
-    vcount = len(mesh.positions)
-    icount = len(mesh.indices)
-    gltf = {
+    pos_b, nrm_b, uv_b, idx_b = bytearray(), bytearray(), bytearray(), bytearray()
+    min_p = [float("inf"), float("inf"), float("inf")]
+    max_p = [float("-inf"), float("-inf"), float("-inf")]
+    for x, y, z in positions:
+        pos_b.extend(struct.pack("<3f", x, y, z))
+        if x < min_p[0]: min_p[0] = x
+        if y < min_p[1]: min_p[1] = y
+        if z < min_p[2]: min_p[2] = z
+        if x > max_p[0]: max_p[0] = x
+        if y > max_p[1]: max_p[1] = y
+        if z > max_p[2]: max_p[2] = z
+    for nx, ny, nz in normals:
+        nrm_b.extend(struct.pack("<3f", nx, ny, nz))
+    for u, v in uvs:
+        uv_b.extend(struct.pack("<2f", u, v))
+    use_u32 = len(positions) > 65535
+    idx_fmt, idx_ct = ("<I", 5125) if use_u32 else ("<H", 5123)
+    for idx in indices:
+        idx_b.extend(struct.pack(idx_fmt, idx))
+
+    vcount = len(positions)
+    icount = len(indices)
+    acc_pos = add_acc(add_view(pad4(pos_b), 34962), 5126, vcount, "VEC3", min_p, max_p)
+    acc_nrm = add_acc(add_view(pad4(nrm_b), 34962), 5126, vcount, "VEC3")
+    acc_uv = add_acc(add_view(pad4(uv_b), 34962), 5126, vcount, "VEC2")
+    acc_idx = add_acc(add_view(pad4(idx_b), 34963), idx_ct, icount, "SCALAR")
+
+    prim: dict[str, Any] = {
+        "attributes": {"POSITION": acc_pos, "NORMAL": acc_nrm, "TEXCOORD_0": acc_uv},
+        "indices": acc_idx,
+        "mode": 4,
+    }
+    if colors_lin:
+        col_b = bytearray()
+        for r, g, b in colors_lin:
+            col_b.extend(struct.pack("<3f", r, g, b))
+        acc_col = add_acc(add_view(pad4(col_b), 34962), 5126, vcount, "VEC3")
+        prim["attributes"]["COLOR_0"] = acc_col
+    if material_idx is not None:
+        prim["material"] = material_idx
+    return prim
+
+
+def extract_mesh_parts(mesh: MeshData) -> list[dict[str, Any]]:
+    """Split a MeshData into root + articulated child parts with local-space vertices."""
+    active_parts = [p for p in mesh.parts if p.get("tris")]
+    if not active_parts:
+        return [{
+            "name": "root",
+            "parent": None,
+            "pivot": (0.0, 0.0, 0.0),
+            "local_translation": (0.0, 0.0, 0.0),
+            "tris": list(range(len(mesh.indices) // 3)),
+        }]
+
+    total_tris = len(mesh.indices) // 3
+    assigned: set[int] = set()
+    clean_parts: list[dict[str, Any]] = []
+    for p in active_parts:
+        tris = [t for t in p["tris"] if 0 <= t < total_tris and t not in assigned]
+        if tris:
+            assigned.update(tris)
+            clean_parts.append({
+                "name": p["name"],
+                "parent": p.get("parent") or "root",
+                "pivot": tuple(float(v) for v in p["pivot"]),
+                "tris": tris,
+            })
+
+    root_tris = [t for t in range(total_tris) if t not in assigned]
+    pivots = {"root": (0.0, 0.0, 0.0)}
+    for p in clean_parts:
+        pivots[p["name"]] = p["pivot"]
+
+    result = [{
+        "name": "root",
+        "parent": None,
+        "pivot": (0.0, 0.0, 0.0),
+        "local_translation": (0.0, 0.0, 0.0),
+        "tris": root_tris,
+    }]
+    for p in clean_parts:
+        parent = p["parent"] if p["parent"] in pivots else "root"
+        pp = pivots[parent]
+        px, py, pz = p["pivot"]
+        result.append({
+            **p,
+            "parent": parent,
+            "local_translation": (round(px - pp[0], 6), round(py - pp[1], 6), round(pz - pp[2], 6)),
+        })
+    return result
+
+
+def write_glb(mesh: MeshData, path: Path) -> None:
+    """Export standard glTF 2.0 binary (.glb) with multi-part articulated nodes & animations."""
+    design = mesh_catalog.DESIGNS.get(mesh.name) if mesh.colors else None
+    if design:
+        from .mesh_surfaces import atlas_coords, bind
+        all_uvs = list(atlas_coords(mesh, design))
+    else:
+        all_uvs = list(mesh.uvs)
+    all_colors = _linear_colors(mesh)
+
+    gltf: dict[str, Any] = {
         "asset": {"version": "2.0", "generator": "game-forge toolkit"},
         "scene": 0,
         "scenes": [{"nodes": [0]}],
-        "nodes": [{"mesh": 0, "name": mesh.name}],
-        "meshes": [
-            {
-                "name": mesh.name,
-                "primitives": [
-                    {
-                        "attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2},
-                        "indices": 3,
-                        "mode": 4,
-                    }
-                ],
-            }
-        ],
-        "buffers": [{"byteLength": len(bin_blob)}],
-        "bufferViews": [
-            {"buffer": 0, "byteOffset": off_pos, "byteLength": len(b_pos), "target": 34962},
-            {"buffer": 0, "byteOffset": off_nrm, "byteLength": len(b_nrm), "target": 34962},
-            {"buffer": 0, "byteOffset": off_uv, "byteLength": len(b_uv), "target": 34962},
-            {"buffer": 0, "byteOffset": off_idx, "byteLength": len(b_idx), "target": 34963},
-        ],
-        "accessors": [
-            {
-                "bufferView": 0,
-                "componentType": 5126,
-                "count": vcount,
-                "type": "VEC3",
-                "min": min_p,
-                "max": max_p,
-            },
-            {"bufferView": 1, "componentType": 5126, "count": vcount, "type": "VEC3"},
-            {"bufferView": 2, "componentType": 5126, "count": vcount, "type": "VEC2"},
-            {"bufferView": 3, "componentType": idx_comp_type, "count": icount, "type": "SCALAR"},
-        ],
+        "nodes": [],
+        "meshes": [],
+        "buffers": [{"byteLength": 0}],
+        "bufferViews": [],
+        "accessors": [],
     }
+    blob = bytearray()
+    parts = extract_mesh_parts(mesh)
 
-    if mesh.colors:
-        if len(mesh.colors) != vcount:
-            raise ValueError("Expected one color per mesh vertex")
-        # glTF multiplies linear COLOR_0 by the base color. Keep the entire
-        # asset in one primitive even when many surfaces share a palette.
-        def linear(c):
-            s = c / 255
-            return s / 12.92 if s <= 0.04045 else ((s + 0.055) / 1.055) ** 2.4
+    # Single-mesh fast path keeps identical accessor indices (0..4) for static meshes!
+    material_idx: int | None = None
+    if len(parts) == 1:
+        prim = _pack_primitive(gltf, blob, mesh.positions, mesh.normals, all_uvs, mesh.indices, [], None)
+        gltf["meshes"].append({"name": mesh.name, "primitives": [prim]})
+        gltf["nodes"].append({"mesh": 0, "name": mesh.name})
+        if all_colors:
+            if design:
+                bin_after, material = bind(gltf, mesh, design, bytes(blob))
+                blob = bytearray(bin_after)
+            else:
+                material = {"pbrMetallicRoughness": {"metallicFactor": mesh.metallic, "roughnessFactor": mesh.roughness}}
+            col_b = bytearray()
+            for r, g, b in all_colors:
+                col_b.extend(struct.pack("<3f", r, g, b))
+            c_view = len(gltf["bufferViews"])
+            gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(col_b), "target": 34962})
+            gltf["accessors"].append({"bufferView": c_view, "componentType": 5126, "count": len(all_colors), "type": "VEC3"})
+            prim["attributes"]["COLOR_0"] = len(gltf["accessors"]) - 1
+            prim["material"] = 0
+            gltf["materials"] = [material]
+            blob.extend(col_b)
+        node_map = {"root": 0}
+    else:
+        # Multi-part articulated hierarchy: bind shared 4-texture material once, then emit root + child parts!
+        if all_colors:
+            if design:
+                bin_after, material = bind(gltf, mesh, design, bytes(blob))
+                blob = bytearray(bin_after)
+            else:
+                material = {"pbrMetallicRoughness": {"metallicFactor": mesh.metallic, "roughnessFactor": mesh.roughness}}
+            gltf["materials"] = [material]
+            material_idx = 0
 
-        palette = {rgb: tuple(map(linear, rgb)) for rgb in set(mesh.colors)}
-        if mesh.shade and len(mesh.shade) == vcount:
-            colors = b"".join(
-                struct.pack(
-                    "<3f",
-                    min(1.0, r * s),
-                    min(1.0, g * s),
-                    min(1.0, b * s),
-                )
-                for (r, g, b), s in ((palette[rgb], sh) for rgb, sh in zip(mesh.colors, mesh.shade))
-            )
-        else:
-            packed = {rgb: struct.pack("<3f", *vals) for rgb, vals in palette.items()}
-            colors = b"".join(packed[rgb] for rgb in mesh.colors)
-        if design:
-            bin_blob, material = bind(gltf, mesh, design, bin_blob)
-        else:
-            material = {"pbrMetallicRoughness": {"metallicFactor": mesh.metallic, "roughnessFactor": mesh.roughness}}
-        color_view = len(gltf["bufferViews"])
-        gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(bin_blob), "byteLength": len(colors), "target": 34962})
-        gltf["accessors"].append({"bufferView": color_view, "componentType": 5126, "count": vcount, "type": "VEC3"})
-        primitive = gltf["meshes"][0]["primitives"][0]
-        primitive["attributes"]["COLOR_0"] = 4
-        primitive["material"] = 0
-        gltf["materials"] = [material]
-        bin_blob += colors
-        gltf["buffers"][0]["byteLength"] = len(bin_blob)
+        node_map = {}
+        for part in parts:
+            pname = part["name"]
+            px, py, pz = part["pivot"]
+            tris = part["tris"]
+            node_obj: dict[str, Any] = {"name": mesh.name if pname == "root" else f"Part_{pname}"}
+            tx, ty, tz = part["local_translation"]
+            if pname != "root" and (abs(tx) > 1e-6 or abs(ty) > 1e-6 or abs(tz) > 1e-6):
+                node_obj["translation"] = [tx, ty, tz]
 
-    if mesh.sockets or mesh.collision:
+            if tris:
+                remap: dict[int, int] = {}
+                p_pos: list[Vec3] = []
+                p_nrm: list[Vec3] = []
+                p_uv: list[Vec2] = []
+                p_col: list[tuple[float, float, float]] = []
+                p_idx: list[int] = []
+                for t in tris:
+                    for old_i in mesh.indices[t * 3: t * 3 + 3]:
+                        ni = remap.get(old_i)
+                        if ni is None:
+                            ni = len(p_pos)
+                            remap[old_i] = ni
+                            vx, vy, vz = mesh.positions[old_i]
+                            p_pos.append((vx - px, vy - py, vz - pz))
+                            p_nrm.append(mesh.normals[old_i])
+                            p_uv.append(all_uvs[old_i])
+                            if all_colors:
+                                p_col.append(all_colors[old_i])
+                        p_idx.append(ni)
+                prim = _pack_primitive(gltf, blob, p_pos, p_nrm, p_uv, p_idx, p_col, material_idx)
+                m_idx = len(gltf["meshes"])
+                gltf["meshes"].append({"name": node_obj["name"], "primitives": [prim]})
+                node_obj["mesh"] = m_idx
+
+            n_idx = len(gltf["nodes"])
+            gltf["nodes"].append(node_obj)
+            node_map[pname] = n_idx
+
+        # Wire parent -> children links across articulated parts.
+        for part in parts:
+            pname = part["name"]
+            parent = part["parent"]
+            if parent is not None and parent in node_map:
+                gltf["nodes"][node_map[parent]].setdefault("children", []).append(node_map[pname])
+
+    bin_blob = bytes(blob)
+    gltf["buffers"][0]["byteLength"] = len(bin_blob)
+
+    if mesh.sockets or mesh.collision or len(parts) > 1:
         root = gltf["nodes"][0]
         extras = root.setdefault("extras", {})
+        if len(parts) > 1:
+            extras["parts"] = [p["name"] for p in parts if p["name"] != "root"]
         if mesh.sockets:
-            children = []
+            children = root.setdefault("children", [])
             socket_meta = {}
             for sname, (sx, sy, sz) in mesh.sockets.items():
                 idx = len(gltf["nodes"])
                 gltf["nodes"].append({"name": sname, "translation": [sx, sy, sz]})
                 children.append(idx)
                 socket_meta[sname] = [sx, sy, sz]
-            root["children"] = children
             extras["sockets"] = socket_meta
         if mesh.collision:
             extras["collision"] = mesh.collision
 
     if mesh.animations:
         from .mesh_animation import append_gltf_animations
-        bin_blob = append_gltf_animations(gltf, bin_blob, mesh.animations, target_node=0)
+        bin_blob = append_gltf_animations(gltf, bin_blob, mesh.animations, target_node=0, node_map=node_map)
 
     json_bytes = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
     while len(json_bytes) % 4:
@@ -1033,4 +1173,7 @@ def generate_mesh_asset(
             {"name": c["name"], "duration": c["duration"], "tracks": [t["path"] for t in c["tracks"]]}
             for c in mesh.animations
         ]
+    active_parts = [p["name"] for p in mesh.parts if p.get("tris")]
+    if active_parts:
+        result["parts"] = active_parts
     return result

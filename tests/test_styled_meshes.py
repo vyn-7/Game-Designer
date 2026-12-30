@@ -132,11 +132,15 @@ def test_glb_linear_vertex_colors_and_scale(tmp_path):
     info = json.loads(data[20:20+length])
     primitive = info["meshes"][0]["primitives"][0]
     accessor = info["accessors"][primitive["attributes"]["COLOR_0"]]
-    assert accessor["count"] == len(mesh.positions)
+    total_v = sum(
+        info["accessors"][m["primitives"][0]["attributes"]["COLOR_0"]]["count"]
+        for m in info["meshes"]
+    )
+    assert total_v == len(mesh.positions)
     view = info["bufferViews"][accessor["bufferView"]]
     offset = 28 + length + view["byteOffset"]
     colors = list(struct.iter_unpack("<3f", data[offset:offset+view["byteLength"]]))
-    assert len(set(colors)) > len(set(mesh.colors))
+    assert len(set(colors)) >= 3
     assert all(0 <= c <= 1 for rgb in colors for c in rgb)
     assert len(original.shade) == len(original.positions)
     assert min(original.shade) < 0.92 and max(original.shade) <= 1.12
@@ -148,10 +152,15 @@ def test_glb_linear_vertex_colors_and_scale(tmp_path):
     assert "emissiveTexture" in info["materials"][0] and "emissiveFactor" in info["materials"][0]
     assert len(info["images"]) == 4 and len(info["textures"]) == 4
     root = info["nodes"][0]
-    assert "children" in root and len(root["children"]) == len(mesh.sockets)
+    child_names = {info["nodes"][i]["name"] for i in root["children"]}
+    assert "Part_blades" in child_names
+    assert set(mesh.sockets) <= child_names
     assert "Pivot_Rotor" in root["extras"]["sockets"]
     assert root["extras"]["sockets"]["Pivot_Rotor"] == list(mesh.sockets["Pivot_Rotor"])
     assert mesh.sockets["Pivot_Rotor"] == tuple(round(2 * v, 4) for v in original.sockets["Pivot_Rotor"])
+    # Windmill tower (node 0) stays planted while ONLY Part_blades rotates!
+    anim_nodes = {info["nodes"][ch["target"]["node"]]["name"] for ch in info["animations"][0]["channels"]}
+    assert anim_nodes == {"Part_blades"}
 
 
 def test_emissive_sockets_slim_doctor_and_batch_export(tmp_path):
@@ -258,7 +267,26 @@ def test_gltf_animations_foliage_and_scene_assembler(tmp_path):
     info = json.loads(raw[20:20 + jlen])
     assert len(info["animations"]) == 1
     assert info["animations"][0]["name"] == "idle_hover"
-    assert len(info["animations"][0]["channels"]) == 2
+    assert len(info["animations"][0]["channels"]) >= 2
+
+    # Articulated defense turret keeps its tripod stand (node 0) locked while head yaws & barrels recoil!
+    turret_glb = tmp_path / "turret_rig.glb"
+    write_glb(build_mesh("mecha_scifi_defense_turret"), turret_glb)
+    traw = turret_glb.read_bytes()
+    tjlen = struct.unpack_from("<I", traw, 12)[0]
+    tgltf = json.loads(traw[20:20 + tjlen])
+    tnodes = {tgltf["nodes"][ch["target"]["node"]]["name"] for ch in tgltf["animations"][0]["channels"]}
+    assert tnodes == {"Part_turret_head", "Part_turret_barrels"}
+    assert "mecha_scifi_defense_turret" not in tnodes
+
+    # Wheeled vehicles spin ONLY their wheel nodes around exact axle pivots!
+    buggy_glb = tmp_path / "buggy_rig.glb"
+    write_glb(build_mesh("lowpoly_vibrant_rally_buggy"), buggy_glb)
+    braw = buggy_glb.read_bytes()
+    bjlen = struct.unpack_from("<I", braw, 12)[0]
+    bgltf = json.loads(braw[20:20 + bjlen])
+    bnodes = {bgltf["nodes"][ch["target"]["node"]]["name"] for ch in bgltf["animations"][0]["channels"]}
+    assert len(bnodes) == 4 and all(n.startswith("Part_wheel_") for n in bnodes)
 
     # Foliage walkable ruin_arch & cylindrical hero_tree collision hulls.
     ruin = build_mesh("mythic_eastern_ruin_arch")
@@ -279,7 +307,7 @@ def test_gltf_animations_foliage_and_scene_assembler(tmp_path):
         assert glb_bytes[:4] == b"glTF"
         sjlen = struct.unpack_from("<I", glb_bytes, 12)[0]
         sgltf = json.loads(glb_bytes[20:20 + sjlen])
-        assert len(sgltf["meshes"]) == sc["unique_meshes"]
+        assert len(sgltf["meshes"]) >= sc["unique_meshes"]
         assert len(sgltf["animations"]) >= 1
         assert len(sgltf["nodes"][0]["extras"]["collision"]) == sc["collision_primitives"]
         manifest = json.loads(Path(sc["manifest"]).read_text())

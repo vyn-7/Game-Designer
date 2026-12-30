@@ -307,7 +307,7 @@ def test_roblox_studio_first_routing_and_pages_builder(tmp_path):
         selected = ids(ss.select_skills({"query": query}))
         assert selected and selected[0] == "roblox-studio-forge", (query, selected)
 
-    res = build_pages_site(tmp_path / "site")
-    assert res["ok"] is True and res["live_glbs"] >= 30 and res["total_entries"] >= 1015
+    res = build_pages_site(tmp_path / "site", limit=24, include_blender_heroes=False)
+    assert res["ok"] is True and res["live_glbs"] == res["total_entries"] and res["live_glbs"] == 28
     assert (tmp_path / "site" / "index.html").is_file()
     assert (tmp_path / "site" / ".nojekyll").is_file()

@@ -51,7 +51,14 @@ def _body(b, stations, section, finishes):
 
 
 def _balloon(b):
-    b.lathe((0,0,0),[(.58,0),(.75,.6),(.8,.63),(.8,.73),(.67,.73),(.59,.24)],1,12)
+    with b.part("gondola", pivot=(0.0, 1.48, 0.0)):
+        b.lathe((0,0,0),[(.58,0),(.75,.6),(.8,.63),(.8,.73),(.67,.73),(.59,.24)],1,12)
+        b.ring((0,.66,0),.78,.045,3,segments=18)
+        b.gem((0,1.19,0),(.48,.68,.48),4)
+        for i in range(12):
+            a = tau*i/12
+            if i%2:
+                b.rod((.72*cos(a),.65,.72*sin(a)),(.76*cos(a),.30,.76*sin(a)),.082,2,6,.13)
     profile = [(.34,1.5),(.43,1.63),(.76,1.91),(1.09,2.28),(1.26,2.70),
                (1.28,3.08),(1.18,3.47),(.94,3.85),(.56,4.10),(.19,4.20)]
     # Overinflated gores narrow under the suspension tapes. All panels
@@ -79,10 +86,6 @@ def _balloon(b):
         strap = [(r*cos(a),y,r*sin(a)) for r,y in [(.69,.64),*profile]]
         for p,q in zip(strap,strap[1:]):
             b.beam(p,q,.038,.048,3)
-        if i%2:
-            b.rod((.72*cos(a),.65,.72*sin(a)),(.76*cos(a),.30,.76*sin(a)),.082,2,6,.13)
-    b.ring((0,.66,0),.78,.045,3,segments=18)
-    b.gem((0,1.19,0),(.48,.68,.48),4)
 
 
 def _sail(b, x, height, width, color, lateen=False):
@@ -126,28 +129,34 @@ def _mudguard(b,x,z):
 
 def _axle(b, x, radius, track, spokes=False):
     b.rod((x,radius,-track),(x,radius,track),.086,0)
+    ax_tag = f"{int(round((x + 5.0) * 100))}"
     for side in (-1,1):
         z = side*track
-        b.ring((x,radius,z),radius*.86,radius*.14,0,'z',16)
-        if spokes:
-            for i in range(8):
-                a = i*tau/8
-                b.rod((x,radius,z),(x+radius*.84*cos(a),radius+radius*.84*sin(a),z),.026,3,4)
-        else:
-            b.rod((x,radius,z-.06),(x,radius,z+.06),radius*.77,2,12)
-        b.rod((x,radius,z-.12),(x,radius,z+.12),radius*.31,3,8)
-        b.rod((x,radius,z),(x,radius,z+.146*side),radius*.18,4,8)
+        wname = f"wheel_{ax_tag}_{'r' if side > 0 else 'l'}"
+        with b.part(wname, pivot=(x, radius, z)):
+            b.ring((x,radius,z),radius*.86,radius*.14,0,'z',16)
+            if spokes:
+                for i in range(8):
+                    a = i*tau/8
+                    b.rod((x,radius,z),(x+radius*.84*cos(a),radius+radius*.84*sin(a),z),.026,3,4)
+            else:
+                b.rod((x,radius,z-.06),(x,radius,z+.06),radius*.77,2,12)
+            b.rod((x,radius,z-.12),(x,radius,z+.12),radius*.31,3,8)
+            b.rod((x,radius,z),(x,radius,z+.146*side),radius*.18,4,8)
 
 
 def _light_axle(b, x, radius, track, segs=10, rim_segs=8, with_hub=True):
-    """Compact grounded wheel axle for low-poly / PSX / multi-axle vehicles."""
+    """Compact grounded wheel axle with independently spinning wheels."""
     b.rod((x, radius, -track), (x, radius, track), .074, 0, 6)
+    ax_tag = f"{int(round((x + 5.0) * 100))}"
     for side in (-1, 1):
         z = side * track
-        b.rod((x, radius, z - .15), (x, radius, z + .15), radius, 0, segs)
-        if with_hub:
-            b.rod((x, radius, z - .17), (x, radius, z + .17), radius * .54, 3, rim_segs)
-            b.rod((x, radius, z), (x, radius, z + .20 * side), radius * .24, 4, 6)
+        wname = f"wheel_{ax_tag}_{'r' if side > 0 else 'l'}"
+        with b.part(wname, pivot=(x, radius, z)):
+            b.rod((x, radius, z - .15), (x, radius, z + .15), radius, 0, segs)
+            if with_hub:
+                b.rod((x, radius, z - .17), (x, radius, z + .17), radius * .54, 3, rim_segs)
+                b.rod((x, radius, z), (x, radius, z + .20 * side), radius * .24, 4, 6)
 
 
 def _sky_skiff(b):
@@ -201,12 +210,13 @@ def _sky_skiff(b):
         b.beam((.52, .70, s * .54), (-.08, 1.04, s * 1.86), .05, .07, 4)
         b.fin([(-1.26, .96), (-.16, 1.02), (-.88, 1.44)], s * 1.86, .06, 2)
 
-        # Twin under-wing podded pulse-jet turbines + glowing intake/exhaust rings.
+        # Twin under-wing podded pulse-jet turbines + spinning intake/exhaust rings.
         tz = s * .66
         b.rod((-1.62, .56, tz), (.12, .58, tz), .24, 0, 10, .18)
-        b.ring((-1.64, .56, tz), .24, .048, 4, "x", 12)
+        with b.part(f"turbine_{'r' if s > 0 else 'l'}", pivot=(-1.64, .56, tz)):
+            b.ring((-1.64, .56, tz), .24, .048, 4, "x", 12)
+            b.rod((-1.78, .56, tz), (-1.58, .56, tz), .15, 4, 8, .20)
         b.ring((.12, .58, tz), .18, .036, 3, "x", 10)
-        b.rod((-1.78, .56, tz), (-1.58, .56, tz), .15, 4, 8, .20)
         b.beam((-.72, .62, s * .42), (-.72, .58, tz), .10, .12, 3)
         # Canted twin tail stabilizers.
         b.beam((-1.72, .78, s * .22), (-1.94, 1.42, s * .64), .24, .06, 2)
@@ -265,13 +275,15 @@ def _rally_buggy(b):
 def _ward_ambulance(b):
     """Authentic PS1 horror low-poly utility ambulance van (<= 580 tris, grounded on Y=0)."""
     radius = .36
-    # Compact 8-seg grounded tires resting flush at Y=0.
+    # Compact 8-seg grounded tires resting flush at Y=0 (independently spinning wheels!).
     for x in (-.88, .88):
         b.beam((x, radius, -.72), (x, radius, .72), .10, .10, 0)
+        ax_tag = f"{int(round((x + 5.0) * 100))}"
         for s in (-1, 1):
             z = s * .72
-            b.rod((x, radius, z - .12), (x, radius, z + .12), radius, 0, 8)
-            b.box((x, radius, z + s * .12), (.24, .24, .05), 3)
+            with b.part(f"wheel_{ax_tag}_{'r' if s > 0 else 'l'}", pivot=(x, radius, z)):
+                b.rod((x, radius, z - .12), (x, radius, z + .12), radius, 0, 8)
+                b.box((x, radius, z + s * .12), (.24, .24, .05), 3)
 
     # Sculpted ambulance van silhouette: chamfered box cabin + sloped windshield + stub hood.
     _van = ((0, 0), (.88, 0), (1.0, .18), (.94, .88), (0, 1.0))
@@ -522,16 +534,17 @@ def _skimmer(b, family):
         for s in (-1,1):
             z = s*.56
             b.rod((-1.84,.48,z),(-.12,.54,z),.33,0,10,.19)
-            b.ring((-1.85,.48,z),.31,.052,4,'x',12)
+            with b.part(f"turbine_{'r' if s > 0 else 'l'}", pivot=(-1.85, .48, z)):
+                b.ring((-1.85,.48,z),.31,.052,4,'x',12)
+                b.rod((-1.98,.48,z),(-1.82,.48,z),.18,4,8,.24)
+                for i in range(8):
+                    a = i*tau/8
+                    b.beam((-1.90,.48,z),(-1.88,.48+.27*cos(a),z+.27*sin(a)),.064,.032,3)
             b.ring((-.14,.54,z),.20,.038,3,'x',10)
-            b.rod((-1.98,.48,z),(-1.82,.48,z),.18,4,8,.24)
             fork = [(-.42,.56,z),(.56,.66,z), (1.44,.76,s*.46),(2.06,.83,s*.10)]
             for u,v in zip(fork,fork[1:]):
                 b.beam(u,v,.13,.16,3)
                 b.beam((u[0],u[1]+.076,u[2]),(v[0],v[1]+.076,v[2]),.037,.060,4)
-            for i in range(8):
-                a = i*tau/8
-                b.beam((-1.90,.48,z),(-1.88,.48+.27*cos(a),z+.27*sin(a)),.064,.032,3)
             b.beam((.52,1.18,s*.24),(.76,1.34,s*.58),.075,.075,3)
             b.rod((.76,1.34,s*.58),(.72,1.34,s*.82),.055,4,6)
             b.fin([(-1.72,.68),(-1.12,.68),(-1.58,1.16)],z,.065,2)
@@ -571,8 +584,9 @@ def _skimmer(b, family):
         mx, mh, mw = -.26, 3.24, 1.98
         b.rod((mx,.68,0),(mx,mh,0),.082,0,8,.044)
         b.ring((mx,1.02,0),.12,.03,3,'y',10)
-        _sail(b,mx,mh,mw,5,lateen=True)
-        b.fin([(mx,mh),(mx-.58,mh-.14),(mx,mh-.28)],0,.045,4)
+        with b.part("sails", pivot=(mx, 1.10, 0.0)):
+            _sail(b,mx,mh,mw,5,lateen=True)
+            b.fin([(mx,mh),(mx-.58,mh-.14),(mx,mh-.28)],0,.045,4)
         for s in (-1,1):
             b.rod((mx,mh-.34,0),(mx-.84,.96,s*.46),.022,3,5)
         b.rod((mx,mh-.24,0),(2.54,1.20,0),.022,3,5)
@@ -604,5 +618,6 @@ def _skimmer(b, family):
     for x, h, w in [(-.66,2.72,1.26),(.64,3.34,1.56)]:
         b.rod((x,.66,0),(x,h,0),.078,0,8,.044)
         b.ring((x,h-.48,0),.18,.042,3,'y',10)
-        _sail(b,x,h,w,5 if x<0 else 2)
-        b.fin([(x,h),(x-.57,h-.14),(x,h-.28)],0,.045,4)
+        with b.part("sails", pivot=(0.0, 1.15, 0.0)):
+            _sail(b,x,h,w,5 if x<0 else 2)
+            b.fin([(x,h),(x-.57,h-.14),(x,h-.28)],0,.045,4)

@@ -110,10 +110,10 @@ def _defense_turret(b, s):
     n = _steps(b, 16, 6)
     sy = s.scale_y
     if s.archetype in ("tech", "horror"):
-        # Tripod hydraulic chassis, ribbed slewing ring, armored pod and twin cannons.
+        # Tripod hydraulic chassis, ribbed slewing ring (static base grounded at Y=0).
         sections(b, [(0, 0, 0, .62, .62), (.18, 0, 0, .58, .58), (.42, 0, 0, .44, .44),
                      (.68, 0, 0, .38, .38), (.86, 0, 0, .46, .46), (.98, 0, 0, .42, .42)],
-                 lambda k, a: (0, 1, 2, 3, 0)[k], n, smooth=False)
+                 lambda k, a: (0, 1, 2, 3, 0)[k], n, smooth=not b.retro)
         for i in range(3):
             a = tau * i / 3 + pi / 6
             c, sn = cos(a), sin(a)
@@ -123,33 +123,35 @@ def _defense_turret(b, s):
             b.beam(hip, knee, .16, .18, 1)
             b.beam(knee, foot, .15, .16, 2)
             b.rod((.38 * c, .24, .38 * sn), (.86 * c, .24, .86 * sn), .055, 3, _steps(b, 8, 4))
-            sections(b, [(0, 1.18 * c, 1.18 * sn, .22, .22), (.11, 1.18 * c, 1.18 * sn, .17, .17)], 0, 6)
-        # Sculpted sloped gun-pod head oriented toward +Z.
-        sections(b, [
-            (-.72, 0, 1.38*sy, .34, .26), (-.46, 0, 1.40*sy, .54, .36),
-            (.12, 0, 1.42*sy, .58, .38), (.52, 0, 1.38*sy, .46, .30),
-            (.74, 0, 1.35*sy, .26, .18),
-        ], lambda k, a: (0, 2, 1, 3)[k], _steps(b, 12, 6), front=True, smooth=False)
-        # Hooded optical targeting sensor dome on top.
-        sections(b, [
-            (.08, 0, 1.82*sy, .19, .14), (.26, 0, 1.82*sy, .22, .16),
-            (.38, 0, 1.82*sy, .15, .12),
-        ], lambda k, a: (0, 4)[k], _steps(b, 10, 4), front=True, smooth=False)
-        b.beam((0, 1.68*sy, -.04), (0, 1.84*sy, .10), .18, .22, 1)
-        # Twin shrouded autocannon barrels with muzzle brakes + side ammo drum.
-        for side in (-1, 1):
-            x = side * .26
-            b.rod((x, 1.36*sy, .42), (x, 1.36*sy, 1.54), .068, 0, _steps(b, 10, 4), .058)
-            b.rod((x, 1.36*sy, .52), (x, 1.36*sy, 1.16), .092, 3, _steps(b, 8, 4))
-            b.rod((x, 1.36*sy, 1.46), (x, 1.36*sy, 1.64), .082, 3, _steps(b, 8, 4), .074)
-        if not b.retro:
-            b.rod((-.66, 1.28*sy, -.12), (-.42, 1.28*sy, -.12), .22, 2, 10)
-            b.rod((.42, 1.28*sy, -.12), (.66, 1.28*sy, -.12), .22, 2, 10)
+            sections(b, [(0, 1.18 * c, 1.18 * sn, .22, .22), (.11, 1.18 * c, 1.18 * sn, .17, .17)], 0, _steps(b, 10, 6))
+        # Articulated rotating gun-pod head pivoted on the slewing ring (base stays planted!).
+        with b.part("turret_head", pivot=(0.0, 0.98, 0.0)):
+            sections(b, [
+                (-.72, 0, 1.38*sy, .34, .26), (-.46, 0, 1.40*sy, .54, .36),
+                (.12, 0, 1.42*sy, .58, .38), (.52, 0, 1.38*sy, .46, .30),
+                (.74, 0, 1.35*sy, .26, .18),
+            ], lambda k, a: (0, 2, 1, 3)[k], _steps(b, 16, 6), front=True, smooth=not b.retro)
+            # Hooded optical targeting sensor dome on top.
+            sections(b, [
+                (.08, 0, 1.82*sy, .19, .14), (.26, 0, 1.82*sy, .22, .16),
+                (.38, 0, 1.82*sy, .15, .12),
+            ], lambda k, a: (0, 4)[k], _steps(b, 14, 4), front=True, smooth=not b.retro)
+            b.beam((0, 1.68*sy, -.04), (0, 1.84*sy, .10), .18, .22, 1)
+            if not b.retro:
+                b.rod((-.66, 1.28*sy, -.12), (-.42, 1.28*sy, -.12), .22, 2, 12)
+                b.rod((.42, 1.28*sy, -.12), (.66, 1.28*sy, -.12), .22, 2, 12)
+            # Twin shrouded autocannon barrels (child of turret_head: pitches & recoils independently!).
+            with b.part("turret_barrels", pivot=(0.0, 1.36*sy, 0.42)):
+                for side in (-1, 1):
+                    x = side * .26
+                    b.rod((x, 1.36*sy, .42), (x, 1.36*sy, 1.54), .068, 0, _steps(b, 12, 4), .058)
+                    b.rod((x, 1.36*sy, .52), (x, 1.36*sy, 1.16), .092, 3, _steps(b, 10, 4))
+                    b.rod((x, 1.36*sy, 1.46), (x, 1.36*sy, 1.64), .082, 3, _steps(b, 10, 4), .074)
         return
 
     # MOBA / Fantasy / Eastern / Desert / Pixel: sculpted lane defense tower with crystal gimbal.
     stepped = s.archetype == "pixel"
-    sides = 4 if stepped else _steps(b, 12, 6)
+    sides = 4 if stepped else _steps(b, 14, 6)
     sections(b, [
         (0, 0, 0, 1.05, 1.05), (.22, 0, 0, .98, .98), (.42, 0, 0, .78, .78),
         (1.10*sy, 0, 0, .58, .58), (1.72*sy, 0, 0, .48, .48),
@@ -165,11 +167,13 @@ def _defense_turret(b, s):
         b.beam((.56 * c, 2.18*sy, .56 * sn), (.64 * c, 2.84*sy, .64 * sn), .11, .14, 3)
         b.beam((.64 * c, 2.84*sy, .64 * sn), (.14 * c, 3.06*sy, .14 * sn), .09, .10, 3)
         b.beam((.52 * c, 2.52*sy, .52 * sn), (.16 * c, 2.58*sy, .16 * sn), .06, .06, 2)
-    # Braced arcane core crystal inside the crown cradle.
+    # Articulated arcane core crystal & orbiting gimbal ring inside the stationary tower crown.
     b.rod((0, 2.16*sy, 0), (0, 2.40*sy, 0), .12, 3, _steps(b, 8, 4))
-    b.gem((0, 2.66*sy, 0), (.56, .84, .56), 4, _steps(b, 8, 4))
+    with b.part("crystal_core", pivot=(0.0, 2.66*sy, 0.0)):
+        b.gem((0, 2.66*sy, 0), (.56, .84, .56), 4, _steps(b, 8, 4))
     if not b.retro:
-        b.ring((0, 2.66*sy, 0), .52, .048, 3, "y", _steps(b, 18, 6))
+        with b.part("gimbal_ring", pivot=(0.0, 2.66*sy, 0.0)):
+            b.ring((0, 2.66*sy, 0), .52, .048, 3, "y", _steps(b, 20, 6))
 
 
 def _nexus_obelisk(b, s):
@@ -203,12 +207,14 @@ def _nexus_obelisk(b, s):
                 b.beam(p, q, .16, .18, 2)
             b.beam((.82 * c, 1.24*sy, .82 * sn), (.38 * c, 1.10*sy, .38 * sn), .10, .10, 3)
             b.beam((.84 * c, 2.10*sy, .84 * sn), (.22 * c, 2.02*sy, .22 * sn), .07, .07, 3)
-    # Braced central nexus crystal + equatorial energy ring.
+    # Articulated central nexus crystal + equatorial energy ring (buttresses stay planted!).
     b.rod((0, 1.14*sy, 0), (0, 1.54*sy, 0), .13, 3, _steps(b, 8, 4))
-    b.gem((0, 2.06*sy, 0), (.78, 1.38*sy, .78), 4, _steps(b, 8, 4))
+    with b.part("core", pivot=(0.0, 2.06*sy, 0.0)):
+        b.gem((0, 2.06*sy, 0), (.78, 1.38*sy, .78), 4, _steps(b, 8, 4))
     b.gem((0, 3.34*sy, 0), (.34, .62, .34), 4, _steps(b, 6, 4))
     if not b.retro:
-        b.ring((0, 2.06*sy, 0), .76, .055, 3, "y", _steps(b, 20, 6))
+        with b.part("halo", pivot=(0.0, 2.06*sy, 0.0)):
+            b.ring((0, 2.06*sy, 0), .76, .055, 3, "y", _steps(b, 20, 6))
         arch(b, 0, 1.44*sy, .14, .88, 1.35*sy, .28, .12, 3)
 
 
@@ -232,9 +238,10 @@ def _ward_totem(b, s):
         p2 = (.30 * c, 2.38*sy, .30 * sn)
         b.beam(p0, p1, .068, .068, 3)
         b.beam(p1, p2, .062, .062, 3)
-    # Suspended ward crystal / eye orb anchored cleanly to the base socket.
+    # Suspended ward crystal / eye orb rotating inside the open cage.
     b.rod((0, 1.58*sy, 0), (0, 1.82*sy, 0), .075, 3, _steps(b, 8, 4))
-    b.gem((0, 2.02*sy, 0), (.42, .52, .42), 4, _steps(b, 8, 4))
+    with b.part("core", pivot=(0.0, 2.02*sy, 0.0)):
+        b.gem((0, 2.02*sy, 0), (.42, .52, .42), 4, _steps(b, 8, 4))
     # Canopy hood shaped by style archetype.
     if s.archetype in ("eastern", "desert"):
         sections(b, [
@@ -296,8 +303,9 @@ def _field_generator(b, s):
             b.rod((x, .48, -.06), (x + .04, .48, -.06), .29, 0, n)
         b.rod((-.58*sx, .64, -.34), (.18*sx, .64, -.34), .11, 0, _steps(b, 8, 4))
         b.rod((-.58*sx, .64, -.34), (-.72*sx, .74, -.42), .045, 3, 4)
-        # Alternator drum + recessed front control gauge panel.
-        b.rod((.14*sx, .48, 0), (.74*sx, .48, 0), .26, 2, n, .22)
+        # Spinning alternator rotor drum + stationary front control gauge panel.
+        with b.part("rotor", pivot=(.44*sx, .48, 0.0)):
+            b.rod((.14*sx, .48, 0), (.74*sx, .48, 0), .26, 2, n, .22)
         b.box((.46*sx, .56, .42), (.56*sx, .48, .12), 0)
         for dx in (-.13, .13):
             b.rod(((.46 + dx)*sx, .64, .45), ((.46 + dx)*sx, .64, .51), .088, 3, _steps(b, 10, 4))
@@ -321,8 +329,9 @@ def _field_generator(b, s):
     for sgn in (-1, 1):
         b.beam((-.52*sx, .18, sgn*.36), (-.52*sx, .44, sgn*.24), .14, .14, 0)
         b.beam((.52*sx, .18, sgn*.36), (.52*sx, .44, sgn*.24), .14, .14, 0)
-    b.rod((-.74*sx, .58, 0), (-.86*sx, .58, 0), .24, 4, _steps(b, 10, 6))
-    b.ring((-.82*sx, .58, 0), .25, .042, 3, "x", _steps(b, 14, 6))
+    with b.part("rotor", pivot=(-.80*sx, .58, 0.0)):
+        b.rod((-.74*sx, .58, 0), (-.86*sx, .58, 0), .24, 4, _steps(b, 10, 6))
+        b.ring((-.82*sx, .58, 0), .25, .042, 3, "x", _steps(b, 14, 6))
     curl(b, [(-.16*sx, 1.08, .22), (.14*sx, 1.08, .34), (.42*sx, .86, .34), (.42*sx, .58, .36)],
          [.042, .042, .042, .042], 3, _steps(b, 6, 4))
 

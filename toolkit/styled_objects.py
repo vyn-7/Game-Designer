@@ -227,29 +227,32 @@ def _armillary(b, d):
     r = .82*d.spread
     h = .81 + r
     _stand(b, d, .83, .64)
-    # Inclined orbital planes, each built around the central axle.
+    # Inclined orbital planes rotating independently around the central celestial hub.
     tilt = {"split": .73, "step": .0, "block": .0, "piston": .49}.get(d.frame, .24*d.spread)
+    part_names = {"z": "ring_outer", "x": "ring_inner", "y": "ring_equator"}
     for axis, size, color in [("z", r, 3), ("x", .89*r, 2), ("y", .68*r, 4)]:
-        start = len(b.mesh.positions)
-        b.ring((0, h, 0), size, .046*d.thickness, color, axis, 9 if b.retro else 20)
-        if axis == "x":
-            for values in (b.mesh.positions, b.mesh.normals):
-                for idx in range(start, len(values)):
-                    x,y,z = values[idx]
-                    values[idx] = (x*cos(tilt)-z*sin(tilt), y, x*sin(tilt)+z*cos(tilt))
-    if not b.retro:
-        # Equatorial degree marks, with larger indicators at each quarter turn.
-        ticks = 4*d.rays
-        for j in range(ticks):
-            a = tau*j/ticks
-            limit = r*(.87 if j%d.rays == 0 else .77)
-            b.beam((r*.66*cos(a),h,r*.66*sin(a)),(limit*cos(a),h,limit*sin(a)),.024,.027,3)
+        with b.part(part_names[axis], pivot=(0.0, h, 0.0)):
+            start = len(b.mesh.positions)
+            b.ring((0, h, 0), size, .046*d.thickness, color, axis, 9 if b.retro else 20)
+            if axis == "x":
+                for values in (b.mesh.positions, b.mesh.normals):
+                    for idx in range(start, len(values)):
+                        x,y,z = values[idx]
+                        values[idx] = (x*cos(tilt)-z*sin(tilt), y, x*sin(tilt)+z*cos(tilt))
+            if axis == "y":
+                if not b.retro:
+                    ticks = 4*d.rays
+                    for j in range(ticks):
+                        a = tau*j/ticks
+                        limit = r*(.87 if j%d.rays == 0 else .77)
+                        b.beam((r*.66*cos(a),h,r*.66*sin(a)),(limit*cos(a),h,limit*sin(a)),.024,.027,3)
+                for i in range(d.rays):
+                    a = tau*i / d.rays
+                    b.gem((r*.68*cos(a), h, r*.68*sin(a)), (.17, .19, .17), 5, 4)
     b.rod((0, h-r, 0), (0, h+r, 0), .027, 3, 6)
     b.rod((-r, h, 0), (r, h, 0), .022, 3, 5)
-    b.gem((0, h, 0), (.62, .76, .62), 4, b.sides)
-    for i in range(d.rays):
-        a = tau*i / d.rays
-        b.gem((r*.68*cos(a), h, r*.68*sin(a)), (.17, .19, .17), 5, 4)
+    with b.part("sun_core", pivot=(0.0, h, 0.0)):
+        b.gem((0, h, 0), (.62, .76, .62), 4, b.sides)
     _crown(b, d, (0, h+r, 0), .15)
 
 
@@ -304,15 +307,17 @@ def _hanging_bell(b, d):
         for z in (-.44, .44):
             b.beam((x, .14, z), (x, .78, 0), .1, .1, 2)
     b.beam((-w-.23, 2.36, 0), (w+.23, 2.36, 0), .21, .21, 2)
-    b.rod((0, 1.8, 0), (0, 2.36, 0), .098, 0, 6)
-    # Start inside the bell to leave its mouth open around the clapper.
-    _vessel(b,d,.65,[(.12,1.05,0,0),(.29,.93,0,0),(.43,.28,.15,0),
-                      (.59,.04,.51,3),(.67,0,.51,3),(.71,.074,.51,3),
-                      (.64,.15,.32,2),(.51,.3,.21,2),(.48,.37,.13,3),
-                      (.47,.43,.08,2),(.38,.95,0,2),(.39,.97,0,3),
-                      (.39,1.04,0,3),(.32,1.18,0,2),(.12,1.29,0,3)])
-    b.rod((0, .35, 0), (0, 1.81, 0), .055, 2, 6)
-    b.gem((0, .38, 0), (.29, .32, .29), 4)
+    with b.part("bell", pivot=(0.0, 2.36, 0.0)):
+        b.rod((0, 1.8, 0), (0, 2.36, 0), .098, 0, 6)
+        # Start inside the bell to leave its mouth open around the clapper.
+        _vessel(b,d,.65,[(.12,1.05,0,0),(.29,.93,0,0),(.43,.28,.15,0),
+                          (.59,.04,.51,3),(.67,0,.51,3),(.71,.074,.51,3),
+                          (.64,.15,.32,2),(.51,.3,.21,2),(.48,.37,.13,3),
+                          (.47,.43,.08,2),(.38,.95,0,2),(.39,.97,0,3),
+                          (.39,1.04,0,3),(.32,1.18,0,2),(.12,1.29,0,3)])
+        with b.part("clapper", pivot=(0.0, 1.81, 0.0)):
+            b.rod((0, .35, 0), (0, 1.81, 0), .055, 2, 6)
+            b.gem((0, .38, 0), (.29, .32, .29), 4)
 
 
 def _pendulum_clock(b, d):
@@ -346,8 +351,9 @@ def _pendulum_clock(b, d):
         for x,y in ((-.36*w,1.13),(.36*w,1.29)):
             b.rod((x,y,-.09),(x,1.96,-.09),.012,3,5)
             b.lathe((x,y,-.09),[(.045,-.26),(.07,-.21),(.07,.03),(.041,.08)],3,6)
-    b.rod((0, 2.07, .0), (-.18, .61, .0), .037, 3, 6)
-    b.gem((-.18, .61, 0), (.49, .51, .19), 4)
+    with b.part("pendulum", pivot=(0.0, 2.07, 0.0)):
+        b.rod((0, 2.07, .0), (0.0, .61, .0), .037, 3, 6)
+        b.gem((0.0, .61, 0), (.49, .51, .19), 4)
     b.rod((0, 2.16, .08), (0, 2.16, .4), w, 5, b.sides*2)
     b.ring((0, 2.16, .4), w, .062, 3, "z", 12 if d.frame == "wreck" else 24)
     for i in range(12):

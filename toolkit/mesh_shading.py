@@ -1,10 +1,10 @@
 """Fast O(V) offline cavity ambient occlusion, ground contact shadow and edge-wear shading."""
 from __future__ import annotations
 
-from math import floor, hypot
+from math import cos, floor, hypot, radians
 from typing import TYPE_CHECKING
 
-from .mesh_workshop import FINISHES
+from .mesh_workshop import FACETED_STYLES, FINISHES
 
 if TYPE_CHECKING:
     from .mesh_catalog import Design
@@ -35,6 +35,127 @@ _OFFSETS = tuple(
     for dz in (-1, 0, 1)
     if dx or dy or dz
 )
+
+
+# Per-style auto-smooth crease angle (degrees). Faceted styles keep flat polygon normals.
+_CREASE_DEG = {
+    "realistic_industrial": 52.0,
+    "anime_action": 56.0,
+    "dark_fantasy": 52.0,
+    "cyberpunk_neon": 48.0,
+    "stylized_adventure": 58.0,
+    "mecha_scifi": 46.0,
+    "cel_cartoon": 58.0,
+    "medieval_fantasy": 54.0,
+    "mythic_eastern": 56.0,
+    "desert_nomad": 54.0,
+}
+
+
+def apply_auto_smooth_normals(mesh: MeshData, design: Design) -> None:
+    """Compute area-weighted auto-smooth crease normals like Blender's Smooth-by-Angle.
+
+    Eliminates crispy faceted polygon shading across curved cylinders, domes,
+    hulls, arches, limbs, and foliage while keeping sharp mechanical corners
+    and chamfers crisp. Intentionally faceted styles (voxel, lowpoly, PSX,
+    pixel-3D) preserve their authentic flat normals.
+    """
+    if design.style in FACETED_STYLES or not mesh.positions or not mesh.indices:
+        return
+    deg = _CREASE_DEG.get(design.style, 52.0)
+    cos_thresh = cos(radians(deg))
+
+    positions = mesh.positions
+    indices = mesh.indices
+    tri_count = len(indices) // 3
+    vcount = len(positions)
+
+    # Bucket unique 3D vertices and coalesce coplanar face normals per bucket for O(V) speed.
+    vert_key = [
+        (int(x * 1000.0 + 0.5), int(y * 1000.0 + 0.5), int(z * 1000.0 + 0.5))
+        for x, y, z in positions
+    ]
+    pt_buckets: dict[tuple[int, int, int], list[list[float]]] = {}
+    tri_geom: list[tuple[float, float, float]] = [(0.0, 1.0, 0.0)] * tri_count
+
+    for t in range(tri_count):
+        base = t * 3
+        ia, ib, ic = indices[base], indices[base + 1], indices[base + 2]
+        ax, ay, az = positions[ia]
+        bx, by, bz = positions[ib]
+        cx, cy, cz = positions[ic]
+        e1x, e1y, e1z = bx - ax, by - ay, bz - az
+        e2x, e2y, e2z = cx - ax, cy - ay, cz - az
+        wx = e1y * e2z - e1z * e2y
+        wy = e1z * e2x - e1x * e2z
+        wz = e1x * e2y - e1y * e2x
+        wlen = hypot(wx, wy, wz)
+        if wlen < 1e-12:
+            continue
+        ux, uy, uz = wx / wlen, wy / wlen, wz / wlen
+        tri_geom[t] = (ux, uy, uz)
+        for vidx in (ia, ib, ic):
+            k = vert_key[vidx]
+            bucket = pt_buckets.get(k)
+            if bucket is None:
+                pt_buckets[k] = [[wx, wy, wz, ux, uy, uz]]
+            else:
+                # Merge nearly coplanar entries so flat faces don't bloat inner loops.
+                merged = False
+                for e in bucket:
+                    if e[3] * ux + e[4] * uy + e[5] * uz > 0.996:
+                        e[0] += wx
+                        e[1] += wy
+                        e[2] += wz
+                        merged = True
+                        break
+                if not merged:
+                    bucket.append([wx, wy, wz, ux, uy, uz])
+
+    orig_normals = mesh.normals
+    cand_normals = list(orig_normals)
+    v_done = [False] * vcount
+    cache: dict[tuple[tuple[int, int, int], int, int, int], tuple[float, float, float] | None] = {}
+
+    for t in range(tri_count):
+        ux, uy, uz = tri_geom[t]
+        qnx, qny, qnz = int(ux * 16.0), int(uy * 16.0), int(uz * 16.0)
+        base = t * 3
+        for vidx in (indices[base], indices[base + 1], indices[base + 2]):
+            if v_done[vidx]:
+                continue
+            v_done[vidx] = True
+            k = vert_key[vidx]
+            bucket = pt_buckets.get(k)
+            if not bucket or len(bucket) <= 1:
+                continue
+            ckey = (k, qnx, qny, qnz)
+            res = cache.get(ckey)
+            if res is None and ckey not in cache:
+                sx = sy = sz = 0.0
+                for e in bucket:
+                    if e[3] * ux + e[4] * uy + e[5] * uz >= cos_thresh:
+                        sx += e[0]
+                        sy += e[1]
+                        sz += e[2]
+                slen = hypot(sx, sy, sz)
+                if slen > 1e-12:
+                    nx, ny, nz = sx / slen, sy / slen, sz / slen
+                    res = (nx, ny, nz) if (nx * ux + ny * uy + nz * uz) > 0.28 else None
+                cache[ckey] = res
+            if res is not None:
+                cand_normals[vidx] = res
+
+    # Guarantee every triangle's vertex normals still strictly agree with outward winding.
+    for t in range(tri_count):
+        ux, uy, uz = tri_geom[t]
+        base = t * 3
+        for vidx in (indices[base], indices[base + 1], indices[base + 2]):
+            nx, ny, nz = cand_normals[vidx]
+            if nx * ux + ny * uy + nz * uz <= 0.12:
+                cand_normals[vidx] = orig_normals[vidx]
+
+    mesh.normals = cand_normals
 
 
 def bake_cavity_and_wear(mesh: MeshData, design: Design) -> list[float]:

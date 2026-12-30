@@ -223,7 +223,7 @@ import bpy, json, math, mathutils
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-scene.render.engine = 'BLENDER_EEVEE_NEXT'
+scene.render.engine = 'BLENDER_EEVEE_NEXT' if bpy.app.version >= (4, 2, 0) else 'BLENDER_EEVEE'
 scene.render.resolution_x = {int(resolution)}
 scene.render.resolution_y = {int(resolution)}
 scene.view_settings.view_transform = 'AgX'
@@ -1190,7 +1190,7 @@ tile = {int(tile_size)}
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-scene.render.engine = 'BLENDER_EEVEE_NEXT'
+scene.render.engine = 'BLENDER_EEVEE_NEXT' if bpy.app.version >= (4, 2, 0) else 'BLENDER_EEVEE'
 scene.render.resolution_x = tile
 scene.render.resolution_y = tile
 scene.view_settings.view_transform = 'AgX'
