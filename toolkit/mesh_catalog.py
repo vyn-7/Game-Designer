@@ -1,0 +1,48 @@
+"""Registry of original, style-specific low-poly models."""
+from __future__ import annotations
+
+from typing import NamedTuple
+
+from . import (
+    styled_architecture,
+    styled_creatures,
+    styled_gameplay,
+    styled_gear,
+    styled_objects,
+    styled_vehicles,
+)
+from .mesh_workshop import FINISHES, Workshop
+
+
+class Design(NamedTuple):
+    style: str
+    category: str
+    family: str
+    description: str
+
+
+_PACKS = {
+    "architecture": styled_architecture,
+    "gear": styled_gear,
+    "objects": styled_objects,
+    "creatures": styled_creatures,
+    "gameplay": styled_gameplay,
+}
+DESIGNS = {
+    f"{style}_{family}": Design(style, category, family, description)
+    for category, pack in _PACKS.items()
+    for family, description in pack.FAMILIES.items()
+    for style in FINISHES
+}
+DESIGNS.update({
+    f"{style}_{family}": Design(style, "vehicles", family, description)
+    for family, (style, description) in styled_vehicles.VEHICLES.items()
+})
+PRESETS = {name: entry.description for name, entry in DESIGNS.items()}
+CATEGORIES = (*_PACKS, "vehicles")
+
+
+def build(mesh):
+    entry = DESIGNS[mesh.name]
+    pack = styled_vehicles if entry.category == "vehicles" else _PACKS[entry.category]
+    pack.build(Workshop(mesh, entry.style), entry.family)

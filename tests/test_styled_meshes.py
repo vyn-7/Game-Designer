@@ -1,0 +1,136 @@
+"""Style, geometry, palette and lookup contracts for offline meshes."""
+import json
+import math
+import struct
+
+from mcp.roblox_forge_mcp import dispatch_tool
+from toolkit import cli
+from toolkit.mesh_catalog import DESIGNS
+from toolkit.mesh_generator import MESH_PRESETS, build_mesh, list_meshes, write_glb
+from toolkit.style_profiles import STYLE_PROFILES
+
+
+def test_catalog_coverage_and_search(capsys):
+    assert len(MESH_PRESETS) == 840
+    assert len(DESIGNS) == 794
+    assert set(DESIGNS) <= MESH_PRESETS.keys()
+    for style in STYLE_PROFILES:
+        designs = [d for d in DESIGNS.values() if d.style == style and d.category != "vehicles"]
+        assert len({d.family for d in designs}) == 56
+        assert len(list_meshes(style, "gear")) == 12
+        assert len(list_meshes(style, "gameplay")) == 14
+    assert len(list_meshes(category="vehicles")) == 10
+    assert len(list_meshes(category="gameplay")) == 196
+    assert len(list_meshes(category="classic")) == 46
+    assert cli.main(["list-meshes", "--style", "dark_fantasy", "--category", "gear", "helm"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    from_server, _ = dispatch_tool("forge_blender", {
+        "action": "list_meshes", "query": "helm", "category": "gear", "style": "dark_fantasy",
+    })
+    assert rows == from_server
+    assert [row["preset"] for row in rows] == ["dark_fantasy_war_helm"]
+    assert rows[0]["style"] == "dark_fantasy"
+    assert rows[0]["family"] == "war_helm"
+
+
+def test_all_styled_geometry_and_profile_budgets():
+    seen = set()
+    for name, design in DESIGNS.items():
+        mesh = build_mesh(name)
+        key = {"creatures": "npc_tris", "architecture": "map_chunk_tris"}.get(design.category, "prop_tris")
+        budget = STYLE_PROFILES[design.style]["perf_budget"][key]
+        assert 16 <= len(mesh.indices) // 3 <= budget, name
+        if design.category == "vehicles":
+            assert len(mesh.indices) // 3 >= 1000, name
+        assert len(mesh.colors) == len(mesh.positions) == len(mesh.normals) == len(mesh.uvs)
+        assert len(set(mesh.colors)) >= 3, name
+        assert all(math.isclose(math.hypot(*n), 1) for n in mesh.normals), name
+        assert all(0 <= v <= 1 for uv in mesh.uvs for v in uv), name
+        # Ignore translation, scale and palette when comparing construction.
+        bounds = [(min(v), max(v)) for v in zip(*mesh.positions)]
+        assert all(hi > lo for lo, hi in bounds), name
+        assert bounds[1][0] >= -0.005, (name, bounds[1][0])
+        # Verify no disconnected sub-part floats detached from the rest of the mesh.
+        parent = {}
+        def find(k):
+            while parent[k] != k:
+                parent[k] = parent[parent[k]]
+                k = parent[k]
+            return k
+        keys = [tuple(round(c, 3) for c in p) for p in mesh.positions]
+        for k in keys:
+            parent.setdefault(k, k)
+        for i in range(0, len(mesh.indices), 3):
+            ka, kb, kc = keys[mesh.indices[i]], keys[mesh.indices[i+1]], keys[mesh.indices[i+2]]
+            ra, rb, rc = find(ka), find(kb), find(kc)
+            if ra != rb:
+                parent[ra] = rb
+            if find(rb) != rc:
+                parent[find(rb)] = rc
+        islands = {}
+        for idx, k in enumerate(keys):
+            r = find(k)
+            px, py, pz = mesh.positions[idx]
+            box = islands.get(r)
+            if box is None:
+                islands[r] = [px, px, py, py, pz, pz]
+            else:
+                if px < box[0]: box[0] = px
+                if px > box[1]: box[1] = px
+                if py < box[2]: box[2] = py
+                if py > box[3]: box[3] = py
+                if pz < box[4]: box[4] = pz
+                if pz > box[5]: box[5] = pz
+        boxes = list(islands.values())
+        for i, a in enumerate(boxes):
+            if len(boxes) == 1:
+                break
+            nearest = min(
+                math.hypot(
+                    max(0.0, a[0] - b[1], b[0] - a[1]),
+                    max(0.0, a[2] - b[3], b[2] - a[3]),
+                    max(0.0, a[4] - b[5], b[4] - a[5]),
+                )
+                for j, b in enumerate(boxes)
+                if i != j
+            )
+            assert nearest <= 0.025, (name, nearest)
+        shape = bytes(round(255*(v-lo)/(hi-lo)) for p in mesh.positions for v,(lo,hi) in zip(p,bounds))
+        assert shape not in seen, name
+        seen.add(shape)
+        for i in range(0, len(mesh.indices), 3):
+            ia, ib, ic = mesh.indices[i:i+3]
+            a, b, c = mesh.positions[ia], mesh.positions[ib], mesh.positions[ic]
+            x, y, z = b[0]-a[0], b[1]-a[1], b[2]-a[2]
+            r, s, t = c[0]-a[0], c[1]-a[1], c[2]-a[2]
+            nx, ny, nz = mesh.normals[ia]
+            assert (y*t-z*s)*nx + (z*r-x*t)*ny + (x*s-y*r)*nz > 1e-10, (name, i)
+            u, v, w = mesh.uvs[ia], mesh.uvs[ib], mesh.uvs[ic]
+            assert abs((v[0]-u[0])*(w[1]-u[1]) - (v[1]-u[1])*(w[0]-u[0])) > 1e-12, name
+
+
+def test_glb_linear_vertex_colors_and_scale(tmp_path):
+    name = "mythic_eastern_windmill"
+    original = build_mesh(name)
+    mesh = build_mesh(name, 2)
+    assert mesh.positions == [(2*x, 2*y, 2*z) for x,y,z in original.positions]
+    assert mesh.colors == original.colors
+    path = tmp_path / "windmill.glb"
+    write_glb(mesh, path)
+    data = path.read_bytes()
+    length = struct.unpack_from("<I", data, 12)[0]
+    info = json.loads(data[20:20+length])
+    primitive = info["meshes"][0]["primitives"][0]
+    accessor = info["accessors"][primitive["attributes"]["COLOR_0"]]
+    assert accessor["count"] == len(mesh.positions)
+    view = info["bufferViews"][accessor["bufferView"]]
+    offset = 28 + length + view["byteOffset"]
+    colors = list(struct.iter_unpack("<3f", data[offset:offset+view["byteLength"]]))
+    assert len(set(colors)) == len(set(mesh.colors))
+    assert all(0 <= c <= 1 for rgb in colors for c in rgb)
+    pbr = info["materials"][0]["pbrMetallicRoughness"]
+    assert 0.0 <= pbr["metallicFactor"] <= 1.0 and 0.0 <= pbr["roughnessFactor"] <= 1.0
+    assert pbr["roughnessFactor"] == original.roughness and pbr["metallicFactor"] == original.metallic
+    assert "baseColorTexture" in pbr and "metallicRoughnessTexture" in pbr
+    assert "normalTexture" in info["materials"][0] and "occlusionTexture" in info["materials"][0]
+    assert len(info["images"]) == 3 and len(info["textures"]) == 3

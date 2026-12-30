@@ -60,7 +60,8 @@ from toolkit.character_library import (
 )
 from toolkit.cli import LIGHTING_MOODS
 from toolkit.pbr_generator import PBR_PRESETS
-from toolkit.mesh_generator import MESH_PRESETS, generate_mesh_asset
+from toolkit.mesh_catalog import CATEGORIES
+from toolkit.mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes
 from toolkit.recipes import get_recipe, list_recipes
 from toolkit.roblox_auditor import run_roblox_audit
 from toolkit.roblox_scaffold import ROBLOX_KIT_DIR, init_roblox_project
@@ -73,7 +74,7 @@ PROTOCOL_VERSION = "2024-11-05"
 
 SERVER_INSTRUCTIONS = (
     "Zero-API-key Realistic 3D Character/Monster/Map/Sprite/VFX & Roblox Studio Forge (14 styles). Use this 5-step loop:\n"
-    "1. REAL RIGGED & CC0 LIBRARIES FIRST: Call `forge_cc0` to pull artist-sculpted, Mixamo-rigged 3D NPCs/monsters (`search_characters`/`fetch_character`, 2,375 models + 168 animations across 15 styles), Quaternius CC0 modular buildings/dungeons/props (`search_quaternius`/`fetch_quaternius`, 1,545 .glb assets), and Poly Haven/ambientCG 2,800+ PBR scans & 522+ props.\n"
+    "1. REAL RIGGED, CC0 & 840 SCULPTED MESH LIBRARIES FIRST: Call `forge_cc0` to pull artist-sculpted, Mixamo-rigged 3D NPCs/monsters (`search_characters`/`fetch_character`, 2,375 models + 168 animations across 15 styles), Quaternius CC0 modular buildings/dungeons/props (`search_quaternius`/`fetch_quaternius`, 1,545 .glb assets), and Poly Haven/ambientCG 2,800+ PBR scans & 522+ props. For instant offline PBR-textured GLB/OBJ gameplay props (shooter, horror, MOBA, MMORPG, sim, pixel), architecture, gear, objects, creatures, and vehicles tailored to any of the 14 styles, call `forge_blender(action='list_meshes', style=..., category=..., query=...)` then `forge_blender(action='generate_mesh', preset=..., out_dir=...)` (840 presets total).\n"
     "2. BESPOKE REALISTIC BLENDER ASSETS: Read `forge://api/forge_bpy` or call `forge_recipe`, then run `forge_blender(action='run_script', role=..., export_lod=True)`. ALWAYS use `forge.pbr_mat(...)` (real glTF-packable PNG PBR, 32 presets) instead of untextured plastic `forge.mat`, fuse organic monsters with `forge.weld_organic(...)`, bake crevices with `forge.bake_ao_vertex_dirt()`, and ensure `geometry_audit.floating_parts == []`!\n"
     "3. CLOSE-UP 3-PANEL SELF-CRITIQUE & 3D-TO-2D SPRITES: NPCs/monsters return a 3-panel inline PNG (`Hero | Head & Seam Close-Up | Reverse`). Check hat/collar/shield/limb contact, textures & `perf_grade == 'A'`; refine if flawed. Call `forge_blender(action='render_sprite')` to render 4/8-dir pixel-art, cel-HD, or isometric 2D sprite + normal-map sheets from any rigged or custom .glb.\n"
     "4. REAL 3D SHADER & PIXEL VFX: Call `forge_vfx(action='render_blender_vfx')` across 9 presets x 10 palettes.\n"
@@ -152,19 +153,21 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "forge_blender",
-        "description": "Build custom 3D monsters, NPCs, objects & modular maps in Blender 4.5 (`run_script` with pre-loaded `forge`, optional `style` transform, `role` perf budget & `export_lod`), generate offline GLB and OBJ meshes (generate_mesh), sculpt presets, kitbash CC0 models, render 2-angle 3D beauty previews, render 3D-to-2D pixel/cel/isometric sprite sheets + normal maps (`render_sprite`), or optimize any mesh under Roblox's 10k-tri cap.",
+        "description": "Build custom 3D monsters, NPCs, objects & modular maps in Blender 4.5 (`run_script` with pre-loaded `forge`, optional `style` transform, `role` perf budget & `export_lod`), search (`list_meshes`) and export (`generate_mesh`) 840 offline PBR-textured GLB/OBJ meshes across 14 styles and 6 categories (gameplay, architecture, gear, objects, creatures, vehicles), sculpt presets, kitbash CC0 models, render 2-angle 3D beauty previews, render 3D-to-2D pixel/cel/isometric sprite sheets + normal maps (`render_sprite`), or optimize any mesh under Roblox's 10k-tri cap.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["run_script", "generate_mesh", "sculpt_preset", "kitbash", "render_preview", "render_sprite", "optimize_roblox"]},
+                "action": {"type": "string", "enum": ["run_script", "list_meshes", "generate_mesh", "sculpt_preset", "kitbash", "render_preview", "render_sprite", "optimize_roblox"]},
                 "code": {"type": "string", "description": "For action='run_script': Python code using pre-loaded `forge` helpers."},
-                "preset": {"type": "string", "enum": sorted(MESH_PRESETS.keys() | BLENDER_SCULPT_PRESETS.keys()), "description": "Use generate_mesh for offline presets. sculpt_preset accepts only blender_sculpt_presets from doctor."},
+                "preset": {"type": "string", "description": "For generate_mesh use an ID returned by list_meshes. For sculpt_preset use blender_sculpt_presets from doctor."},
+                "category": {"type": "string", "enum": ["classic", *CATEGORIES], "description": "Category filter for list_meshes."},
+                "query": {"type": "string", "description": "Optional search words for list_meshes, e.g. windmill."},
                 "parts": {"type": "array", "description": "For action='kitbash': list of {path, loc, rot_deg, scale}.", "items": {"type": "object"}},
                 "pbr_override_dir": {"type": "string"},
                 "mesh_path": {"type": "string", "description": "Input mesh for render_preview, render_sprite, or optimize_roblox."},
                 "out_dir": {"type": "string"},
                 "asset_name": {"type": "string", "default": "custom_asset"},
-                "style": {"type": "string", "enum": sorted(STYLE_PROFILES), "description": "Preview lighting for render_preview and auto-stylize pipeline for run_script (e.g. voxel_craft, anime_action, cel_cartoon, lowpoly_vibrant, retro_psx_horror)."},
+                "style": {"type": "string", "enum": sorted(STYLE_PROFILES), "description": "Filter list_meshes, preview lighting for render_preview and auto-stylize pipeline for run_script (e.g. voxel_craft, anime_action, cel_cartoon, lowpoly_vibrant, retro_psx_horror)."},
                 "role": {"type": "string", "enum": ["prop", "npc", "monster", "map_chunk", "hero"], "default": "hero"},
                 "export_lod": {"type": "boolean", "default": False, "description": "Also export a 30%-tri *_lod1.glb for distance LOD performance."},
                 "sprite_mode": {"type": "string", "enum": list(SPRITE_MODES), "default": "pixel_art"},
@@ -417,6 +420,8 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 make_preview=bool(args.get("make_preview", True)),
             )
             return r, _find_preview_path(r)
+        if act == "list_meshes":
+            return list_meshes(args.get("style"), args.get("category"), args.get("query", "")), None
         if act == "generate_mesh":
             return generate_mesh_asset(args["preset"], Path(args["out_dir"]), scale=float(args.get("scale", 1.0))), None
         if act == "sculpt_preset":
@@ -502,6 +507,8 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                     "quaternius_cc0": "1,545 CC0 .glb modular buildings, dungeons, sci-fi & props (zero API key)",
                 },
                 "pbr_presets_count": len(PBR_PRESETS),
+                "mesh_presets_count": len(MESH_PRESETS),
+                "mesh_categories": ["classic", *CATEGORIES],
                 "styles": sorted(STYLE_PROFILES),
                 "lighting_moods": list(LIGHTING_MOODS),
                 "vfx_palettes": sorted(VFX_PALETTES),

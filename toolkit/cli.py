@@ -33,7 +33,8 @@ from .character_library import (
     search_characters,
     search_quaternius,
 )
-from .mesh_generator import MESH_PRESETS, generate_mesh_asset
+from .mesh_catalog import CATEGORIES
+from .mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes
 from .pbr_generator import PBR_PRESETS, generate_pbr_pack
 from .recipes import get_recipe, list_recipes
 from .roblox_auditor import run_roblox_audit
@@ -96,6 +97,7 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
                 "pbr_presets": len(PBR_PRESETS),
                 "vfx_palettes": len(VFX_PALETTES),
                 "mesh_presets": len(MESH_PRESETS),
+                "mesh_categories": ["classic", *CATEGORIES],
             },
         },
         "blender_found": exe is not None,
@@ -357,11 +359,16 @@ def cmd_gen_vfx(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_list_meshes(args: argparse.Namespace) -> int:
+    _print_json(list_meshes(args.style, args.category, args.query))
+    return 0
+
+
 def cmd_gen_mesh(args: argparse.Namespace) -> int:
     if args.preset == "all":
         presets = sorted(MESH_PRESETS)
     elif args.preset.startswith("style:"):
-        presets = list(get_style_profile(args.preset.split(":", 1)[1])["mesh_presets"])
+        presets = [row["preset"] for row in list_meshes(style=args.preset.split(":", 1)[1])]
     else:
         presets = [args.preset]
     has_blender = find_blender() is not None
@@ -584,9 +591,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_vfx.add_argument("--palette", choices=sorted(VFX_PALETTES), help="Override the style palette (default without a style: fire).")
     p_vfx.set_defaults(func=cmd_gen_vfx)
 
+    listing = sub.add_parser("list-meshes", help="Find offline meshes by style, category or search text.")
+    listing.add_argument("query", nargs="?", default="")
+    listing.add_argument("--style", choices=sorted(STYLE_PROFILES))
+    listing.add_argument("--category", choices=["classic", *CATEGORIES])
+    listing.set_defaults(func=cmd_list_meshes)
+
     style_mesh_choices = ["all", *[f"style:{s}" for s in sorted(STYLE_PROFILES)], *sorted(MESH_PRESETS)]
     p_mesh = sub.add_parser("gen-mesh", help="Generate 3D meshes (auto-uses Blender 4.5 sculpting when installed).")
-    p_mesh.add_argument("preset", choices=style_mesh_choices)
+    p_mesh.add_argument("preset", choices=style_mesh_choices, metavar="PRESET", help="ID from list-meshes, style:NAME or all.")
     p_mesh.add_argument("-o", "--out", required=True)
     p_mesh.add_argument("--scale", type=float, default=1.0)
     p_mesh.add_argument("--blender", action="store_true")

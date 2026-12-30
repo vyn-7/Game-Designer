@@ -154,10 +154,10 @@ def test_vfx_generator_supports_10_palettes_and_12_padded_rgba_assets(tmp_path: 
             assert (out_dir / single).is_file(), f"missing {single}"
 
 
-def test_all_46_mesh_presets_write_valid_obj_and_glb(tmp_path: Path):
+def test_all_840_mesh_presets_write_valid_obj_and_glb(tmp_path: Path):
     out_dir = tmp_path / "meshes"
     presets = sorted(mesh_generator.MESH_PRESETS)
-    assert len(presets) == 46
+    assert len(presets) == 840
 
     for preset in presets:
         item = mesh_generator.generate_mesh_asset(preset, out_dir)
@@ -359,7 +359,7 @@ def test_cli_gds_doctor_recipes_and_installer_rules():
     assert len(info["lighting_moods"]) == 18
     assert len(info["vfx_palettes"]) == 10
     assert len(info["pbr_presets"]) == 32
-    assert len(info["mesh_presets"]) == 46
+    assert len(info["mesh_presets"]) == 840
     assert len(info["blender_sculpt_presets"]) == 12
     assert len(info["blender_vfx_presets"]) == 9
     assert len(info["sprite_modes"]) == 3

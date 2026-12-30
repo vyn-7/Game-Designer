@@ -20,7 +20,7 @@ Do **not** ship crude primitive boxes, smooth untextured plastic shapes, or raw 
    - **Modular Maps, Props & PBR Scans:** `search_quaternius` / `fetch_quaternius` (1,545 CC0 `.glb` buildings/dungeons/props) and `search` / `fetch_pbr` / `fetch_model` / `fetch_style` (Poly Haven & ambientCG, 2,800+ PBR scans, 522+ props).
 2. **Tier 2 — Bespoke Realistic Blender 4.5 `forge_bpy` (`forge_blender`):** Load [blender-3d-vfx-forge](../blender-3d-vfx-forge/SKILL.md) (or `forge_recipe` + `forge://api/forge_bpy`) and run `run_script` with `forge.pbr_mat(...)` (32 glTF-packable PNG PBR presets), `forge.weld_organic(...)`, `forge.bake_ao_vertex_dirt()`, `role=...`, and `export_lod=True`. Returns automated BVH `geometry_audit` (`floating_parts == []`), inline 3-panel close-up renders, `*_lod1.glb`, and `perf_grade`.
 3. **Tier 3 — Real Blender 3D Shader / Pixel Bloom VFX (`forge_vfx`):** Render 9 presets × 10 palettes via `render_blender_vfx`.
-4. **Tier 4 — Offline Fallback Only:** `gen-pbr` / `gen-mesh --offline-math` / `gen-vfx` strictly when network and Blender are unavailable.
+4. **Tier 4 — Offline Catalog & Fallback:** `list-meshes` / `gen-mesh --offline-math` (840 presets: 794 style-built PBR-textured GLB/OBJ assets across all 14 styles covering shooter, horror, MOBA, MMORPG, sim, and pixel games + 46 classic meshes), `gen-pbr`, and `gen-vfx` for instant zero-network builds or style-matched prop kits.
 
 ## Read before building
 

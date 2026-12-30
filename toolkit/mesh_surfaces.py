@@ -1,0 +1,153 @@
+"""Embed style-specific albedo, tangent normals and packed ORM in a single draw call."""
+from functools import lru_cache
+from io import BytesIO
+
+from PIL import Image
+
+from .mesh_workshop import FINISHES, SURFACE_FINISHES
+from .noise import clamp01, height_to_normal_image, pack_orm_image
+from .pbr_generator import PBR_PRESETS, _generate_buffers, _generate_pixel_grid_buffers
+
+# Body, secondary panels and edging. Separate values for outdoor construction
+# and carried gear keep masonry off weapons and cloth off structural members.
+_MATERIALS = {
+    "realistic_industrial": ("weathered_painted_metal", "brushed_steel", "brushed_steel"),
+    "anime_action": ("stylized_wood_planks", "glazed_pagoda_tile", "aged_brass"),
+    "dark_fantasy": ("stone_masonry", "wet_slate_flagstone", "aged_brass"),
+    "cyberpunk_neon": ("brushed_steel", "scifi_hex_panel", "brushed_steel"),
+    "stylized_adventure": ("stylized_wood_planks", "painted_plaster", "aged_brass"),
+    "lowpoly_vibrant": ("lowpoly_faceted_stone", "painted_plaster", "brushed_steel"),
+    "retro_psx_horror": ("aged_timber", "rusted_corrugated_iron", "weathered_painted_metal"),
+    "voxel_craft": ("pixel_wood_planks", "pixel_stone_brick", "pixel_wood_planks"),
+    "mecha_scifi": ("brushed_steel", "scifi_hex_panel", "brushed_steel"),
+    "cel_cartoon": ("painted_plaster", "anime_cel_stone", "brushed_steel"),
+    "pixel_3d_hd2d": ("pixel_wood_planks", "pixel_stone_brick", "pixel_wood_planks"),
+    "medieval_fantasy": ("aged_timber", "stone_masonry", "aged_brass"),
+    "mythic_eastern": ("aged_timber", "glazed_pagoda_tile", "aged_brass"),
+    "desert_nomad": ("painted_plaster", "woven_bamboo_straw", "aged_brass"),
+}
+_PIXEL = {"voxel_craft", "pixel_3d_hd2d", "retro_psx_horror"}
+_TECH = {"realistic_industrial", "cyberpunk_neon", "mecha_scifi"}
+_TILE = 128
+_GUTTER = 4
+
+
+def materials(design):
+    body, panels, trim = _MATERIALS[design.style]
+    lining, highlight = "worn_brown_leather", "carved_bone_horn"
+    if design.style in _PIXEL:
+        if design.category in ("gear", "creatures"):
+            body = panels = trim = "pixel_patina"
+        lining, highlight = body, panels
+    elif design.style in _TECH:
+        if design.family == "war_helm":
+            body, panels = "brushed_steel", "brushed_steel"
+        lining, highlight = "rubber_asphalt", "brushed_steel"
+    elif design.category == "gear":
+        body = "brushed_steel" if design.family == "war_helm" else "worn_brown_leather"
+        panels = "woven_crimson_cloth" if design.family in ("spellbook", "glider", "expedition_pack") else "forged_damascus_steel"
+    elif design.category == "creatures":
+        body = "worn_brown_leather"
+        panels = "obsidian_dragon_scales" if design.family == "sand_scarab" else "woven_crimson_cloth"
+        trim = highlight
+    elif design.category in ("objects", "vehicles"):
+        body = "aged_timber"
+        panels = "woven_crimson_cloth" if design.family in ("throne", "merchant_wagon", "cloud_junk") else "painted_plaster"
+    elif design.category == "gameplay":
+        if design.family in ("tactical_rifle", "defense_turret", "iron_cage", "alchemy_cauldron"):
+            body, panels, trim = "forged_damascus_steel", "brushed_steel", "aged_brass"
+        elif design.family in ("field_generator", "vintage_terminal", "vending_kiosk"):
+            body, panels, trim = "weathered_painted_metal", "brushed_steel", "aged_brass"
+        elif design.family == "guild_banner":
+            body, panels, trim = "stone_masonry", "woven_crimson_cloth", "aged_brass"
+        elif design.family in ("forge_anvil", "workbench", "supply_crate", "cargo_barrel"):
+            body, panels, trim = "aged_timber", "forged_damascus_steel", "aged_brass"
+        else:
+            body, panels, trim = "stone_masonry", "carved_obsidian_rune", "aged_brass"
+    return lining, body, panels, trim, None, highlight
+
+
+@lru_cache(maxsize=96)
+def _tile(preset, mode):
+    if preset is None:
+        return tuple(Image.new("RGB", (_TILE, _TILE), color) for color in
+                     ((255,255,255), (128,128,255), (255,68,20)))
+    if preset == "pixel_patina":
+        # Sparse two-texel glints, broken shadows and edge clusters. Keep
+        # interiors quiet so the authored pixel silhouette remains legible.
+        pixels = bytearray([242] * 256)
+        for i in (19, 20, 89, 104, 144, 159, 173, 181, 221, 222):
+            pixels[i] = 255
+            pixels[i+16] = 212
+        tile = Image.frombytes("L", (16,16), bytes(pixels)).convert("RGB")
+        return (tile.resize((_TILE,_TILE), Image.Resampling.NEAREST),
+                Image.new("RGB",(_TILE,_TILE),(128,128,255)),
+                Image.new("RGB",(_TILE,_TILE),(255,210,0)))
+    meta = PBR_PRESETS[preset]
+    grid = meta.get("pixel_grid")
+    size = int(grid) if grid else (32 if mode == "pixel" else _TILE)
+    generate = _generate_pixel_grid_buffers if grid else _generate_buffers
+    rgb, height, rough, metal, ao = generate(preset, size, 42)
+    # Preserve the art direction supplied by COLOR_0 while retaining texture
+    # contrast, tool marks, inlay and courses from the material generator.
+    gray = Image.frombytes("RGB", (size,size), rgb).convert("L")
+    average = sum(gray.tobytes()) / (size*size)
+    gain = {"graphic": .29, "pixel": .75, "physical": .68}[mode]
+    albedo = gray.point([max(80, min(255, round(235+(v-average)*gain))) for v in range(256)]).convert("RGB")
+    normal = height_to_normal_image(height, size, strength=float(meta["normal_strength"]))
+    orm = pack_orm_image(ao, rough, metal, size)
+    return tuple(im.resize((_TILE,_TILE), Image.Resampling.NEAREST) for im in (albedo, normal, orm))
+
+
+@lru_cache(maxsize=96)
+def _atlas(presets, mode, finish):
+    layers = [Image.new("RGB", (3*_TILE, 2*_TILE)) for _ in range(3)]
+    for i, preset in enumerate(presets):
+        for layer, tile in zip(layers, _tile(preset, mode)):
+            layer.paste(tile, (i%3*_TILE, i//3*_TILE))
+    # Microtexture supplies local response; adjust its range for the art style.
+    metallic, roughness = finish
+    occlusion, rough, metal = layers[2].split()
+    rough = rough.point([round(255*clamp01(.72*v/255+.28*roughness)) for v in range(256)])
+    metal = metal.point([round(v*min(1, .55+1.7*metallic)) for v in range(256)])
+    layers[2] = Image.merge("RGB", (occlusion, rough, metal))
+    encoded = []
+    for image in layers:
+        buf = BytesIO()
+        image.save(buf, format="PNG", compress_level=2)
+        encoded.append(buf.getvalue())
+    return encoded
+
+
+def bind(gltf, mesh, design, blob):
+    """Store embedded images before COLOR_0, preserving existing accessor indices."""
+    style = design.style
+    mode = "pixel" if style in _PIXEL else "graphic" if style in ("cel_cartoon","lowpoly_vibrant","anime_action") else "physical"
+    if design.category == "creatures" and mode == "physical" and style not in _TECH:
+        mode = "graphic"
+    textures = _atlas(materials(design), mode, SURFACE_FINISHES[style])
+    gltf["images"], gltf["textures"] = [], []
+    gltf["samplers"] = [{"magFilter": 9728, "minFilter": 9728} if mode == "pixel"
+                        else {"magFilter": 9729, "minFilter": 9987}]
+    for i, png in enumerate(textures):
+        gltf["images"].append({"bufferView": len(gltf["bufferViews"]), "mimeType": "image/png"})
+        gltf["textures"].append({"source": i, "sampler": 0})
+        gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(png)})
+        blob += png + bytes(-len(png) % 4)
+    return blob, {
+        "pbrMetallicRoughness": {
+            "baseColorTexture": {"index": 0},
+            "metallicRoughnessTexture": {"index": 2},
+            "metallicFactor": mesh.metallic, "roughnessFactor": mesh.roughness,
+        },
+        "occlusionTexture": {"index": 2, "strength": .68},
+        "normalTexture": {"index": 1, "scale": {"graphic": .075, "pixel": .12, "physical": .22}[mode]},
+    }
+
+
+def atlas_coords(mesh, design):
+    slots = {tuple(bytes.fromhex(rgb)): i for i, rgb in enumerate(FINISHES[design.style][1].split())}
+    pad = _GUTTER/_TILE
+    for (u,v), color in zip(mesh.uvs, mesh.colors):
+        slot = slots[color]
+        yield ((slot%3 + pad + u*(1-2*pad))/3, (slot//3 + pad + v*(1-2*pad))/2)

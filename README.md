@@ -203,22 +203,29 @@ uv run python gds.py recipe list --category monster
 
 ### Generate offline meshes
 
-Export a single preset, a style pack or all 46 meshes as GLB and OBJ. The offline generator includes UVs and normals. Supply materials and animation in your engine.
+Browse and export any of **840 offline meshes** as GLB and OBJ: **794 sculpted, style-specific meshes** built across all 14 visual styles (each with style-distinct silhouettes, continuous curved/stepped surfaces, UVs, and embedded PBR albedo, tangent-normal, and packed ORM texture atlases) plus **46 classic presets**.
+
+![Twelve sculpted PBR-textured meshes across realistic industrial, shooter, mecha sci-fi, cyberpunk, medieval fantasy, dark fantasy, mythic eastern, retro horror, stylized adventure, and pixel-3D styles](docs/assets/styled_meshes_showcase.png)
 
 ```bash
-uv run python gds.py gen-mesh portal_vortex -o ./generated_assets/portal --offline-math
+uv run python gds.py list-meshes --style realistic_industrial --category gameplay
+uv run python gds.py list-meshes --category gear helm
+uv run python gds.py gen-mesh mecha_scifi_defense_turret -o ./generated_assets/turret --offline-math
 uv run python gds.py gen-mesh style:medieval_fantasy -o ./generated_assets/kingdom --offline-math
 uv run python gds.py gen-mesh all -o ./generated_assets/meshes --offline-math
 ```
 
-| Pack | Presets |
-| --- | --- |
-| [Effects](toolkit/mesh_effects.py) | `portal_vortex`, `blade_tornado`, `meteor_trail`, `shield_hex`, `ground_fissure`, `lotus_burst` |
-| [Equipment](toolkit/mesh_equipment.py) | `knight_sword`, `battle_axe`, `round_shield`, `war_hammer`, `mage_staff`, `energy_blade` |
-| [Nature](toolkit/mesh_nature.py) | `oak_tree`, `giant_mushroom`, `desert_cactus`, `fern_clump`, `fallen_log`, `basalt_spires` |
-| [Props and architecture](toolkit/mesh_props.py) | `treasure_chest`, `iron_portcullis`, `castle_tower`, `fusion_reactor`, `cargo_canister`, `desert_urn` |
+| Category | Count | Highlights (14 styles × each sculpted family) |
+| --- | :---: | --- |
+| [Gameplay](toolkit/styled_gameplay.py) | 196 | **Shooter / MOBA / Horror / MMORPG / Sim / Pixel:** `tactical_rifle`, `defense_turret`, `nexus_obelisk`, `ward_totem`, `field_generator`, `iron_cage`, `supply_crate`, `vintage_terminal`, `forge_anvil`, `alchemy_cauldron`, `guild_banner`, `vending_kiosk`, `cargo_barrel`, `workbench` |
+| [Architecture](toolkit/styled_architecture.py) | 168 | `waystation`, `market_stall`, `garden_bridge`, `stair_flight`, `wall_bay`, `arcade_window`, `lookout_platform`, `courtyard_well`, `signal_mast`, `shrine_altar`, `windmill`, `ferry_pier` |
+| [Gear](toolkit/styled_gear.py) | 168 | `longbow`, `crossbow`, `spear`, `scythe`, `trident`, `war_helm`, `gauntlet`, `expedition_pack`, `quiver`, `glider`, `battle_harp`, `spellbook` |
+| [Objects](toolkit/styled_objects.py) | 168 | `armillary`, `candelabrum`, `garden_fountain`, `hanging_bell`, `pendulum_clock`, `concert_harp`, `book_lectern`, `park_bench`, `throne`, `apothecary_table`, `flower_planter`, `training_dummy` |
+| [Creatures](toolkit/styled_creatures.py) | 84 | `watch_owl`, `sand_scarab`, `reef_jelly`, `lantern_fox`, `dragonfly`, `stone_warden` |
+| [Vehicles](toolkit/styled_vehicles.py) | 10 | `yard_tug`, `moon_carriage`, `ramjet_bike`, `balloon_ferry`, `mine_cart`, `survey_rover`, `festival_float`, `merchant_wagon`, `cloud_junk`, `sand_sled` |
+| [Classic packs](toolkit/mesh_generator.py) | 46 | 22 starter VFX/architecture meshes + 24 [effects](toolkit/mesh_effects.py), [equipment](toolkit/mesh_equipment.py), [nature](toolkit/mesh_nature.py), and [props](toolkit/mesh_props.py) presets |
 
-For MCP, call `forge_project` with `action="doctor"` for the full list in `mesh_presets`. Call `forge_blender` with `action="generate_mesh"`, `preset` and `out_dir` to export a mesh without Blender.
+For MCP, call `forge_blender` with `action="list_meshes"` (filtering by `style`, `category`, or `query`) to find preset IDs, then `action="generate_mesh"` with `preset` and `out_dir` to export GLB and OBJ without Blender.
 
 ### Fetch characters and CC0 assets
 
@@ -292,7 +299,7 @@ uv run python gds.py audit-roblox --project ./my-game
 
 ## Repository Layout
 
-- `gds.py`, `toolkit/` — CLI and asset runtime (`character_library.py`, `cc0_library.py`, `forge_bpy.py`, `blender_forge.py`, `sprite_forge.py`, `blender_vfx.py`, `recipes.py`, `style_profiles.py`, `roblox_scaffold.py`, `roblox_auditor.py`, `pbr_generator.py`, `vfx_generator.py`, `mesh_generator.py`).
+- `gds.py`, `toolkit/` — CLI and asset runtime (`character_library.py`, `cc0_library.py`, `forge_bpy.py`, `blender_forge.py`, `sprite_forge.py`, `blender_vfx.py`, `recipes.py`, `style_profiles.py`, `roblox_scaffold.py`, `roblox_auditor.py`, `pbr_generator.py`, `vfx_generator.py`, `mesh_generator.py`, `mesh_catalog.py`, `mesh_surfaces.py`, `mesh_workshop.py`, `styled_*.py`, `*_surfaces.py`).
 - `mcp/roblox_forge_mcp.py` — Zero-dependency 6-tool multimodal stdio MCP server.
 - `kits/roblox/` — `--!strict` Luau & Rojo 7.7.1+ modules (`LightingRig`, `VfxKit`, `StyleKit`, `PbrBinder`, `CameraFeel`, `StudioInspect`).
 - `skills/` — 17 runtime skills (`blender-3d-vfx-forge`, `roblox-studio-forge`, `game-design-router`, and 14 domain specialists) with cookbooks and `evidence-notes.md`.

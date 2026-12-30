@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import mesh_effects, mesh_equipment, mesh_nature, mesh_props
+from . import mesh_catalog, mesh_effects, mesh_equipment, mesh_nature, mesh_props
 
 _MESH_PACKS = (mesh_effects, mesh_equipment, mesh_nature, mesh_props)
 
@@ -42,6 +42,9 @@ class MeshData:
     normals: list[Vec3] = field(default_factory=list)
     uvs: list[Vec2] = field(default_factory=list)
     indices: list[int] = field(default_factory=list)
+    colors: list[tuple[int, int, int]] = field(default_factory=list)
+    metallic: float = 0.0
+    roughness: float = 0.72
 
     def add_vertex(self, p: Vec3, n: Vec3, uv: Vec2) -> int:
         idx = len(self.positions)
@@ -245,7 +248,7 @@ def build_mesh(preset: str, scale: float = 1.0) -> MeshData:
     """Construct a parametric MeshData by preset name."""
     m = MeshData(name=preset)
 
-    for pack in _MESH_PACKS:
+    for pack in (*_MESH_PACKS, mesh_catalog):
         if preset in pack.PRESETS:
             pack.build(m)
             if scale != 1.0:
@@ -755,8 +758,34 @@ MESH_PRESETS: dict[str, str] = {
 }
 
 
-for _pack in _MESH_PACKS:
+for _pack in (*_MESH_PACKS, mesh_catalog):
     MESH_PRESETS.update(_pack.PRESETS)
+
+
+def list_meshes(style=None, category=None, query=""):
+    """Filter by exact style/category and optional words in the ID or description."""
+    from .style_profiles import get_style_profile
+
+    starter = get_style_profile(style)["mesh_presets"] if style else ()
+    terms = query.lower().replace("_", " ").split()
+    results = []
+    for name, description in MESH_PRESETS.items():
+        design = mesh_catalog.DESIGNS.get(name)
+        group = design.category if design else "classic"
+        if category and category != group:
+            continue
+        if style and name not in starter and (not design or design.style != style):
+            continue
+        words = f"{name} {description}".replace("_", " ").lower().split()
+        if all(any(word.startswith(term) for word in words) for term in terms):
+            results.append({
+                "preset": name,
+                "style": design.style if design else None,
+                "category": group,
+                "family": design.family if design else name,
+                "description": description,
+            })
+    return results
 
 
 def write_obj(mesh: MeshData, path: Path) -> None:
@@ -787,7 +816,10 @@ def write_glb(mesh: MeshData, path: Path) -> None:
         max_p[0], max_p[1], max_p[2] = max(max_p[0], x), max(max_p[1], y), max(max_p[2], z)
     for nx, ny, nz in mesh.normals:
         nrm_bytes.extend(struct.pack("<3f", nx, ny, nz))
-    for u, v in mesh.uvs:
+    design = mesh_catalog.DESIGNS.get(mesh.name) if mesh.colors else None
+    if design:
+        from .mesh_surfaces import atlas_coords, bind
+    for u, v in (atlas_coords(mesh, design) if design else mesh.uvs):
         uv_bytes.extend(struct.pack("<2f", u, v))
 
     use_u32 = len(mesh.positions) > 65535
@@ -854,6 +886,31 @@ def write_glb(mesh: MeshData, path: Path) -> None:
             {"bufferView": 3, "componentType": idx_comp_type, "count": icount, "type": "SCALAR"},
         ],
     }
+
+    if mesh.colors:
+        if len(mesh.colors) != vcount:
+            raise ValueError("Expected one color per mesh vertex")
+        # glTF multiplies linear COLOR_0 by the base color. Keep the entire
+        # asset in one primitive even when many surfaces share a palette.
+        def linear(c):
+            s = c / 255
+            return s / 12.92 if s <= 0.04045 else ((s + 0.055) / 1.055) ** 2.4
+
+        palette = {rgb: struct.pack("<3f", *map(linear, rgb)) for rgb in set(mesh.colors)}
+        colors = b"".join(palette[rgb] for rgb in mesh.colors)
+        if design:
+            bin_blob, material = bind(gltf, mesh, design, bin_blob)
+        else:
+            material = {"pbrMetallicRoughness": {"metallicFactor": mesh.metallic, "roughnessFactor": mesh.roughness}}
+        color_view = len(gltf["bufferViews"])
+        gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(bin_blob), "byteLength": len(colors), "target": 34962})
+        gltf["accessors"].append({"bufferView": color_view, "componentType": 5126, "count": vcount, "type": "VEC3"})
+        primitive = gltf["meshes"][0]["primitives"][0]
+        primitive["attributes"]["COLOR_0"] = 4
+        primitive["material"] = 0
+        gltf["materials"] = [material]
+        bin_blob += colors
+        gltf["buffers"][0]["byteLength"] = len(bin_blob)
 
     json_bytes = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
     while len(json_bytes) % 4:
