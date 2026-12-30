@@ -45,6 +45,7 @@ class MeshData:
     colors: list[tuple[int, int, int]] = field(default_factory=list)
     shade: list[float] = field(default_factory=list)
     sockets: dict[str, Vec3] = field(default_factory=dict)
+    collision: list[dict[str, Any]] = field(default_factory=list)
     metallic: float = 0.0
     roughness: float = 0.72
 
@@ -260,6 +261,9 @@ def build_mesh(preset: str, scale: float = 1.0) -> MeshData:
                         k: (round(x * scale, 4), round(y * scale, 4), round(z * scale, 4))
                         for k, (x, y, z) in m.sockets.items()
                     }
+                if m.collision:
+                    from .mesh_collision import scale_collision
+                    m.collision = scale_collision(m.collision, scale)
             return m
 
     if preset == "slash_arc":
@@ -959,17 +963,21 @@ def write_glb(mesh: MeshData, path: Path) -> None:
         bin_blob += colors
         gltf["buffers"][0]["byteLength"] = len(bin_blob)
 
-    if mesh.sockets:
+    if mesh.sockets or mesh.collision:
         root = gltf["nodes"][0]
-        children = []
-        socket_meta = {}
-        for sname, (sx, sy, sz) in mesh.sockets.items():
-            idx = len(gltf["nodes"])
-            gltf["nodes"].append({"name": sname, "translation": [sx, sy, sz]})
-            children.append(idx)
-            socket_meta[sname] = [sx, sy, sz]
-        root["children"] = children
-        root["extras"] = {"sockets": socket_meta}
+        extras = root.setdefault("extras", {})
+        if mesh.sockets:
+            children = []
+            socket_meta = {}
+            for sname, (sx, sy, sz) in mesh.sockets.items():
+                idx = len(gltf["nodes"])
+                gltf["nodes"].append({"name": sname, "translation": [sx, sy, sz]})
+                children.append(idx)
+                socket_meta[sname] = [sx, sy, sz]
+            root["children"] = children
+            extras["sockets"] = socket_meta
+        if mesh.collision:
+            extras["collision"] = mesh.collision
 
     json_bytes = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
     while len(json_bytes) % 4:
@@ -1010,4 +1018,6 @@ def generate_mesh_asset(
     }
     if mesh.sockets:
         result["sockets"] = {k: list(v) for k, v in mesh.sockets.items()}
+    if mesh.collision:
+        result["collision"] = mesh.collision
     return result

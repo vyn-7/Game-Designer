@@ -15,7 +15,10 @@ from .blender_forge import (
     render_mesh_preview,
     run_custom_blender_script,
     sculpt_mesh_in_blender,
+    upgrade_mesh_hero,
 )
+from .engine_scaffold import ENGINES, init_engine_project
+from .mesh_gallery import build_mesh_gallery
 from .blender_vfx import BLENDER_VFX_PRESETS, render_blender_vfx
 from .cc0_library import (
     STYLE_CC0_CURATION,
@@ -33,7 +36,7 @@ from .character_library import (
     search_characters,
     search_quaternius,
 )
-from .mesh_catalog import CATEGORIES
+from .mesh_catalog import CATEGORIES, DESIGNS
 from .mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes, resolve_mesh_presets
 from .pbr_generator import PBR_PRESETS, generate_pbr_pack
 from .recipes import get_recipe, list_recipes
@@ -370,18 +373,72 @@ def cmd_gen_mesh(args: argparse.Namespace) -> int:
     results = []
     out_dir = Path(args.out)
     for preset in presets:
-        if has_blender and not args.offline_math and preset in BLENDER_SCULPT_PRESETS:
+        if has_blender and not args.offline_math and not args.hero and preset in BLENDER_SCULPT_PRESETS:
             res = sculpt_mesh_in_blender(preset, out_dir, scale=args.scale, make_preview=args.preview)
             if res.get("ok"):
                 results.append(res)
                 continue
         res = generate_mesh_asset(preset=preset, out_dir=out_dir, scale=args.scale)
-        if args.blender:
+        if args.hero and has_blender:
+            design = DESIGNS.get(preset)
+            res["hero"] = upgrade_mesh_hero(
+                out_dir / f"{preset}.glb",
+                out_dir,
+                asset_name=preset,
+                style=design.style if design else None,
+                export_lod=True,
+                make_preview=args.preview,
+            )
+        elif args.blender:
             res["blender"] = refine_mesh_with_blender(
                 out_dir / f"{preset}.obj", out_dir / f"{preset}.glb", bevel_width=args.bevel_width
             )
         results.append(res)
     _print_json(results[0] if len(results) == 1 and not args.preset.startswith("style:") and args.preset != "all" else results)
+    return 0
+
+
+def cmd_upgrade_mesh(args: argparse.Namespace) -> int:
+    res = upgrade_mesh_hero(
+        mesh_path=Path(args.mesh),
+        out_dir=Path(args.out),
+        asset_name=args.name,
+        style=args.style,
+        max_tris=args.max_tris,
+        export_lod=not args.no_lod,
+        bake_ao=not args.no_ao,
+        make_preview=not args.no_preview,
+    )
+    _print_json(res)
+    return 0 if res.get("ok") else 1
+
+
+def cmd_init_engine(args: argparse.Namespace) -> int:
+    cats = tuple(args.categories.split(",")) if args.categories else ("levelkit", "gameplay", "vehicles")
+    res = init_engine_project(
+        engine=args.engine,
+        target_dir=Path(args.out),
+        name=args.name,
+        style=args.style,
+        with_assets=not args.no_assets,
+        categories=cats,
+        max_meshes=args.max_meshes,
+        texture_size=args.size,
+    )
+    _print_json(res)
+    return 0
+
+
+def cmd_gallery(args: argparse.Namespace) -> int:
+    res = build_mesh_gallery(
+        out_dir=Path(args.out),
+        style=args.style,
+        category=args.category,
+        query=args.query,
+        export_meshes=args.export_meshes,
+        limit=args.limit,
+    )
+    _print_json(res)
     return 0
 
 
@@ -598,11 +655,43 @@ def build_parser() -> argparse.ArgumentParser:
     p_mesh.add_argument("-o", "--out", required=True)
     p_mesh.add_argument("--category", choices=["classic", *CATEGORIES], default=None, help="Optional category filter when exporting style:NAME or all.")
     p_mesh.add_argument("--scale", type=float, default=1.0)
+    p_mesh.add_argument("--hero", action="store_true", help="Upgrade exported GLB in Blender 4.5 with Cycles AO, weighted normals & 35%%-tri LOD1.")
     p_mesh.add_argument("--blender", action="store_true")
     p_mesh.add_argument("--bevel-width", type=float, default=0.015)
     p_mesh.add_argument("--preview", action="store_true")
     p_mesh.add_argument("--offline-math", action="store_true")
     p_mesh.set_defaults(func=cmd_gen_mesh)
+
+    p_uh = sub.add_parser("upgrade-mesh", help="Upgrade any .glb/.obj into a Cycles-AO Hero GLB + 35%%-tri LOD1 preserving sockets & collision.")
+    p_uh.add_argument("mesh")
+    p_uh.add_argument("-o", "--out", required=True)
+    p_uh.add_argument("--name", default=None)
+    p_uh.add_argument("--style", choices=sorted(STYLE_PROFILES), default=None)
+    p_uh.add_argument("--max-tris", type=int, default=9500)
+    p_uh.add_argument("--no-lod", action="store_true")
+    p_uh.add_argument("--no-ao", action="store_true")
+    p_uh.add_argument("--no-preview", action="store_true")
+    p_uh.set_defaults(func=cmd_upgrade_mesh)
+
+    p_eng = sub.add_parser("init-engine", help="Scaffold a ready-to-run Three.js, Godot 4, or Unity asset pack with sockets, collision & loaders.")
+    p_eng.add_argument("engine", choices=ENGINES)
+    p_eng.add_argument("-o", "--out", required=True)
+    p_eng.add_argument("--name", default="ForgeGame")
+    p_eng.add_argument("--style", choices=sorted(STYLE_PROFILES), default="dark_fantasy")
+    p_eng.add_argument("--categories", default="levelkit,gameplay,vehicles", help="Comma-separated mesh categories to include.")
+    p_eng.add_argument("--max-meshes", type=int, default=12)
+    p_eng.add_argument("--size", type=int, default=512)
+    p_eng.add_argument("--no-assets", action="store_true")
+    p_eng.set_defaults(func=cmd_init_engine)
+
+    p_gal = sub.add_parser("gallery", help="Export an interactive browser 3D HTML/Three.js mesh gallery with socket & collision gizmos.")
+    p_gal.add_argument("-o", "--out", required=True)
+    p_gal.add_argument("--style", choices=sorted(STYLE_PROFILES), default=None)
+    p_gal.add_argument("--category", choices=["classic", *CATEGORIES], default=None)
+    p_gal.add_argument("--query", default="")
+    p_gal.add_argument("--export-meshes", action="store_true", help="Also export matching .glb files into meshes/ for immediate live preview.")
+    p_gal.add_argument("--limit", type=int, default=None)
+    p_gal.set_defaults(func=cmd_gallery)
 
     p_init = sub.add_parser("init-roblox", help="Scaffold a Rojo 7.7.1+ Roblox project with ForgeKit Luau modules and assets.")
     p_init.add_argument("-o", "--out", required=True)

@@ -8,6 +8,7 @@ from . import (
     styled_creatures,
     styled_gameplay,
     styled_gear,
+    styled_levelkit,
     styled_objects,
     styled_vehicles,
 )
@@ -27,6 +28,7 @@ _PACKS = {
     "objects": styled_objects,
     "creatures": styled_creatures,
     "gameplay": styled_gameplay,
+    "levelkit": styled_levelkit,
 }
 DESIGNS = {
     f"{style}_{family}": Design(style, category, family, description)
@@ -43,6 +45,7 @@ CATEGORIES = (*_PACKS, "vehicles")
 
 
 def build(mesh):
+    from .mesh_collision import compute_collision
     from .mesh_shading import bake_cavity_and_wear
     from .mesh_sockets import compute_sockets
 
@@ -51,3 +54,4 @@ def build(mesh):
     pack.build(Workshop(mesh, entry.style), entry.family)
     mesh.shade = bake_cavity_and_wear(mesh, entry)
     mesh.sockets = compute_sockets(mesh, entry)
+    mesh.collision = compute_collision(mesh, entry)

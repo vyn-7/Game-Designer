@@ -55,7 +55,9 @@ _LUMINOUS_FAMILIES = {
     "iron_cage", "vintage_terminal", "alchemy_cauldron", "vending_kiosk",
     "signal_mast", "candelabrum", "armillary", "shrine_altar", "arcade_window",
     "spellbook", "war_helm", "ramjet_bike", "balloon_ferry", "moon_carriage",
-    "cloud_junk", "survey_rover", "yard_tug", "reef_jelly", "stone_warden",
+    "cloud_junk", "survey_rover", "yard_tug", "sky_skiff", "rally_buggy",
+    "ward_ambulance", "steam_loco", "reef_jelly", "stone_warden",
+    "doorway_wall", "cover_barricade", "floor_tile", "ramp_module", "catwalk_span",
 }
 
 # Families where slot 4 is a non-emissive surface (upholstery, wood, cloth, flowers) unless neon/tech.

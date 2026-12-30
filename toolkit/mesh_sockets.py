@@ -104,6 +104,31 @@ def compute_sockets(mesh: MeshData, design: Design) -> dict[str, Vec3]:
     elif cat == "creatures":
         sockets["Socket_Head"] = _r3(0.0, lo_y + h * 0.72, cz + d * 0.14)
         sockets["Socket_Center"] = _r3(cx, cy, cz)
+    elif cat == "levelkit":
+        if fam == "floor_tile":
+            sockets["Socket_Snap_N"] = _r3(0.0, lo_y, -2.0)
+            sockets["Socket_Snap_S"] = _r3(0.0, lo_y, 2.0)
+            sockets["Socket_Snap_W"] = _r3(-2.0, lo_y, 0.0)
+            sockets["Socket_Snap_E"] = _r3(2.0, lo_y, 0.0)
+            sockets["Socket_Deck"] = _r3(0.0, hi_y, 0.0)
+        elif fam == "doorway_wall":
+            sockets["Socket_Snap_L"] = _r3(-2.0, lo_y, 0.0)
+            sockets["Socket_Snap_R"] = _r3(2.0, lo_y, 0.0)
+            sockets["Socket_Doorway"] = _r3(0.0, lo_y, 0.0)
+        elif fam == "corner_wall":
+            sockets["Socket_Snap_E"] = _r3(2.0, lo_y, -1.65)
+            sockets["Socket_Snap_S"] = _r3(-1.65, lo_y, 2.0)
+            sockets["Socket_Corner"] = _r3(-1.65, lo_y, -1.65)
+        elif fam == "cover_barricade":
+            sockets["Socket_Cover_Front"] = _r3(0.0, lo_y, hi_z + 0.35)
+            sockets["Socket_Cover_Back"] = _r3(0.0, lo_y, lo_z - 0.35)
+        elif fam == "ramp_module":
+            sockets["Socket_RampBottom"] = _r3(0.0, lo_y, 2.0)
+            sockets["Socket_RampTop"] = _r3(0.0, 2.0, -2.0)
+        elif fam == "catwalk_span":
+            sockets["Socket_Snap_W"] = _r3(-2.0, 2.0, 0.0)
+            sockets["Socket_Snap_E"] = _r3(2.0, 2.0, 0.0)
+            sockets["Socket_Deck"] = _r3(0.0, 2.0, 0.0)
     elif cat == "architecture":
         sockets["Socket_Entry"] = _r3(0.0, lo_y, hi_z)
         sockets["Socket_Snap_L"] = _r3(lo_x, lo_y, 0.0)

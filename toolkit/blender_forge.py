@@ -1310,3 +1310,262 @@ print('FORGE_JSON:' + json.dumps({{'ok': True, 'rendered': rendered}}))
             draw.text((x + 6, y + tile_size + 5), job["name"], fill=(232, 238, 248))
         sheet.save(out_png, optimize=True)
         return {"ok": True, "preview": str(out_png), "tiles": len(jobs)}
+
+
+def _read_glb_root_extras(glb_path: Path) -> dict[str, Any]:
+    """Read custom extras (sockets, collision) from a glTF 2.0 .glb root node if present."""
+    import struct
+    if not glb_path.is_file() or glb_path.suffix.lower() != ".glb":
+        return {}
+    raw = glb_path.read_bytes()
+    if len(raw) < 20 or raw[:4] != b"glTF":
+        return {}
+    jlen = struct.unpack_from("<I", raw, 12)[0]
+    info = json.loads(raw[20:20 + jlen].decode("utf-8"))
+    nodes = info.get("nodes") or []
+    return dict(nodes[0].get("extras") or {}) if nodes else {}
+
+
+def _patch_glb_root_extras(glb_path: Path, extras: dict[str, Any]) -> None:
+    """Re-inject preserved root extras (sockets, collision) into an exported .glb cleanly."""
+    import struct
+    if not extras or not glb_path.is_file():
+        return
+    raw = glb_path.read_bytes()
+    if len(raw) < 20 or raw[:4] != b"glTF":
+        return
+    jlen = struct.unpack_from("<I", raw, 12)[0]
+    info = json.loads(raw[20:20 + jlen].decode("utf-8"))
+    nodes = info.get("nodes") or []
+    if not nodes:
+        return
+    merged = dict(nodes[0].get("extras") or {})
+    merged.update(extras)
+    nodes[0]["extras"] = merged
+    rest = raw[20 + jlen:]
+    jbytes = json.dumps(info, separators=(",", ":")).encode("utf-8")
+    while len(jbytes) % 4:
+        jbytes += b" "
+    total_len = 12 + 8 + len(jbytes) + len(rest)
+    header = struct.pack("<III", 0x46546C67, 2, total_len)
+    chunk_json = struct.pack("<II", len(jbytes), 0x4E4F534A) + jbytes
+    glb_path.write_bytes(header + chunk_json + rest)
+
+
+def upgrade_mesh_hero(
+    mesh_path: Path,
+    out_dir: Path,
+    asset_name: str | None = None,
+    style: str | None = None,
+    max_tris: int = 9500,
+    export_lod: bool = True,
+    bake_ao: bool = True,
+    ao_strength: float = 0.34,
+    ao_samples: int = 8,
+    make_preview: bool = True,
+) -> dict[str, Any]:
+    """Upgrade any offline/CC0 .glb or .obj into a Blender Cycles-AO Hero GLB + 35%-tri LOD1.
+
+    Preserves embedded PBR + emissive atlases and root socket/collision extras, welds seams,
+    refines weighted normals, multiplies raytraced Cycles Ambient Occlusion into COLOR_0,
+    and optionally renders a 2-angle AgX studio preview.
+    """
+    mesh_path = Path(mesh_path).resolve()
+    out_dir = Path(out_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stem = asset_name or mesh_path.stem
+    hero_glb = out_dir / f"{stem}_hero.glb"
+    lod1_glb = out_dir / f"{stem}_lod1.glb"
+    prev_png = out_dir / f"{stem}_hero_preview.png"
+    preserved_extras = _read_glb_root_extras(mesh_path)
+
+    ext = mesh_path.suffix.lower()
+    flat_style = (style or "").strip().lower() in ("voxel_craft", "pixel_3d_hd2d", "lowpoly_vibrant", "retro_psx_horror")
+
+    script = f"""
+import bpy, bmesh, json, math
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+
+src = {str(mesh_path)!r}
+ext = {ext!r}
+if ext in ('.glb', '.gltf'):
+    bpy.ops.import_scene.gltf(filepath=src)
+elif ext == '.obj':
+    bpy.ops.wm.obj_import(filepath=src)
+elif ext == '.fbx':
+    bpy.ops.import_scene.fbx(filepath=src)
+else:
+    raise ValueError(f'Unsupported mesh format: {{ext}}')
+
+meshes = [o for o in scene.objects if o.type == 'MESH']
+if not meshes:
+    raise RuntimeError('No mesh objects imported')
+
+def count_tris():
+    tot = 0
+    deps = bpy.context.evaluated_depsgraph_get()
+    for o in [ob for ob in scene.objects if ob.type == 'MESH']:
+        eo = o.evaluated_get(deps)
+        me = eo.to_mesh()
+        me.calc_loop_triangles()
+        tot += len(me.loop_triangles)
+        eo.to_mesh_clear()
+    return tot
+
+orig_tris = count_tris()
+flat_style = {bool(flat_style)!r}
+
+# Weld coincident vertices while keeping UV seams & crisp normals intact.
+for o in meshes:
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0004)
+    bm.to_mesh(o.data)
+    bm.free()
+    o.data.update()
+    if flat_style:
+        bpy.ops.object.shade_flat()
+    else:
+        try:
+            bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38.0))
+        except Exception:
+            bpy.ops.object.shade_smooth()
+        try:
+            wn = o.modifiers.new('HeroWeightedNormal', 'WEIGHTED_NORMAL')
+            wn.keep_sharp = True
+            bpy.ops.object.modifier_apply(modifier=wn.name)
+        except Exception:
+            pass
+    o.select_set(False)
+
+# Optional Cycles CPU raytraced Ambient Occlusion multiplied cleanly onto existing COLOR_0!
+ao_baked = 0
+if {bool(bake_ao)!r}:
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device = 'CPU'
+    scene.cycles.samples = {int(ao_samples)}
+    scene.render.bake.target = 'VERTEX_COLORS'
+    scene.render.bake.use_clear = True
+    strength = {float(ao_strength)}
+    inv_s = 1.0 - strength
+    for o in meshes:
+        bpy.ops.object.select_all(action='DESELECT')
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        orig_attr = o.data.color_attributes.active_color or (o.data.color_attributes[0] if len(o.data.color_attributes) else None)
+        orig_name = orig_attr.name if orig_attr else None
+        saved = [tuple(item.color) for item in orig_attr.data] if orig_attr is not None else None
+        ao_attr = o.data.color_attributes.new(name='_HeroCyclesAO', type='BYTE_COLOR', domain='CORNER')
+        o.data.color_attributes.active_color = ao_attr
+        try:
+            bpy.ops.object.bake(type='AO')
+            # Re-fetch attributes by name after bake/reallocation to avoid dangling RNA pointers.
+            ao_attr = o.data.color_attributes.get('_HeroCyclesAO')
+            if orig_name and saved is not None and ao_attr is not None:
+                ao_vals = [item.color[0] for item in ao_attr.data]
+                tgt = o.data.color_attributes.get(orig_name)
+                if tgt is not None and len(saved) == len(ao_vals) == len(tgt.data):
+                    for idx, item in enumerate(tgt.data):
+                        r0, g0, b0, a0 = saved[idx]
+                        ao_v = inv_s + strength * ao_vals[idx]
+                        item.color = (r0 * ao_v, g0 * ao_v, b0 * ao_v, a0)
+                    o.data.color_attributes.active_color = tgt
+                o.data.color_attributes.remove(ao_attr)
+            elif ao_attr is not None:
+                for item in ao_attr.data:
+                    ao_v = inv_s + strength * item.color[0]
+                    item.color = (ao_v, ao_v, ao_v, 1.0)
+                ao_attr.name = 'COLOR_0'
+            ao_baked += 1
+        except Exception:
+            if '_HeroCyclesAO' in o.data.color_attributes:
+                o.data.color_attributes.remove(o.data.color_attributes['_HeroCyclesAO'])
+        o.select_set(False)
+
+# Enforce max_tris cap on Hero GLB.
+cur_tris = count_tris()
+if cur_tris > {int(max_tris)}:
+    ratio = max(0.08, ({int(max_tris)} * 0.96) / cur_tris)
+    for o in meshes:
+        mod = o.modifiers.new('HeroCap', 'DECIMATE')
+        mod.ratio = ratio
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        o.select_set(False)
+
+hero_tris = count_tris()
+bpy.ops.export_scene.gltf(
+    filepath={str(hero_glb)!r},
+    export_format='GLB',
+    export_apply=True,
+    export_normals=True,
+    export_texcoords=True,
+    export_materials='EXPORT',
+    export_image_format='AUTO',
+    export_extras=True,
+)
+
+lod1_tris = None
+if {bool(export_lod)!r}:
+    target_lod = max(96, int(hero_tris * 0.35))
+    lod_ratio = max(0.18, min(0.55, target_lod / max(1, hero_tris)))
+    for o in meshes:
+        mod = o.modifiers.new('HeroLOD1', 'DECIMATE')
+        mod.decimate_type = 'COLLAPSE'
+        mod.ratio = lod_ratio
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        o.select_set(False)
+    lod1_tris = count_tris()
+    bpy.ops.export_scene.gltf(
+        filepath={str(lod1_glb)!r},
+        export_format='GLB',
+        export_apply=True,
+        export_normals=True,
+        export_texcoords=True,
+        export_materials='EXPORT',
+        export_image_format='AUTO',
+        export_extras=True,
+    )
+
+print('FORGE_JSON:' + json.dumps({{
+    'ok': True,
+    'original_triangles': orig_tris,
+    'hero_triangles': hero_tris,
+    'lod1_triangles': lod1_tris,
+    'cycles_ao_baked': ao_baked,
+    'roblox_10k_ok': hero_tris <= 10000,
+}}))
+"""
+    ok, out, err = _run_blender_script(script, timeout_sec=180)
+    meta = _extract_json_marker(out)
+    if not (ok and meta and hero_glb.is_file()):
+        return {"ok": False, "reason": (err or out)[-350:]}
+
+    if preserved_extras:
+        _patch_glb_root_extras(hero_glb, preserved_extras)
+        if export_lod and lod1_glb.is_file():
+            _patch_glb_root_extras(lod1_glb, preserved_extras)
+
+    files: dict[str, str] = {"hero_glb": hero_glb.name}
+    if export_lod and lod1_glb.is_file():
+        files["lod1_glb"] = lod1_glb.name
+    if make_preview:
+        pr = render_mesh_preview(hero_glb, prev_png, label=f"{stem} (HERO)", style=style)
+        if pr.get("ok") and prev_png.is_file():
+            files["preview"] = prev_png.name
+            meta["preview"] = str(prev_png)
+    meta["asset_name"] = stem
+    meta["out_dir"] = str(out_dir)
+    meta["glb"] = str(hero_glb)
+    meta["files"] = files
+    if preserved_extras:
+        meta["extras_preserved"] = sorted(preserved_extras.keys())
+    return meta

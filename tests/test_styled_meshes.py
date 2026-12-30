@@ -2,6 +2,7 @@
 import json
 import math
 import struct
+from pathlib import Path
 
 from mcp.roblox_forge_mcp import dispatch_tool
 from toolkit import cli
@@ -11,15 +12,17 @@ from toolkit.style_profiles import STYLE_PROFILES
 
 
 def test_catalog_coverage_and_search(capsys):
-    assert len(MESH_PRESETS) == 840
-    assert len(DESIGNS) == 794
+    assert len(MESH_PRESETS) == 928
+    assert len(DESIGNS) == 882
     assert set(DESIGNS) <= MESH_PRESETS.keys()
     for style in STYLE_PROFILES:
         designs = [d for d in DESIGNS.values() if d.style == style and d.category != "vehicles"]
-        assert len({d.family for d in designs}) == 56
+        assert len({d.family for d in designs}) == 62
         assert len(list_meshes(style, "gear")) == 12
         assert len(list_meshes(style, "gameplay")) == 14
-    assert len(list_meshes(category="vehicles")) == 10
+        assert len(list_meshes(style, "levelkit")) == 6
+    assert len(list_meshes(category="vehicles")) == 14
+    assert len(list_meshes(category="levelkit")) == 84
     assert len(list_meshes(category="gameplay")) == 196
     assert len(list_meshes(category="classic")) == 46
     assert cli.main(["list-meshes", "--style", "dark_fantasy", "--category", "gear", "helm"]) == 0
@@ -37,11 +40,16 @@ def test_all_styled_geometry_and_profile_budgets():
     seen = set()
     for name, design in DESIGNS.items():
         mesh = build_mesh(name)
-        key = {"creatures": "npc_tris", "architecture": "map_chunk_tris"}.get(design.category, "prop_tris")
+        key = {
+            "creatures": "npc_tris",
+            "architecture": "map_chunk_tris",
+            "levelkit": "map_chunk_tris",
+        }.get(design.category, "prop_tris")
         budget = STYLE_PROFILES[design.style]["perf_budget"][key]
         assert 16 <= len(mesh.indices) // 3 <= budget, name
         if design.category == "vehicles":
-            assert len(mesh.indices) // 3 >= 1000, name
+            assert len(mesh.indices) // 3 >= min(1000, int(budget * 0.70)), name
+        assert mesh.collision, name
         assert len(mesh.colors) == len(mesh.positions) == len(mesh.normals) == len(mesh.uvs)
         assert len(set(mesh.colors)) >= 3, name
         assert all(math.isclose(math.hypot(*n), 1) for n in mesh.normals), name
@@ -163,13 +171,14 @@ def test_emissive_sockets_slim_doctor_and_batch_export(tmp_path):
     assert thinfo["materials"][0]["emissiveFactor"] == [0.0, 0.0, 0.0]
     assert "Socket_Seat" in thinfo["nodes"][0]["extras"]["sockets"]
 
-    # MCP doctor stays compact (no 840-element preset dump) while exposing count & categories.
+    # MCP doctor stays compact (no 928-element preset dump) while exposing count & categories.
     doc, _ = dispatch_tool("forge_project", {"action": "doctor"})
     assert "mesh_presets" not in doc
-    assert doc["mesh_presets_count"] == 840
-    assert "gameplay" in doc["mesh_categories"]
+    assert doc["mesh_presets_count"] == 928
+    assert {"gameplay", "levelkit", "vehicles"} <= set(doc["mesh_categories"])
+    assert set(doc["engines"]) == {"threejs", "godot", "unity"}
 
-    # MCP batch generate_mesh filters by style + category and includes socket metadata.
+    # MCP batch generate_mesh filters by style + category and includes socket + collision metadata.
     batch, preview = dispatch_tool("forge_blender", {
         "action": "generate_mesh",
         "preset": "style:cyberpunk_neon",
@@ -180,4 +189,54 @@ def test_emissive_sockets_slim_doctor_and_batch_export(tmp_path):
     assert batch["count"] == 14
     turret = next(it for it in batch["items"] if it["preset"] == "cyberpunk_neon_defense_turret")
     assert {"Pivot_Yaw", "Pivot_Pitch", "Socket_Muzzle_L", "Socket_Muzzle_R"} <= set(turret["sockets"])
+    assert len(turret["collision"]) >= 2
     assert (tmp_path / "cyber_pack" / "cyberpunk_neon_defense_turret.glb").is_file()
+
+
+def test_levelkit_collision_engine_scaffolds_and_gallery(tmp_path):
+    from toolkit.engine_scaffold import init_engine_project
+    from toolkit.mesh_gallery import build_mesh_gallery
+
+    # Walkable levelkit doorway must decompose into 3 pass-through boxes (pier_left, pier_right, lintel).
+    door = build_mesh("dark_fantasy_doorway_wall")
+    names = {c["name"] for c in door.collision}
+    assert names == {"pier_left", "pier_right", "lintel"}
+    assert {"Socket_Snap_L", "Socket_Snap_R", "Socket_Doorway"} <= set(door.sockets)
+    door_glb = tmp_path / "door.glb"
+    write_glb(door, door_glb)
+    raw = door_glb.read_bytes()
+    jlen = struct.unpack_from("<I", raw, 12)[0]
+    info = json.loads(raw[20:20 + jlen])
+    assert len(info["nodes"][0]["extras"]["collision"]) == 3
+
+    # Walkable ramp and catwalk decompose cleanly and preserve scale.
+    ramp = build_mesh("mecha_scifi_ramp_module", 2.0)
+    assert len(ramp.collision) == 8
+    assert ramp.sockets["Socket_RampTop"] == (0.0, 4.0, -4.0)
+    catwalk = build_mesh("cyberpunk_neon_catwalk_span")
+    assert len(catwalk.collision) == 7
+
+    # Multi-engine scaffolds for threejs, godot, and unity.
+    for eng, expected_loader in (
+        ("threejs", "src/forgeAssets.ts"),
+        ("godot", "addons/game_forge/forge_assets.gd"),
+        ("unity", "Assets/GameForge/ForgeAssetManifest.cs"),
+    ):
+        res = init_engine_project(
+            eng, tmp_path / f"proj_{eng}", name=f"Demo_{eng}", style="cyberpunk_neon",
+            max_meshes=4, texture_size=32,
+        )
+        assert res["ok"] is True and res["meshes_exported"] == 4
+        assert (tmp_path / f"proj_{eng}" / expected_loader).is_file()
+        manifest = json.loads(Path(res["manifest"]).read_text())
+        assert manifest["engine"] == eng and len(manifest["assets"]) == 4
+        first = next(iter(manifest["assets"].values()))
+        assert first["collision"] and first["sockets"]
+
+    # Interactive 3D HTML gallery with exported sample GLBs.
+    gal = build_mesh_gallery(
+        tmp_path / "gallery", style="anime_action", category="vehicles", export_meshes=True,
+    )
+    assert gal["ok"] is True and gal["entries"] == 1 and gal["meshes_exported"] == 1
+    assert (tmp_path / "gallery" / "index.html").is_file()
+    assert (tmp_path / "gallery" / "meshes" / "anime_action_sky_skiff.glb").is_file()

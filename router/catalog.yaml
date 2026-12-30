@@ -143,7 +143,7 @@ skills:
     query_triggers: [roblox, studio, rojo, meshpart, surfaceappearance, materialvariant]
     strong_triggers: [roblox vfx, roblox lighting, roblox pbr, roblox meshes, roblox textures, roblox studio forge, surfaceappearance, materialvariant, flipbooklayout, lightingrig, vfxkit, stylekit, studioinspect, gds.py, audit-roblox, forge_project, forge_audit]
     requires: []
-    context_tokens_est: 1649
+    context_tokens_est: 1669
     status: experimental
 
   - id: blender-3d-vfx-forge
@@ -161,7 +161,7 @@ skills:
     query_triggers: [blender, bpy, polyhaven, ambientcg, opengame, quaternius, kitbash, kitbashing, glb]
     strong_triggers: [forge_bpy, forge_blender, forge_cc0, forge_vfx, forge_recipe, blender script, blender python, blender mesh, blender sculpt, blender vfx, blender flipbook, poly haven, polyhaven, ambientcg, opengame, quaternius, search-characters, fetch-character, search-quaternius, fetch-quaternius, cc0 pbr, cc0 model, cc0 kitbash, kitbash, kitbashing, blender-exec, blender-vfx, sculpt-mesh, render-preview, render-sprite, sprite_forge, apply_style, pbr_mat, weld_organic, bake_ao_vertex_dirt, audit_geometry]
     requires: []
-    context_tokens_est: 1472
+    context_tokens_est: 1496
     status: experimental
 
   - id: art-direction-readability

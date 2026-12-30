@@ -154,10 +154,10 @@ def test_vfx_generator_supports_10_palettes_and_12_padded_rgba_assets(tmp_path: 
             assert (out_dir / single).is_file(), f"missing {single}"
 
 
-def test_all_840_mesh_presets_write_valid_obj_and_glb(tmp_path: Path):
+def test_all_928_mesh_presets_write_valid_obj_and_glb(tmp_path: Path):
     out_dir = tmp_path / "meshes"
     presets = sorted(mesh_generator.MESH_PRESETS)
-    assert len(presets) == 840
+    assert len(presets) == 928
 
     for preset in presets:
         item = mesh_generator.generate_mesh_asset(preset, out_dir)
@@ -264,6 +264,26 @@ forge.weld_organic(parts, name='WeldedCreature', voxel_size=0.04, smooth_iters=3
     assert max(sprite.tobytes()[3::4]) > 180
     assert Path(vfx["preview"]).is_file()
 
+    # 6. Blender Hero Upgrade + Auto-LOD1 preserving embedded sockets & collision extras
+    base_dir = tmp_path / "hero_src"
+    mesh_generator.generate_mesh_asset("anime_action_sky_skiff", base_dir, formats=("glb",))
+    hero = blender_forge.upgrade_mesh_hero(
+        base_dir / "anime_action_sky_skiff.glb",
+        tmp_path / "hero_out",
+        asset_name="sky_skiff",
+        style="anime_action",
+        export_lod=True,
+        bake_ao=True,
+        ao_samples=4,
+        make_preview=False,
+    )
+    assert hero["ok"] is True, hero
+    assert hero["cycles_ao_baked"] >= 1
+    assert hero["lod1_triangles"] is not None and hero["lod1_triangles"] < hero["hero_triangles"]
+    assert {"sockets", "collision"} <= set(hero.get("extras_preserved", []))
+    assert (tmp_path / "hero_out" / "sky_skiff_hero.glb").is_file()
+    assert (tmp_path / "hero_out" / "sky_skiff_lod1.glb").is_file()
+
 
 def test_every_style_scaffold_passes_strict_deterministic_audit(tmp_path: Path):
     for style_name in sorted(style_profiles.STYLE_PROFILES):
@@ -359,7 +379,7 @@ def test_cli_gds_doctor_recipes_and_installer_rules():
     assert len(info["lighting_moods"]) == 18
     assert len(info["vfx_palettes"]) == 10
     assert len(info["pbr_presets"]) == 32
-    assert len(info["mesh_presets"]) == 840
+    assert len(info["mesh_presets"]) == 928
     assert len(info["blender_sculpt_presets"]) == 12
     assert len(info["blender_vfx_presets"]) == 9
     assert len(info["sprite_modes"]) == 3

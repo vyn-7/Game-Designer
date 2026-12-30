@@ -4,12 +4,16 @@ from math import cos, sin, tau
 # Theme, description and axle layout. Wheeled vehicles rest on Y=0.
 VEHICLES = {
     "yard_tug": ("realistic_industrial", "Tow tractor with a cab cage and hazard beacon"),
+    "sky_skiff": ("anime_action", "Swept-wing aero skiff with twin pulse turbines and glass canopy"),
     "moon_carriage": ("dark_fantasy", "Gabled funeral carriage with spoked wheels and lanterns"),
     "ramjet_bike": ("cyberpunk_neon", "Low forked hoverbike with paired turbines"),
     "balloon_ferry": ("stylized_adventure", "Banded gas envelope over a suspended gondola"),
+    "rally_buggy": ("lowpoly_vibrant", "Faceted off-road rally buggy with roll cage, knobby wheels and rear wing"),
+    "ward_ambulance": ("retro_psx_horror", "Battered low-poly utility ambulance van with roof lightbar and rear doors"),
     "mine_cart": ("voxel_craft", "Reinforced ore hopper carrying faceted minerals"),
     "survey_rover": ("mecha_scifi", "Six-wheel rover with rocker bogies and a stereo mast"),
     "festival_float": ("cel_cartoon", "Parade cart topped with a striped rocket"),
+    "steam_loco": ("pixel_3d_hd2d", "Stepped pixel-3D brass-and-iron miniature steam tram with cowcatcher and funnel"),
     "merchant_wagon": ("medieval_fantasy", "Slatted supply wagon with canvas bows and a drawbar"),
     "cloud_junk": ("mythic_eastern", "High-prowed sky junk with battened sails"),
     "sand_sled": ("desert_nomad", "Twin-runner wind sledge with a lateen rig"),
@@ -135,7 +139,233 @@ def _axle(b, x, radius, track, spokes=False):
         b.rod((x,radius,z),(x,radius,z+.146*side),radius*.18,4,8)
 
 
+def _light_axle(b, x, radius, track, segs=10, rim_segs=8, with_hub=True):
+    """Compact grounded wheel axle for low-poly / PSX / multi-axle vehicles."""
+    b.rod((x, radius, -track), (x, radius, track), .074, 0, 6)
+    for side in (-1, 1):
+        z = side * track
+        b.rod((x, radius, z - .15), (x, radius, z + .15), radius, 0, segs)
+        if with_hub:
+            b.rod((x, radius, z - .17), (x, radius, z + .17), radius * .54, 3, rim_segs)
+            b.rod((x, radius, z), (x, radius, z + .20 * side), radius * .24, 4, 6)
+
+
+def _sky_skiff(b):
+    """Swept-wing anime aero skiff with glass bubble canopy, twin pulse nacelles and skids."""
+    from .roof_surfaces import shell
+
+    # Sleek tapered needle-nose aero fuselage floating cleanly above 3 grounded landing skids.
+    _body(b, [
+        (-1.92, .72, .88, .12), (-1.42, .48, 1.06, .42), (-.78, .38, 1.12, .54),
+        (-.08, .36, 1.10, .56), (.68, .38, 1.04, .50), (1.36, .48, .92, .34),
+        (1.88, .58, .78, .16), (2.22, .64, .70, .05),
+    ], _FAIRING, (0, 1, 2, 3, 2))
+    # Sculpted panoramic bubble canopy + dorsal spine ridge.
+    _body(b, [
+        (-.62, .98, 1.14, .18), (-.26, 1.00, 1.48, .36), (.34, .98, 1.44, .34),
+        (.88, .90, 1.18, .24), (1.18, .82, .96, .12),
+    ], _FAIRING, (3, 4, 4, 4, 3))
+    b.fin([(-1.72, .92), (-.58, 1.04), (-1.52, 1.46)], 0, .09, 3)
+
+    # Three grounded aero landing skids (nose skid + twin rear skids resting flush at Y=0).
+    b.beam((.96, .05, 0), (1.58, .05, 0), .10, .18, 0)
+    b.beam((1.16, .08, 0), (.88, .44, 0), .09, .10, 3)
+    for s in (-1, 1):
+        b.beam((-1.08, .05, s * .56), (-.34, .05, s * .56), .10, .18, 0)
+        b.beam((-.72, .08, s * .56), (-.54, .44, s * .34), .09, .10, 3)
+
+    # Swept forward-canted gull wings (continuous top+bottom airfoil shell with +Y outward normal).
+    for s in (-1, 1):
+        # Build rows along +X (trailing to leading edge), columns along -Z (outer to inner) so (+X)x(-Z)=+Y.
+        wing_stations = [
+            (0.0, -.74, .66, .66, .46),
+            (0.42, -.92, .38, .76, 1.06),
+            (0.82, -1.16, .06, .92, 1.62),
+            (1.0, -1.28, -.12, 1.02, 1.88),
+        ]
+        if s == 1:
+            cols_order = list(reversed(wing_stations))  # +Z outer -> inner (-Z direction)
+        else:
+            cols_order = wing_stations                  # inner -> -Z outer (-Z direction)
+        rows = []
+        for u_i in range(4):
+            u = u_i / 3.0  # trailing (-X) -> leading (+X)
+            row = []
+            for frac, x0, x1, y_base, z_abs in cols_order:
+                x = x0 + (x1 - x0) * u
+                camber = .07 * sin(u * tau / 2.0) * (1.0 - .4 * frac)
+                row.append((x, y_base + camber, s * z_abs))
+            rows.append(row)
+        shell(b, rows, (0, -.08, 0), lambda i, j: 3 if i == 2 else (2 if j % 2 else 1), 3)
+        # Glowing leading-edge wing energy strips + wingtip stabilizer winglets.
+        b.beam((.52, .70, s * .54), (-.08, 1.04, s * 1.86), .05, .07, 4)
+        b.fin([(-1.26, .96), (-.16, 1.02), (-.88, 1.44)], s * 1.86, .06, 2)
+
+        # Twin under-wing podded pulse-jet turbines + glowing intake/exhaust rings.
+        tz = s * .66
+        b.rod((-1.62, .56, tz), (.12, .58, tz), .24, 0, 10, .18)
+        b.ring((-1.64, .56, tz), .24, .048, 4, "x", 12)
+        b.ring((.12, .58, tz), .18, .036, 3, "x", 10)
+        b.rod((-1.78, .56, tz), (-1.58, .56, tz), .15, 4, 8, .20)
+        b.beam((-.72, .62, s * .42), (-.72, .58, tz), .10, .12, 3)
+        # Canted twin tail stabilizers.
+        b.beam((-1.72, .78, s * .22), (-1.94, 1.42, s * .64), .24, .06, 2)
+        b.beam((-1.90, 1.38, s * .62), (-1.62, 1.24, s * .48), .05, .06, 4)
+
+
+def _rally_buggy(b):
+    """Faceted off-road rally buggy with tubular roll cage, flared fenders, spare tire and rear wing."""
+    radius = .42
+    for x in (-.94, .96):
+        _light_axle(b, x, radius, .82, segs=12, rim_segs=8, with_hub=True)
+
+    # Sculpted rally raid nose & open-cockpit wedge chassis.
+    _body(b, [
+        (-1.46, .58, .92, .44), (-1.12, .50, 1.12, .62), (-.38, .44, .94, .64),
+        (.48, .44, 1.02, .60), (1.16, .50, .92, .48), (1.50, .54, .74, .36),
+    ], _FAIRING, (0, 1, 2, 3, 2))
+    # Front aluminum skid plate, tubular bull-bar bumper & dashboard console.
+    b.beam((1.24, .42, 0), (1.60, .62, 0), .12, .66, 3)
+    b.beam((1.58, .66, -.44), (1.58, .66, .44), .08, .08, 3)
+    b.box((.42, 1.02, 0), (.24, .18, .72), 0)
+    b.ring((.26, 1.10, .20), .14, .024, 3, "x", 8)
+    # Dual wishbone suspension struts, side rock-sliders & faceted fender flares.
+    for x in (-.94, .96):
+        for s in (-1, 1):
+            b.beam((x, .58, s * .42), (x, radius, s * .72), .07, .07, 3)
+            b.beam((x, .46, s * .44), (x, radius + .08, s * .70), .055, .055, 0)
+            b.fin([(x - .42, .82), (x - .18, 1.04), (x + .18, 1.04), (x + .42, .82)], s * .78, .24, 1)
+    # Open tubular roll cage, side rock-sliders & twin bucket seatbacks.
+    for s in (-1, 1):
+        z = s * .44
+        b.beam((-.52, .48, s * .66), (.56, .48, s * .66), .08, .10, 3)
+        b.beam((.56, .98, z), (.12, 1.56, z * .86), .068, .068, 3)
+        b.beam((.12, 1.56, z * .86), (-.74, 1.54, z * .86), .068, .068, 3)
+        b.beam((-.74, 1.54, z * .86), (-1.18, 1.04, z), .068, .068, 3)
+        b.beam((-.52, .94, z), (-.68, 1.54, z * .86), .058, .058, 3)
+        b.beam((-.34, .82, s * .24), (-.50, 1.32, s * .24), .26, .10, 0)
+        b.box((1.44, .76, s * .28), (.10, .14, .16), 4)
+        b.box((-1.42, .84, s * .28), (.10, .10, .18), 4)
+        b.rod((-1.26, .74, s * .24), (-1.62, .98, s * .26), .068, 0, 8)
+    # Rear deck mounted spare tire + hood air scoop.
+    b.rod((-1.08, 1.12, 0), (-.84, 1.24, 0), .32, 0, 10)
+    b.ring((-.96, 1.18, 0), .24, .05, 3, "y", 10)
+    b.box((.88, 1.00, 0), (.36, .10, .30), 3)
+    # Roof cross-bars + twin glowing rally roof fog lights.
+    b.beam((.12, 1.56, -.38), (.12, 1.56, .38), .07, .07, 3)
+    b.beam((-.74, 1.54, -.38), (-.74, 1.54, .38), .07, .07, 3)
+    for s in (-1, 1):
+        b.rod((.14, 1.66, s * .18), (.26, 1.66, s * .18), .085, 4, 8)
+    # High-mounted twin-strut rear rally spoiler wing.
+    for s in (-1, 1):
+        b.beam((-1.24, 1.02, s * .34), (-1.44, 1.52, s * .38), .10, .06, 3)
+    b.beam((-1.46, 1.54, -.64), (-1.46, 1.54, .64), .28, .07, 2)
+
+
+def _ward_ambulance(b):
+    """Authentic PS1 horror low-poly utility ambulance van (<= 580 tris, grounded on Y=0)."""
+    radius = .36
+    # Compact 8-seg grounded tires resting flush at Y=0.
+    for x in (-.88, .88):
+        b.beam((x, radius, -.72), (x, radius, .72), .10, .10, 0)
+        for s in (-1, 1):
+            z = s * .72
+            b.rod((x, radius, z - .12), (x, radius, z + .12), radius, 0, 8)
+            b.box((x, radius, z + s * .12), (.24, .24, .05), 3)
+
+    # Sculpted ambulance van silhouette: chamfered box cabin + sloped windshield + stub hood.
+    _van = ((0, 0), (.88, 0), (1.0, .18), (.94, .88), (0, 1.0))
+    _body(b, [
+        (-1.46, .42, 1.88, .68), (.28, .42, 1.90, .70),
+        (.48, .42, 1.84, .68), (.82, .42, 1.24, .66),
+        (1.42, .44, 1.12, .62),
+    ], _van, (0, 1, 2, 1))
+    # Front & rear steel bumpers + rear entry step + radiator grille + roof vent.
+    b.box((1.48, .48, 0), (.14, .18, 1.32), 0)
+    b.box((-1.54, .46, 0), (.20, .16, 1.36), 0)
+    b.box((1.43, .82, 0), (.06, .34, .74), 0)
+    b.box((-.68, 1.94, 0), (.42, .10, .46), 0)
+    # Recessed dark windshield strip + rear double door seam + rear red windows.
+    b.beam((.56, 1.46, -.54), (.56, 1.46, .54), .34, .10, 0)
+    b.box((-1.47, 1.18, 0), (.06, 1.20, .06), 0)
+    # Iconic ambulance roof lightbar with glowing twin beacons, headlights, mirrors & side crosses.
+    b.box((.22, 1.96, 0), (.26, .12, .92), 3)
+    for s in (-1, 1):
+        b.box((.22, 2.02, s * .30), (.22, .14, .26), 4)
+        b.box((1.43, .84, s * .46), (.08, .16, .18), 4)
+        b.box((-1.47, 1.46, s * .32), (.05, .30, .42), 0)
+        b.beam((.76, 1.26, s * .66), (.76, 1.28, s * .84), .05, .05, 0)
+        b.box((.76, 1.34, s * .84), (.07, .18, .12), 3)
+        b.box((-.54, 1.24, s * .69), (1.36, .14, .05), 3)
+        b.box((-.54, 1.24, s * .70), (.16, .54, .05), 4)
+
+
+def _steam_loco(b):
+    """HD-2D brass-and-iron miniature steam tram with cowcatcher, riveted boiler and domed cab."""
+    radius = .36
+    # Three coupled flanged wheel axles (12-seg so wheels rest flush at Y=0) + brass side-rods.
+    for x in (-.94, .0, .94):
+        _light_axle(b, x, radius, .70, segs=12, rim_segs=8, with_hub=True)
+    for s in (-1, 1):
+        b.beam((-.96, radius, s * .84), (.96, radius, s * .84), .09, .06, 3)
+
+    # Stepped iron chassis frame resting over axles.
+    _body(b, [
+        (-1.46, .42, .74, .66), (1.40, .42, .74, .66),
+    ], _CAB, (0, 0, 1, 3, 1))
+    # Angled iron cowcatcher grate at front nose (X from +1.36 to +1.88).
+    b.beam((1.36, .44, -.64), (1.84, .18, 0), .10, .10, 3)
+    b.beam((1.36, .44, .64), (1.84, .18, 0), .10, .10, 3)
+    b.beam((1.36, .20, -.64), (1.84, .18, 0), .09, .09, 0)
+    b.beam((1.36, .20, .64), (1.84, .18, 0), .09, .09, 0)
+    for s in (-1, 1):
+        for f in (.28, .58):
+            b.beam((1.38, .48, s * .56 * f), (1.76, .20, s * .24 * f), .06, .06, 3)
+
+    # Horizontal cylindrical boiler + 3 brass boiler bands + front smokebox & glowing brass headlamp.
+    b.rod((-.36, 1.18, 0), (1.36, 1.18, 0), .48, 1, 12)
+    b.rod((1.34, 1.18, 0), (1.46, 1.18, 0), .38, 0, 10)
+    for bx in (-.06, .52, 1.12):
+        b.ring((bx, 1.18, 0), .49, .042, 3, "x", 12)
+    # Glowing brass front headlamp mounted above smokebox.
+    b.box((1.38, 1.72, 0), (.24, .24, .24), 3)
+    b.rod((1.48, 1.72, 0), (1.58, 1.72, 0), .13, 4, 8)
+    # Flared diamond smokestack funnel & brass steam dome.
+    b.lathe((1.06, 1.56, 0), [
+        (.18, 0), (.15, .36), (.26, .66), (.30, .74), (.24, .82), (.14, .82),
+    ], 0, 10)
+    b.ring((1.06, 2.30, 0), .29, .04, 3, "y", 10)
+    b.lathe((.32, 1.60, 0), [(.24, 0), (.24, .24), (.19, .38), (.07, .44)], 3, 10)
+
+    # Rear stepped engineer's cab with arched overhanging roof, brass corner posts and glowing firebox.
+    b.box((-.88, 1.06, 0), (1.06, .66, 1.24), 2)
+    b.box((-.40, 1.16, 0), (.16, .48, .66), 4)  # Warm firebox glow inside cab
+    for sx in (-1.36, -.42):
+        for sz in (-1, 1):
+            b.beam((sx, 1.38, sz * .58), (sx, 2.08, sz * .58), .10, .10, 3)
+    # Stepped arched overhang cab roof.
+    _body(b, [
+        (-1.54, 2.04, 2.28, .76), (-.88, 2.06, 2.38, .78), (-.26, 2.04, 2.28, .76),
+    ], _FAIRING, (3, 1, 2, 3, 2))
+    # Rear coal bunker lip + brass safety handrail along boiler flanks.
+    b.box((-1.42, .94, 0), (.28, .44, 1.10), 0)
+    for s in (-1, 1):
+        b.beam((-.38, 1.28, s * .56), (1.28, 1.28, s * .56), .05, .05, 3)
+
+
 def build(b, family):
+    if family == "sky_skiff":
+        _sky_skiff(b)
+        return
+    if family == "rally_buggy":
+        _rally_buggy(b)
+        return
+    if family == "ward_ambulance":
+        _ward_ambulance(b)
+        return
+    if family == "steam_loco":
+        _steam_loco(b)
+        return
     if family in ("ramjet_bike","cloud_junk","sand_sled"):
         _skimmer(b, family)
         return
