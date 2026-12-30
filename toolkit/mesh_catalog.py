@@ -43,6 +43,11 @@ CATEGORIES = (*_PACKS, "vehicles")
 
 
 def build(mesh):
+    from .mesh_shading import bake_cavity_and_wear
+    from .mesh_sockets import compute_sockets
+
     entry = DESIGNS[mesh.name]
     pack = styled_vehicles if entry.category == "vehicles" else _PACKS[entry.category]
     pack.build(Workshop(mesh, entry.style), entry.family)
+    mesh.shade = bake_cavity_and_wear(mesh, entry)
+    mesh.sockets = compute_sockets(mesh, entry)

@@ -126,11 +126,58 @@ def test_glb_linear_vertex_colors_and_scale(tmp_path):
     view = info["bufferViews"][accessor["bufferView"]]
     offset = 28 + length + view["byteOffset"]
     colors = list(struct.iter_unpack("<3f", data[offset:offset+view["byteLength"]]))
-    assert len(set(colors)) == len(set(mesh.colors))
+    assert len(set(colors)) > len(set(mesh.colors))
     assert all(0 <= c <= 1 for rgb in colors for c in rgb)
+    assert len(original.shade) == len(original.positions)
+    assert min(original.shade) < 0.92 and max(original.shade) <= 1.12
     pbr = info["materials"][0]["pbrMetallicRoughness"]
     assert 0.0 <= pbr["metallicFactor"] <= 1.0 and 0.0 <= pbr["roughnessFactor"] <= 1.0
     assert pbr["roughnessFactor"] == original.roughness and pbr["metallicFactor"] == original.metallic
     assert "baseColorTexture" in pbr and "metallicRoughnessTexture" in pbr
     assert "normalTexture" in info["materials"][0] and "occlusionTexture" in info["materials"][0]
-    assert len(info["images"]) == 3 and len(info["textures"]) == 3
+    assert "emissiveTexture" in info["materials"][0] and "emissiveFactor" in info["materials"][0]
+    assert len(info["images"]) == 4 and len(info["textures"]) == 4
+    root = info["nodes"][0]
+    assert "children" in root and len(root["children"]) == len(mesh.sockets)
+    assert "Pivot_Rotor" in root["extras"]["sockets"]
+    assert root["extras"]["sockets"]["Pivot_Rotor"] == list(mesh.sockets["Pivot_Rotor"])
+    assert mesh.sockets["Pivot_Rotor"] == tuple(round(2 * v, 4) for v in original.sockets["Pivot_Rotor"])
+
+
+def test_emissive_sockets_slim_doctor_and_batch_export(tmp_path):
+    # Luminous preset exports KHR_materials_emissive_strength; matte throne stays non-emissive.
+    term_glb = tmp_path / "term.glb"
+    write_glb(build_mesh("cyberpunk_neon_vintage_terminal"), term_glb)
+    raw = term_glb.read_bytes()
+    n = struct.unpack_from("<I", raw, 12)[0]
+    tinfo = json.loads(raw[20:20+n])
+    assert "KHR_materials_emissive_strength" in tinfo.get("extensionsUsed", [])
+    assert tinfo["materials"][0]["extensions"]["KHR_materials_emissive_strength"]["emissiveStrength"] > 1.0
+    assert {"Socket_Screen", "Socket_Interact"} <= set(tinfo["nodes"][0]["extras"]["sockets"])
+
+    throne_glb = tmp_path / "throne.glb"
+    write_glb(build_mesh("medieval_fantasy_throne"), throne_glb)
+    raw2 = throne_glb.read_bytes()
+    n2 = struct.unpack_from("<I", raw2, 12)[0]
+    thinfo = json.loads(raw2[20:20+n2])
+    assert thinfo["materials"][0]["emissiveFactor"] == [0.0, 0.0, 0.0]
+    assert "Socket_Seat" in thinfo["nodes"][0]["extras"]["sockets"]
+
+    # MCP doctor stays compact (no 840-element preset dump) while exposing count & categories.
+    doc, _ = dispatch_tool("forge_project", {"action": "doctor"})
+    assert "mesh_presets" not in doc
+    assert doc["mesh_presets_count"] == 840
+    assert "gameplay" in doc["mesh_categories"]
+
+    # MCP batch generate_mesh filters by style + category and includes socket metadata.
+    batch, preview = dispatch_tool("forge_blender", {
+        "action": "generate_mesh",
+        "preset": "style:cyberpunk_neon",
+        "category": "gameplay",
+        "out_dir": str(tmp_path / "cyber_pack"),
+    })
+    assert preview is None
+    assert batch["count"] == 14
+    turret = next(it for it in batch["items"] if it["preset"] == "cyberpunk_neon_defense_turret")
+    assert {"Pivot_Yaw", "Pivot_Pitch", "Socket_Muzzle_L", "Socket_Muzzle_R"} <= set(turret["sockets"])
+    assert (tmp_path / "cyber_pack" / "cyberpunk_neon_defense_turret.glb").is_file()

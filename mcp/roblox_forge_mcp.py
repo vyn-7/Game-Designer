@@ -37,6 +37,7 @@ from toolkit.blender_forge import (
     BLENDER_SCULPT_PRESETS,
     convert_gltf_to_roblox_glb,
     kitbash_assets_in_blender,
+    render_mesh_contact_sheet,
     render_mesh_preview,
     run_custom_blender_script,
     sculpt_mesh_in_blender,
@@ -60,8 +61,8 @@ from toolkit.character_library import (
 )
 from toolkit.cli import LIGHTING_MOODS
 from toolkit.pbr_generator import PBR_PRESETS
-from toolkit.mesh_catalog import CATEGORIES
-from toolkit.mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes
+from toolkit.mesh_catalog import CATEGORIES, DESIGNS
+from toolkit.mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes, resolve_mesh_presets
 from toolkit.recipes import get_recipe, list_recipes
 from toolkit.roblox_auditor import run_roblox_audit
 from toolkit.roblox_scaffold import ROBLOX_KIT_DIR, init_roblox_project
@@ -159,8 +160,9 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "action": {"type": "string", "enum": ["run_script", "list_meshes", "generate_mesh", "sculpt_preset", "kitbash", "render_preview", "render_sprite", "optimize_roblox"]},
                 "code": {"type": "string", "description": "For action='run_script': Python code using pre-loaded `forge` helpers."},
-                "preset": {"type": "string", "description": "For generate_mesh use an ID returned by list_meshes. For sculpt_preset use blender_sculpt_presets from doctor."},
-                "category": {"type": "string", "enum": ["classic", *CATEGORIES], "description": "Category filter for list_meshes."},
+                "preset": {"type": "string", "description": "For generate_mesh use an ID from list_meshes, 'style:<name>' (optionally narrowed by category), or 'all'. For sculpt_preset use blender_sculpt_presets from doctor."},
+                "presets": {"type": "array", "items": {"type": "string"}, "description": "Optional list of preset IDs for batch generate_mesh."},
+                "category": {"type": "string", "enum": ["classic", *CATEGORIES], "description": "Category filter for list_meshes or batch generate_mesh."},
                 "query": {"type": "string", "description": "Optional search words for list_meshes, e.g. windmill."},
                 "parts": {"type": "array", "description": "For action='kitbash': list of {path, loc, rot_deg, scale}.", "items": {"type": "object"}},
                 "pbr_override_dir": {"type": "string"},
@@ -177,7 +179,7 @@ TOOLS: list[dict[str, Any]] = [
                 "scale": {"type": "number", "default": 1.0},
                 "max_tris": {"type": "integer"},
                 "closeup": {"type": "boolean", "default": False, "description": "For render_preview: render 3-panel Hero + Detail Close-Up + Reverse sheet."},
-                "make_preview": {"type": "boolean", "default": True},
+                "make_preview": {"type": "boolean", "default": True, "description": "Render an inline PNG preview (defaults to False on offline generate_mesh unless explicitly set True)."},
             },
             "required": ["action"],
         },
@@ -423,7 +425,43 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
         if act == "list_meshes":
             return list_meshes(args.get("style"), args.get("category"), args.get("query", "")), None
         if act == "generate_mesh":
-            return generate_mesh_asset(args["preset"], Path(args["out_dir"]), scale=float(args.get("scale", 1.0))), None
+            out_dir = Path(args["out_dir"])
+            scale = float(args.get("scale", 1.0))
+            targets = resolve_mesh_presets(
+                preset=args.get("preset"),
+                style=args.get("style"),
+                category=args.get("category"),
+                presets=args.get("presets"),
+            )
+            single = len(targets) == 1 and not args.get("presets") and not str(args.get("preset", "")).startswith("style:") and args.get("preset") != "all"
+            want_preview = bool(args.get("make_preview", False))
+            if single:
+                res = generate_mesh_asset(targets[0], out_dir, scale=scale)
+                prev_path: Path | None = None
+                if want_preview and find_blender():
+                    design = DESIGNS.get(targets[0])
+                    out_png = out_dir / f"{targets[0]}_preview.png"
+                    pr = render_mesh_preview(
+                        out_dir / res["files"]["glb"],
+                        out_png,
+                        label=targets[0],
+                        style=args.get("style") or (design.style if design else None),
+                    )
+                    if pr.get("ok") and out_png.is_file():
+                        res["files"]["preview"] = out_png.name
+                        prev_path = out_png
+                return res, prev_path
+            items = [generate_mesh_asset(p, out_dir, scale=scale) for p in targets]
+            payload: dict[str, Any] = {"count": len(items), "out_dir": str(out_dir), "items": items}
+            prev_path = None
+            if want_preview and find_blender():
+                out_png = out_dir / "batch_preview.png"
+                glbs = [out_dir / it["files"]["glb"] for it in items if "glb" in it["files"]]
+                pr = render_mesh_contact_sheet(glbs, out_png)
+                if pr.get("ok") and out_png.is_file():
+                    payload["preview"] = str(out_png)
+                    prev_path = out_png
+            return payload, prev_path
         if act == "sculpt_preset":
             out = Path(args["out_dir"])
             r = sculpt_mesh_in_blender(
@@ -509,10 +547,10 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 "pbr_presets_count": len(PBR_PRESETS),
                 "mesh_presets_count": len(MESH_PRESETS),
                 "mesh_categories": ["classic", *CATEGORIES],
+                "mesh_lookup_hint": "Call forge_blender(action='list_meshes', style=..., category=..., query=...) to search all 840 presets; export single or batch kits with forge_blender(action='generate_mesh').",
                 "styles": sorted(STYLE_PROFILES),
                 "lighting_moods": list(LIGHTING_MOODS),
                 "vfx_palettes": sorted(VFX_PALETTES),
-                "mesh_presets": sorted(MESH_PRESETS),
                 "blender_sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
                 "blender_vfx_presets": sorted(BLENDER_VFX_PRESETS),
                 "sprite_modes": list(SPRITE_MODES),

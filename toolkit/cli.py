@@ -34,7 +34,7 @@ from .character_library import (
     search_quaternius,
 )
 from .mesh_catalog import CATEGORIES
-from .mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes
+from .mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes, resolve_mesh_presets
 from .pbr_generator import PBR_PRESETS, generate_pbr_pack
 from .recipes import get_recipe, list_recipes
 from .roblox_auditor import run_roblox_audit
@@ -365,12 +365,7 @@ def cmd_list_meshes(args: argparse.Namespace) -> int:
 
 
 def cmd_gen_mesh(args: argparse.Namespace) -> int:
-    if args.preset == "all":
-        presets = sorted(MESH_PRESETS)
-    elif args.preset.startswith("style:"):
-        presets = [row["preset"] for row in list_meshes(style=args.preset.split(":", 1)[1])]
-    else:
-        presets = [args.preset]
+    presets = resolve_mesh_presets(preset=args.preset, category=args.category)
     has_blender = find_blender() is not None
     results = []
     out_dir = Path(args.out)
@@ -601,6 +596,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_mesh = sub.add_parser("gen-mesh", help="Generate 3D meshes (auto-uses Blender 4.5 sculpting when installed).")
     p_mesh.add_argument("preset", choices=style_mesh_choices, metavar="PRESET", help="ID from list-meshes, style:NAME or all.")
     p_mesh.add_argument("-o", "--out", required=True)
+    p_mesh.add_argument("--category", choices=["classic", *CATEGORIES], default=None, help="Optional category filter when exporting style:NAME or all.")
     p_mesh.add_argument("--scale", type=float, default=1.0)
     p_mesh.add_argument("--blender", action="store_true")
     p_mesh.add_argument("--bevel-width", type=float, default=0.015)

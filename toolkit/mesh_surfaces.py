@@ -31,6 +31,50 @@ _TECH = {"realistic_industrial", "cyberpunk_neon", "mecha_scifi"}
 _TILE = 128
 _GUTTER = 4
 
+# Base emissive strength per style when slot 4 represents a light source / energy core.
+_EMISSIVE_STRENGTH = {
+    "realistic_industrial": 1.35,
+    "anime_action": 1.65,
+    "dark_fantasy": 1.85,
+    "cyberpunk_neon": 2.45,
+    "stylized_adventure": 1.15,
+    "lowpoly_vibrant": 0.95,
+    "retro_psx_horror": 1.40,
+    "voxel_craft": 1.15,
+    "mecha_scifi": 2.10,
+    "cel_cartoon": 1.05,
+    "pixel_3d_hd2d": 1.25,
+    "medieval_fantasy": 1.15,
+    "mythic_eastern": 1.45,
+    "desert_nomad": 1.30,
+}
+
+# Families where slot 4 is an active luminous element (screen, flame, plasma, rune, optic, beacon).
+_LUMINOUS_FAMILIES = {
+    "tactical_rifle", "defense_turret", "nexus_obelisk", "ward_totem", "field_generator",
+    "iron_cage", "vintage_terminal", "alchemy_cauldron", "vending_kiosk",
+    "signal_mast", "candelabrum", "armillary", "shrine_altar", "arcade_window",
+    "spellbook", "war_helm", "ramjet_bike", "balloon_ferry", "moon_carriage",
+    "cloud_junk", "survey_rover", "yard_tug", "reef_jelly", "stone_warden",
+}
+
+# Families where slot 4 is a non-emissive surface (upholstery, wood, cloth, flowers) unless neon/tech.
+_MATTE_FOCAL_FAMILIES = {"throne", "park_bench", "flower_planter", "market_stall", "cargo_barrel"}
+
+
+def emissive_strength(design) -> float:
+    """Return calibrated emissive strength for slot 4 on this style and family."""
+    base = _EMISSIVE_STRENGTH[design.style]
+    if design.family in _LUMINOUS_FAMILIES:
+        return base
+    if design.style in ("cyberpunk_neon", "mecha_scifi"):
+        return round(base * 0.55, 2)
+    if design.family in _MATTE_FOCAL_FAMILIES:
+        return 0.0
+    if design.category == "creatures":
+        return 0.35
+    return round(min(0.65, base * 0.35), 2)
+
 
 def materials(design):
     body, panels, trim = _MATERIALS[design.style]
@@ -99,8 +143,8 @@ def _tile(preset, mode):
     return tuple(im.resize((_TILE,_TILE), Image.Resampling.NEAREST) for im in (albedo, normal, orm))
 
 
-@lru_cache(maxsize=96)
-def _atlas(presets, mode, finish):
+@lru_cache(maxsize=128)
+def _atlas(presets, mode, finish, emissive_rgb):
     layers = [Image.new("RGB", (3*_TILE, 2*_TILE)) for _ in range(3)]
     for i, preset in enumerate(presets):
         for layer, tile in zip(layers, _tile(preset, mode)):
@@ -111,6 +155,29 @@ def _atlas(presets, mode, finish):
     rough = rough.point([round(255*clamp01(.72*v/255+.28*roughness)) for v in range(256)])
     metal = metal.point([round(v*min(1, .55+1.7*metallic)) for v in range(256)])
     layers[2] = Image.merge("RGB", (occlusion, rough, metal))
+
+    # 4th atlas image: selective emissive mask lighting ONLY slot 4 (col=1, row=1)
+    # with a soft radial core glow so screens, runes, crystals and optics bloom richly.
+    emissive = Image.new("RGB", (3*_TILE, 2*_TILE), (0, 0, 0))
+    r0, g0, b0 = emissive_rgb
+    glow_tile = Image.new("RGB", (_TILE, _TILE))
+    px = glow_tile.load()
+    half = (_TILE - 1) * 0.5
+    for y in range(_TILE):
+        dy = (y - half) / half
+        for x in range(_TILE):
+            dx = (x - half) / half
+            dist = min(1.0, (dx * dx + dy * dy) ** 0.5)
+            # Soft glowing hot core fading slightly toward edges; crisp flat glow for pixel mode.
+            boost = 1.0 if mode == "pixel" else (1.08 - 0.24 * dist * dist)
+            px[x, y] = (
+                min(255, int(r0 * boost)),
+                min(255, int(g0 * boost)),
+                min(255, int(b0 * boost)),
+            )
+    emissive.paste(glow_tile, (_TILE, _TILE))
+    layers.append(emissive)
+
     encoded = []
     for image in layers:
         buf = BytesIO()
@@ -125,7 +192,8 @@ def bind(gltf, mesh, design, blob):
     mode = "pixel" if style in _PIXEL else "graphic" if style in ("cel_cartoon","lowpoly_vibrant","anime_action") else "physical"
     if design.category == "creatures" and mode == "physical" and style not in _TECH:
         mode = "graphic"
-    textures = _atlas(materials(design), mode, SURFACE_FINISHES[style])
+    emissive_rgb = tuple(bytes.fromhex(FINISHES[style][1].split()[4]))
+    textures = _atlas(materials(design), mode, SURFACE_FINISHES[style], emissive_rgb)
     gltf["images"], gltf["textures"] = [], []
     gltf["samplers"] = [{"magFilter": 9728, "minFilter": 9728} if mode == "pixel"
                         else {"magFilter": 9729, "minFilter": 9987}]
@@ -134,7 +202,9 @@ def bind(gltf, mesh, design, blob):
         gltf["textures"].append({"source": i, "sampler": 0})
         gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(png)})
         blob += png + bytes(-len(png) % 4)
-    return blob, {
+
+    strength = emissive_strength(design)
+    material = {
         "pbrMetallicRoughness": {
             "baseColorTexture": {"index": 0},
             "metallicRoughnessTexture": {"index": 2},
@@ -142,7 +212,15 @@ def bind(gltf, mesh, design, blob):
         },
         "occlusionTexture": {"index": 2, "strength": .68},
         "normalTexture": {"index": 1, "scale": {"graphic": .075, "pixel": .12, "physical": .22}[mode]},
+        "emissiveTexture": {"index": 3},
+        "emissiveFactor": [1.0, 1.0, 1.0] if strength > 1.0 else [strength, strength, strength],
     }
+    if strength > 1.0:
+        material["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": strength}}
+        used = gltf.setdefault("extensionsUsed", [])
+        if "KHR_materials_emissive_strength" not in used:
+            used.append("KHR_materials_emissive_strength")
+    return blob, material
 
 
 def atlas_coords(mesh, design):

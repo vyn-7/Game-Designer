@@ -1160,3 +1160,153 @@ def kitbash_assets_in_blender(
         max_tris=max_tris,
         make_preview=make_preview,
     )
+
+
+def render_mesh_contact_sheet(
+    mesh_paths: list[Path],
+    out_png: Path,
+    tile_size: int = 256,
+    max_tiles: int = 16,
+    bloom: bool = True,
+) -> dict[str, Any]:
+    """Render up to `max_tiles` meshes in a single headless Blender EEVEE Next session into one contact sheet."""
+    paths = [Path(p).resolve() for p in mesh_paths[:max_tiles] if Path(p).is_file()]
+    if not paths:
+        return {"ok": False, "reason": "No valid mesh files provided"}
+    out_png = Path(out_png).resolve()
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix="forge_sheet_") as td:
+        tmp_dir = Path(td)
+        jobs = [{"name": p.stem, "glb": str(p), "png": str(tmp_dir / f"{i:02d}.png")} for i, p in enumerate(paths)]
+        script = f"""
+import bpy, json, math
+from mathutils import Vector
+
+jobs = {json.dumps(jobs)}
+tile = {int(tile_size)}
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.render.engine = 'BLENDER_EEVEE_NEXT'
+scene.render.resolution_x = tile
+scene.render.resolution_y = tile
+scene.view_settings.view_transform = 'AgX'
+try:
+    scene.view_settings.look = 'AgX - Medium High Contrast'
+except Exception:
+    pass
+if hasattr(scene.eevee, 'taa_render_samples'):
+    scene.eevee.taa_render_samples = 20
+
+if {bool(bloom)!r}:
+    scene.use_nodes = True
+    nt = scene.node_tree
+    nt.nodes.clear()
+    rl = nt.nodes.new('CompositorNodeRLayers')
+    glare = nt.nodes.new('CompositorNodeGlare')
+    glare.glare_type = 'FOG_GLOW'
+    glare.quality = 'MEDIUM'
+    glare.threshold = 1.05
+    glare.mix = -0.35
+    glare.size = 7
+    comp = nt.nodes.new('CompositorNodeComposite')
+    nt.links.new(rl.outputs['Image'], glare.inputs['Image'])
+    nt.links.new(glare.outputs['Image'], comp.inputs['Image'])
+
+world = bpy.data.worlds.new('StudioWorld')
+scene.world = world
+world.use_nodes = True
+bg = world.node_tree.nodes.get('Background')
+bg.inputs[0].default_value = (0.075, 0.095, 0.135, 1.0)
+bg.inputs[1].default_value = 0.78
+
+bpy.ops.mesh.primitive_plane_add(size=24, location=(0, 0, 0))
+floor = bpy.context.active_object
+floor.name = '_StudioFloor'
+fmat = bpy.data.materials.new('_FloorMat')
+fmat.use_nodes = True
+bsdf = fmat.node_tree.nodes.get('Principled BSDF')
+bsdf.inputs['Base Color'].default_value = (0.10, 0.12, 0.16, 1.0)
+bsdf.inputs['Roughness'].default_value = 0.70
+floor.data.materials.append(fmat)
+
+def add_light(name, loc, rot_deg, energy, color, size=3.5):
+    ld = bpy.data.lights.new(name, type='AREA')
+    ld.energy = energy
+    ld.color = color
+    ld.size = size
+    obj = bpy.data.objects.new(name, ld)
+    scene.collection.objects.link(obj)
+    obj.location = loc
+    obj.rotation_euler = tuple(math.radians(a) for a in rot_deg)
+
+add_light('_Key', (4.0, -4.5, 5.5), (50, 0, 40), 480, (1.0, 0.96, 0.91), 4.0)
+add_light('_Fill', (-4.5, -2.5, 3.0), (65, 0, -60), 200, (0.76, 0.86, 1.0), 5.0)
+add_light('_Rim', (-2.0, 4.5, 4.0), (125, 0, -25), 320, (0.85, 0.93, 1.0), 3.0)
+
+cam_data = bpy.data.cameras.new('_Cam')
+cam_data.lens = 48
+cam = bpy.data.objects.new('_Cam', cam_data)
+scene.collection.objects.link(cam)
+scene.camera = cam
+keep = {{'_StudioFloor', '_Key', '_Fill', '_Rim', '_Cam'}}
+
+rendered = 0
+for job in jobs:
+    bpy.ops.import_scene.gltf(filepath=job['glb'])
+    imported = [o for o in scene.objects if o.name not in keep]
+    meshes = [o for o in imported if o.type == 'MESH']
+    bpy.context.view_layer.update()
+    if meshes:
+        pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+        lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        for o in imported:
+            if o.parent is None:
+                o.location.z -= lo.z
+        bpy.context.view_layer.update()
+        center = (lo + hi) * 0.5
+        center.z -= lo.z
+        size = hi - lo
+        radius = max(size.x, size.y, size.z, 0.5) * 0.5
+        dist = radius * 3.05
+        cam.location = center + Vector((dist * 0.62, -dist * 0.78, dist * 0.44))
+        cam.rotation_euler = (center - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        scene.render.filepath = job['png']
+        bpy.ops.render.render(write_still=True)
+        rendered += 1
+    for o in list(imported):
+        bpy.data.objects.remove(o, do_unlink=True)
+    for m in list(bpy.data.meshes):
+        if m.users == 0:
+            bpy.data.meshes.remove(m)
+    for im in list(bpy.data.images):
+        if im.users == 0:
+            bpy.data.images.remove(im)
+
+print('FORGE_JSON:' + json.dumps({{'ok': True, 'rendered': rendered}}))
+"""
+        ok, out, err = _run_blender_script(script, timeout_sec=180)
+        meta = _extract_json_marker(out)
+        if not (ok and meta):
+            return {"ok": False, "reason": (err or out)[-350:]}
+
+        from PIL import Image, ImageDraw
+
+        cols = min(4, len(jobs))
+        rows = (len(jobs) + cols - 1) // cols
+        gap, bar = 6, 22
+        sheet = Image.new("RGB", (cols * tile_size + (cols + 1) * gap, rows * (tile_size + bar) + (rows + 1) * gap), (14, 17, 25))
+        draw = ImageDraw.Draw(sheet)
+        for idx, job in enumerate(jobs):
+            p = Path(job["png"])
+            if not p.is_file():
+                continue
+            c, r = idx % cols, idx // cols
+            x, y = gap + c * (tile_size + gap), gap + r * (tile_size + bar + gap)
+            sheet.paste(Image.open(p).convert("RGB"), (x, y))
+            draw.rectangle([x, y + tile_size, x + tile_size, y + tile_size + bar], fill=(22, 27, 38))
+            draw.text((x + 6, y + tile_size + 5), job["name"], fill=(232, 238, 248))
+        sheet.save(out_png, optimize=True)
+        return {"ok": True, "preview": str(out_png), "tiles": len(jobs)}
