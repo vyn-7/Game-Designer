@@ -70,6 +70,7 @@ from toolkit.cli import LIGHTING_MOODS
 from toolkit.pbr_generator import PBR_PRESETS
 from toolkit.mesh_catalog import CATEGORIES, DESIGNS
 from toolkit.mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes, resolve_mesh_presets
+from toolkit.nature_forge import NATURE_PRESETS, generate_nature_asset, list_nature_presets
 from toolkit.recipes import get_recipe, list_recipes
 from toolkit.roblox_auditor import run_roblox_audit
 from toolkit.roblox_cloud import upload_roblox_assets
@@ -84,10 +85,11 @@ PROTOCOL_VERSION = "2024-11-05"
 
 SERVER_INSTRUCTIONS = (
     "ROBLOX STUDIO & 3D GAME-FORGE FIRST RULE: Whenever the user asks to create, build, script, or upgrade ANYTHING for Roblox or Roblox Studio (a full game, map, place, weapon, vehicle, NPC, building, HUD/UI, sound effect, VFX, lighting, or Luau module), ALWAYS use these `game-forge` MCP tools FIRST instead of hand-coding raw `Part`s, generic plastic builds, or boilerplate scripts from scratch:\n"
-    "1. PLAYABLE ROBLOX GAMES & DIRECT `.rbxlx`/`.rbxmx` EXPORTS: Call `forge_project(action='init_roblox', style=..., genre='arena_shooter|dungeon_rpg|survival_horror|town_sim')` or `forge_project(action='export_rbxlx'|'export_rbxmx')` to output double-click-to-open Roblox Studio files pre-wired with 10 `--!strict` Luau kits (`LightingRig`, `VfxKit`, `StyleKit`, `PbrBinder`, `CameraFeel`, `AudioKit`, `HudKit`, `CombatKit`, `InteractKit`, `DataKit`), walkable decomposed collision, Attachment sockets, 9-slice HUD (`gen_ui_kit`), and procedural `.wav` SFX (`gen_sfx_pack`). Optionally batch-upload with `upload_roblox`.\n"
-    "2. REAL RIGGED, CC0 & 1,012 SCULPTED MESH LIBRARIES: Call `forge_cc0` for Mixamo-rigged 3D NPCs/monsters (`search_characters`/`fetch_character`, 2,375 models + 168 animations), Quaternius CC0 buildings/props (1,545 .glb), and Poly Haven/ambientCG PBR scans. For instant offline PBR+emissive animated GLB/OBJ meshes with sockets & collision across 14 styles and 8 categories (`levelkit`, `foliage`, `gameplay`, `vehicles`, `architecture`, `gear`, `objects`, `creatures`), call `forge_blender(action='list_meshes')` -> `generate_mesh` (1,012 presets), assemble full playable 4m-grid dioramas via `build_scene`, render transparent inventory icons via `render_icon`, or upgrade to Cycles AO + LOD1 via `upgrade_mesh`.\n"
-    "3. BESPOKE REALISTIC BLENDER ASSETS: Read `forge://api/forge_bpy` or call `forge_recipe`, then run `forge_blender(action='run_script', role=..., export_lod=True)` using `forge.pbr_mat(...)`, `forge.weld_organic(...)`, and `forge.bake_ao_vertex_dirt()`, requiring `geometry_audit.floating_parts == []`.\n"
-    "4. VISUAL QA & ROBLOX AUDIT: Inspect inline renders AND pass `forge_audit` (both static Luau/Studio checks and automated `image_path`/`glb_path` visual QA) with 0 errors."
+    "1. PLAYABLE ROBLOX GAMES & DIRECT `.rbxlx`/`.rbxmx` EXPORTS: Call `forge_project(action='init_roblox', style=..., genre='arena_shooter|dungeon_rpg|survival_horror|town_sim')` or `forge_project(action='export_rbxlx'|'export_rbxmx')` to output double-click-to-open Roblox Studio files pre-wired with 10 `--!strict` Luau kits (`LightingRig`, `VfxKit`, `StyleKit`, `PbrBinder`, `CameraFeel`, `AudioKit`, `HudKit`, `CombatKit`, `InteractKit`, `DataKit`), walkable decomposed collision, Attachment sockets, native Roblox ParticleEmitters, 9-slice HUD (`gen_ui_kit`), and procedural `.wav` SFX (`gen_sfx_pack`). Optionally batch-upload with `upload_roblox`.\n"
+    "2. ORGANIC TREES, NATURE & ROBLOX ESSENTIALS FIRST: Whenever asked for trees (sakura cherry blossom, alpine pine, oak, autumn maple, weeping willow, tropical palm, snow pine, gnarled horror tree, bamboo), mossy boulders, wildflower shrubs, torii gates, stone lanterns, campfires, or wooden docks, call `forge_blender(action='list_nature')` -> `forge_blender(action='generate_nature', preset=..., out_dir=...)` for Blender 4.5 sculpted alpha-cutout foliage with spherical normals, 512px furrowed bark/granite PBR, canopy sway, and animated falling petals/leaves/snow/sparks.\n"
+    "3. REAL RIGGED, CC0 & 1,012 SCULPTED MESH LIBRARIES: Call `forge_cc0` for Mixamo-rigged 3D NPCs/monsters (`search_characters`/`fetch_character`, 2,375 models + 168 animations), Quaternius CC0 buildings/props (1,545 .glb), and Poly Haven/ambientCG PBR scans. For instant offline PBR+emissive animated GLB/OBJ meshes with sockets & collision across 14 styles and 8 categories, call `forge_blender(action='list_meshes')` -> `generate_mesh` (1,012 presets), `build_scene`, `render_icon`, or `upgrade_mesh`.\n"
+    "4. BESPOKE REALISTIC BLENDER ASSETS: Read `forge://api/forge_bpy` or call `forge_recipe`, then run `forge_blender(action='run_script', role=..., export_lod=True)` using `forge.pbr_mat(...)`, `forge.weld_organic(...)`, and `forge.bake_ao_vertex_dirt()`, requiring `geometry_audit.floating_parts == []`.\n"
+    "5. VISUAL QA & ROBLOX AUDIT: Inspect inline renders AND pass `forge_audit` (both static Luau/Studio checks and automated `image_path`/`glb_path` visual QA) with 0 errors."
 )
 
 FORGE_BPY_QUICKREF = """# `forge_bpy` Studio Modeling, Real PBR, Organic Welding, Cycles AO & BVH Audit Engine (pre-loaded as `forge`)
@@ -162,18 +164,18 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "forge_blender",
-        "description": "Build custom 3D monsters, NPCs, objects & modular maps in Blender 4.5 (`run_script` with pre-loaded `forge`, optional `style` transform, `role` perf budget & `export_lod`), search (`list_meshes`) and export (`generate_mesh`) 1,012 offline PBR+emissive GLB/OBJ meshes with sockets, decomposed collision & glTF animations across 14 styles and 8 categories (levelkit, foliage, gameplay, architecture, gear, objects, creatures, vehicles), assemble full multi-node 3D scenes (`build_scene`), upgrade any mesh to a Cycles-AO Hero GLB + LOD1 (`upgrade_mesh`), sculpt presets, kitbash CC0 models, render 2-angle 3D beauty previews, render 3D-to-2D sprite sheets (`render_sprite`), or optimize any mesh under Roblox's 10k-tri cap.",
+        "description": "Build organic Blender 4.5 sculpted trees with alpha-cutout foliage & animated falling leaves/petals, mossy boulders & Roblox essentials (`list_nature`, `generate_nature`), custom 3D monsters/NPCs/maps (`run_script` with `forge`), search/export 1,012 offline PBR+emissive GLB/OBJ meshes (`list_meshes`, `generate_mesh`), assemble 3D scenes (`build_scene`), upgrade meshes (`upgrade_mesh`), sculpt presets, kitbash, render previews/icons/sprites, or optimize under Roblox's 10k-tri cap.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["run_script", "list_meshes", "generate_mesh", "build_scene", "upgrade_mesh", "render_icon", "sculpt_preset", "kitbash", "render_preview", "render_sprite", "optimize_roblox"]},
+                "action": {"type": "string", "enum": ["list_nature", "generate_nature", "run_script", "list_meshes", "generate_mesh", "build_scene", "upgrade_mesh", "render_icon", "sculpt_preset", "kitbash", "render_preview", "render_sprite", "optimize_roblox"]},
                 "template": {"type": "string", "enum": sorted(SCENE_TEMPLATES), "description": "For action='build_scene': combat_arena, dungeon_room, town_square, or outpost_fort."},
                 "icon_size": {"type": "integer", "default": 256, "description": "For action='render_icon': output icon pixel resolution."},
                 "pixelate": {"type": "boolean", "default": False, "description": "For action='render_icon': apply crisp pixel-art quantization."},
                 "code": {"type": "string", "description": "For action='run_script': Python code using pre-loaded `forge` helpers."},
                 "preset": {"type": "string", "description": "For generate_mesh use an ID from list_meshes, 'style:<name>' (optionally narrowed by category), or 'all'. For sculpt_preset use blender_sculpt_presets from doctor."},
                 "presets": {"type": "array", "items": {"type": "string"}, "description": "Optional list of preset IDs for batch generate_mesh."},
-                "category": {"type": "string", "enum": ["classic", *CATEGORIES], "description": "Category filter for list_meshes or batch generate_mesh."},
+                "category": {"type": "string", "enum": ["classic", "nature_trees", "roblox_essentials", *CATEGORIES], "description": "Category filter for list_meshes, list_nature, or batch generate_mesh."},
                 "query": {"type": "string", "description": "Optional search words for list_meshes, e.g. windmill."},
                 "parts": {"type": "array", "description": "For action='kitbash': list of {path, loc, rot_deg, scale}.", "items": {"type": "object"}},
                 "pbr_override_dir": {"type": "string"},
@@ -433,6 +435,21 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
 
     if name == "forge_blender":
         act = args["action"]
+        if act == "list_nature":
+            cat = args.get("category")
+            if cat not in ("nature_trees", "roblox_essentials", None):
+                cat = None
+            return list_nature_presets(category=cat, query=args.get("query", "")), None
+        if act == "generate_nature":
+            out_dir = Path(args["out_dir"])
+            preset = args["preset"]
+            r = generate_nature_asset(
+                preset=preset,
+                out_dir=out_dir,
+                make_preview=bool(args.get("make_preview", True)),
+                preview_res=560,
+            )
+            return r, _find_preview_path(r)
         if act == "run_script":
             r = run_custom_blender_script(
                 code=args["code"],
@@ -611,6 +628,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 "lighting_moods": list(LIGHTING_MOODS),
                 "vfx_palettes": sorted(VFX_PALETTES),
                 "blender_sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
+                "nature_presets": sorted(NATURE_PRESETS),
                 "blender_vfx_presets": sorted(BLENDER_VFX_PRESETS),
                 "sprite_modes": list(SPRITE_MODES),
                 "recipes": [r["id"] for r in list_recipes()],

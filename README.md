@@ -16,6 +16,10 @@ Free offline tool for Roblox Studio games. Generates playable `.rbxlx` places wi
 </div>
 
 <p align="center">
+  <img src="docs/assets/nature_trees_showcase.png" width="100%" alt="15 Blender-sculpted organic trees with falling leaves, mossy boulders, and Roblox essentials">
+</p>
+
+<p align="center">
   <img src="docs/assets/scene_combat_arena_preview.png" width="100%" alt="Cyberpunk arena built with one command">
 </p>
 
@@ -31,7 +35,8 @@ Free offline tool for Roblox Studio games. Generates playable `.rbxlx` places wi
 
 Game Forge generates Roblox Studio places and game assets locally with no paid API keys.
 
-- Playable `.rbxlx` places you can double-click in Roblox Studio. Each comes with lighting, walkable ramps and bridges, props, and 10 strict Luau scripts.
+- Playable `.rbxlx` places you can double-click in Roblox Studio. Each comes with lighting, walkable ramps and bridges, props, ambient falling leaf/petal particle emitters, and 10 strict Luau scripts.
+- 15 Blender-sculpted organic trees and Roblox essentials (`gen-nature`): Sakura Cherry Blossom, Alpine Pine, Broadleaf Oak, Autumn Maple, Weeping Willow, Tropical Palm, Snow Pine, Gnarled Horror Tree, Bamboo Grove, Mossy Boulders, Wildflower Shrub, Japanese Torii Gate, Carved Stone Lantern, Campfire with rising sparks, and Wooden Dock Pier. Built with 512px alpha-cutout foliage, spherical normals, furrowed bark/granite PBR, gentle wind sway, and animated falling petals/leaves/snowflakes.
 - 1,012 animated 3D models across 14 art styles. Every model exports to `.glb` / `.obj` / `.rbxmx` with baked shading, attachment sockets, and decomposed collision.
 - Style-matched 9-slice HUD menus and rendered 2D inventory icons. Also includes 13 `.wav` sound effects and combat VFX sheets.
 - Starter project setups for Three.js, Godot 4, and Unity.

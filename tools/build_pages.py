@@ -22,9 +22,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from toolkit.blender_bridge import find_blender
+from toolkit.botanical_textures import generate_bark_texture, generate_foliage_texture
 from toolkit.mesh_gallery import _GALLERY_HTML
 from toolkit.mesh_generator import generate_mesh_asset, list_meshes
 from toolkit.mesh_workshop import FINISHES
+from toolkit.nature_forge import NATURE_PRESETS, generate_nature_asset
 from toolkit.recipes import RECIPES
 from toolkit.scene_assembler import build_scene
 
@@ -529,6 +531,88 @@ def _export_blender_heroes(out_dir: Path, meshes_dir: Path) -> list[dict[str, An
     return hero_rows
 
 
+def _export_one_nature(args: tuple[str, str, str, str]) -> dict[str, Any] | None:
+    pid, out_str, meshes_str, tex_str = args
+    meta = NATURE_PRESETS.get(pid)
+    if not meta:
+        return None
+    out_dir = Path(out_str)
+    meshes_dir = Path(meshes_str)
+    with tempfile.TemporaryDirectory() as td:
+        res = generate_nature_asset(
+            pid,
+            Path(td),
+            make_preview=True,
+            preview_res=480,
+            tex_cache_dir=Path(tex_str),
+        )
+        if not res.get("ok") or not res.get("glb"):
+            res = generate_nature_asset(
+                pid,
+                Path(td),
+                make_preview=False,
+                tex_cache_dir=Path(tex_str),
+            )
+        if not res.get("ok") or not res.get("glb"):
+            return None
+        dst_glb = meshes_dir / f"nature_{pid}.glb"
+        shutil.copy2(Path(res["glb"]), dst_glb)
+
+        thumb_rel = ""
+        if res.get("preview") and Path(res["preview"]).is_file():
+            with Image.open(res["preview"]) as pim:
+                sq = pim.convert("RGB").resize((260, 260), Image.Resampling.LANCZOS)
+                thumb_rel = f"thumbs/nature_{pid}.webp"
+                sq.save(out_dir / thumb_rel, format="WEBP", quality=88, method=4)
+
+        return {
+            "preset": f"nature:{pid}",
+            "style": meta["style"],
+            "category": meta["category"],
+            "family": pid,
+            "description": meta["description"],
+            "glb": f"meshes/nature_{pid}.glb",
+            "thumb": thumb_rel,
+            "triangles": int(res.get("triangles") or 0),
+            "animated": bool(res.get("animated")),
+        }
+
+
+def _export_blender_nature(out_dir: Path, meshes_dir: Path) -> list[dict[str, Any]]:
+    """Build all 15 Blender 4.x sculpted organic trees (with falling petals/leaves) & Roblox essentials."""
+    if not find_blender():
+        return []
+    (out_dir / "thumbs").mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tex_td:
+        tex_dir = Path(tex_td)
+        # Pre-generate botanical RGBA foliage, bark, and granite PBR sheets once so workers never race.
+        seen_f: set[str] = set()
+        seen_b: set[str] = set()
+        for meta in NATURE_PRESETS.values():
+            if meta["foliage"] not in seen_f:
+                generate_foliage_texture(meta["foliage"], tex_dir, size=512, seed=42)
+                seen_f.add(meta["foliage"])
+            if meta["bark"] not in seen_b:
+                generate_bark_texture(meta["bark"], tex_dir, size=512, seed=49)
+                seen_b.add(meta["bark"])
+        generate_bark_texture("stone_granite", tex_dir, size=512, seed=61)
+
+        work = [(pid, str(out_dir), str(meshes_dir), str(tex_dir)) for pid in NATURE_PRESETS]
+        workers = min(3, max(1, os.cpu_count() or 1))
+        rows: list[dict[str, Any]] = []
+        if len(work) > 1 and workers > 1:
+            with ProcessPoolExecutor(max_workers=workers) as pool:
+                for item in pool.map(_export_one_nature, work):
+                    if item:
+                        rows.append(item)
+        else:
+            for arg in work:
+                item = _export_one_nature(arg)
+                if item:
+                    rows.append(item)
+        return rows
+
+
 def build_pages_site(
     out_dir: Path,
     *,
@@ -541,7 +625,10 @@ def build_pages_site(
     meshes_dir = out / "meshes"
     meshes_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Real Blender 4.x sculpted Hero Mobs, Bosses, NPCs & Hero Props (when Blender is installed).
+    # 1. High-craft Blender 4.x Organic Trees (Sakura, Pine, Oak, Maple, Willow...) & Roblox Essentials FIRST!
+    nature_rows = _export_blender_nature(out, meshes_dir) if include_blender_heroes else []
+
+    # 2. Real Blender 4.x sculpted Hero Mobs, Bosses, NPCs & Hero Props (when Blender is installed).
     hero_rows = _export_blender_heroes(out, meshes_dir) if include_blender_heroes else []
 
     # 2. Assembled 12m x 12m multi-node scenes (with articulated turrets, canopies, shrines).
@@ -588,7 +675,7 @@ def build_pages_site(
             item = _export_one_preset(arg)
             exported_meta[item["preset"]] = item
 
-    # Curate display order: Blender Hero Mobs/NPCs -> 4 Scenes -> Featured highlights -> All remaining presets.
+    # Curate display order: Organic Trees & Roblox Essentials -> Blender Hero Mobs/NPCs -> 4 Scenes -> Featured -> All remaining presets.
     featured_rank = {p: i for i, p in enumerate(FEATURED_PRESETS)}
     featured_rows: list[dict[str, Any]] = []
     rest_rows: list[dict[str, Any]] = []
@@ -601,7 +688,7 @@ def build_pages_site(
             rest_rows.append(entry)
     featured_rows.sort(key=lambda r: featured_rank[r["preset"]])
 
-    catalog = [*hero_rows, *scene_rows, *featured_rows, *rest_rows]
+    catalog = [*nature_rows, *hero_rows, *scene_rows, *featured_rows, *rest_rows]
 
     # 4. Render crisp 220x220 studio .webp thumbnails for every exported GLB without one yet.
     thumbs_rendered = _render_thumbnails(catalog, out) if render_thumbs else 0
@@ -618,9 +705,10 @@ def build_pages_site(
         "out_dir": str(out),
         "total_entries": len(catalog),
         "live_glbs": sum(1 for r in catalog if r.get("glb")),
+        "nature_and_essentials": len(nature_rows),
         "hero_sculpted": len(hero_rows),
         "scenes": len(scene_rows),
-        "thumbs_rendered": thumbs_rendered + sum(1 for r in hero_rows if r.get("thumb")),
+        "thumbs_rendered": thumbs_rendered + sum(1 for r in (*nature_rows, *hero_rows) if r.get("thumb")),
         "site_size_mb": round(total_bytes / (1024 * 1024), 2),
     }
 

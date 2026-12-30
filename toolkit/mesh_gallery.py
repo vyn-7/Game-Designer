@@ -270,6 +270,7 @@ _GALLERY_HTML = r"""<!DOCTYPE html>
   }
   .flag.anim { color: var(--accent); background: rgba(230,244,241,0.95); border-color: rgba(15,118,110,0.22); }
   .flag.hero { color: #7c2d12; background: rgba(255,247,237,0.96); border-color: rgba(180,83,9,0.25); }
+  .flag.nature { color: #166534; background: rgba(240,253,244,0.96); border-color: rgba(22,101,52,0.25); }
   .card-body {
     padding: 8px 10px 9px;
     display: flex;
@@ -555,6 +556,8 @@ const PALETTES = __PALETTES_JSON__;
 
 const CAT_LABELS = {
   all: "All",
+  nature_trees: "Trees & Nature",
+  roblox_essentials: "Roblox Essentials",
   hero_sculpted: "Hero Sculpted",
   scenes: "3D Scenes",
   gameplay: "Gameplay",
@@ -564,7 +567,7 @@ const CAT_LABELS = {
   gear: "Weapons & Gear",
   objects: "Objects",
   levelkit: "Levelkit 4m",
-  foliage: "Foliage",
+  foliage: "Stylized Foliage",
   classic: "Classic & VFX",
 };
 
@@ -761,21 +764,38 @@ function displayLoadedGltf(gltf, entry) {
 
   const root = gltf.scene;
   const partNames = [];
+  let fallCount = 0;
   root.traverse((obj) => {
     if (obj.isMesh) {
       obj.castShadow = true;
       obj.receiveShadow = true;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (m && m.alphaTest > 0) {
+          m.side = THREE.DoubleSide;
+          m.needsUpdate = true;
+        }
+      }
     }
-    if (obj.name && obj.name.startsWith("Part_")) {
+    if (obj.name && obj.name.startsWith("Part_fall_")) {
+      fallCount++;
+    } else if (obj.name && obj.name.startsWith("Part_")) {
       partNames.push(obj.name.slice(5));
     }
   });
+  if (fallCount > 0) partNames.push(`${fallCount} falling particles`);
   modelGroup.add(root);
   applyMaterialOverrides();
 
-  // Compute world bounds & frame camera cleanly
+  // Compute world bounds & frame camera cleanly (exclude scattered falling particles from tight bounds!)
   root.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(root);
+  const box = new THREE.Box3();
+  root.traverse((obj) => {
+    if (obj.isMesh && !(obj.name && obj.name.startsWith("Part_fall_"))) {
+      box.expandByObject(obj);
+    }
+  });
+  if (box.isEmpty()) box.setFromObject(root);
   const center = box.getCenter(new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3());
   const rad = Math.max(size.length() * 0.5, 0.55);
@@ -788,7 +808,8 @@ function displayLoadedGltf(gltf, entry) {
   keyLight.shadow.camera.updateProjectionMatrix();
 
   savedTarget.copy(center);
-  savedCamPos.copy(center).add(new THREE.Vector3(rad * 1.48, rad * 0.88, rad * 1.72));
+  const camLift = (entry && entry.category === "nature_trees") ? 0.34 : 0.62;
+  savedCamPos.copy(center).add(new THREE.Vector3(rad * 1.56, rad * camLift, rad * 1.82));
   controls.target.copy(savedTarget);
   camera.position.copy(savedCamPos);
   controls.update();
@@ -845,10 +866,13 @@ function displayLoadedGltf(gltf, entry) {
 }
 
 function prettyName(preset) {
-  return preset.replace(/^(scene:|hero:)/, "").replace(/_/g, " ");
+  return preset.replace(/^(scene:|hero:|nature:)/, "").replace(/_/g, " ");
 }
 
 function cliForEntry(entry) {
+  if (entry.category === "nature_trees" || entry.category === "roblox_essentials") {
+    return `uv run python gds.py gen-nature ${entry.family} -o ./out`;
+  }
   if (entry.category === "scenes") {
     return `uv run python gds.py build-scene ${entry.family} --style ${entry.style} -o ./out/scene`;
   }
@@ -920,7 +944,9 @@ function makeCard(row) {
     .map(h => `<span class="sw" style="background:#${h}"></span>`).join("");
 
   const flags = [];
-  if (row.category === "hero_sculpted") flags.push(`<span class="flag hero">Blender Sculpt</span>`);
+  if (row.category === "nature_trees") flags.push(`<span class="flag nature">Organic Tree</span>`);
+  else if (row.category === "roblox_essentials") flags.push(`<span class="flag hero">Essential</span>`);
+  else if (row.category === "hero_sculpted") flags.push(`<span class="flag hero">Blender Sculpt</span>`);
   else if (row.category === "scenes") flags.push(`<span class="flag hero">12m Scene</span>`);
   if (row.animated || (row.animations && row.animations.length)) flags.push(`<span class="flag anim">Animated</span>`);
 
@@ -1063,7 +1089,9 @@ document.getElementById("btnCopyCli").onclick = (e) => {
 };
 document.getElementById("btnCopyMcp").onclick = (e) => {
   if (!activePreset) return;
-  const payload = activePreset.category === "scenes"
+  const payload = (activePreset.category === "nature_trees" || activePreset.category === "roblox_essentials")
+    ? { tool: "forge_blender", arguments: { action: "generate_nature", preset: activePreset.family, out_dir: "./out", make_preview: true } }
+    : activePreset.category === "scenes"
     ? { tool: "forge_blender", arguments: { action: "build_scene", template: activePreset.family, style: activePreset.style, out_dir: "./out/scene" } }
     : { tool: "forge_blender", arguments: { action: "generate_mesh", preset: activePreset.preset, out_dir: "./out", make_preview: true } };
   navigator.clipboard?.writeText(JSON.stringify(payload, null, 2));

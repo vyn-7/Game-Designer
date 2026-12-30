@@ -42,6 +42,7 @@ from .character_library import (
 )
 from .mesh_catalog import CATEGORIES, DESIGNS
 from .mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes, resolve_mesh_presets
+from .nature_forge import NATURE_PRESETS, generate_nature_asset, list_nature_presets
 from .pbr_generator import PBR_PRESETS, generate_pbr_pack
 from .recipes import get_recipe, list_recipes
 from .roblox_auditor import run_roblox_audit
@@ -122,6 +123,7 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
         "sfx_presets": list(SFX_NAMES),
         "engines": list(ENGINES),
         "blender_sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
+        "nature_presets": sorted(NATURE_PRESETS),
         "blender_vfx_presets": sorted(BLENDER_VFX_PRESETS),
         "sprite_modes": list(SPRITE_MODES),
         "recipes": [r["id"] for r in list_recipes()],
@@ -375,6 +377,39 @@ def cmd_gen_vfx(args: argparse.Namespace) -> int:
 def cmd_list_meshes(args: argparse.Namespace) -> int:
     _print_json(list_meshes(args.style, args.category, args.query))
     return 0
+
+
+def cmd_list_nature(args: argparse.Namespace) -> int:
+    _print_json(list_nature_presets(category=args.category, query=args.query))
+    return 0
+
+
+def cmd_gen_nature(args: argparse.Namespace) -> int:
+    out = Path(args.out)
+    targets = list(NATURE_PRESETS.keys()) if args.preset == "all" else [args.preset]
+    if len(targets) == 1:
+        res = generate_nature_asset(
+            targets[0],
+            out,
+            make_preview=not args.no_preview,
+            preview_res=args.resolution,
+            seed=args.seed,
+        )
+        _print_json(res)
+        return 0 if res.get("ok") else 1
+    results = [
+        generate_nature_asset(
+            p,
+            out,
+            make_preview=not args.no_preview,
+            preview_res=args.resolution,
+            seed=args.seed,
+            tex_cache_dir=out / "_botanical_tex",
+        )
+        for p in targets
+    ]
+    _print_json({"ok": all(r.get("ok") for r in results), "count": len(results), "items": results})
+    return 0 if all(r.get("ok") for r in results) else 1
 
 
 def cmd_gen_mesh(args: argparse.Namespace) -> int:
@@ -707,6 +742,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_sm.add_argument("--no-preview", action="store_true")
     p_sm.set_defaults(func=cmd_sculpt_mesh)
 
+    p_ln = sub.add_parser("list-nature", help="List Blender 4.5 sculpted organic trees (sakura, pine, oak, maple, willow, palm, horror, bamboo), boulders, shrubs & Roblox essentials.")
+    p_ln.add_argument("query", nargs="?", default="")
+    p_ln.add_argument("--category", choices=("nature_trees", "roblox_essentials"), default=None)
+    p_ln.set_defaults(func=cmd_list_nature)
+
+    p_gn = sub.add_parser("gen-nature", help="Build high-detail Blender 4.5 organic trees with alpha-cutout foliage & animated falling leaves/petals, mossy boulders, or Roblox essential props.")
+    p_gn.add_argument("preset", choices=["all", *sorted(NATURE_PRESETS)])
+    p_gn.add_argument("-o", "--out", required=True)
+    p_gn.add_argument("--resolution", type=int, default=560)
+    p_gn.add_argument("--seed", type=int, default=42)
+    p_gn.add_argument("--no-preview", action="store_true")
+    p_gn.set_defaults(func=cmd_gen_nature)
+
     p_rp = sub.add_parser("render-preview", help="Render a 2-angle (or 3-panel --closeup) AgX EEVEE Next 3D studio beauty turntable for ANY .glb/.gltf/.obj/.fbx.")
     p_rp.add_argument("mesh")
     p_rp.add_argument("-o", "--out", required=True)
@@ -851,8 +899,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_rx.add_argument("--studs-per-meter", type=float, default=3.57)
     p_rx.set_defaults(func=cmd_export_rbxlx)
 
-    p_rm = sub.add_parser("export-rbxmx", help="Export any of the 1,012 presets as a drag-and-drop Roblox Studio .rbxmx Model XML with walkable collision & Attachment sockets.")
-    p_rm.add_argument("preset", choices=sorted(MESH_PRESETS), metavar="PRESET")
+    p_rm = sub.add_parser("export-rbxmx", help="Export any of the 1,012 presets or 15 sculpted nature/essential presets as a drag-and-drop Roblox Studio .rbxmx Model XML with walkable collision, sockets & ParticleEmitters.")
+    p_rm.add_argument("preset", choices=sorted({*MESH_PRESETS, *NATURE_PRESETS}), metavar="PRESET")
     p_rm.add_argument("-o", "--out", required=True, help="Output .rbxmx file path.")
     p_rm.add_argument("--studs-per-meter", type=float, default=3.57)
     p_rm.add_argument("--asset-id", default=None)

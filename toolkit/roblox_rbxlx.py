@@ -18,6 +18,7 @@ from typing import Any
 from .mesh_catalog import DESIGNS
 from .mesh_generator import build_mesh
 from .mesh_workshop import FINISHES
+from .nature_forge import NATURE_PRESETS
 from .scene_assembler import SCENE_TEMPLATES, _template_placements
 from .style_profiles import get_style_profile
 
@@ -170,6 +171,139 @@ def _p_cframe(props: ET.Element, name: str, x: float, y: float, z: float, yaw_de
     for tag, v in vals:
         sub = ET.SubElement(el, tag)
         sub.text = f"{v:.5f}"
+
+
+def _p_number_range(props: ET.Element, name: str, low: float, high: float) -> None:
+    el = ET.SubElement(props, "NumberRange", {"name": name})
+    el.text = f"{low:.3f} {high:.3f} "
+
+
+def _p_number_seq(props: ET.Element, name: str, pairs: list[tuple[float, float]]) -> None:
+    el = ET.SubElement(props, "NumberSequence", {"name": name})
+    el.text = " ".join(f"{t:.3f} {v:.3f} 0" for t, v in pairs) + " "
+
+
+def _p_color_seq(props: ET.Element, name: str, stops: list[tuple[float, float, float, float]]) -> None:
+    el = ET.SubElement(props, "ColorSequence", {"name": name})
+    el.text = " ".join(f"{t:.3f} {r:.3f} {g:.3f} {b:.3f} 0" for t, r, g, b in stops) + " "
+
+
+_PARTICLE_PRESETS: dict[str, dict[str, Any]] = {
+    "sakura_petals": {
+        "name": "FallingSakuraPetals",
+        "colors": [(0.0, 1.0, 0.86, 0.93), (0.6, 0.97, 0.64, 0.78), (1.0, 0.92, 0.56, 0.72)],
+        "size": [(0.0, 0.15), (0.15, 0.48), (0.85, 0.42), (1.0, 0.05)],
+        "rate": 14.0,
+        "lifetime": (4.0, 6.5),
+        "speed": (0.8, 2.2),
+        "accel": (1.6, -2.4, 0.9),
+        "drag": 1.2,
+        "light_emission": 0.15,
+    },
+    "maple_leaves": {
+        "name": "FallingAutumnLeaves",
+        "colors": [(0.0, 0.96, 0.36, 0.12), (0.5, 0.98, 0.66, 0.14), (1.0, 0.78, 0.18, 0.12)],
+        "size": [(0.0, 0.20), (0.15, 0.55), (0.85, 0.48), (1.0, 0.05)],
+        "rate": 12.0,
+        "lifetime": (4.0, 6.0),
+        "speed": (0.9, 2.0),
+        "accel": (1.8, -2.8, 0.8),
+        "drag": 1.1,
+        "light_emission": 0.08,
+    },
+    "oak_leaves": {
+        "name": "FallingOakLeaves",
+        "colors": [(0.0, 0.36, 0.68, 0.22), (0.6, 0.48, 0.74, 0.26), (1.0, 0.28, 0.52, 0.18)],
+        "size": [(0.0, 0.18), (0.15, 0.46), (0.85, 0.42), (1.0, 0.05)],
+        "rate": 8.0,
+        "lifetime": (4.2, 6.2),
+        "speed": (0.7, 1.8),
+        "accel": (1.2, -2.6, 0.7),
+        "drag": 1.2,
+        "light_emission": 0.0,
+    },
+    "willow_leaves": {
+        "name": "FallingWillowLeaves",
+        "colors": [(0.0, 0.46, 0.74, 0.28), (1.0, 0.34, 0.60, 0.22)],
+        "size": [(0.0, 0.16), (0.2, 0.42), (0.85, 0.38), (1.0, 0.05)],
+        "rate": 9.0,
+        "lifetime": (4.0, 6.0),
+        "speed": (0.6, 1.6),
+        "accel": (1.4, -2.2, 0.6),
+        "drag": 1.3,
+        "light_emission": 0.0,
+    },
+    "bamboo_leaves": {
+        "name": "FallingBambooLeaves",
+        "colors": [(0.0, 0.34, 0.68, 0.26), (1.0, 0.52, 0.78, 0.34)],
+        "size": [(0.0, 0.18), (0.2, 0.44), (0.85, 0.38), (1.0, 0.05)],
+        "rate": 10.0,
+        "lifetime": (3.8, 5.8),
+        "speed": (0.8, 2.0),
+        "accel": (1.5, -2.4, 0.8),
+        "drag": 1.2,
+        "light_emission": 0.0,
+    },
+    "snowflakes": {
+        "name": "FallingSnowflakes",
+        "colors": [(0.0, 0.94, 0.97, 1.0), (1.0, 0.84, 0.92, 1.0)],
+        "size": [(0.0, 0.12), (0.2, 0.34), (0.85, 0.30), (1.0, 0.04)],
+        "rate": 18.0,
+        "lifetime": (4.5, 7.0),
+        "speed": (0.5, 1.4),
+        "accel": (0.8, -1.6, 0.5),
+        "drag": 1.4,
+        "light_emission": 0.35,
+    },
+    "ash_motes": {
+        "name": "DriftingAshMotes",
+        "colors": [(0.0, 0.68, 0.64, 0.58), (1.0, 0.40, 0.38, 0.36)],
+        "size": [(0.0, 0.10), (0.25, 0.28), (0.85, 0.22), (1.0, 0.02)],
+        "rate": 12.0,
+        "lifetime": (4.0, 6.5),
+        "speed": (0.4, 1.2),
+        "accel": (0.9, -1.1, 0.6),
+        "drag": 1.5,
+        "light_emission": 0.1,
+    },
+    "fire_sparks": {
+        "name": "RisingCampfireSparks",
+        "colors": [(0.0, 1.0, 0.92, 0.52), (0.45, 1.0, 0.48, 0.10), (1.0, 0.72, 0.12, 0.04)],
+        "size": [(0.0, 0.16), (0.2, 0.26), (0.8, 0.16), (1.0, 0.02)],
+        "rate": 18.0,
+        "lifetime": (1.6, 3.0),
+        "speed": (2.2, 4.4),
+        "accel": (0.4, 3.2, 0.3),
+        "drag": 0.6,
+        "light_emission": 1.0,
+    },
+}
+
+
+def attach_roblox_particle_emitter(
+    parent_el: ET.Element,
+    effect_kind: str,
+    refs: _RefGen,
+    texture_asset_id: str | None = None,
+) -> ET.Element:
+    """Attach a pre-tuned native Roblox Studio <ParticleEmitter> for falling leaves, sakura, snow, or sparks."""
+    cfg = _PARTICLE_PRESETS.get(effect_kind, _PARTICLE_PRESETS["sakura_petals"])
+    em_el, eprops = _item(parent_el, "ParticleEmitter", cfg["name"], refs)
+    _p_color_seq(eprops, "Color", cfg["colors"])
+    _p_number_seq(eprops, "Size", cfg["size"])
+    _p_number_seq(eprops, "Transparency", [(0.0, 1.0), (0.14, 0.05), (0.82, 0.10), (1.0, 1.0)])
+    _p_float(eprops, "Rate", cfg["rate"])
+    _p_number_range(eprops, "Lifetime", *cfg["lifetime"])
+    _p_number_range(eprops, "Speed", *cfg["speed"])
+    _p_number_range(eprops, "RotSpeed", -120.0, 120.0)
+    _p_number_range(eprops, "Rotation", 0.0, 360.0)
+    _p_vec3(eprops, "Acceleration", *cfg["accel"])
+    _p_float(eprops, "Drag", cfg["drag"])
+    _p_float(eprops, "LightEmission", cfg["light_emission"])
+    _p_bool(eprops, "Enabled", True)
+    if texture_asset_id:
+        _p_str(eprops, "Texture", texture_asset_id)
+    return em_el
 
 
 def _add_string_value(parent: ET.Element, name: str, value: str, refs: _RefGen) -> None:
@@ -396,8 +530,10 @@ def export_rbxmx_model(
     out_path: Path,
     studs_per_meter: float = 3.57,
     asset_id: str | None = None,
+    particle_texture_id: str | None = None,
 ) -> dict[str, Any]:
-    """Export any of the 1,012 presets as a drag-and-drop Roblox Studio .rbxmx Model XML file."""
+    """Export any of the 1,012 presets OR 15 Blender Nature/Essential presets as a drag-and-drop
+    Roblox Studio .rbxmx Model XML file (with walkable collision, Attachment sockets & native ParticleEmitter!)."""
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     root = ET.Element("roblox", {
@@ -407,6 +543,48 @@ def export_rbxmx_model(
         "version": "4",
     })
     refs = _RefGen()
+    if preset in NATURE_PRESETS:
+        meta = NATURE_PRESETS[preset]
+        model_el, _ = _item(root, "Model", preset, refs)
+        _add_string_value(model_el, "ForgePreset", preset, refs)
+        _add_string_value(model_el, "ForgeCategory", meta["category"], refs)
+        if asset_id:
+            _add_string_value(model_el, "ForgeAssetId", asset_id, refs)
+        # Grounded trunk/base collision part + elevated canopy emitter volume (walk-under friendly!)
+        is_tree = meta["kind"] in ("sakura", "pine", "oak", "maple", "willow", "palm", "snow_pine", "horror", "bamboo")
+        base_el, bprops = _item(model_el, "Part", f"{preset}_TrunkCollider" if is_tree else f"{preset}_Collider", refs)
+        _p_vec3(bprops, "size", 2.4 if is_tree else 5.0, 9.0 if is_tree else 4.0, 2.4 if is_tree else 5.0)
+        _p_token(bprops, "shape", 1)
+        _p_cframe(bprops, "CFrame", 0.0, 4.5 if is_tree else 2.0, 0.0, 0.0)
+        _p_bool(bprops, "Anchored", True)
+        _p_bool(bprops, "CanCollide", True)
+        _p_float(bprops, "Transparency", 1.0 if asset_id else 0.25)
+        _p_token(bprops, "Material", 528 if is_tree else 800)
+        has_emitter = False
+        if meta.get("falling"):
+            em_part, em_props = _item(model_el, "Part", f"{preset}_EmitterVolume", refs)
+            em_y = 14.0 if is_tree else (12.5 if meta["kind"] == "torii" else 1.4)
+            em_span = 14.0 if is_tree else (12.0 if meta["kind"] == "torii" else 3.0)
+            _p_vec3(em_props, "size", em_span, 2.0, em_span)
+            _p_cframe(em_props, "CFrame", 0.0, em_y, 0.0, 0.0)
+            _p_bool(em_props, "Anchored", True)
+            _p_bool(em_props, "CanCollide", False)
+            _p_float(em_props, "Transparency", 1.0)
+            attach_roblox_particle_emitter(em_part, meta["falling"], refs, texture_asset_id=particle_texture_id)
+            has_emitter = True
+        ET.indent(root, space="  ")
+        out.write_text('<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(root, encoding="unicode") + "\n")
+        return {
+            "ok": True,
+            "file": str(out),
+            "name": preset,
+            "preset": preset,
+            "parts": 2 if has_emitter else 1,
+            "sockets": 0,
+            "particle_emitter": meta.get("falling"),
+            "studs_per_meter": studs_per_meter,
+        }
+
     info = _append_asset_model(
         root, preset, preset, (0.0, 0.0, 0.0), 0.0, 1.0, studs_per_meter, refs, mesh_asset_id=asset_id
     )
@@ -478,6 +656,23 @@ def export_rbxlx_place(
         )
         total_parts += rec["parts"]
         total_sockets += rec["sockets"]
+
+    # Attach native Roblox ambient falling-petal/leaf/snow/ash emitter above atmospheric outdoor scenes
+    style_effect = {
+        "mythic_eastern": "sakura_petals",
+        "stylized_adventure": "oak_leaves",
+        "medieval_fantasy": "oak_leaves",
+        "dark_fantasy": "ash_motes",
+        "retro_psx_horror": "ash_motes",
+    }.get(style)
+    if style_effect:
+        amb_el, amb_props = _item(scene_folder, "Part", "ForgeAmbientEmitter", refs)
+        _p_vec3(amb_props, "size", 36.0, 2.0, 36.0)
+        _p_cframe(amb_props, "CFrame", 0.0, 24.0, 0.0, 0.0)
+        _p_bool(amb_props, "Anchored", True)
+        _p_bool(amb_props, "CanCollide", False)
+        _p_float(amb_props, "Transparency", 1.0)
+        attach_roblox_particle_emitter(amb_el, style_effect, refs)
 
     # 2. Calibrated Lighting + Atmosphere + Post-Processing children.
     clock_t, bright = _MOOD_CLOCK.get(mood, (17.5, 2.4))
