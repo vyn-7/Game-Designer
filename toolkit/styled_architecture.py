@@ -2,7 +2,7 @@
 
 from math import cos, pi, sin, tau
 
-from .roof_surfaces import arch, roof, shell
+from .roof_surfaces import arch, mill_course, roof, shell
 
 FAMILIES = {
     "waystation": "Open-front shelter with raised floor, slatted bench and rear screen",
@@ -388,11 +388,29 @@ def _altar(b, h):
     b.box((0,1.37,.52), (1.72,.05,.65),2)
 
 
+def _mill_lancet(b, angle, y):
+    """Recessed pane, splayed jambs and timber drip sill on a radial bay."""
+    c,s = cos(angle),sin(angle)
+
+    def point(u,v,r):
+        return (r*c-u*s, y+v, r*s+u*c)
+
+    # Each column of the shell runs from sill to arch.
+    for r, half, height, finish, depth in ((1.001,.19,.31,0,.19),(1.016,.13,.25,4,.036)):
+        rows = [[point(t*half, -height*.82, r), point(t*half, height*(1-.35*t*t), r)]
+                for t in (1,.5,0,-.5,-1)]
+        shell(b, rows, (-depth*c,0,-depth*s), lambda i,j: finish)
+    b.beam(point(-.21,-.24,.99),point(.21,-.24,.99),.08,.143,3)
+    b.beam(point(0,-.22,1.02),point(0,.25,1.02),.032,.038,1)
+    b.beam(point(-.144,.058,1.02),point(.144,.058,1.02),.032,.038,1)
+
+
 def _windmill(b, h):
     style = b.style
     industrial = style in ("realistic_industrial", "mecha_scifi", "cyberpunk_neon")
     east = style in ("mythic_eastern","anime_action")
     stepped = style in ("voxel_craft","pixel_3d_hd2d")
+    medieval = style == "medieval_fantasy"
     top = 3.92*h
     sides = 8 if b.retro else 12 if industrial else 4 if stepped else 16
     # The shoulder, waist and foundation carry the weight of the gallery.
@@ -409,7 +427,13 @@ def _windmill(b, h):
         profile = [(1.49,0),(1.49,.22),(1.33,.36),(1.24,top*.29),(1,top*.51),
                    (.91,top*.68),(.85,top-.28),(1.01,top)]
     b.lathe((0,0,0),profile,1,sides)
-    _roof(b,top,1.34,2.13)
+    if medieval:
+        roof(b,top,1.34,2.13,0,_STYLES[style][1],mill=True)
+        # Dressed stone foot and a sloping cap shedding water to the outside.
+        mill_course(b,0,[(1.54,0),(1.54,.27),(1.48,.32),(1.38,.36),(1.28,.32),(1.28,0)],
+                    [2,3,2,1,1,0],16)
+    else:
+        _roof(b,top,1.34,2.13)
     cy = top*.83
     if industrial:
         for i in range(6):
@@ -432,19 +456,35 @@ def _windmill(b, h):
         b.beam((.44,.08,1.56),(.44,1.12,1.56),.13,.09,3)
         if not b.retro:
             gallery = top*.51
-            b.lathe((0,gallery,0),[(1.21,-.14),(1.51,-.044),(1.51,.069)],2,16)
+            if medieval:
+                mill_course(b,gallery,[(1.29,-.15),(1.51,-.05),(1.51,.05),(1.48,.08),(.92,.08),(.92,-.15)],
+                            [1,2,3,1,0,1],24)
+            else:
+                b.lathe((0,gallery,0),[(1.21,-.14),(1.51,-.044),(1.51,.069)],2,16)
             for k in range(12):
                 a = tau*k/12
                 c,s = cos(a),sin(a)
                 b.beam((1.09*c,gallery-.46,1.09*s),(1.46*c,gallery,1.46*s),.083,.096,1)
                 b.beam((1.44*c,gallery,1.44*s),(1.44*c,gallery+.52,1.44*s),.063,.063,3)
-            b.ring((0,gallery+.52,0),1.44,.039,3,segments=24)
+            if medieval:
+                mill_course(b,gallery+.52,[(1.485,-.039),(1.485,.016),(1.46,.048),
+                                          (1.42,.048),(1.395,.016),(1.395,-.039)],
+                            [1,3,3,3,1,0],24)
+                for k in range(12):
+                    a, angle = k*tau/12, (k+1)*tau/12
+                    b.beam((1.44*cos(a),gallery+.1,1.44*sin(a)),
+                           (1.44*cos(angle),gallery+.45,1.44*sin(angle)),.038,.048,1)
+            else:
+                b.ring((0,gallery+.52,0),1.44,.039,3,segments=24)
             bays = 4 if stepped else 8
             for k in range(bays):
                 a = (k+.5)*tau/bays
                 c,s = cos(a),sin(a)
                 u,v = cos(a-pi/bays),sin(a-pi/bays)
                 b.beam((1.02*u,gallery,1.02*v),(.86*u,top-.21,.86*v),.13,.12,2)
+                if medieval:
+                    _mill_lancet(b,a,top*.715)
+                    continue
                 r = .81 if stepped else .84 if east else .93
                 b.box((r*c,top*.715,r*s),(.16,.52,.32),0,a)
                 b.box(((r+.08)*c,top*.715,(r+.08)*s),(.029,.39,.21),4,a)
@@ -465,14 +505,20 @@ def _windmill(b, h):
                 chord = (.19+.37*sin(t*2.87)) if industrial else (.17+.33*t)
                 offset = sweep+chord*v
                 return (span*c-offset*s,cy+span*s+offset*c,hub-.19*v*(1-.64*t)+.045*sin(v*pi))
-            b.beam((0,cy,hub),point(0,0),.11,.11,3)
+            if medieval:
+                # Each spar seats in the hub and runs unbroken to the sail tip.
+                b.beam((.23*c,cy+.23*s,hub),point(1,0),.094,.106,1)
+                b.rod((.248*c,cy+.248*s,hub+.058),(.248*c,cy+.248*s,hub+.115),.038,0,6)
+            else:
+                b.beam((0,cy,hub),point(0,0),.11,.11,3)
             rows = [[point(j/spans,v) for v in (0,.5,1)] for j in range(spans+1)]
-            shell(b,rows,(0,0,-.044),lambda j,k: 3 if industrial and j==spans-1 else 2)
+            shell(b,rows,(0,0,-.044),lambda j,k: 5 if medieval else 3 if industrial and j==spans-1 else 2)
             for j in range(spans):
-                b.beam(rows[j][0],rows[j+1][0],.077,.086,3)
+                if not medieval:
+                    b.beam(rows[j][0],rows[j+1][0],.077,.086,3)
                 if not industrial and not b.retro:
-                    b.beam(rows[j][0],rows[j][1],.035,.051,5)
-                    b.beam(rows[j][1],rows[j][2],.035,.051,5)
+                    b.beam(rows[j][0],rows[j][1],.035,.051,1 if medieval else 5)
+                    b.beam(rows[j][1],rows[j][2],.035,.051,1 if medieval else 5)
 
 
 def _pier(b, h):

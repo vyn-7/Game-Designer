@@ -456,7 +456,7 @@ def add_drifting_motes(parent, center, count=16, radius=1.2, z_bot=0.25, z_top=2
     for i in range(count):
         bm = bmesh.new()
         bmesh.ops.create_icosphere(bm, subdivisions=1, radius=size)
-        obj = finalize_bm(f"Part_fall_{i:02d}", bm, mat, parent=parent, keep_uvs=True)
+        obj = finalize_bm(f"Part_fall_{i:02d}", bm, mat, parent=parent, uv_scale=1.5, ao_strength=0.1, keep_uvs=False)
         ang0 = rng.uniform(0, math.tau)
         rr = rng.uniform(0.25, radius)
         ph0 = i / float(count)
@@ -823,44 +823,109 @@ def build_wooden_cabin():
     m_glow = make_solid_mat("CabinWarmWindow", (1.0, 0.78, 0.36), roughness=0.2, emission=(1.0, 0.72, 0.24), emission_strength=4.5)
 
     bm_l, bm_r, bm_s, bm_g = bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new()
-    # Stone foundation plinth + front porch deck
-    add_bevel_box(bm_s, (0, 0.15, 0.18), (4.20, 4.50, 0.38), bevel_w=0.04)
-    add_bevel_box(bm_l, (0, -2.28, 0.26), (3.80, 1.15, 0.16), bevel_w=0.025)
-    # Interlocking notched round cedar logs (8 courses high on all 4 walls!)
-    for k in range(8):
+    # Stone foundation plinth + front porch deck + grounded stone steps
+    add_bevel_box(bm_s, (0, 0.15, 0.18), (4.24, 4.54, 0.38), bevel_w=0.04)
+    add_bevel_box(bm_l, (0, -2.30, 0.28), (3.86, 1.20, 0.16), bevel_w=0.025)
+    add_bevel_box(bm_s, (0, -2.98, 0.14), (1.42, 0.42, 0.28), bevel_w=0.03)
+    add_bevel_box(bm_s, (0, -3.26, 0.07), (1.48, 0.34, 0.14), bevel_w=0.025)
+
+    def add_notched_x_log(y_pos, z_pos, x0, x1, radius=0.148, notch_xs=(-1.85, 1.85)):
+        pts, rads = [x0], [radius * 0.90]
+        for nx in notch_xs:
+            if x0 + 0.14 < nx < x1 - 0.14:
+                pts.extend([nx - 0.15, nx, nx + 0.15])
+                rads.extend([radius, radius * 0.78, radius])
+        pts.append(x1)
+        rads.append(radius * 0.90)
+        add_organic_tube(bm_l, [(x, y_pos, z_pos) for x in pts], rads, sides=8)
+
+    def add_notched_y_log(x_pos, z_pos, y0, y1, radius=0.148, notch_ys=(-1.65, 1.85)):
+        pts, rads = [y0], [radius * 0.90]
+        for ny in notch_ys:
+            if y0 + 0.14 < ny < y1 - 0.14:
+                pts.extend([ny - 0.15, ny, ny + 0.15])
+                rads.extend([radius, radius * 0.78, radius])
+        pts.append(y1)
+        rads.append(radius * 0.90)
+        add_organic_tube(bm_l, [(x_pos, y, z_pos) for y in pts], rads, sides=8)
+
+    # 9 courses of saddle-notched cedar logs with real R15 avatar-scale doorway opening (1.16m x 2.12m)
+    for k in range(9):
         z = 0.46 + k * 0.27
-        # Front/back logs extending past corners for authentic log-cabin notches!
-        for sy in (-1.65, 1.85):
-            add_organic_tube(bm_l, [(-2.18, sy, z), (2.18, sy, z)], [0.15, 0.15], sides=10)
-        # Side logs staggered half-log height!
+        # Back wall full-span notched logs
+        add_notched_x_log(1.85, z, -2.22, 2.22)
+        # Front wall logs split around the 1.16m doorway for the lower 7 courses, continuous lintel above
+        if k < 7:
+            add_notched_x_log(-1.65, z, -2.22, -0.60, notch_xs=(-1.85,))
+            add_notched_x_log(-1.65, z, 0.60, 2.22, notch_xs=(1.85,))
+        else:
+            add_notched_x_log(-1.65, z, -2.22, 2.22)
+        # Side wall logs staggered half-log height with corner saddle notches
         for sx in (-1.85, 1.85):
-            add_organic_tube(bm_l, [(sx, -1.98, z + 0.13), (sx, 2.18, z + 0.13)], [0.15, 0.15], sides=10)
-    # Triangular gable logs front & back + overhanging pitched timber roof & ridge beam!
+            add_notched_y_log(sx, z + 0.135, -2.02, 2.22)
+
+    # Triangular gable logs front & back + overhanging pitched timber roof & ridge beam
     for k in range(5):
-        z = 2.66 + k * 0.26
-        hw = 1.95 * (1.0 - k / 5.2)
+        z = 2.93 + k * 0.26
+        hw = 1.98 * (1.0 - k / 5.2)
         for sy in (-1.65, 1.85):
             add_organic_tube(bm_l, [(-hw, sy, z), (hw, sy, z)], [0.13, 0.13], sides=8)
-    # Twin pitched beveled roof slopes extending cleanly over the front porch!
-    add_bevel_box(bm_r, (-1.26, -0.25, 3.24), (2.92, 5.45, 0.18), rot_deg=(0, -34, 0), bevel_w=0.03)
-    add_bevel_box(bm_r, ( 1.26, -0.25, 3.24), (2.92, 5.45, 0.18), rot_deg=(0,  34, 0), bevel_w=0.03)
-    add_organic_tube(bm_l, [(0, -3.05, 4.02), (0, 2.55, 4.02)], [0.12, 0.12], sides=10)
-    # Porch support posts + arched cabin door + glowing mullioned front & side windows!
-    for sx in (-1.68, 1.68):
-        add_organic_tube(bm_l, [(sx, -2.65, 0.30), (sx, -2.65, 2.48)], [0.10, 0.095], sides=10)
-    add_bevel_box(bm_r, (0, -1.78, 1.18), (0.98, 0.14, 1.72), bevel_w=0.025)
-    for wx, wy, wz, sz in ((-1.15, -1.78, 1.50, (0.68, 0.12, 0.68)), (1.15, -1.78, 1.50, (0.68, 0.12, 0.68)), (-1.98, 0.10, 1.52, (0.12, 0.92, 0.72))):
-        add_bevel_box(bm_g, (wx, wy, wz), sz, bevel_w=0.015)
-        add_bevel_box(bm_l, (wx, wy, wz), (sz[0] + 0.08, sz[1] + 0.06, 0.07), bevel_w=0.01)
-    # Cobblestone chimney rising through right roof slope with rising warm smoke puffs!
-    add_bevel_box(bm_s, (1.68, 0.55, 2.25), (0.86, 0.92, 4.35), bevel_w=0.05)
-    add_bevel_box(bm_s, (1.68, 0.55, 4.46), (1.02, 1.08, 0.20), bevel_w=0.04)
+    # Twin pitched beveled roof slopes extending cleanly over the front porch + fascia beams
+    add_bevel_box(bm_r, (-1.28, -0.25, 3.52), (2.96, 5.55, 0.18), rot_deg=(0, -34, 0), bevel_w=0.03, segs=1)
+    add_bevel_box(bm_r, ( 1.28, -0.25, 3.52), (2.96, 5.55, 0.18), rot_deg=(0,  34, 0), bevel_w=0.03, segs=1)
+    add_organic_tube(bm_l, [(0, -3.12, 4.30), (0, 2.60, 4.30)], [0.125, 0.125], sides=8)
+    # Porch support posts, header beam, and side railings
+    for sx in (-1.72, 1.72):
+        add_organic_tube(bm_l, [(sx, -2.72, 0.30), (sx, -2.72, 2.74)], [0.105, 0.095], sides=8)
+        add_bevel_box(bm_l, (sx, -2.20, 1.05), (0.09, 1.10, 0.08), bevel_w=0.015, segs=1)
+        for ry in (-2.48, -2.18, -1.88):
+            add_bevel_box(bm_l, (sx, ry, 0.68), (0.07, 0.07, 0.72), bevel_w=0.012, segs=1)
+    add_bevel_box(bm_l, (0, -2.72, 2.70), (3.70, 0.16, 0.18), bevel_w=0.025, segs=1)
+    for sx in (-1.24, 1.24):
+        add_bevel_box(bm_l, (sx, -2.72, 1.05), (0.98, 0.09, 0.08), bevel_w=0.015, segs=1)
+        for rx in (sx - 0.30, sx, sx + 0.30):
+            add_bevel_box(bm_l, (rx, -2.72, 0.68), (0.07, 0.07, 0.72), bevel_w=0.012, segs=1)
+
+    # Recessed avatar-scale doorway (1.16m x 2.12m) with timber jambs, lintel, plank door & strap hinges
+    add_bevel_box(bm_l, (-0.61, -1.68, 1.40), (0.12, 0.30, 2.14), bevel_w=0.018, segs=1)
+    add_bevel_box(bm_l, ( 0.61, -1.68, 1.40), (0.12, 0.30, 2.14), bevel_w=0.018, segs=1)
+    add_bevel_box(bm_l, ( 0.00, -1.68, 2.48), (1.38, 0.34, 0.16), bevel_w=0.02, segs=1)
+    add_bevel_box(bm_r, ( 0.00, -1.66, 1.38), (1.10, 0.14, 2.04), bevel_w=0.02, segs=1)
+    for hz in (0.86, 1.88):
+        add_bevel_box(bm_s, (-0.28, -1.75, hz), (0.42, 0.04, 0.07), bevel_w=0.008, segs=1)
+    add_bevel_box(bm_s, (0.38, -1.76, 1.28), (0.08, 0.08, 0.16), bevel_w=0.012, segs=1)
+
+    # Framed glowing windows with sills, casings, and cross mullions
+    for wx, wy, wz, sz, is_side in (
+        (-1.26, -1.76, 1.56, (0.68, 0.10, 0.74), False),
+        ( 1.26, -1.76, 1.56, (0.68, 0.10, 0.74), False),
+        (-1.98,  0.10, 1.58, (0.10, 0.94, 0.74), True),
+    ):
+        add_bevel_box(bm_g, (wx, wy, wz), sz, bevel_w=0.012, segs=1)
+        if not is_side:
+            add_bevel_box(bm_l, (wx, wy - 0.04, wz - sz[2] * 0.5 - 0.04), (sz[0] + 0.18, 0.20, 0.08), bevel_w=0.012, segs=1)
+            add_bevel_box(bm_l, (wx, wy - 0.02, wz + sz[2] * 0.5 + 0.04), (sz[0] + 0.16, 0.16, 0.08), bevel_w=0.012, segs=1)
+            for dx in (-sz[0] * 0.5 - 0.04, sz[0] * 0.5 + 0.04):
+                add_bevel_box(bm_l, (wx + dx, wy - 0.02, wz), (0.08, 0.16, sz[2] + 0.04), bevel_w=0.012, segs=1)
+            add_bevel_box(bm_l, (wx, wy - 0.03, wz), (sz[0] + 0.02, 0.08, 0.055), bevel_w=0.008, segs=1)
+            add_bevel_box(bm_l, (wx, wy - 0.03, wz), (0.055, 0.08, sz[2] + 0.02), bevel_w=0.008, segs=1)
+        else:
+            add_bevel_box(bm_l, (wx - 0.04, wy, wz - sz[2] * 0.5 - 0.04), (0.20, sz[1] + 0.18, 0.08), bevel_w=0.012, segs=1)
+            add_bevel_box(bm_l, (wx - 0.02, wy, wz + sz[2] * 0.5 + 0.04), (0.16, sz[1] + 0.16, 0.08), bevel_w=0.012, segs=1)
+            for dy in (-sz[1] * 0.5 - 0.04, sz[1] * 0.5 + 0.04):
+                add_bevel_box(bm_l, (wx - 0.02, wy + dy, wz), (0.16, 0.08, sz[2] + 0.04), bevel_w=0.012, segs=1)
+            add_bevel_box(bm_l, (wx - 0.03, wy, wz), (0.08, sz[1] + 0.02, 0.055), bevel_w=0.008, segs=1)
+            add_bevel_box(bm_l, (wx - 0.03, wy, wz), (0.08, 0.055, sz[2] + 0.02), bevel_w=0.008, segs=1)
+
+    # Cobblestone chimney rising through right roof slope with stepped crown & rising smoke puffs
+    add_bevel_box(bm_s, (1.68, 0.55, 2.38), (0.88, 0.94, 4.62), bevel_w=0.05)
+    add_bevel_box(bm_s, (1.68, 0.55, 4.74), (1.04, 1.10, 0.22), bevel_w=0.04)
 
     finalize_bm("CabinLogs", bm_l, m_log, parent=root, uv_scale=0.65)
     finalize_bm("CabinRoof", bm_r, m_roof, parent=root, uv_scale=0.85)
     finalize_bm("CabinStone", bm_s, m_stone, parent=root, uv_scale=0.75, top_moss=0.35)
-    finalize_bm("CabinWindows", bm_g, m_glow, parent=root)
-    add_drifting_motes(root, (1.68, 0.55, 4.6), count=10, radius=0.22, z_bot=4.55, z_top=6.2, size=0.14, color=(0.76, 0.78, 0.82), strength=0.3, rising=True)
+    finalize_bm("CabinWindows", bm_g, m_glow, parent=root, uv_scale=1.0)
+    add_drifting_motes(root, (1.68, 0.55, 4.88), count=10, radius=0.22, z_bot=4.85, z_top=6.45, size=0.14, color=(0.76, 0.78, 0.82), strength=0.3, rising=True)
     return root
 
 def build_stone_bridge():
@@ -1242,6 +1307,7 @@ def generate_world_asset(
     anim_channels = _merge_glb_animations(out_glb, clip_name="WorldIdle")
     return {
         **parsed,
+        "quality_level": "prototype",
         "preset": preset,
         "title": meta["title"],
         "category": meta["category"],

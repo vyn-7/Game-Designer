@@ -180,10 +180,10 @@ The MCP server exposes 6 tools and returns rendered PNG previews inline so multi
 | `forge_blender` | Lists and exports all 1,012 animated 3D models. Assembles multi-prop scenes (`build_scene`), renders 2D inventory icons (`render_icon`), upgrades meshes with Cycles AO + LOD1 (`upgrade_mesh`), runs Blender `forge_bpy` scripts, and renders directional sprite sheets. |
 | `forge_cc0` | Searches and downloads free rigged characters (OpenGame 2,375 models + 168 animations), Quaternius `.glb` props (1,545 models), and Poly Haven / ambientCG PBR materials. |
 | `forge_vfx` | Generates 12 offline VFX textures or renders Blender 3D shader/pixel bloom VFX in 10 palettes. |
-| `forge_audit` | Runs strict static checks on Roblox projects and grades rendered PNG/GLB outputs (`image_path` / `glb_path`). |
+| `forge_audit` | Runs strict static checks on Roblox projects, grades rendered PNG/GLB outputs, runs the 7-view 3D craftsmanship workflow (`craft_guide`, `craft_build`, `craft_inspect`, `craft_view`, `craft_status`, `craft_references`), and builds local Play-client Studio preview scripts (`craft_studio_preview`). |
 | `forge_recipe` | Lists 12 starter Blender recipes for monsters, NPCs, props, and environments. |
 
-Resources: `forge://api/forge_bpy`, `forge://styles/catalog`, `forge://recipes/list`, `forge://kits/studio-inspect`.
+Resources: `forge://craft/workflow`, `forge://api/forge_bpy`, `forge://styles/catalog`, `forge://recipes/list`, `forge://kits/studio-inspect`, `forge://kits/studio-preview`.
 Prompts: `forge_hero_asset`, `forge_vfx_suite`, `forge_roblox_scene`.
 
 </details>
@@ -225,9 +225,17 @@ uv run python gds.py build-scene combat_arena --style cyberpunk_neon -o ./out/ar
 # Export one model (--hero adds Cycles AO + LOD1 when Blender 4.x is installed)
 uv run python gds.py gen-mesh anime_action_sky_skiff -o ./out/skiff --hero --preview
 
+# Build and inspect a sentry with seven Blender views and a review checklist
+uv run python gds.py craft build --brief docs/sentry-brief.json -o ./out/reviews
+
+# Emit a local Roblox Studio Play-client EditableMesh preview script (no cloud publish needed)
+uv run python gds.py craft studio-preview ./out/reviews/rev-XXXX -o ./out/preview.luau
+
 # Build a local interactive 3D gallery with animation, socket, and collision toggles
 uv run python gds.py gallery --style anime_action --export-meshes -o ./out/gallery
 ```
+
+New exports start as prototypes. [Review an asset](docs/CRAFT.md) to check its shape, materials and construction before integration. The [benchmark](docs/CRAFT.md#matched-benchmark) includes the original and revised turret renders.
 
 | Category | Count | Presets (built across all 14 styles) |
 | --- | :---: | --- |
@@ -326,7 +334,7 @@ uv run python gds.py blender-vfx anime_slash -o ./assets/vfx --palette sakura
 ## Repository layout
 
 - `gds.py` and `toolkit/`: CLI entry point and asset generators (3D meshes, scenes, `.rbxlx`/`.rbxmx` export, UI, audio, VFX, and QA).
-- `kits/roblox/`: 10 strict Luau game modules plus `StudioInspect.luau` and the `GameForgePlugin.luau` Studio toolbar plugin.
+- `kits/roblox/`: 11 strict Luau game modules (including `TerrainRig`) plus `StudioInspect.luau`, `StudioPreview.luau`, and the `GameForgePlugin.luau` Studio toolbar plugin.
 - `mcp/roblox_forge_mcp.py`: 6-tool multimodal MCP server (`game-forge-mcp`).
 - `skills/` and `router/`: 17 agent skills plus the skill router and root `AGENTS.md` / `CLAUDE.md` rules.
 - `tools/`: Skill installer, strict validator, benchmark audit, and GitHub Pages gallery builder.

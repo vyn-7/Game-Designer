@@ -9,6 +9,8 @@ from typing import Any
 
 from PIL import Image
 
+from .craft_metrics import measure_glb
+
 
 def _luma(rgb: tuple[int, int, int]) -> float:
     return (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255.0
@@ -172,31 +174,22 @@ def grade_glb_asset(glb_path: Path) -> dict[str, Any]:
     if len(raw) < 20 or raw[:4] != b"glTF":
         return {"ok": False, "passed": False, "grade": "F", "reason": "Invalid glTF 2.0 header"}
 
+    try:
+        inspection = measure_glb(p)
+    except ValueError as exc:
+        return {"ok": False, "passed": False, "grade": "F", "reason": str(exc)}
     jlen = struct.unpack_from("<I", raw, 12)[0]
-    info = json.loads(raw[20:20 + jlen].decode("utf-8"))
+    info = json.loads(raw[20:20 + jlen])
     meshes = info.get("meshes") or []
-    accessors = info.get("accessors") or []
-    materials = info.get("materials") or []
     nodes = info.get("nodes") or []
-
-    total_tris = 0
-    min_y = float("inf")
-    for m in meshes:
-        for prim in m.get("primitives") or []:
-            idx_acc = prim.get("indices")
-            if idx_acc is not None and idx_acc < len(accessors):
-                total_tris += int(accessors[idx_acc]["count"]) // 3
-            pos_acc = (prim.get("attributes") or {}).get("POSITION")
-            if pos_acc is not None and pos_acc < len(accessors):
-                mn = accessors[pos_acc].get("min")
-                if mn and len(mn) >= 2:
-                    min_y = min(min_y, float(mn[1]))
-    if min_y == float("inf"):
-        min_y = 0.0
-
-    has_pbr = any("baseColorTexture" in (mat.get("pbrMetallicRoughness") or {}) for mat in materials)
-    has_normal = any("normalTexture" in mat for mat in materials)
-    has_emissive = any("emissiveTexture" in mat for mat in materials)
+    total_tris = inspection["triangles"]
+    bounds = inspection["metrics"]["bounds_min"]
+    min_y = bounds[1] if bounds else 0.
+    errors = [f for f in inspection["findings"] if f["severity"] == "error"]
+    bound = inspection["metrics"]["bound_maps"]
+    has_pbr = any("baseColorTexture" in maps for maps in bound)
+    has_normal = any("normalTexture" in maps for maps in bound)
+    has_emissive = any("emissiveTexture" in maps for maps in bound)
     extras = (nodes[0].get("extras") or {}) if nodes else {}
     sockets = extras.get("sockets") or {}
     collision = extras.get("collision") or []
@@ -209,7 +202,7 @@ def grade_glb_asset(glb_path: Path) -> dict[str, Any]:
     if total_tris == 0:
         score -= 60
         warnings.append("EMPTY_GEOMETRY")
-    elif total_tris > 10000 and len(meshes) == 1:
+    elif total_tris >= 10000:
         score -= 25
         warnings.append("OVER_ROBLOX_10K_CAP")
         suggestions.append("Run optimize-mesh or upgrade-mesh --max-tris 9500 for Roblox compatibility.")
@@ -230,16 +223,23 @@ def grade_glb_asset(glb_path: Path) -> dict[str, Any]:
         score -= 6
         warnings.append("NO_COLLISION_METADATA")
 
+    for finding in errors:
+        warnings.append(finding["code"])
+        suggestions.append(finding["correction"])
+    if errors:
+        score = min(score, 55)
     score = max(0, min(100, score))
     grade = "A" if score >= 85 else ("B" if score >= 70 else ("C" if score >= 55 else "F"))
     return {
         "ok": True,
-        "passed": score >= 70 and "EMPTY_GEOMETRY" not in warnings,
+        "passed": score >= 70 and 0 < total_tris < 10000 and not errors,
+        "quality_level": "prototype",
+        "inspection": inspection,
         "score": score,
         "grade": grade,
         "meshes": len(meshes),
         "triangles": total_tris,
-        "roblox_10k_ok": total_tris <= 10000,
+        "roblox_10k_ok": total_tris < 10000,
         "min_y": round(min_y, 4),
         "has_pbr_albedo": has_pbr,
         "has_normal_map": has_normal,
@@ -278,7 +278,9 @@ def grade_visual_artifact(
         else:
             passed = False
     if not scores:
-        return {"ok": False, "passed": False, "reason": "Provide image_path and/or glb_path"}
+        out.update(ok=False, passed=False, reason=(out.get("glb_qa") or out.get("image_qa") or {}).get(
+            "reason", "Provide image_path and/or glb_path"))
+        return out
     avg = int(round(sum(scores) / len(scores)))
     out["score"] = avg
     out["grade"] = "A" if avg >= 85 else ("B" if avg >= 70 else ("C" if avg >= 55 else "F"))

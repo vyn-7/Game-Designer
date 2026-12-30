@@ -1742,6 +1742,7 @@ def generate_nature_asset(
     anim_channels = _merge_glb_animations(out_glb, clip_name="NatureIdle")
     result = {
         **parsed,
+        "quality_level": "prototype",
         "preset": preset,
         "title": meta["title"],
         "category": meta["category"],

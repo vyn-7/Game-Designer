@@ -581,32 +581,31 @@ def build_veined_bat_wing(side, shoulder_pt, span, height, sweep, bone_mat, memb
         add_organic_tube(bm_b, [wrist, mid, tip], [r0, r0 * 0.62, 0.008], sides=7)
     add_organic_tube(bm_b, [wrist, wrist + mathutils.Vector((s * 0.06, -0.14, 0.14)), wrist + mathutils.Vector((s * 0.04, -0.22, 0.20))], [0.026, 0.016, 0.004], sides=6)
 
-    # Scalloped multi-subdivision curved leather wing membrane panels between fingers!
-    def add_web(a_root, a_tip, b_root, b_tip):
-        grid = []
-        for iv in range(5):
-            v = iv / 4.0
-            pa = a_root.lerp(a_tip, v)
-            pb = b_root.lerp(b_tip, v)
-            row = []
-            for iu in range(4):
-                u = iu / 3.0
-                pt = pa.lerp(pb, u)
-                # Natural scalloped trailing edge curve + billow arch!
-                scallop = -0.10 * math.sin(u * math.pi) * (v ** 1.8)
-                billow = 0.08 * math.sin(u * math.pi) * math.sin(v * math.pi)
-                pt += mathutils.Vector((0, billow, scallop))
-                row.append(bm_m.verts.new(pt))
-            grid.append(row)
-        for iv in range(4):
-            for iu in range(3):
-                f = bm_m.faces.new((grid[iv][iu], grid[iv][iu + 1], grid[iv + 1][iu + 1], grid[iv + 1][iu]))
-                f.smooth = True
-
-    add_web(wrist, tip0, wrist, tip1)
-    add_web(wrist, tip1, wrist, tip2)
-    add_web(wrist, tip2, wrist, tip3)
-    add_web(p0, wrist, hip, tip3)
+    # The entire membrane shares one wrist vertex and one rail per spar.
+    # Following the bone midpoints keeps the web attached along the arc.
+    apex = bm_m.verts.new(wrist)
+    rails = [p0, hip, tip3, tip2, tip1, tip0]
+    bends = [mathutils.Vector((0, .06, .06)), mathutils.Vector((0, .03, .02))]
+    bends.extend([mathutils.Vector((0, .09, .08))] * 4)
+    previous = None
+    for sector, (a, b) in enumerate(zip(rails, rails[1:])):
+        for iu in range(0 if sector == 0 else 1, 4):
+            u = iu / 3
+            tip = a.lerp(b, u)
+            bend = bends[sector].lerp(bends[sector+1], u)
+            column = []
+            for iv in range(1,5):
+                v = iv / 4
+                point = wrist.lerp(tip, v) + bend * (1 - abs(2*v-1))
+                ripple = math.sin(math.pi*u)
+                point.y += .065 * ripple * math.sin(math.pi*v)
+                point.z -= .085 * ripple * v**1.8
+                column.append(bm_m.verts.new(point))
+            if previous:
+                bm_m.faces.new((apex, previous[0], column[0])).smooth = True
+                for i in range(3):
+                    bm_m.faces.new((previous[i],previous[i+1],column[i+1],column[i])).smooth = True
+            previous = column
 
     piv = bpy.data.objects.new(f"Part_wing_{'R' if side > 0 else 'L'}", None)
     # Position wing pivot in parent's local coordinate space!
@@ -622,6 +621,106 @@ def build_veined_bat_wing(side, shoulder_pt, span, height, sweep, bone_mat, memb
 # =====================================================================
 # 1. ABYSSAL DEMON BOSS — True Metaball Muscular Sculpt + Flaming Greatsword
 # =====================================================================
+def demon_grasp(root, skin, bone, metal, glow):
+    """The right fingers and hilt use the same local frame throughout the idle."""
+    V = mathutils.Vector
+    wrist = V((.76, -.37, 1.0))
+    grip = V((.76, -.555, .925))
+    forward = V((0, -.82, -.572)).normalized()
+    across = V((1, 0, 0))
+    normal = forward.cross(across)
+    pivot = bpy.data.objects.new("Part_grip", None)
+    scene.collection.objects.link(pivot)
+    pivot.parent = root
+    pivot.location = wrist
+
+    def at(t, x=0, h=0):
+        return grip + forward*t + across*x + normal*h
+
+    fist, claws = bmesh.new(), bmesh.new()
+    # Four separate knuckles curve over the grip. The opposed thumb closes
+    # against the index finger and the heel blends into the wrist.
+    add_organic_tube(fist, [wrist,at(-.05,.07,-.085),at(.08,.074,-.058)],
+                     [.090,.084,.059], sides=10)
+    for i in range(4):
+        t = -.105 + i*.068
+        r = .037 - .002*i
+        pts = [at(t,.07,-.06), at(t,.082,.017), at(t,.05,.079),
+               at(t,-.025,.081), at(t,-.068,.034)]
+        add_organic_tube(fist, pts, [r*1.23,r,r*1.1,r*.9,r*.76], sides=8)
+        add_organic_tube(claws, [pts[-2], pts[-1],at(t,-.061,-.009)],
+                         [r*.56,r*.69,.004], sides=6)
+    add_organic_tube(fist, [at(-.12,.018,-.083),at(-.115,-.087,-.032),
+                           at(-.09,-.103,.034),at(-.035,-.075,.067)],
+                     [.062,.051,.047,.032],sides=8)
+    add_organic_tube(claws, [at(-.07,-.093,.05),at(-.035,-.07,.078),at(.02,-.043,.083)],
+                     [.021,.024,.004],sides=6)
+    finalize_bm("DemonGrasp", fist, skin, parent=pivot, loc=wrist)
+    finalize_bm("DemonGraspTalons", claws, bone, parent=pivot, loc=wrist)
+
+    blade, inlay = bmesh.new(), bmesh.new()
+    add_organic_tube(blade, [at(t) for t in (-.28,-.238,-.20,-.175,.18,.205,.25)],
+                     [.025,.072,.061,.043,.043,.068,.062], sides=10)
+    for side in (-1,1):
+        add_organic_tube(blade,[at(.22,0),at(.19,.12*side),at(.21,.26*side),
+                                at(.27,.34*side),at(.36,.375*side)],
+                         [.057,.052,.042,.028,.005],sides=8)
+    # Rolled ricasso, distinct bevels and a narrow finite section at the tip.
+    rings = []
+    for t,w,h in ((.205,.095,.037),(.265,.163,.048),(.35,.171,.045),
+                  (.445,.136,.039),(.55,.143,.038),(1.16,.113,.029),
+                  (1.30,.081,.022),(1.445,.006,.006)):
+        rings.append([at(t,w*x,h*z) for x,z in ((1,0),(.74,.72),(.23,1),(-.23,1),
+                      (-.74,.72),(-1,0),(-.74,-.72),(-.23,-1),(.23,-1),(.74,-.72))])
+    add_lofted_rings(blade,rings,cap_bottom=True,cap_top=True,smooth=False)
+    add_organic_tube(inlay,[at(.27,0,.046),at(.41,0,.04),at(1.12,0,.029),at(1.26,0,.021)],
+                     [.008,.019,.012,.004],sides=6)
+    finalize_bm("DemonGreatsword",blade,metal,parent=pivot,loc=wrist,uv_scale=1.8)
+    finalize_bm("DemonSwordMagma",inlay,glow,parent=pivot,loc=wrist)
+    animate_breath(pivot,rot_amp_deg=(1.35,1.7,1.3),loc_z_amp=0)
+
+
+def demon_face_and_claws(root, skin, bone, glow):
+    flesh, teeth, embers = bmesh.new(), bmesh.new(), bmesh.new()
+    # The open hand fans out from the palm, with a shorter hooked thumb.
+    for dx, reach in ((-.102,.20),(-.037,.272),(.034,.258),(.105,.19)):
+        x = -.76+dx
+        tip = (x+dx*.63,-.54,.84-reach)
+        add_organic_tube(flesh,[(x,-.445,.935),(x+dx*.28,-.504,.83),
+                         (x+dx*.65,-.554,.83-reach*.45),tip],
+                         [.06,.047,.041,.026],sides=8)
+        add_organic_tube(teeth,[tip,(tip[0],-.512,tip[2]-.066),
+                         (tip[0]+.02,-.442,tip[2]-.093)], [.026,.018,.003],sides=6)
+    add_organic_tube(flesh,[(-.71,-.43,.97),(-.604,-.49,.882),(-.528,-.516,.818),
+                            (-.50,-.512,.726)], [.085,.068,.045,.030],sides=8)
+    add_organic_tube(teeth,[(-.50,-.512,.744),(-.515,-.517,.668),(-.57,-.524,.631)],
+                     [.03,.016,.003],sides=6)
+    for s in (-1,1):
+        # Slanted brow sweeps back into the horn base. Two planes below it
+        # separate the cheeks from the forward-thrust lower jaw.
+        add_organic_tube(flesh,[(.018*s,-.47,2.302),(.107*s,-.464,2.344),
+                        (.189*s,-.398,2.38),(.205*s,-.266,2.375)],
+                         [.041,.056,.058,.035],sides=9)
+        add_organic_tube(flesh,[(.183*s,-.358,2.269),(.148*s,-.447,2.215),
+                        (.114*s,-.487,2.141),(.078*s,-.484,2.044)],
+                         [.067,.046,.048,.052],sides=8)
+        add_organic_tube(embers,[(.034*s,-.485,2.257),(.103*s,-.473,2.273),
+                         (.165*s,-.433,2.303)],[.007,.026,.004],sides=8)
+        # Corner tusks and smaller lower teeth frame a hot recessed mouth.
+        add_organic_tube(teeth,[(.121*s,-.459,2.043),(.142*s,-.508,2.079),
+                         (.151*s,-.55,2.157),(.136*s,-.569,2.189)],
+                         [.036,.038,.019,.003],sides=7)
+        for x,y in ((.031,-.569),(.081,-.554)):
+            add_organic_tube(teeth,[(s*x,y+.016,2.047),(s*x,y-.01,2.082),
+                              (s*(x-.01),y-.021,2.124)], [.025,.017,.003],sides=6)
+    add_organic_tube(embers,[(-.14,-.484,2.139),(-.085,-.548,2.104),
+                     (0,-.577,2.109),(.085,-.548,2.104),(.14,-.484,2.139)],
+                     [.006,.012,.015,.012,.006],sides=8)
+    finalize_bm("DemonBrowAndDigits",flesh,skin,parent=root)
+    finalize_bm("DemonFangsAndTalons",teeth,bone,parent=root)
+    finalize_bm("DemonEyesAndMaw",embers,glow,parent=root)
+
+
 def build_demon_boss():
     root = bpy.data.objects.new("Mob_AbyssDemonBoss", None)
     scene.collection.objects.link(root)
@@ -673,6 +772,8 @@ def build_demon_boss():
 
     body = sculpt_metaball_body("DemonBody", els, m_skin, res=0.046, smooth_iters=4, target_tris=4400, disp_amp=0.012, disp_freq=10.0, parent=root)
 
+    body.location.z = -min(v.co.z for v in body.data.vertices)
+
     # Articulated upper-body features: curved ribbed ram horns, dorsal bone spines, clawed talons, glowing eyes & magma core
     upper_piv = bpy.data.objects.new("Part_upper", None)
     upper_piv.location = (0, 0, 1.35)
@@ -693,47 +794,17 @@ def build_demon_boss():
         # Smaller secondary cheek/jaw horns + curved forearm talons + shoulder bone spurs
         add_organic_tube(bm_bone, [(sx * 0.16, -0.26, 2.10), (sx * 0.28, -0.32, 2.04), (sx * 0.34, -0.40, 2.08)], [0.036, 0.022, 0.005], sides=7)
         add_organic_tube(bm_bone, [(sx * 0.46, 0.02, 1.92), (sx * 0.64, 0.10, 2.10), (sx * 0.72, 0.16, 2.26)], [0.065, 0.042, 0.008], sides=8)
-        for ci, off in enumerate((-0.05, 0.0, 0.05)):
-            p_c = mathutils.Vector((sx * 0.76 + off, -0.44, 0.88))
-            add_organic_tube(bm_bone, [p_c, p_c + mathutils.Vector((sx * 0.02, -0.06, -0.10)), p_c + mathutils.Vector((sx * -0.01, -0.12, -0.18))], [0.024, 0.015, 0.004], sides=6)
     # Curved dorsal spine crest running along hunched back
     for sz, sy, ln in ((2.02, 0.10, 0.28), (1.82, 0.20, 0.34), (1.60, 0.22, 0.30), (1.38, 0.18, 0.24)):
         add_organic_tube(bm_bone, [(0, sy, sz), (0, sy + ln * 0.55, sz + ln * 0.45), (0, sy + ln, sz + ln * 0.72)], [0.048, 0.028, 0.006], sides=7)
     # Tail spade barb
     add_organic_tube(bm_bone, [(0.72, 1.42, 0.86), (0.80, 1.54, 0.98), (0.86, 1.66, 1.12)], [0.055, 0.032, 0.005], sides=6)
-    finalize_bm("DemonHornsAndSpines", bm_bone, m_bone, parent=upper_piv, loc=(0, 0, 1.35), uv_scale=1.6)
-
-    # Glowing magma eyes + jagged molten chest fissure + forged Demon Greatsword in right claw!
+    finalize_bm("DemonHornsAndSpines", bm_bone, m_bone, parent=root, uv_scale=1.6)
+    demon_face_and_claws(root, m_skin, m_bone, m_magma)
+    demon_grasp(root, m_skin, m_bone, m_steel, m_magma)
     bm_glow = bmesh.new()
-    for sx in (-1.0, 1.0):
-        bmesh.ops.create_icosphere(bm_glow, subdivisions=2, radius=0.042, matrix=mathutils.Matrix.Translation((sx * 0.105, -0.43, 2.27)) @ mathutils.Matrix.Diagonal((1.25, 0.75, 0.55, 1.0)))
     add_organic_tube(bm_glow, [(0.0, -0.32, 1.44), (0.04, -0.34, 1.60), (-0.02, -0.33, 1.76)], [0.042, 0.058, 0.028], sides=8)
     finalize_bm("DemonMagmaCore", bm_glow, m_magma, parent=upper_piv, loc=(0, 0, 1.35))
-
-    # Forged curved Demon Greatsword gripped in right claw (pointing down-forward heroically!)
-    bm_sw, bm_sg = bmesh.new(), bmesh.new()
-    grip_c = mathutils.Vector((0.76, -0.42, 0.92))
-    add_organic_tube(bm_sw, [grip_c + mathutils.Vector((0, 0.16, 0.24)), grip_c, grip_c + mathutils.Vector((0, -0.14, -0.22))], [0.040, 0.032, 0.048], sides=8)
-    # Swept demonic crossguard horns
-    for gx in (-1.0, 1.0):
-        add_organic_tube(bm_sw, [grip_c + mathutils.Vector((0, -0.14, -0.20)), grip_c + mathutils.Vector((gx * 0.24, -0.22, -0.24)), grip_c + mathutils.Vector((gx * 0.34, -0.32, -0.34))], [0.042, 0.030, 0.008], sides=7)
-    # Wide notched sculpted blade descending cleanly forward with glowing molten fuller!
-    b_rings = []
-    for k in range(10):
-        t = k / 9.0
-        pt = grip_c + mathutils.Vector((0.0, -0.16 - t * 0.92, -0.22 - t * 0.68))
-        w = 0.145 * (1.0 - 0.18 * t) if t < 0.82 else 0.12 * (1.0 - (t - 0.82) / 0.18)
-        th = 0.026 * (1.0 - 0.55 * t)
-        b_rings.append([
-            pt + mathutils.Vector((-w, 0, 0)),
-            pt + mathutils.Vector((0, th, th)),
-            pt + mathutils.Vector((w, 0, 0)),
-            pt + mathutils.Vector((0, -th, -th)),
-        ])
-    add_lofted_rings(bm_sw, b_rings, closed_u=True, cap_bottom=True, cap_top=True, smooth=False)
-    add_organic_tube(bm_sg, [grip_c + mathutils.Vector((0, -0.22, -0.28)), grip_c + mathutils.Vector((0, -0.88, -0.74))], [0.024, 0.012], sides=6)
-    finalize_bm("DemonGreatsword", bm_sw, m_steel, parent=upper_piv, loc=(0, 0, 1.35), uv_scale=1.8)
-    finalize_bm("DemonSwordMagma", bm_sg, m_magma, parent=upper_piv, loc=(0, 0, 1.35))
 
     # Twin sweeping veined leather bat wings animated on upper_piv!
     for sx in (-1.0, 1.0):
@@ -1735,6 +1806,7 @@ def generate_mob_asset(
     anim_channels = _merge_glb_animations(out_glb, clip_name="MobIdle")
     return {
         **parsed,
+        "quality_level": "prototype",
         "preset": preset,
         "title": meta["title"],
         "category": meta["category"],

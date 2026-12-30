@@ -17,12 +17,10 @@ metadata:
 
 ## Asset quality waterfall (zero API keys — always prefer highest tier)
 
-1. **Tier 1 — Real Rigged Character & CC0 Studio Libraries (`forge_cc0`):**
-   - **NPCs, Knights, Bosses & Monsters:** `search_characters` / `fetch_character` pulls artist-sculpted, Mixamo-rigged `.glb` characters (2,375 models across 15 styles, UV-preserving decimation `<=9,500` tris + 3-panel close-up preview) + 168 animations (`list_animations`).
-   - **Modular Maps, Props & PBR Scans:** `search_quaternius` / `fetch_quaternius` (1,545 CC0 `.glb` buildings/dungeons/props) and `search` / `fetch_pbr` / `fetch_model` / `fetch_style` (Poly Haven & ambientCG, 2,800+ PBR scans, 522+ props).
-2. **Tier 2 — 37 Studio-Craft Blender Assets & Bespoke `forge_bpy` (`forge_blender`):** Call `list_nature`/`generate_nature` (15 trees/essentials with `--variants` & `realistic|anime|stylized|voxel` modes), `list_world`/`generate_world` (13 desert biome, mushrooms, lotus, buildings & gameplay props), and `list_mobs`/`generate_mob` (9 Metaball-sculpted mobs, bosses, NPCs, animated chest & articulated turret). For custom shapes, load [blender-3d-vfx-forge](../blender-3d-vfx-forge/SKILL.md) and run `run_script` with `forge.pbr_mat(...)` + `weld_organic` + `bake_ao_vertex_dirt`.
-3. **Tier 3 — Real Blender 3D Shader / Pixel Bloom VFX (`forge_vfx`):** Render 9 presets × 10 palettes via `render_blender_vfx`.
-4. **Tier 4 — Offline Catalog, Scenes & Multi-Engine Kits:** `list-meshes` / `gen-mesh --offline-math` (1,012 presets: 966 style-built PBR+emissive animated GLB/OBJ assets with sockets & walkable decomposed collision across all 14 styles covering 4m `levelkit`, `foliage`, `gameplay`, `vehicles`, `architecture`, `gear`, `objects`, `creatures` + 46 classic meshes; add `--hero` for Cycles AO + LOD1), `build-scene`, `init-engine`, `gen-pbr`, and `gen-vfx`.
+1. **Tier 1 — Real Rigged Character & CC0 Libraries (`forge_cc0`):** `search_characters`/`fetch_character` (OpenGame 2,375 Mixamo-rigged models <=9.5k tris + 168 anims), `search_quaternius`/`fetch_quaternius` (1,545 CC0 `.glb`), and `search`/`fetch_pbr`/`fetch_model`/`fetch_style` (Poly Haven & ambientCG).
+2. **Tier 2 — 37 Studio-Craft Blender Assets & Bespoke `forge_bpy` (`forge_blender`):** `list_nature`/`generate_nature` (15 trees/essentials with `--variants` & `realistic|anime|stylized|voxel`), `list_world`/`generate_world` (13 desert/buildings/props), `list_mobs`/`generate_mob` (9 Metaball-sculpted mobs & hero props), or bespoke `run_script` (`pbr_mat` + `weld_organic` + `bake_ao_vertex_dirt`).
+3. **Tier 3 — Blender 3D Shader / Pixel Bloom VFX (`forge_vfx`):** Render 9 presets × 10 palettes via `render_blender_vfx`.
+4. **Tier 4 — Offline Catalog & Multi-Engine Kits:** `list_meshes`/`generate_mesh` (1,012 style-built PBR+emissive animated GLB/OBJ meshes with sockets & walkable collision; `--hero` adds Cycles AO + LOD1), `build_scene`, `init_engine`, `gen_pbr`, `gen_vfx`.
 
 ## Read before building
 
@@ -44,10 +42,11 @@ Prefer the 6 consolidated `game-forge` MCP tools (`forge_cc0`, `forge_blender`, 
 2. **Acquire rigged characters & CC0 kits, author bespoke PBR/AO assets, and render Blender VFX.**
    - Pull real rigged NPCs/monsters via `forge_cc0(action="search_characters"|"fetch_character")` and CC0 maps/props/PBR via `forge_cc0`.
    - For bespoke meshes, run `forge_blender(action="run_script", role=..., export_lod=True)` using `forge.pbr_mat(...)`, `forge.weld_organic(...)`, and `forge.bake_ao_vertex_dirt()`. Render optical-bloom/pixel VFX via `forge_vfx(action="render_blender_vfx")`.
-3. **Run the mandatory BVH Contact Audit + 3-Panel Close-Up Check before Studio import.**
-   - Require `geometry_audit.floating_parts == []`, `untextured_materials == []`, `roblox_10k_ok: true`, and `perf_grade == "A"` (`material_slots <= 6`; upload modular meshes once and duplicate in Studio for instancing). Visually inspect the inline 3-panel close-up (`Hero | Head & Seam Close-Up | Reverse`) and fix any misaligned hat, collar, shield, or texture seam before touching Studio.
-4. **Wire Luau kits and pass deterministic + live Studio MCP audits.**
-   - Apply `LightingRig`, `PbrBinder`, `StyleKit`, and `VfxKit`, pass `forge_audit` with **0 errors**, and finish the live Studio MCP `StudioInspect.luau` + `screen_capture` loop in [references/studio-mcp-loop.md](references/studio-mcp-loop.md).
+3. **Run the Craftsmanship 7-View Audit and BVH Contact Check before Studio import.**
+   - Call `forge_audit(action="craft_guide")` (or read `forge://craft/workflow`) and `craft_references` first. Inspect exported GLBs via `craft_inspect` (or `craft_build` for styled presets) and check all 7 views (`front`, `side`, `rear`, `three_quarter`, `detail`, `clay`, `wire`) via `craft_view`.
+   - Require `geometry_audit.floating_parts == []`, `untextured_materials == []`, `roblox_10k_ok: true`, and `perf_grade == "A"` (`material_slots <= 6`). Repair measured defects and re-check with `previous_revision`; automated passes leave a `prototype` pending human review.
+4. **Wire Luau kits and verify live in Roblox Studio (including unpublished places).**
+   - Apply `LightingRig`, `TerrainRig`, `PbrBinder`, `StyleKit`, and `VfxKit`, pass `forge_audit` with **0 errors**, and use `forge_audit(action="craft_studio_preview", revision=...)` (`StudioPreview.luau`) + `StudioInspect.luau` + `screen_capture` in [references/studio-mcp-loop.md](references/studio-mcp-loop.md).
 
 ## Anti-patterns
 

@@ -109,7 +109,10 @@ def _defense_turret(b, s):
     """Armored automated sentry gun (tech/horror) or MOBA crystal defense tower (fantasy)."""
     n = _steps(b, 16, 6)
     sy = s.scale_y
-    if s.archetype in ("tech", "horror"):
+    if s.archetype == "tech":
+        from .sentry import build
+        return build(b)
+    if s.archetype == "horror":
         # Tripod hydraulic chassis, ribbed slewing ring (static base grounded at Y=0).
         sections(b, [(0, 0, 0, .62, .62), (.18, 0, 0, .58, .58), (.42, 0, 0, .44, .44),
                      (.68, 0, 0, .38, .38), (.86, 0, 0, .46, .46), (.98, 0, 0, .42, .42)],

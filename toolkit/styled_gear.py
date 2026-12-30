@@ -144,6 +144,11 @@ def _seal(b, cut, center, radius):
 
 def _pole(b, c, family):
     h = 2.5 if family == "scythe" else 2.16
+    if family == "scythe" and b.style == "dark_fantasy":
+        weapon_surfaces.horned_haft(b, h)
+        weapon_surfaces.reaper(b, c, h)
+        _seal(b, c, (0, h-.10, .164), .13)
+        return
     r = .067*c.weight
     b.lathe((0, 0, 0), [(1.35*r, 0), (1.8*r, .09), (r, .21), (.89*r, h-.27),
                         (1.54*r, h-.19), (1.54*r, h-.08), (1.16*r, h)], 1)

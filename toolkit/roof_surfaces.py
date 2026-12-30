@@ -1,5 +1,26 @@
 """Continuous sheet construction for roof tiles, arch mouldings and turbine blades."""
-from math import cos, pi, sin, sqrt
+from math import cos, dist, pi, sin, sqrt, tau
+
+
+def mill_course(b, y, profile, finishes, sides):
+    """Turn a closed rail or gallery section with a true inner wall.
+
+    Split the chart into stave widths. This gives a narrow moulding the
+    same texel aspect as the walkable face of the gallery.
+    """
+    lengths = [0.]
+    for p, q in zip(profile, profile[1:]+profile[:1]):
+        lengths.append(lengths[-1]+dist(p, q))
+    width = 2 * max(r for r, _ in profile) * sin(pi/sides)
+    span = max(width, lengths[-1])
+    rings = [[(r*cos(tau*j/sides), y+h, r*sin(tau*j/sides)) for j in range(sides)]
+             for r, h in profile]
+    for i, (lower, upper) in enumerate(zip(rings, rings[1:]+rings[:1])):
+        v, w = lengths[i]/span, lengths[i+1]/span
+        u = width/span
+        for j in range(sides):
+            b._face((lower[j-1],upper[j-1],upper[j],lower[j]), finishes[i],
+                    ((0,v),(0,w),(u,w),(u,v)))
 
 
 def shell(b, rows, offset, finish, edge=3):
@@ -30,7 +51,7 @@ def shell(b, rows, offset, finish, edge=3):
         b._face((rows[u][v],back[u][v],back[i][j],rows[i][j]), edge)
 
 
-def roof(b, y, half, depth, z, controls):
+def roof(b, y, half, depth, z, controls, *, mill=False):
     """Sample a continuous sweep. The roof plan and transverse section vary independently."""
     style = b.style
     eastern = style in ("mythic_eastern", "anime_action")
@@ -129,8 +150,23 @@ def roof(b, y, half, depth, z, controls):
                     (.27,half*profile[0][1]+.20),(.27,half*profile[0][1]+.25),
                     (.18,half*profile[0][1]+.25),(.18,half*profile[0][1]+.15)],0,8)
     else:
-        for i in range(4):
-            b.rod(point(0,-1+i*.5),point(0,-.5+i*.5),.083,3,6)
+        if mill:
+            b.rod(point(0,-1),point(0,1),.083,3,8)
+            # Plank gables behind the verge boards, with an open louvred vent.
+            for v in (-.9,.9):
+                for i in range(-6,7):
+                    u = i/7.3
+                    x, h, d = point(u,v)
+                    sill = y+.50 if abs(i)<2 else y
+                    b.beam((x,sill,d),(x,h-.025,d),half*.132,.08,1)
+                for i in range(3):
+                    level = y+.13+.13*i
+                    b.beam((-.29,level,d),(.29,level,d),.065,.126,3)
+                for side in (-1,1):
+                    b.beam((side*.28,y,d),(side*.28,y+.55,d),.065,.12,2)
+        else:
+            for i in range(4):
+                b.rod(point(0,-1+i*.5),point(0,-.5+i*.5),.083,3,6)
         if style in ("medieval_fantasy","stylized_adventure","pixel_3d_hd2d"):
             x,h,d = point(-.52,-.44)
             b.lathe((x,y,d),[(.23,0),(.23,h-y+.38),(.28,h-y+.4),(.28,h-y+.53),

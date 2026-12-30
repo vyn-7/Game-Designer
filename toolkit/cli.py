@@ -599,6 +599,43 @@ def cmd_gen_sfx(args: argparse.Namespace) -> int:
     return 0 if res.get("ok") else 1
 
 
+def cmd_craft(args: argparse.Namespace) -> int:
+    from . import craft
+
+    try:
+        if args.stage == "build":
+            result = craft.build(args.out, json.loads(args.brief.read_text()), previous=args.previous, size=args.size)
+        elif args.stage == "inspect":
+            result = craft.inspect(args.glb, args.out, json.loads(args.brief.read_text()),
+                                   previous=args.previous, size=args.size)
+        elif args.stage == "review":
+            result = craft.review(args.revision, json.loads(args.form.read_text()))
+        elif args.stage == "references":
+            result = craft.references(args.library, **(json.loads(args.filters.read_text()) if args.filters else {}))
+        elif args.stage == "studio-preview":
+            from .studio_preview import generate_studio_preview_luau
+
+            result = generate_studio_preview_luau(
+                args.target,
+                args.out,
+                texture_size=args.texture_size,
+                studs_per_meter=args.studs_per_meter,
+                camera_m=args.camera_m,
+            )
+        else:
+            result = craft.integrate(args.revision, project=args.project, studio_dump=args.studio_dump,
+                                     capture=args.capture, observation=args.observation, reviewer=args.reviewer,
+                                     approve=args.approve)
+    except (OSError, ValueError, RuntimeError) as exc:
+        _print_json({"ok": False, "reason": str(exc)})
+        return 1
+    _print_json(result)
+    if isinstance(result, dict) and (result.get("automated_passed") is False or
+                                    (args.stage == "review" and result["quality_level"] == "prototype")):
+        return 1
+    return 0
+
+
 def cmd_grade_visual(args: argparse.Namespace) -> int:
     res = grade_visual_artifact(
         image_path=Path(args.image) if args.image else None,
@@ -977,6 +1014,40 @@ def build_parser() -> argparse.ArgumentParser:
     p_sfx.add_argument("--seed", type=int, default=42)
     p_sfx.add_argument("--names", default=None, help="Optional comma-separated subset of SFX names.")
     p_sfx.set_defaults(func=cmd_gen_sfx)
+
+    craft = sub.add_parser("craft", help="Inspect, review and integrate a versioned GLB.")
+    craft.set_defaults(func=cmd_craft)
+    stages = craft.add_subparsers(dest="stage", required=True)
+    inspect = stages.add_parser("inspect")
+    inspect.add_argument("glb", type=Path)
+    for stage in (inspect, stages.add_parser("build")):
+        stage.add_argument("--brief", type=Path, required=True)
+        stage.add_argument("--out", "-o", type=Path, required=True)
+        stage.add_argument("--previous", type=Path)
+        stage.add_argument("--size", type=int, default=384)
+    review = stages.add_parser("review")
+    review.add_argument("revision", type=Path)
+    review.add_argument("--form", type=Path, required=True)
+    integrate = stages.add_parser("integrate")
+    integrate.add_argument("revision", type=Path)
+    integrate.add_argument("--project", type=Path)
+    integrate.add_argument("--studio-dump", type=Path)
+    integrate.add_argument("--capture", type=Path)
+    integrate.add_argument("--observation")
+    integrate.add_argument("--reviewer")
+    integrate.add_argument("--approve", action="store_true", help="Attest the reviewed revision passed in gameplay.")
+    references = stages.add_parser("references")
+    references.add_argument("library", type=Path)
+    references.add_argument("--filters", type=Path, help="JSON object of exact brief fields")
+    sprev = stages.add_parser(
+        "studio-preview",
+        help="Emit a local Roblox Studio Play-client EditableMesh preview Luau script bound to a GLB or craft revision.",
+    )
+    sprev.add_argument("target", type=Path, help="Path to a .glb file or verified craft rev-* directory")
+    sprev.add_argument("--out", "-o", type=Path, required=True, help="Output .luau file or directory")
+    sprev.add_argument("--texture-size", type=int, default=64, help="Max EditableImage texture side (16-256)")
+    sprev.add_argument("--studs-per-meter", type=float, default=1.0 / 0.28, help="Roblox studs per meter (default 1/0.28)")
+    sprev.add_argument("--camera-m", type=float, default=None, help="Override camera distance in meters")
 
     p_qa = sub.add_parser("grade-visual", help="Run automated visual framing/contrast/color & glTF PBR/socket/collision QA grading.")
     p_qa.add_argument("--image", default=None, help="Path to a rendered PNG preview/icon/sprite.")

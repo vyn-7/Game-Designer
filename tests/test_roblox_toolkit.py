@@ -454,7 +454,7 @@ def test_mcp_server_v07_6_tools_instructions_resources_prompts_and_inline_image(
     assert "render_sprite" in blender_tool["inputSchema"]["properties"]["action"]["enum"]
 
     res_uris = {r["uri"] for r in responses[2]["result"]["resources"]}
-    assert res_uris == {"forge://api/forge_bpy", "forge://styles/catalog", "forge://recipes/list", "forge://kits/studio-inspect"}
+    assert res_uris == {"forge://craft/workflow", "forge://api/forge_bpy", "forge://styles/catalog", "forge://recipes/list", "forge://kits/studio-inspect", "forge://kits/studio-preview"}
     api_text = responses[3]["result"]["contents"][0]["text"]
     assert "forge.pbr_mat" in api_text and "forge.weld_organic" in api_text and "forge.bake_ao_vertex_dirt" in api_text and "forge.audit_geometry" in api_text
 

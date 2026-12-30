@@ -3,7 +3,18 @@
 Use this loop whenever Roblox Studio's built-in MCP server (`Roblox_Studio`) is
 connected alongside the `game-designer-forge` toolkit.
 
-## 1. Sync and upload generated assets
+## 1. Sync assets OR run a zero-publish local Play-client preview
+
+### Option A: Unpublished place (`Place1`) or rapid local revision check (zero cloud uploads)
+
+1. Generate a SHA-256-bound Play-client preview script from any `.glb` or verified craft revision folder (`rev-*`):
+   - MCP: `forge_audit(action="craft_studio_preview", revision="<craft.folder>", out_path="./out/preview.luau")` (or read the runtime template at `forge://kits/studio-preview`).
+   - CLI: `uv run python gds.py craft studio-preview <rev-folder-or-glb> -o ./out/preview.luau`
+2. Call `start_stop_play` (`start_play`) via Roblox Studio MCP so the Play client runs locally without mutating or publishing the place.
+3. Run the generated `.luau` script via `execute_luau` (`datamodel_type = "Client"`). It builds `EditableMesh`, `EditableImage`, and `SurfaceAppearance` maps locally, replays glTF rigid animations, seats the model on `Baseplate`, and returns JSON with `asset_sha256` and `camera_shots` at `camera_m`.
+4. Verify the returned `asset_sha256` matches `report.json`, capture each shot via `screen_capture`, run `StudioInspect.luau` in `Client` context, and stop play (`start_stop_play`).
+
+### Option B: Published Rojo project asset sync
 
 1. Start `rojo serve` (Rojo 7.7.1+) or sync `src/` so `ReplicatedStorage.ForgeKit`
    is live in Studio.

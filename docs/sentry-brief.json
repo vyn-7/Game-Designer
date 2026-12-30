@@ -1,0 +1,18 @@
+{
+  "asset": "realistic_industrial_defense_turret",
+  "category": "hard_surface",
+  "direction": "realistic",
+  "style": "realistic_industrial",
+  "genre": "arena_shooter",
+  "function": "A grounded sentry with independent yaw and pitch",
+  "silhouette": "Wide three-foot stance, low receiver and one hooded optic",
+  "features": "Continuous bearing, hollow muzzles, anchored outriggers and visible recoil travel",
+  "materials": "Painted shell, brushed slide metal, rubber pads and a luminous lens",
+  "geometry_style": "machined",
+  "detail_density": "midground",
+  "platform": "roblox",
+  "camera_m": 5,
+  "device": "mobile",
+  "max_triangles": 3500,
+  "dimensions_m": [2.3, 1.92, 3.1]
+}

@@ -1,5 +1,5 @@
 """Blade grinds, recurve laminations and articulated bow limbs."""
-from math import cos, hypot, pi, sin
+from math import cos, dist, hypot, pi, sin, tau
 
 # (distance along blade, half-width, deflection) from tang to point.
 _PROFILES = {
@@ -68,7 +68,75 @@ def reaper(b,c,h):
         # Local Y follows the spine toward -X; local X points up.
         rings.append([(x,y-w*j,r*k) for j,k in
                       [(1,0),(.68,-.50),(.25,-.7),(.12,-1),(0,-.7),(0,.7),(.12,1),(.25,.7),(.68,.5)]])
-    _skin(b,rings,[5,2,1,3,3,3,1,2,5])
+    # The blade and the spine lie in different projection planes. Keeping a
+    # common scale on both avoids squeezing the grain through the hooked tip.
+    span = 1.78*c.span
+    colors = [5,2,1,3,3,3,1,2,5]
+    for a, d in zip(rings, rings[1:]):
+        for j, color in enumerate(colors):
+            k = (j+1) % len(colors)
+            points = a[j], d[j], d[k], a[k]
+            uv = [(-x/span, .5+(z if j == 4 else y-h+.30)/span) for x,y,z in points]
+            b._face(points[:3], color, uv[:3])
+            b._face((points[0],points[2],points[3]), color, (uv[0],uv[2],uv[3]))
+    for ring in (rings[0],rings[-1][::-1]):
+        center = tuple(sum(coords)/len(ring) for coords in zip(*ring))
+        for i, point in enumerate(ring):
+            tri = (center, ring[i-1], point)
+            b._face(tri, 2, [(.5+y-center[1], .5+z) for _,y,z in tri])
+
+
+def _turned(b, path, *, yaw=0., sides=12):
+    """Sweep turned fittings along a planar curve. Rows give x, y, radius, finish."""
+    rings, lengths = [], [0.]
+    for i, (x,y,r,_) in enumerate(path):
+        prev, nxt = path[max(0,i-1)], path[min(len(path)-1,i+1)]
+        dx, dy = nxt[0]-prev[0], nxt[1]-prev[1]
+        tangent = hypot(dx,dy)
+        if i:
+            lengths.append(lengths[-1]+dist((x,y),prev[:2]))
+        row = []
+        for k in range(sides):
+            u, v = r*cos(k*tau/sides), r*sin(k*tau/sides)
+            radial = x+u*dy/tangent
+            row.append((radial*cos(yaw)-v*sin(yaw), y-u*dx/tangent, radial*sin(yaw)+v*cos(yaw)))
+        rings.append(row)
+    circumference = tau*max(p[2] for p in path)
+    span = max(circumference,lengths[-1])
+    for i,(a,d) in enumerate(zip(rings,rings[1:])):
+        v, w = lengths[i]/span, lengths[i+1]/span
+        for j in range(sides):
+            k = (j+1)%sides
+            u, r = circumference*j/(span*sides), circumference*(j+1)/(span*sides)
+            color = path[i+1][3]
+            b._face((a[j],d[j],d[k]),color,((u,v),(u,w),(r,w)))
+            b._face((a[j],d[k],a[k]),color,((u,v),(r,w),(r,v)))
+    for ring, color in ((rings[0],path[0][3]),(rings[-1][::-1],path[-1][3])):
+        center = tuple(sum(coords)/sides for coords in zip(*ring))
+        uv = [(.5+.48*cos(i*tau/sides),.5+.48*sin(i*tau/sides)) for i in range(sides)]
+        for i in range(sides):
+            b._face((center,ring[i-1],ring[i]),color,((.5,.5),uv[i-1],uv[i]))
+
+
+def horned_haft(b, h):
+    """Fluted butt, bound grip stations, offset snath handle and curled counterhook."""
+    shaft = [(0,.061,3),(.026,.087,2),(.104,.123,3),(.164,.104,2),(.216,.064,3)]
+    for base in (.26,1.22):
+        shaft.extend([(base-.016,.065,1),(base,.092,3),(base+.022,.092,3)])
+        for i in range(5):
+            y = base+.022+i*.087
+            shaft.extend([(y+.012,.078,0),(y+.068,.083,2),(y+.087,.075,0)])
+        shaft.extend([(base+.47,.092,3),(base+.49,.092,3),(base+.51,.065,1)])
+    shaft += [(h-.46,.061,1),(h-.40,.094,3),(h-.36,.094,0),
+              (h-.20,.118,2),(h-.15,.149,3),(h-.05,.149,2),(h+.046,.075,3)]
+    _turned(b, [(0,y,r,slot) for y,r,slot in shaft])
+    # The off-hand grip rises out of the blade plane, leaving room for knuckles.
+    _turned(b, [(0,1.07,.082,3),(.08,1.06,.083,3),(.14,1.04,.060,1),
+                (.18,1.04,.075,3),(.23,1.05,.061,0),(.46,1.135,.055,2),
+                (.50,1.16,.072,3),(.54,1.20,.065,1),(.56,1.23,.041,3)], yaw=-.86)
+    _turned(b, [(0,h-.12,.147,3),(.12,h-.115,.156,3),(.22,h-.095,.13,2),
+                (.29,h-.067,.142,3),(.36,h-.018,.109,1),(.43,h+.066,.105,2),
+                (.478,h+.16,.079,3),(.49,h+.265,.06,5),(.46,h+.39,.037,5),(.37,h+.52,.004,5)])
 
 
 def limb(b,c,point,cross):

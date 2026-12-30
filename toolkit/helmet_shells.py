@@ -1,5 +1,5 @@
 """Fitted helmet shells, visor contours, articulated neck guards and swept crests."""
-from math import copysign, cos, pi, sin, tau
+from math import copysign, cos, dist, pi, sin, tau
 
 # Meridian count, skull width, depth, crown height and cross-section exponent.
 _CUTS = {
@@ -60,8 +60,8 @@ def _plume(b, path, color, sides=8):
 
 
 def _pixel(b, voxel):
-    # The front is a pixel drawing extruded in horizontal runs at different
-    # relief depths. The back continues in stacked, stepped shell courses.
+    # Front and rear share a pixel lattice. Sweep only the exterior boundary
+    # around the head so adjoining pixels never generate internal walls.
     pattern = (
         '      ggg      ',
         '    ggaAagg    ',
@@ -82,28 +82,79 @@ def _pixel(b, voxel):
     )
     colors = {'g':3, 'p':2, 'd':0, 'a':4, 'A':5}
     step = .105
-    for row, pixels in enumerate(pattern):
-        h = (15.5-row)*step
-        start = len(pixels)-len(pixels.lstrip())
-        width = 15-2*start
-        depth = .25 + .44*min(1,width/13)
-        b.beam((0,h-step/2,0),(0,h+step/2,0),width*step,depth*2,1)
-        x = start
-        while x < 15-start:
-            k = x+1
-            while k < 15 and pixels[k] == pixels[x]:
-                k += 1
-            c = colors[pixels[x]]
-            dz = (.024,.05,.09,.15,.065,.18)[c]
-            b.beam(((x-7.5)*step,h,depth+dz/2),((k-7.5)*step,h,depth+dz/2),step,dz,c)
-            x = k
-    for s in (-1,1):
-        for i in range(3 if voxel else 5):
-            if voxel:
-                b.box((s*(.76+i*.14),1.01+i*.17,0),(.22,.27,.41),3 if i else 0)
-            else:
-                b.fin([(s*.62,.84+i*.08),(s*(1.19-.065*i),1.00+i*.15),
-                       (s*.71,1.05+i*.093)],.03+i*.03,.16,5 if i%2 else 3)
+    # Face, rim, temple band, neck and occipital plate. The side wall
+    # tapers at the rear so the silhouette also reads in profile.
+    sections = [(1,.51), (1.04,.315), (1.04,.16), (1.02,-.04),
+                (.98,-.32), (.80,-.53), (.61,-.67)]
+    if voxel:
+        sections = [(1,.54), (1,.25), (1,.075), (1,-.12),
+                    (1,-.49), (.86,-.49), (.86,-.62)]
+
+    base_y = .84 * max(s for s, _ in sections)
+
+    def point(i, j, band):
+        scale, z = sections[band]
+        x, y = (i-7.5)*step, (8-j)*step
+        if band == 0 and not voxel:
+            z += .23 - .22*x*x - .14*y*y
+        return x*scale, base_y+y*scale, z
+
+    def panel(quad, slot, uv):
+        # Sloped temple and cheek patches need their own face normals.
+        b._face(quad[:3],slot,uv[:3])
+        b._face((quad[0],quad[2],quad[3]),slot,(uv[0],uv[2],uv[3]))
+
+    def bridge(base, raised, slot):
+        for k in range(4):
+            edge = (base[k-1],base[k],raised[k],raised[k-1])
+            u = dist(edge[0],edge[1])
+            v = dist(edge[0],edge[3])
+            panel(edge,slot,((0,0),(u,0),(u,v),(0,v)))
+
+    for row,pixels in enumerate(pattern):
+        for col,ch in enumerate(pixels):
+            if ch == ' ':
+                continue
+            corners = [(col,row),(col,row+1),(col+1,row+1),(col+1,row)]
+            uv = [(i/16,j/16) for i,j in corners]
+            front = [point(i,j,0) for i,j in corners]
+            back = [point(i,j,-1) for i,j in corners]
+            rear_slot = 3 if row in (4,12) or col==7 else 0 if row==11 else 1
+            panel(back[::-1],rear_slot,uv[::-1])
+            if ch != 'p':
+                # Reveal the eye slits and raise the brass filigree without
+                # interrupting the step contour around each pixel.
+                rise = {'d':-.065, 'a':-.035, 'g':.065, 'A':.115}[ch]
+                center = tuple(sum(axis)/4 for axis in zip(*front))
+                inset = [(x*.88+center[0]*.12, y*.88+center[1]*.12, z+rise) for x,y,z in front]
+                bridge(front,inset,0 if rise<0 else 2)
+                front = inset
+            panel(front,colors[ch],uv)
+            for k,(dc,dr) in enumerate(((0,-1),(-1,0),(0,1),(1,0))):
+                i,j = col+dc,row+dr
+                if 0<=i<15 and 0<=j<16 and pattern[j][i]!=' ':
+                    continue
+                for index in range(len(sections)-1):
+                    a,c = corners[k-1],corners[k]
+                    edge = [point(*c,index),point(*a,index),point(*a,index+1),point(*c,index+1)]
+                    shade = (3,2,1,1,2,3)[index]
+                    if 5<=row<=9 and dc and index==2:
+                        # The wing grows out of a single temple course. Its
+                        # underside replaces the side panel at the root.
+                        envelope = (.32,.43,.36,.27,.19)[row-5]
+                        if voxel:
+                            tip = [(x+dc*round(envelope*8)/8,y,z) for x,y,z in edge]
+                        else:
+                            tip = [(x+dc*envelope,y+envelope*.87,z-.29) for x,y,z in edge]
+                        # Keep the end cap shorter than the root around the
+                        # shared steps between feathers.
+                        mid = tuple(sum(axis)/4 for axis in zip(*tip))
+                        tip = [(x,.48*y+.52*mid[1],.4*z+.6*mid[2]) for x,y,z in tip]
+                        bridge(edge,tip,5 if row%2 else 3)
+                        edge = tip
+                        shade = 3
+                    depth = dist(edge[0],edge[3])
+                    panel(edge,shade,((0,0),(step,0),(step,depth),(0,depth)))
 
 
 def build(b):

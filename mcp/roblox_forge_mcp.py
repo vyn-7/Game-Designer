@@ -17,7 +17,7 @@ Remesh/Skin/Solidify modifiers, Anthropic MCP guidance, and MCP 2025-03-26 spec)
       6. forge_recipe  : list (filter by monster|npc|object|map) / get across 12 studio cookbook recipes
   - Native multimodal ImageContent ({type: "image", data: base64, mimeType: "image/png"}) returned
     inline on every 3D/Sprite/PBR/VFX render so multimodal agents visually self-critique immediately.
-  - Full MCP primitives: InitializeResult.instructions + 4 Resources + 3 Prompts.
+  - Full MCP primitives: InitializeResult.instructions + 5 Resources + 3 Prompts.
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from mcp import craft_workflow
 from toolkit.blender_bridge import blender_version, find_blender
 from toolkit.blender_forge import (
     BLENDER_SCULPT_PRESETS,
@@ -91,7 +92,7 @@ from toolkit.world_forge import WORLD_PRESETS, generate_world_asset, list_world_
 SERVER_INFO = {"name": "game-forge", "version": "0.7.0"}
 PROTOCOL_VERSION = "2024-11-05"
 
-SERVER_INSTRUCTIONS = (
+SERVER_INSTRUCTIONS = craft_workflow.START + "\n" + (
     "ROBLOX STUDIO & 3D GAME-FORGE FIRST RULE: Whenever the user asks to create, build, script, or upgrade ANYTHING for Roblox or Roblox Studio (a full game, map, place, weapon, vehicle, NPC, building, HUD/UI, sound effect, VFX, lighting, or Luau module), ALWAYS use these `game-forge` MCP tools FIRST instead of hand-coding raw `Part`s, generic plastic builds, or boilerplate scripts from scratch:\n"
     "1. PLAYABLE ROBLOX GAMES, SMOOTH TERRAIN BIOMES & `.rbxlx`/`.rbxmx` EXPORTS: Call `forge_project(action='init_roblox'|'export_rbxlx', genre=..., biome='sakura_shrine|alpine_trail|desert_oasis|medieval_dock')` to output double-click Roblox Studio places pre-wired with all 11 `--!strict` Luau kits (including `TerrainRig`), walkable collision, Attachment sockets, native ParticleEmitters, 9-slice HUD (`gen_ui_kit`), and `.wav` SFX (`gen_sfx_pack`).\n"
     "2. 37 STUDIO-CRAFT BLENDER ASSETS FIRST (ZERO BLOCKY SHAPES!): Use `forge_blender`:\n"
@@ -99,7 +100,7 @@ SERVER_INSTRUCTIONS = (
     "   - Desert Biome, Nature Pack 2, Buildings & Gameplay Props: `list_world` -> `generate_world` (saguaro cactus, sandstone arch, desert oasis, obelisk, glowing mushrooms, lotus pond, meadow, log cabin, stone bridge, market stall, street lamp, potion rack, animated obby checkpoint).\n"
     "   - Reconstructed Sculpted Hero Mobs, Bosses, NPCs & Hero Props: `list_mobs` -> `generate_mob` (metaball-sculpted abyss demon boss, plate paladin knight, crystal basalt golem, cyber mecha trooper, shrine merchant, winged ember drake, Damascus katana, animated treasure chest, articulated twin-barrel turret).\n"
     "3. REAL RIGGED, CC0 & BESPOKE BLENDER LIBRARIES: Call `forge_cc0` (`search_characters`/`fetch_character`, 2,375 Mixamo-rigged models + 168 anims; Quaternius 1,545 .glb; Poly Haven/ambientCG PBR), use `forge_blender(action='list_meshes'|'generate_mesh'|'build_scene')` (1,012 procedural presets), or run bespoke `forge_bpy` scripts with `forge.pbr_mat(...)` + `forge.weld_organic(...)` + `forge.bake_ao_vertex_dirt()`.\n"
-    "4. VISUAL QA & ROBLOX AUDIT: Inspect inline renders AND pass `forge_audit` with 0 errors."
+    "4. VISUAL QA, CRAFTSMANSHIP & STUDIO VERIFICATION: Start 3D reviews with `forge_audit(action='craft_guide')`, inspect all 7 Blender views via `craft_view`, pass `forge_audit` with 0 errors, and use `forge_audit(action='craft_studio_preview')` (or `forge://kits/studio-preview`) to preview the exact SHA-256-verified GLB on Roblox Studio's Play client without cloud publishing."
 )
 
 FORGE_BPY_QUICKREF = """# `forge_bpy` Studio Modeling, Real PBR, Organic Welding, Cycles AO & BVH Audit Engine (pre-loaded as `forge`)
@@ -256,14 +257,14 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "forge_audit",
-        "description": "Deterministically audit a Roblox/Rojo project folder and/or live StudioInspect JSON dump, AND/OR run automated visual QA grading (`image_path` / `glb_path`) checking framing, contrast, color richness, PBR textures, sockets & collision.",
+        "description": "Check a Roblox project, Studio dump, render or GLB. " + craft_workflow.START,
         "inputSchema": {
             "type": "object",
             "properties": {
                 "project_dir": {"type": "string"},
                 "studio_dump": {"type": "string"},
                 "image_path": {"type": "string", "description": "Optional PNG render/icon/sprite path for automated visual QA grading."},
-                "glb_path": {"type": "string", "description": "Optional .glb asset path for automated geometry/PBR/collision QA grading."},
+                **craft_workflow.PROPERTIES,
                 "transparent_expected": {"type": "boolean", "default": False},
                 "strict": {"type": "boolean", "default": False},
             },
@@ -285,6 +286,9 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 RESOURCES: list[dict[str, Any]] = [
+    {"uri": craft_workflow.GUIDE_URI, "name": "3D asset review workflow",
+     "description": "Brief, example tool calls, review criteria and Studio evidence.",
+     "mimeType": "application/json"},
     {
         "uri": "forge://api/forge_bpy",
         "name": "forge_bpy Studio Modeling, Anatomy, Maps & Style API Reference",
@@ -307,6 +311,12 @@ RESOURCES: list[dict[str, Any]] = [
         "uri": "forge://kits/studio-inspect",
         "name": "StudioInspect.luau",
         "description": "Roblox Studio MCP `execute_luau` telemetry and multi-angle camera bookmark script.",
+        "mimeType": "text/plain",
+    },
+    {
+        "uri": "forge://kits/studio-preview",
+        "name": "StudioPreview.luau",
+        "description": "Local Roblox Studio Play-client EditableMesh + EditableImage + SurfaceAppearance GLB preview runtime.",
         "mimeType": "text/plain",
     },
 ]
@@ -774,6 +784,11 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
         raise ValueError(f"Unknown forge_project action: {act}")
 
     if name == "forge_audit":
+        action = args.get("action", "audit")
+        if action not in craft_workflow.PROPERTIES["action"]["enum"]:
+            raise ValueError("Unknown forge_audit action. Start with craft_guide.")
+        if action in ("craft_guide", "craft_view", "craft_status", "craft_references", "craft_studio_preview"):
+            return craft_workflow.discovery(action, args)
         out: dict[str, Any] = {}
         if args.get("project_dir") or args.get("studio_dump"):
             report = run_roblox_audit(
@@ -781,6 +796,26 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 studio_dump=Path(args["studio_dump"]) if args.get("studio_dump") else None,
             )
             out.update(report.to_dict())
+        if action != "audit" or any(k in args for k in ("craft_brief", "review_dir", "previous_revision")):
+            from toolkit import craft
+
+            if not args.get("review_dir") or not args.get("craft_brief"):
+                raise ValueError("Provide craft_brief and review_dir. Call craft_guide for an example.")
+            options = {"previous": args.get("previous_revision"), "size": args.get("size", 384)}
+            if action == "craft_build":
+                if args.get("glb_path"):
+                    raise ValueError("Use craft_inspect with an existing glb_path")
+                result = craft.build(args["review_dir"], args["craft_brief"], **options)
+            else:
+                if not args.get("glb_path"):
+                    raise ValueError("Provide glb_path to inspect an export")
+                result = craft.inspect(args["glb_path"], args["review_dir"], args["craft_brief"], **options)
+            result["next"] = {"action": "craft_view", "revision": result["folder"], "view": "clay"}
+            out["craft"] = result
+            out["passed"] = out.get("passed", True) and result["automated_passed"]
+            out["visual_qa"] = result["qa"]
+            if not args.get("image_path"):
+                return out, Path(result["folder"])/"three_quarter.png"
         if args.get("image_path") or args.get("glb_path"):
             vqa = grade_visual_artifact(
                 image_path=Path(args["image_path"]) if args.get("image_path") else None,
@@ -789,7 +824,8 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
             )
             if not out:
                 return vqa, None
-            out["visual_qa"] = vqa
+            out["additional_qa" if "craft" in out else "visual_qa"] = vqa
+            out["passed"] = out.get("passed", True) and vqa["passed"]
         if not out:
             report = run_roblox_audit()
             return report.to_dict(), None
@@ -807,6 +843,8 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
 
 
 def read_resource(uri: str) -> dict[str, Any]:
+    if uri == craft_workflow.GUIDE_URI:
+        return {"uri": uri, "mimeType": "application/json", "text": json.dumps(craft_workflow.guide(), indent=2)}
     if uri == "forge://api/forge_bpy":
         return {"uri": uri, "mimeType": "text/markdown", "text": FORGE_BPY_QUICKREF}
     if uri == "forge://styles/catalog":
@@ -832,6 +870,8 @@ def read_resource(uri: str) -> dict[str, Any]:
         return {"uri": uri, "mimeType": "application/json", "text": json.dumps(list_recipes(), indent=2)}
     if uri == "forge://kits/studio-inspect":
         return {"uri": uri, "mimeType": "text/plain", "text": (ROBLOX_KIT_DIR / "StudioInspect.luau").read_text()}
+    if uri == "forge://kits/studio-preview":
+        return {"uri": uri, "mimeType": "text/plain", "text": (ROBLOX_KIT_DIR / "StudioPreview.luau").read_text()}
     raise ValueError(f"Unknown resource URI: {uri}")
 
 
@@ -851,7 +891,7 @@ def get_prompt(name: str, args: dict[str, Any]) -> dict[str, Any]:
                             f"Build a studio-grade 3D {cat} ({desc}) in style `{style}` using `game-forge` MCP:\n"
                             f"1. Call `forge_recipe(action='list', category='{cat}')` and read `forge://api/forge_bpy` + `forge://styles/catalog`.\n"
                             "2. Author a detailed anatomical/architectural `forge_bpy` script (primary mass + secondary silhouette extensions + clean joins) and run `forge_blender(action='run_script', style=..., role=..., export_lod=True)`.\n"
-                            "3. CRITIQUE THE RETURNED 2-ANGLE 3D RENDER IMAGE: fix any floating parts, blocky limbs, clipped silhouettes, or material_slots > budget and re-run at least once.\n"
+                            "3. " + craft_workflow.START + "\n"
                             "4. Optionally call `forge_blender(action='render_sprite')` if 2D pixel-art or isometric sprites + normal maps are also needed."
                         ),
                     },
@@ -893,7 +933,8 @@ def get_prompt(name: str, args: dict[str, Any]) -> dict[str, Any]:
                             "1. Scaffold the Rojo 7.7.1+ project via `forge_project(action='init_roblox', style=..., source='cc0')`.\n"
                             "2. Build grid-snapped modular map chunks + 1 hero monster/NPC via `forge_blender(action='run_script', export_lod=True)` and visually critique every render.\n"
                             "3. Render real Blender shader/pixel VFX via `forge_vfx(action='render_blender_vfx')`.\n"
-                            "4. Pass `forge_audit` with 0 errors and verify live via Studio MCP `StudioInspect.luau` + `screen_capture`."
+                            "4. " + craft_workflow.START + "\n"
+                            "5. Pass `forge_audit` with 0 errors and verify live via Studio MCP `StudioInspect.luau` + `screen_capture`."
                         ),
                     },
                 }
@@ -953,7 +994,7 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any] | None:
                 "jsonrpc": "2.0",
                 "id": req_id,
                 "result": {
-                    "content": [{"type": "text", "text": f"Error: {exc}\nCheck tool arguments or read resource `forge://api/forge_bpy`."}],
+                    "content": [{"type": "text", "text": f"Error: {exc}\nCheck tool arguments. For asset review call forge_audit(action='craft_guide')."}],
                     "isError": True,
                 },
             }

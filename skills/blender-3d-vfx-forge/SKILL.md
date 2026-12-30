@@ -37,9 +37,9 @@ Prefer the 6 `game-forge` MCP tools (`forge_cc0`, `forge_blender`, `forge_vfx`, 
      - Bake grounded crevices under hats, collars, pauldrons, armor seams, and roofs with `forge.bake_ao_vertex_dirt(strength=0.45, samples=10)`.
      - Define rotated hats/helmets (`forge.lathe`) with local `z=0` origin and seat via `loc` so tilting pivots cleanly on the head crown (`0.0m` gap). Use `forge.kite_shield(...)` for shields.
    - Pass `style=...` (or `forge.apply_style(...)`) for `voxel_craft`/`pixel_3d_hd2d`, `anime_action`/`cel_cartoon`, `lowpoly_vibrant`, or `retro_psx_horror`, plus `role=...` and `export_lod=True`.
-3. **Run the mandatory BVH Contact Audit + 3-Panel Close-Up Visual Self-Critique.**
-   - Require `geometry_audit["floating_parts"] == []` AND `geometry_audit["untextured_materials"] == []` AND `perf_grade == "A"` (`roblox_10k_ok: true`).
-   - Inspect EVERY returned 3-panel close-up (`Hero | Detail / Head & Seam Close-Up | Reverse`) inline PNG: verify flush hat/collar/shield/weapon contact, realistic surface grain, zero blocky seams, and refine before handoff.
+3. **Run the Craftsmanship 7-View Audit & BVH Contact Self-Critique.**
+   - Start with `forge_audit(action="craft_guide")` (or `forge://craft/workflow`). Inspect exported GLBs with `craft_inspect` (or `craft_build` for styled presets) and check all 7 views (`front`, `side`, `rear`, `three_quarter`, `detail`, `clay`, `wire`) via `craft_view`.
+   - Require `geometry_audit["floating_parts"] == []`, `geometry_audit["untextured_materials"] == []`, `roblox_10k_ok: true`, and `perf_grade == "A"`. Fix measured defects in geometry/UVs, compare with `previous_revision`, and never self-approve human review (`craft review` / `craft integrate`).
 4. **Render 3D-to-2D Sprite Sheets & Real Blender VFX.**
    - Turn ANY rigged OpenGame character or custom `.glb` into a 4/8-direction pixel-art, cel-HD, or isometric 2D sprite sheet (+ synchronized camera-space normal-map sheet!) via `forge_blender(action="render_sprite")`.
    - Render 9 real Blender VFX presets across 10 palettes via `forge_vfx(action="render_blender_vfx")` and verify dark-staged previews.

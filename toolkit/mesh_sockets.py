@@ -47,9 +47,15 @@ def compute_sockets(mesh: MeshData, design: Design) -> dict[str, Vec3]:
     elif fam == "defense_turret":
         sockets["Pivot_Yaw"] = _r3(0.0, lo_y + h * 0.44, 0.0)
         if tech:
-            sockets["Pivot_Pitch"] = _r3(0.0, lo_y + h * 0.72, 0.0)
-            sockets["Socket_Muzzle_L"] = _r3(-0.26, lo_y + h * 0.70, hi_z)
-            sockets["Socket_Muzzle_R"] = _r3(0.26, lo_y + h * 0.70, hi_z)
+            parts = {p["name"]: p for p in mesh.parts}
+            sockets["Pivot_Yaw"] = _r3(*parts["turret_head"]["pivot"])
+            barrels = parts["turret_barrels"]
+            sockets["Pivot_Pitch"] = _r3(*barrels["pivot"])
+            rim = {mesh.positions[v] for t in barrels["tris"] for v in mesh.indices[3*t:3*t+3]
+                   if abs(mesh.positions[v][2]-hi_z) < 1e-6}
+            for side, label in ((-1,"L"),(1,"R")):
+                xs = [x for x,y,z in rim if x*side > 0]
+                sockets["Socket_Muzzle_"+label] = _r3((min(xs)+max(xs))/2, barrels["pivot"][1], hi_z)
         else:
             sockets["Pivot_Pitch"] = _r3(0.0, lo_y + h * 0.82, 0.0)
             sockets["Socket_Effect"] = _r3(0.0, lo_y + h * 0.84, 0.0)

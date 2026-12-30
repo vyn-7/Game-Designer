@@ -5,7 +5,7 @@ from math import atan2, cos, sin, tau
 from .mesh_workshop import _cross, _sub, _unit
 
 
-def _surface(b, rings, paint, smooth):
+def _surface(b, rings, paint, smooth, *, wraps=1):
     """Join successive anatomical rings, averaging only across the curved surface.
 
     Split corners at changes of pigment and the UV seam without introducing a
@@ -31,10 +31,20 @@ def _surface(b, rings, paint, smooth):
     if smooth:
         normals = {p: _unit(v) for p,v in normals.items()}
     vertices = {}
+    # Flared collars are much wider than tall. Repeat complete leaf panels
+    # across the atlas and allow the hem its actual share of the chart.
+    v_coord = [i/(len(rings)-1) for i in range(len(rings))]
+    if wraps != 1:
+        from math import dist
+        v_coord = [0.]
+        for lower, upper in zip(rings, rings[1:]):
+            v_coord.append(v_coord[-1]+sum(dist(a,c) for a,c in zip(lower, upper))/n)
+        v_coord = [v/v_coord[-1] for v in v_coord]
     for corners, color, face_normal in faces:
         # Place the UV cut on the back, leaving the face and breast continuous.
         start = min(j for _,j in corners)
-        first = (start + n//2) % n
+        columns = n//wraps
+        first = (start + n//2) % columns
         ids = []
         for i, j in corners:
             normal = normals.get((i,j%n), face_normal)
@@ -42,9 +52,9 @@ def _surface(b, rings, paint, smooth):
             if sum(x*y for x,y in zip(normal,face_normal)) < .25:
                 normal = face_normal
             column = first + j - start
-            key = i,column,color,normal
+            key = i,j%n,column,color,normal
             if key not in vertices:
-                vertices[key] = m.add_vertex(rings[i][j%n],normal,(column/n,i/(len(rings)-1)))
+                vertices[key] = m.add_vertex(rings[i][j%n],normal,(column/columns,v_coord[i]))
                 m.colors.append(b.palette[color])
             ids.append(vertices[key])
         t_idx = len(m.indices) // 3
@@ -59,7 +69,7 @@ def _surface(b, rings, paint, smooth):
             b._face((center,row[a],row[c]),color,((.5,.5),uv[a],uv[c]))
 
 
-def sections(b, profile, color, sides, *, deform=None, front=False, stepped=False, smooth=True):
+def sections(b, profile, color, sides, *, deform=None, front=False, stepped=False, smooth=True, wraps=1):
     """Loft (height, center X, center Z, radius X, radius Z) control rows.
 
     With front=True, height runs toward the viewer and center Z becomes center Y.
@@ -91,7 +101,7 @@ def sections(b, profile, color, sides, *, deform=None, front=False, stepped=Fals
         if i:
             band_map.append(i-1)
     paint = (lambda k,a: color(band_map[k],a)) if callable(color) else color
-    _surface(b, rings, paint, smooth and not (pixel or b.retro or b.style=="lowpoly_vibrant"))
+    _surface(b, rings, paint, smooth and not (pixel or b.retro or b.style=="lowpoly_vibrant"), wraps=wraps)
 
 
 def curl(b, path, radius, color, sides):
@@ -178,6 +188,7 @@ def _brush(b, lift, fan, n):
 
 def fox(b, reach, motif, headpiece):
     stature, width, snout, rake, fan = _BODY[b.style]
+    forest = b.style == "stylized_adventure"
     dy = 1.06*(stature-1)
     n = 8 if b.retro else 12 if b.sides<=6 or b.style=="pixel_3d_hd2d" else 24
     # The seated haunches flow into the rib cage, ruff, jaw and forehead.
@@ -195,6 +206,12 @@ def fox(b, reach, motif, headpiece):
             z += .085*u*u
         return x,z
     def fur(k,a):
+        if forest and k >= 9:
+            # Cream blaze follows the taper from the bridge to the brow.
+            if cos(a) > .96 and k < 12:
+                return 5
+            if k == 10 and .49 < abs(sin(a)) < .67 and cos(a) > 0:
+                return 1
         if k < 6:
             return 5 if cos(a) > (.95,.91,.81,.69,.61,.70)[k] else 1
         if k <= 8 and cos(a) > .035:
@@ -203,19 +220,31 @@ def fox(b, reach, motif, headpiece):
             return 5
         return 2
     trunk = [(y+dy*min(1,y/1.22), x,z,w*(width if y>1.2 else 1),d) for y,x,z,w,d in trunk]
-    # Split seated body (0..6) and articulated head (6..14) overlapping cleanly at neck ring 6.
+    # Split the shoulder and head around the pivot hidden by the mantle.
     sections(b, trunk[:7], fur, n, deform=contour, stepped=True)
-    if b.style == "stylized_adventure":
+    if forest:
+        # Seat the head inside the shoulder. An inset, rounded neck clears
+        # the edge of the collar throughout the pitch and yaw of the idle.
+        neck = trunk[6][0]
+        trunk[6] = (neck-.105,0,.13,.275,.272)
         # Scalloped leaf mantle and a fluted lantern pendant.
         def scallop(k, u, v, x, z):
             spread = 1 + (.14 if k < 2 else .025) * cos(8*atan2(u,v))
             return x*spread, z*spread
         sections(b,[(.87,0,.06,.54,.51),(.92,0,.06,.55,.51),
-                    (1.04,0,.10,.48,.45),(1.17,0,.14,.36,.36)],
-                 lambda k,a: 3 if not k else 2, 48, deform=scallop)
-        sections(b,[(.64,0,.66,.046,.046),(.70,0,.66,.13,.13),
-                    (.77,0,.66,.15,.15),(.90,0,.66,.11,.11),(.98,0,.62,.063,.07)],
-                 lambda k,a: 3 if k in (0,3) or cos(6*a)>0.65 else 4, 18)
+                    (1.04,0,.10,.48,.45),(1.14,0,.13,.40,.37),
+                    (1.17,0,.14,.36,.36)],
+                 lambda k,a: 3 if k in (0,3) else 2, 48, deform=scallop, wraps=8)
+        sections(b,[(.59,0,.70,.046,.046),(.63,0,.70,.065,.065),
+                    (.655,0,.70,.112,.11),(.692,0,.70,.114,.114),
+                    (.756,0,.70,.151,.151),(.848,0,.70,.124,.124),
+                    (.875,0,.70,.14,.14),(.902,0,.70,.139,.139),
+                    (.95,0,.68,.056,.062),(.998,0,.64,.048,.055)],
+                 lambda k,a: 3 if k not in (3,4) or cos(6*a)>.65 else 4, 24)
+        # Two laces converge at the lantern cap.
+        for s in (-1,1):
+            curl(b,[(.29*s,1.095,.389),(.20*s,1.052,.516),(.095*s,1.02,.581),
+                    (.025*s,.952,.664)], [.027,.024,.023,.031], 3, 6)
     for s in (-1,1):
         x = .22*s
         leg = [(0,x,.53,.152,.236),(.085,x,.55,.158,.22),(.15,x,.49,.129,.149),
@@ -227,13 +256,21 @@ def fox(b, reach, motif, headpiece):
                 sections(b,[(0,x+.088*toe,.69,.038,.079),
                             (.064,x+.088*toe,.68,.051,.097),
                             (.11,x+.088*toe,.645,.036,.058)],5,5)
-    with b.part("head", pivot=(0.0, trunk[6][0], trunk[6][2])):
+    with b.part("head", pivot=(0.0, neck if forest else trunk[6][0], trunk[6][2])):
         sections(b, trunk[6:], lambda k, a: fur(k + 6, a), n,
                  deform=lambda k, u, v, x, z: contour(k + 6, u, v, x, z), stepped=True)
         sections(b, [(.55+.25*snout,0,1.412+dy,.107,.055),
                      (.624+.305*snout,0,1.411+dy,.107,.062),
                      (.649+.305*snout,0,1.403+dy,.063,.035)],0,6,front=True)
         for s in (-1,1):
+            if forest:
+                # Two swept tufts continue the cheek plane below the ear.
+                for y, tip, lift in ((1.465,.80,.14),(1.38,.736,.028)):
+                    y += dy
+                    curl(b,[(s*.49,y,.25),(s*.59,y,.24),(s*.67,y+.036,.20),
+                            (s*tip,y+lift,.115)], [.075,.096,.068,.008], 5, 8)
+                curl(b,[(s*.166,1.736+dy,.615),(s*.263,1.775+dy,.56),
+                        (s*.365,1.79+dy,.476)], [.012,.041,.01], 5, 8)
             if b.style == "anime_action":
                 for j, (rise, flare) in enumerate(((.32,.50),(.08,.43),(-.15,.32))):
                     y = 1.55+dy-.093*j

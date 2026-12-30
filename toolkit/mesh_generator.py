@@ -1160,6 +1160,7 @@ def generate_mesh_asset(
     result: dict[str, Any] = {
         "preset": preset,
         "description": MESH_PRESETS[preset],
+        "quality_level": "prototype",
         "vertices": len(mesh.positions),
         "triangles": len(mesh.indices) // 3,
         "files": written,

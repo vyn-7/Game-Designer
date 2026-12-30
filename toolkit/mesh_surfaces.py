@@ -82,6 +82,10 @@ def emissive_strength(design) -> float:
 def materials(design):
     body, panels, trim = _MATERIALS[design.style]
     lining, highlight = "worn_brown_leather", "carved_bone_horn"
+    if design.family == "defense_turret" and design.style in _TECH:
+        return ("rubber_asphalt", "weathered_painted_metal", "brushed_steel",
+                "aged_brass" if design.style == "realistic_industrial" else "brushed_steel",
+                None, "brushed_steel")
     if design.style in _PIXEL:
         if design.category in ("gear", "creatures"):
             body = panels = trim = "pixel_patina"
@@ -227,6 +231,8 @@ def bind(gltf, mesh, design, blob):
         "emissiveTexture": {"index": 3},
         "emissiveFactor": [1.0, 1.0, 1.0] if strength > 1.0 else [strength, strength, strength],
     }
+    if design.family == "defense_turret" and design.style in _TECH:
+        material["normalTexture"]["scale"] = .09
     if strength > 1.0:
         material["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": strength}}
         used = gltf.setdefault("extensionsUsed", [])
