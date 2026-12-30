@@ -499,6 +499,7 @@ _GALLERY_HTML = r"""<!DOCTYPE html>
         <button data-env="clay">Clay</button>
       </div>
       <button id="btnRotate" class="btn sm on">Turntable</button>
+      <button id="btnR15" class="btn sm">R15 Scale</button>
       <button id="btnSockets" class="btn sm">Sockets</button>
       <button id="btnCollision" class="btn sm">Collision</button>
       <button id="btnWire" class="btn sm">Wireframe</button>
@@ -538,6 +539,7 @@ _GALLERY_HTML = r"""<!DOCTYPE html>
       </div>
       <div class="insp-actions">
         <a id="btnDownload" class="btn primary" download style="display:none">Download .GLB</a>
+        <button id="btnDownloadPack" class="btn" style="display:none">Roblox Pack (.zip)</button>
         <button id="btnCopyCli" class="btn">Copy CLI</button>
         <button id="btnCopyMcp" class="btn">Copy MCP</button>
       </div>
@@ -554,21 +556,18 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 const CATALOG = __CATALOG_JSON__;
 const PALETTES = __PALETTES_JSON__;
 
+const STUDIO_CATS = new Set(["nature_trees", "desert_biome", "hero_sculpted", "buildings_props", "roblox_essentials"]);
+
 const CAT_LABELS = {
-  all: "All",
+  studio_craft: "Studio Craft",
   nature_trees: "Trees & Nature",
+  desert_biome: "Desert Biome",
+  hero_sculpted: "Hero Mobs & Props",
+  buildings_props: "Buildings & Props",
   roblox_essentials: "Roblox Essentials",
-  hero_sculpted: "Hero Sculpted",
   scenes: "3D Scenes",
-  gameplay: "Gameplay",
-  vehicles: "Vehicles",
-  creatures: "Creatures",
-  architecture: "Architecture",
-  gear: "Weapons & Gear",
-  objects: "Objects",
-  levelkit: "Levelkit 4m",
-  foliage: "Stylized Foliage",
-  classic: "Classic & VFX",
+  procedural_all: "Procedural Library",
+  all: "All Assets",
 };
 
 const qEl = document.getElementById("q");
@@ -599,11 +598,15 @@ for (const st of Object.keys(PALETTES).sort()) {
   styleEl.appendChild(opt);
 }
 
-// Build category tabs in curated studio order
-const catCounts = { all: CATALOG.length };
-for (const r of CATALOG) catCounts[r.category] = (catCounts[r.category] || 0) + 1;
-const orderedCats = ["all", ...Object.keys(CAT_LABELS).filter(k => k !== "all" && catCounts[k])];
-let activeCat = "all";
+// Build category tabs in curated studio order (default to Studio Craft when high-craft Blender assets exist!)
+const catCounts = { all: CATALOG.length, studio_craft: 0, procedural_all: 0 };
+for (const r of CATALOG) {
+  catCounts[r.category] = (catCounts[r.category] || 0) + 1;
+  if (STUDIO_CATS.has(r.category)) catCounts.studio_craft++;
+  else if (r.category !== "scenes") catCounts.procedural_all++;
+}
+const orderedCats = Object.keys(CAT_LABELS).filter(k => catCounts[k] > 0);
+let activeCat = catCounts.studio_craft > 0 ? "studio_craft" : "all";
 
 for (const c of orderedCats) {
   const b = document.createElement("button");
@@ -675,7 +678,27 @@ scene.add(grid);
 const modelGroup = new THREE.Group();
 const socketGroup = new THREE.Group();
 const colGroup = new THREE.Group();
-scene.add(modelGroup, socketGroup, colGroup);
+const r15Group = new THREE.Group();
+scene.add(modelGroup, socketGroup, colGroup, r15Group);
+
+// Build accurate 1.75m (5.5 Roblox studs) translucent R15 Avatar reference mannequin!
+(function buildR15Mannequin() {
+  const mat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.45, metalness: 0.05, transparent: true, opacity: 0.58 });
+  const addPart = (w, h, d, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    r15Group.add(m);
+  };
+  addPart(0.24, 0.72, 0.24, -0.14, 0.36, 0); // Left Leg
+  addPart(0.24, 0.72, 0.24,  0.14, 0.36, 0); // Right Leg
+  addPart(0.56, 0.62, 0.28,  0.00, 1.04, 0); // Torso
+  addPart(0.22, 0.60, 0.22, -0.41, 1.03, 0); // Left Arm
+  addPart(0.22, 0.60, 0.22,  0.41, 1.03, 0); // Right Arm
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.30, 16), mat);
+  head.position.set(0, 1.54, 0);
+  r15Group.add(head);
+  r15Group.visible = false;
+})();
 
 const clayMaterial = new THREE.MeshStandardMaterial({
   color: 0xd9d4ca,
@@ -684,7 +707,7 @@ const clayMaterial = new THREE.MeshStandardMaterial({
 });
 
 let envMode = "studio";
-let showSockets = false, showCollision = false, wireMode = false, playAnim = true;
+let showSockets = false, showCollision = false, showR15 = false, wireMode = false, playAnim = true;
 let activePreset = null;
 let mixer = null, activeActions = [], activeDuration = 0, isScrubbing = false;
 let savedCamPos = new THREE.Vector3(3.2, 2.3, 3.8);
@@ -802,6 +825,8 @@ function displayLoadedGltf(gltf, entry) {
 
   shadowFloor.position.y = Math.min(0, box.min.y) - 0.003;
   grid.position.y = Math.min(0, box.min.y) - 0.002;
+  r15Group.position.set(box.max.x + 0.72, Math.min(0, box.min.y), center.z);
+  r15Group.visible = showR15;
   const sd = Math.max(6, rad * 2.5);
   keyLight.shadow.camera.left = -sd; keyLight.shadow.camera.right = sd;
   keyLight.shadow.camera.top = sd; keyLight.shadow.camera.bottom = -sd;
@@ -866,18 +891,22 @@ function displayLoadedGltf(gltf, entry) {
 }
 
 function prettyName(preset) {
-  return preset.replace(/^(scene:|hero:|nature:)/, "").replace(/_/g, " ");
+  return preset.replace(/^(scene:|hero:|nature:|world:|mob:)/, "").replace(/_/g, " ");
 }
 
 function cliForEntry(entry) {
   if (entry.category === "nature_trees" || entry.category === "roblox_essentials") {
-    return `uv run python gds.py gen-nature ${entry.family} -o ./out`;
+    if (entry.preset.startsWith("world:")) return `uv run python gds.py gen-world ${entry.family} -o ./out`;
+    return `uv run python gds.py gen-nature ${entry.family} -o ./out --variants 3`;
+  }
+  if (entry.category === "desert_biome" || entry.category === "buildings_props") {
+    return `uv run python gds.py gen-world ${entry.family} -o ./out`;
+  }
+  if (entry.category === "hero_sculpted") {
+    return `uv run python gds.py gen-mob ${entry.family} -o ./out`;
   }
   if (entry.category === "scenes") {
     return `uv run python gds.py build-scene ${entry.family} --style ${entry.style} -o ./out/scene`;
-  }
-  if (entry.category === "hero_sculpted") {
-    return `uv run python gds.py blender-exec --recipe ${entry.family} -o ./out --name ${entry.family} --export-lod`;
   }
   return `uv run python gds.py gen-mesh ${entry.preset} -o ./out --hero`;
 }
@@ -901,10 +930,12 @@ function selectEntry(entry, switchToSplit = false) {
     el.classList.toggle("active", el.dataset.preset === entry.preset);
   }
 
+  const btnPack = document.getElementById("btnDownloadPack");
   if (entry.glb) {
     btnDownload.href = entry.glb;
     btnDownload.download = `${entry.preset.replace(/[^a-zA-Z0-9_.-]/g, "_")}.glb`;
     btnDownload.style.display = "inline-flex";
+    if (btnPack) btnPack.style.display = "inline-flex";
     const tok = ++loadToken;
     loadingBadge.style.display = "block";
     loadingBadge.textContent = `Loading ${entry.preset}...`;
@@ -923,6 +954,7 @@ function selectEntry(entry, switchToSplit = false) {
     );
   } else {
     btnDownload.style.display = "none";
+    if (btnPack) btnPack.style.display = "none";
     loadingBadge.style.display = "block";
     loadingBadge.textContent = "Export with --export-meshes to preview this item locally";
     clearGroup(modelGroup); clearGroup(socketGroup); clearGroup(colGroup);
@@ -944,9 +976,11 @@ function makeCard(row) {
     .map(h => `<span class="sw" style="background:#${h}"></span>`).join("");
 
   const flags = [];
-  if (row.category === "nature_trees") flags.push(`<span class="flag nature">Organic Tree</span>`);
+  if (row.category === "nature_trees") flags.push(`<span class="flag nature">Nature</span>`);
+  else if (row.category === "desert_biome") flags.push(`<span class="flag hero">Desert</span>`);
+  else if (row.category === "buildings_props") flags.push(`<span class="flag hero">World Prop</span>`);
   else if (row.category === "roblox_essentials") flags.push(`<span class="flag hero">Essential</span>`);
-  else if (row.category === "hero_sculpted") flags.push(`<span class="flag hero">Blender Sculpt</span>`);
+  else if (row.category === "hero_sculpted") flags.push(`<span class="flag hero">Sculpted Mob</span>`);
   else if (row.category === "scenes") flags.push(`<span class="flag hero">12m Scene</span>`);
   if (row.animated || (row.animations && row.animations.length)) flags.push(`<span class="flag anim">Animated</span>`);
 
@@ -1002,7 +1036,13 @@ function applyFilters() {
   const st = styleEl.value;
   const onlyAnim = animOnlyEl.checked;
   filteredRows = CATALOG.filter(r => {
-    if (activeCat !== "all" && r.category !== activeCat) return false;
+    if (activeCat === "studio_craft") {
+      if (!STUDIO_CATS.has(r.category)) return false;
+    } else if (activeCat === "procedural_all") {
+      if (STUDIO_CATS.has(r.category) || r.category === "scenes") return false;
+    } else if (activeCat !== "all" && r.category !== activeCat) {
+      return false;
+    }
     if (st && r.style !== st) return false;
     if (onlyAnim && !(r.animated || (r.animations && r.animations.length))) return false;
     if (q && !(`${r.preset} ${r.family || ""} ${r.description || ""} ${r.category} ${r.style || ""}`).toLowerCase().includes(q)) return false;
@@ -1036,6 +1076,11 @@ document.querySelectorAll(".seg button[data-env]").forEach(btn => {
 document.getElementById("btnRotate").onclick = (e) => {
   controls.autoRotate = !controls.autoRotate;
   e.target.classList.toggle("on", controls.autoRotate);
+};
+document.getElementById("btnR15").onclick = (e) => {
+  showR15 = !showR15;
+  r15Group.visible = showR15;
+  e.target.classList.toggle("on", showR15);
 };
 document.getElementById("btnSockets").onclick = (e) => {
   showSockets = !showSockets; socketGroup.visible = showSockets;
@@ -1087,13 +1132,91 @@ document.getElementById("btnCopyCli").onclick = (e) => {
   navigator.clipboard?.writeText(cliForEntry(activePreset));
   flashCopied(e.target, "Copy CLI");
 };
+// Pure client-side uncompressed ZIP generator (zero server needed!) for Download Roblox Pack (.zip)
+function buildZipBlob(files) {
+  const enc = new TextEncoder();
+  const crcTbl = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    crcTbl[i] = c >>> 0;
+  }
+  const crc32 = (u8) => {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < u8.length; i++) c = crcTbl[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  };
+  const locals = [], centrals = [];
+  let off = 0;
+  for (const f of files) {
+    const nameB = enc.encode(f.name);
+    const dataB = f.data instanceof Uint8Array ? f.data : enc.encode(String(f.data));
+    const crc = crc32(dataB);
+    const lh = new ArrayBuffer(30 + nameB.length);
+    const lv = new DataView(lh);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint32(14, crc, true);
+    lv.setUint32(18, dataB.length, true); lv.setUint32(22, dataB.length, true); lv.setUint16(26, nameB.length, true);
+    new Uint8Array(lh, 30).set(nameB);
+    locals.push(new Uint8Array(lh), dataB);
+
+    const ch = new ArrayBuffer(46 + nameB.length);
+    const cv = new DataView(ch);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, dataB.length, true); cv.setUint32(24, dataB.length, true);
+    cv.setUint16(28, nameB.length, true); cv.setUint32(42, off, true);
+    new Uint8Array(ch, 46).set(nameB);
+    centrals.push(new Uint8Array(ch));
+    off += lh.byteLength + dataB.length;
+  }
+  const cdSize = centrals.reduce((s, a) => s + a.length, 0);
+  const eocd = new ArrayBuffer(22);
+  const ev = new DataView(eocd);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true); ev.setUint32(16, off, true);
+  return new Blob([...locals, ...centrals, new Uint8Array(eocd)], { type: "application/zip" });
+}
+
+document.getElementById("btnDownloadPack").onclick = async (e) => {
+  if (!activePreset || !activePreset.glb) return;
+  const btn = e.target;
+  btn.textContent = "Packing...";
+  try {
+    const resp = await fetch(activePreset.glb);
+    const glbBytes = new Uint8Array(await resp.arrayBuffer());
+    const slug = activePreset.preset.replace(/[^a-zA-Z0-9_.-]/g, "_");
+    const isTree = activePreset.category === "nature_trees";
+    const rbxmx = `<?xml version="1.0" encoding="utf-8"?>\n<roblox version="4">\n  <Item class="Model" referent="RBX01">\n    <Properties><string name="Name">${slug}</string></Properties>\n    <Item class="Part" referent="RBX02">\n      <Properties>\n        <string name="Name">${slug}_Collider</string>\n        <bool name="Anchored">true</bool>\n        <bool name="CanCollide">true</bool>\n        <float name="Transparency">1</float>\n        <Vector3 name="size"><X>${isTree ? 2.4 : 4.5}</X><Y>${isTree ? 9.0 : 4.5}</Y><Z>${isTree ? 2.4 : 4.5}</Z></Vector3>\n      </Properties>\n    </Item>\n  </Item>\n</roblox>\n`;
+    const guide = `Game-Forge Roblox Import Guide for ${activePreset.preset}\n==================================================\n1. Open Roblox Studio.\n2. In the top toolbar click Avatar -> Import 3D, and pick "${slug}.glb".\n3. Check "Anchored" in the import dialog and click Import.\n4. (Optional) Drag "${slug}.rbxmx" into Workspace for a pre-sized walk-under trunk collider wrapper.\n5. CLI command to regenerate locally or make variants:\n   ${cliForEntry(activePreset)}\n`;
+    const blob = buildZipBlob([
+      { name: `${slug}.glb`, data: glbBytes },
+      { name: `${slug}.rbxmx`, data: rbxmx },
+      { name: "HOW_TO_IMPORT_IN_ROBLOX.txt", data: guide },
+    ]);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${slug}_roblox_pack.zip`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    flashCopied(btn, "Roblox Pack (.zip)");
+  } catch (err) {
+    btn.textContent = "Roblox Pack (.zip)";
+  }
+};
+
 document.getElementById("btnCopyMcp").onclick = (e) => {
   if (!activePreset) return;
-  const payload = (activePreset.category === "nature_trees" || activePreset.category === "roblox_essentials")
-    ? { tool: "forge_blender", arguments: { action: "generate_nature", preset: activePreset.family, out_dir: "./out", make_preview: true } }
-    : activePreset.category === "scenes"
-    ? { tool: "forge_blender", arguments: { action: "build_scene", template: activePreset.family, style: activePreset.style, out_dir: "./out/scene" } }
-    : { tool: "forge_blender", arguments: { action: "generate_mesh", preset: activePreset.preset, out_dir: "./out", make_preview: true } };
+  let payload;
+  if (activePreset.preset.startsWith("world:")) {
+    payload = { tool: "forge_blender", arguments: { action: "generate_world", preset: activePreset.family, out_dir: "./out", make_preview: true } };
+  } else if (activePreset.preset.startsWith("mob:") || activePreset.category === "hero_sculpted") {
+    payload = { tool: "forge_blender", arguments: { action: "generate_mob", preset: activePreset.family, out_dir: "./out", make_preview: true } };
+  } else if (activePreset.category === "nature_trees" || activePreset.category === "roblox_essentials") {
+    payload = { tool: "forge_blender", arguments: { action: "generate_nature", preset: activePreset.family, variants: 3, art_style: "realistic", out_dir: "./out", make_preview: true } };
+  } else if (activePreset.category === "scenes") {
+    payload = { tool: "forge_blender", arguments: { action: "build_scene", template: activePreset.family, style: activePreset.style, out_dir: "./out/scene" } };
+  } else {
+    payload = { tool: "forge_blender", arguments: { action: "generate_mesh", preset: activePreset.preset, out_dir: "./out", make_preview: true } };
+  }
   navigator.clipboard?.writeText(JSON.stringify(payload, null, 2));
   flashCopied(e.target, "Copy MCP");
 };

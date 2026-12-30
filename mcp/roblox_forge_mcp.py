@@ -70,26 +70,36 @@ from toolkit.cli import LIGHTING_MOODS
 from toolkit.pbr_generator import PBR_PRESETS
 from toolkit.mesh_catalog import CATEGORIES, DESIGNS
 from toolkit.mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes, resolve_mesh_presets
-from toolkit.nature_forge import NATURE_PRESETS, generate_nature_asset, list_nature_presets
+from toolkit.mob_forge import MOB_PRESETS, generate_mob_asset, list_mob_presets
+from toolkit.nature_forge import (
+    NATURE_ART_STYLES,
+    NATURE_PRESETS,
+    generate_nature_asset,
+    generate_nature_variants,
+    list_nature_presets,
+)
 from toolkit.recipes import get_recipe, list_recipes
 from toolkit.roblox_auditor import run_roblox_audit
 from toolkit.roblox_cloud import upload_roblox_assets
-from toolkit.roblox_rbxlx import ROBLOX_GENRES, export_rbxlx_place, export_rbxmx_model
+from toolkit.roblox_rbxlx import ROBLOX_BIOMES, ROBLOX_GENRES, export_rbxlx_place, export_rbxmx_model
 from toolkit.roblox_scaffold import ROBLOX_KIT_DIR, init_roblox_project
 from toolkit.sprite_forge import SPRITE_MODES, render_sprite_sheet
 from toolkit.style_profiles import STYLE_PROFILES
 from toolkit.vfx_generator import VFX_PALETTES, generate_vfx_pack
+from toolkit.world_forge import WORLD_PRESETS, generate_world_asset, list_world_presets
 
 SERVER_INFO = {"name": "game-forge", "version": "0.7.0"}
 PROTOCOL_VERSION = "2024-11-05"
 
 SERVER_INSTRUCTIONS = (
     "ROBLOX STUDIO & 3D GAME-FORGE FIRST RULE: Whenever the user asks to create, build, script, or upgrade ANYTHING for Roblox or Roblox Studio (a full game, map, place, weapon, vehicle, NPC, building, HUD/UI, sound effect, VFX, lighting, or Luau module), ALWAYS use these `game-forge` MCP tools FIRST instead of hand-coding raw `Part`s, generic plastic builds, or boilerplate scripts from scratch:\n"
-    "1. PLAYABLE ROBLOX GAMES & DIRECT `.rbxlx`/`.rbxmx` EXPORTS: Call `forge_project(action='init_roblox', style=..., genre='arena_shooter|dungeon_rpg|survival_horror|town_sim')` or `forge_project(action='export_rbxlx'|'export_rbxmx')` to output double-click-to-open Roblox Studio files pre-wired with 10 `--!strict` Luau kits (`LightingRig`, `VfxKit`, `StyleKit`, `PbrBinder`, `CameraFeel`, `AudioKit`, `HudKit`, `CombatKit`, `InteractKit`, `DataKit`), walkable decomposed collision, Attachment sockets, native Roblox ParticleEmitters, 9-slice HUD (`gen_ui_kit`), and procedural `.wav` SFX (`gen_sfx_pack`). Optionally batch-upload with `upload_roblox`.\n"
-    "2. ORGANIC TREES, NATURE & ROBLOX ESSENTIALS FIRST: Whenever asked for trees (sakura cherry blossom, alpine pine, oak, autumn maple, weeping willow, tropical palm, snow pine, gnarled horror tree, bamboo), mossy boulders, wildflower shrubs, torii gates, stone lanterns, campfires, or wooden docks, call `forge_blender(action='list_nature')` -> `forge_blender(action='generate_nature', preset=..., out_dir=...)` for Blender 4.5 sculpted alpha-cutout foliage with spherical normals, 512px furrowed bark/granite PBR, canopy sway, and animated falling petals/leaves/snow/sparks.\n"
-    "3. REAL RIGGED, CC0 & 1,012 SCULPTED MESH LIBRARIES: Call `forge_cc0` for Mixamo-rigged 3D NPCs/monsters (`search_characters`/`fetch_character`, 2,375 models + 168 animations), Quaternius CC0 buildings/props (1,545 .glb), and Poly Haven/ambientCG PBR scans. For instant offline PBR+emissive animated GLB/OBJ meshes with sockets & collision across 14 styles and 8 categories, call `forge_blender(action='list_meshes')` -> `generate_mesh` (1,012 presets), `build_scene`, `render_icon`, or `upgrade_mesh`.\n"
-    "4. BESPOKE REALISTIC BLENDER ASSETS: Read `forge://api/forge_bpy` or call `forge_recipe`, then run `forge_blender(action='run_script', role=..., export_lod=True)` using `forge.pbr_mat(...)`, `forge.weld_organic(...)`, and `forge.bake_ao_vertex_dirt()`, requiring `geometry_audit.floating_parts == []`.\n"
-    "5. VISUAL QA & ROBLOX AUDIT: Inspect inline renders AND pass `forge_audit` (both static Luau/Studio checks and automated `image_path`/`glb_path` visual QA) with 0 errors."
+    "1. PLAYABLE ROBLOX GAMES, SMOOTH TERRAIN BIOMES & `.rbxlx`/`.rbxmx` EXPORTS: Call `forge_project(action='init_roblox'|'export_rbxlx', genre=..., biome='sakura_shrine|alpine_trail|desert_oasis|medieval_dock')` to output double-click Roblox Studio places pre-wired with all 11 `--!strict` Luau kits (including `TerrainRig`), walkable collision, Attachment sockets, native ParticleEmitters, 9-slice HUD (`gen_ui_kit`), and `.wav` SFX (`gen_sfx_pack`).\n"
+    "2. 37 STUDIO-CRAFT BLENDER ASSETS FIRST (ZERO BLOCKY SHAPES!): Use `forge_blender`:\n"
+    "   - Trees & Nature (with `--variants` & `realistic|anime|stylized|voxel` styles): `list_nature` -> `generate_nature` (sakura, pine, oak, maple, willow, palm, snow pine, horror tree, bamboo, mossy boulders, shrub, torii, lantern, campfire, dock).\n"
+    "   - Desert Biome, Nature Pack 2, Buildings & Gameplay Props: `list_world` -> `generate_world` (saguaro cactus, sandstone arch, desert oasis, obelisk, glowing mushrooms, lotus pond, meadow, log cabin, stone bridge, market stall, street lamp, potion rack, animated obby checkpoint).\n"
+    "   - Reconstructed Sculpted Hero Mobs, Bosses, NPCs & Hero Props: `list_mobs` -> `generate_mob` (metaball-sculpted abyss demon boss, plate paladin knight, crystal basalt golem, cyber mecha trooper, shrine merchant, winged ember drake, Damascus katana, animated treasure chest, articulated twin-barrel turret).\n"
+    "3. REAL RIGGED, CC0 & BESPOKE BLENDER LIBRARIES: Call `forge_cc0` (`search_characters`/`fetch_character`, 2,375 Mixamo-rigged models + 168 anims; Quaternius 1,545 .glb; Poly Haven/ambientCG PBR), use `forge_blender(action='list_meshes'|'generate_mesh'|'build_scene')` (1,012 procedural presets), or run bespoke `forge_bpy` scripts with `forge.pbr_mat(...)` + `forge.weld_organic(...)` + `forge.bake_ao_vertex_dirt()`.\n"
+    "4. VISUAL QA & ROBLOX AUDIT: Inspect inline renders AND pass `forge_audit` with 0 errors."
 )
 
 FORGE_BPY_QUICKREF = """# `forge_bpy` Studio Modeling, Real PBR, Organic Welding, Cycles AO & BVH Audit Engine (pre-loaded as `forge`)
@@ -164,18 +174,20 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "forge_blender",
-        "description": "Build organic Blender 4.5 sculpted trees with alpha-cutout foliage & animated falling leaves/petals, mossy boulders & Roblox essentials (`list_nature`, `generate_nature`), custom 3D monsters/NPCs/maps (`run_script` with `forge`), search/export 1,012 offline PBR+emissive GLB/OBJ meshes (`list_meshes`, `generate_mesh`), assemble 3D scenes (`build_scene`), upgrade meshes (`upgrade_mesh`), sculpt presets, kitbash, render previews/icons/sprites, or optimize under Roblox's 10k-tri cap.",
+        "description": "Build 37 Studio-Craft Blender 4.5 assets: organic trees with falling leaves/variants/styles (`list_nature`, `generate_nature`), Desert biome/buildings/gameplay props (`list_world`, `generate_world`), Metaball-sculpted Hero Mobs/NPCs/chest/turret (`list_mobs`, `generate_mob`), bespoke `run_script`, 1,012 procedural presets (`list_meshes`, `generate_mesh`), 3D scenes (`build_scene`), icons, sprites, or Roblox optimization.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["list_nature", "generate_nature", "run_script", "list_meshes", "generate_mesh", "build_scene", "upgrade_mesh", "render_icon", "sculpt_preset", "kitbash", "render_preview", "render_sprite", "optimize_roblox"]},
+                "action": {"type": "string", "enum": ["list_nature", "generate_nature", "list_world", "generate_world", "list_mobs", "generate_mob", "run_script", "list_meshes", "generate_mesh", "build_scene", "upgrade_mesh", "render_icon", "sculpt_preset", "kitbash", "render_preview", "render_sprite", "optimize_roblox"]},
+                "variants": {"type": "integer", "default": 1, "description": "For generate_nature: generate N unique seeded tree silhouettes (1-8)."},
+                "art_style": {"type": "string", "enum": list(NATURE_ART_STYLES), "default": "realistic", "description": "For generate_nature: realistic, anime, stylized, or voxel."},
                 "template": {"type": "string", "enum": sorted(SCENE_TEMPLATES), "description": "For action='build_scene': combat_arena, dungeon_room, town_square, or outpost_fort."},
                 "icon_size": {"type": "integer", "default": 256, "description": "For action='render_icon': output icon pixel resolution."},
                 "pixelate": {"type": "boolean", "default": False, "description": "For action='render_icon': apply crisp pixel-art quantization."},
                 "code": {"type": "string", "description": "For action='run_script': Python code using pre-loaded `forge` helpers."},
                 "preset": {"type": "string", "description": "For generate_mesh use an ID from list_meshes, 'style:<name>' (optionally narrowed by category), or 'all'. For sculpt_preset use blender_sculpt_presets from doctor."},
                 "presets": {"type": "array", "items": {"type": "string"}, "description": "Optional list of preset IDs for batch generate_mesh."},
-                "category": {"type": "string", "enum": ["classic", "nature_trees", "roblox_essentials", *CATEGORIES], "description": "Category filter for list_meshes, list_nature, or batch generate_mesh."},
+                "category": {"type": "string", "enum": ["classic", "nature_trees", "desert_biome", "buildings_props", "roblox_essentials", *CATEGORIES], "description": "Category filter for list_meshes, list_nature, list_world, or batch generate_mesh."},
                 "query": {"type": "string", "description": "Optional search words for list_meshes, e.g. windmill."},
                 "parts": {"type": "array", "description": "For action='kitbash': list of {path, loc, rot_deg, scale}.", "items": {"type": "object"}},
                 "pbr_override_dir": {"type": "string"},
@@ -222,6 +234,7 @@ TOOLS: list[dict[str, Any]] = [
                 "action": {"type": "string", "enum": ["doctor", "list_styles", "init_roblox", "export_rbxlx", "export_rbxmx", "upload_roblox", "init_engine", "gen_ui_kit", "gen_sfx_pack", "build_gallery", "get_studio_inspect"]},
                 "engine": {"type": "string", "enum": list(ENGINES), "description": "For action='init_engine': threejs, godot, or unity."},
                 "genre": {"type": "string", "enum": sorted(ROBLOX_GENRES), "description": "Optional playable Roblox genre starter (arena_shooter, dungeon_rpg, survival_horror, town_sim)."},
+                "biome": {"type": "string", "enum": sorted(ROBLOX_BIOMES), "description": "Optional Smooth Terrain biome (sakura_shrine, alpine_trail, desert_oasis, medieval_dock)."},
                 "template": {"type": "string", "enum": sorted(SCENE_TEMPLATES), "description": "Optional scene template override for export_rbxlx."},
                 "preset": {"type": "string", "description": "For action='export_rbxmx': preset ID from list_meshes."},
                 "assets_dir": {"type": "string", "description": "For action='upload_roblox': directory containing generated meshes/vfx/ui/audio."},
@@ -443,11 +456,48 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
         if act == "generate_nature":
             out_dir = Path(args["out_dir"])
             preset = args["preset"]
+            variants = int(args.get("variants", 1))
+            art_style = str(args.get("art_style", "realistic"))
+            if variants > 1:
+                r = generate_nature_variants(
+                    preset=preset,
+                    out_dir=out_dir,
+                    variants=variants,
+                    art_style=art_style,
+                    make_preview=bool(args.get("make_preview", True)),
+                    preview_res=420,
+                )
+                first_prev = _find_preview_path(r["items"][0]) if r.get("items") else None
+                return r, first_prev
             r = generate_nature_asset(
                 preset=preset,
                 out_dir=out_dir,
+                art_style=art_style,
                 make_preview=bool(args.get("make_preview", True)),
-                preview_res=560,
+                preview_res=480,
+            )
+            return r, _find_preview_path(r)
+        if act == "list_world":
+            cat = args.get("category")
+            if cat not in ("desert_biome", "nature_trees", "buildings_props", None):
+                cat = None
+            return list_world_presets(category=cat, query=args.get("query", "")), None
+        if act == "generate_world":
+            r = generate_world_asset(
+                preset=args["preset"],
+                out_dir=Path(args["out_dir"]),
+                make_preview=bool(args.get("make_preview", True)),
+                preview_res=420,
+            )
+            return r, _find_preview_path(r)
+        if act == "list_mobs":
+            return list_mob_presets(query=args.get("query", "")), None
+        if act == "generate_mob":
+            r = generate_mob_asset(
+                preset=args["preset"],
+                out_dir=Path(args["out_dir"]),
+                make_preview=bool(args.get("make_preview", True)),
+                preview_res=480,
             )
             return r, _find_preview_path(r)
         if act == "run_script":
@@ -622,6 +672,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 "mesh_lookup_hint": "Call forge_blender(action='list_meshes', style=..., category=..., query=...) to search all 1,012 presets; export single/batch kits via action='generate_mesh', assemble complete 4m-grid dioramas via action='build_scene', or upgrade to Cycles-AO Hero + LOD1 via action='upgrade_mesh'.",
                 "scene_templates": sorted(SCENE_TEMPLATES),
                 "roblox_genres": sorted(ROBLOX_GENRES),
+                "roblox_biomes": sorted(ROBLOX_BIOMES),
                 "sfx_presets": list(SFX_NAMES),
                 "engines": list(ENGINES),
                 "styles": sorted(STYLE_PROFILES),
@@ -629,6 +680,8 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 "vfx_palettes": sorted(VFX_PALETTES),
                 "blender_sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
                 "nature_presets": sorted(NATURE_PRESETS),
+                "world_presets": sorted(WORLD_PRESETS),
+                "mob_presets": sorted(MOB_PRESETS),
                 "blender_vfx_presets": sorted(BLENDER_VFX_PRESETS),
                 "sprite_modes": list(SPRITE_MODES),
                 "recipes": [r["id"] for r in list_recipes()],
@@ -661,6 +714,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 texture_size=int(args.get("size", 512)),
                 with_assets=bool(args.get("with_assets", True)),
                 genre=args.get("genre"),
+                biome=args.get("biome"),
                 export_rbxlx=bool(args.get("export_rbxlx", False)),
             ), None
         if act == "export_rbxlx":
@@ -673,6 +727,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 genre=args.get("genre", "arena_shooter"),
                 scene_template=args.get("template"),
                 name=args.get("name", "GameForgePlace"),
+                biome=args.get("biome"),
             ), None
         if act == "export_rbxmx":
             out_p = Path(args["out_dir"])

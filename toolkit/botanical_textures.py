@@ -621,6 +621,10 @@ def generate_bark_texture(kind: str, out_dir: Path, size: int = 512, seed: int =
         "stone_granite": ((48, 50, 48), (94, 96, 92), (138, 138, 132), 7, 0.92, False, True, 0.88),
         # Weathered lakeside dock timber planks
         "wood_planks": ((54, 38, 24), (104, 74, 48), (144, 108, 72), 14, 0.14, False, False, 0.82),
+        # Stratified Navajo red-ochre desert sandstone with horizontal wind-eroded layers
+        "sandstone_red": ((124, 64, 38), (186, 112, 68), (222, 166, 112), 4, 2.8, False, False, 0.90),
+        # Waxy deep desert-green cactus skin with subtle vertical pores
+        "cactus_ribbed": ((32, 66, 36), (62, 112, 56), (98, 146, 78), 16, 0.25, False, False, 0.62),
     }
     c_deep, c_mid, c_hi, base_freq, fy_scale, lenticels, moss, base_rough = presets.get(kind, presets["bark_oak"])
 
@@ -644,6 +648,10 @@ def generate_bark_texture(kind: str, out_dir: Path, size: int = 512, seed: int =
             if kind == "bark_palm":
                 ring = 0.5 + 0.5 * math.sin(v * math.tau * 14.0 + ridge[idx] * 3.5)
                 h = clamp01(h * 0.42 + ring * 0.58)
+            elif kind == "sandstone_red":
+                strata = 0.5 + 0.5 * math.sin(v * math.tau * 11.0 + ridge[idx] * 2.2)
+                fine_s = 0.5 + 0.5 * math.cos(v * math.tau * 27.0 + fine[idx] * 1.8)
+                h = clamp01(h * 0.34 + strata * 0.48 + fine_s * 0.18)
             elif kind == "bark_bamboo":
                 node_band = math.exp(-(((v * 4.0) % 1.0 - 0.5) ** 2) * 260.0)
                 h = clamp01(0.52 + fine[idx] * 0.14 + node_band * 0.36)

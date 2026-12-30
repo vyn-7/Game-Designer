@@ -20,6 +20,14 @@ Free offline tool for Roblox Studio games. Generates playable `.rbxlx` places wi
 </p>
 
 <p align="center">
+  <img src="docs/assets/desert_buildings_showcase.png" width="100%" alt="13 sculpted Desert biome assets, glowing mushrooms, log cabin, stone bridge, market stall, and gameplay props">
+</p>
+
+<p align="center">
+  <img src="docs/assets/sculpted_mobs_showcase.png" width="100%" alt="9 Metaball-sculpted Hero Mobs, Bosses, NPCs, Damascus Katana, animated treasure chest, and articulated turret">
+</p>
+
+<p align="center">
   <img src="docs/assets/scene_combat_arena_preview.png" width="100%" alt="Cyberpunk arena built with one command">
 </p>
 
@@ -35,9 +43,12 @@ Free offline tool for Roblox Studio games. Generates playable `.rbxlx` places wi
 
 Game Forge generates Roblox Studio places and game assets locally with no paid API keys.
 
-- Playable `.rbxlx` places you can double-click in Roblox Studio. Each comes with lighting, walkable ramps and bridges, props, ambient falling leaf/petal particle emitters, and 10 strict Luau scripts.
-- 15 Blender-sculpted organic trees and Roblox essentials (`gen-nature`): Sakura Cherry Blossom, Alpine Pine, Broadleaf Oak, Autumn Maple, Weeping Willow, Tropical Palm, Snow Pine, Gnarled Horror Tree, Bamboo Grove, Mossy Boulders, Wildflower Shrub, Japanese Torii Gate, Carved Stone Lantern, Campfire with rising sparks, and Wooden Dock Pier. Built with 512px alpha-cutout foliage, spherical normals, furrowed bark/granite PBR, gentle wind sway, and animated falling petals/leaves/snowflakes.
-- 1,012 animated 3D models across 14 art styles. Every model exports to `.glb` / `.obj` / `.rbxmx` with baked shading, attachment sockets, and decomposed collision.
+- Playable `.rbxlx` places you can double-click in Roblox Studio, including 4 Smooth Terrain biomes (`sakura_shrine`, `alpine_trail`, `desert_oasis`, `medieval_dock`), calibrated lighting, ambient falling petal/snow/leaf particle emitters, 11 strict Luau scripts (including `TerrainRig`), and a dockable Roblox Studio plugin (`GameForgePlugin.luau` + `studio-bridge`).
+- **37 Blender-sculpted Studio-Craft assets** (all under Roblox's 10k-tri limit with 512px PBR maps and unified animations):
+  - **15 Trees & Essentials (`gen-nature`, with `--variants N` & `--art-style realistic|anime|stylized|voxel`)**: Sakura Cherry Blossom, Alpine Pine, Broadleaf Oak, Autumn Maple, Weeping Willow, Tropical Palm, Snow Pine, Gnarled Horror Tree, Bamboo Grove, Mossy Boulders, Wildflower Shrub, Torii Shrine Gate, Stone Lantern, Campfire with sparks, and Wooden Dock Pier.
+  - **13 Desert Biome, Nature Pack 2, Buildings & Gameplay Props (`gen-world`)**: Saguaro Cactus, Navajo Sandstone Canyon Arch, Turquoise Desert Oasis Spring, Glowing Desert Obelisk, Bioluminescent Mushrooms, Blooming Lotus Pond, Swaying Meadow, Log Cabin, Mossy Stone Arch Bridge, Market Stall, Wrought-Iron Street Lamp, Glowing Potion Shelf, and Animated Obby Checkpoint.
+  - **9 Reconstructed Hero Mobs, Bosses, NPCs & Hero Props (`gen-mob`)**: Metaball-sculpted Horned Abyssal Demon Boss, Gothic Plate Paladin Knight, Volcanic Basalt & Crystal Golem, Cyberpunk Exo-Armor Mecha Trooper, Wandering Shrine Spirit Merchant, Winged Ember Drake, Damascus Katana, Animated Opening Treasure Chest, and Articulated Twin-Barrel Turret.
+- 1,012 fast procedural 3D models across 14 art styles, plus 9-slice HUD kits, 2D inventory icons, 13 `.wav` SFX, and combat VFX sheets.
 - Style-matched 9-slice HUD menus and rendered 2D inventory icons. Also includes 13 `.wav` sound effects and combat VFX sheets.
 - Starter project setups for Three.js, Godot 4, and Unity.
 

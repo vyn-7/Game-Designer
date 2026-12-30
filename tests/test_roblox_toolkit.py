@@ -490,7 +490,7 @@ def test_roblox_playable_genres_rbxlx_rbxmx_and_open_cloud_dry_run(tmp_path: Pat
             proj, name=f"Forge_{genre}", style=style, genre=genre, source="offline", texture_size=32
         )
         assert res["genre"] == genre
-        assert len(res["kit_modules"]) == 10
+        assert len(res["kit_modules"]) == 11
         assert Path(res["studio_plugin"]).is_file()
         assert Path(res["rbxlx_place"]).is_file()
         assert (proj / "src/shared/ForgeKit/AssetRegistry.luau").is_file()
@@ -503,7 +503,7 @@ def test_roblox_playable_genres_rbxlx_rbxmx_and_open_cloud_dry_run(tmp_path: Pat
         root_el = ET.parse(res["rbxlx_place"]).getroot()
         assert root_el.tag == "roblox" and root_el.attrib.get("version") == "4"
         classes = [el.attrib.get("class") for el in root_el.iter("Item")]
-        assert classes.count("ModuleScript") == 10
+        assert classes.count("ModuleScript") == 11
         assert {"Workspace", "Lighting", "Atmosphere", "BloomEffect", "SpawnLocation", "Attachment", "ProximityPrompt"} <= set(classes)
 
     # Single-asset drag-and-drop .rbxmx model export

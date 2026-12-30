@@ -42,16 +42,25 @@ from .character_library import (
 )
 from .mesh_catalog import CATEGORIES, DESIGNS
 from .mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes, resolve_mesh_presets
-from .nature_forge import NATURE_PRESETS, generate_nature_asset, list_nature_presets
+from .mob_forge import MOB_PRESETS, generate_mob_asset, list_mob_presets
+from .nature_forge import (
+    NATURE_ART_STYLES,
+    NATURE_PRESETS,
+    generate_nature_asset,
+    generate_nature_variants,
+    list_nature_presets,
+)
 from .pbr_generator import PBR_PRESETS, generate_pbr_pack
 from .recipes import get_recipe, list_recipes
 from .roblox_auditor import run_roblox_audit
 from .roblox_cloud import upload_roblox_assets
-from .roblox_rbxlx import ROBLOX_GENRES, export_rbxlx_place, export_rbxmx_model
+from .roblox_rbxlx import ROBLOX_BIOMES, ROBLOX_GENRES, export_rbxlx_place, export_rbxmx_model
 from .roblox_scaffold import ROBLOX_KIT_DIR, init_roblox_project
 from .sprite_forge import SPRITE_MODES, render_sprite_sheet
+from .studio_bridge import make_bridge_server
 from .style_profiles import STYLE_PROFILES, get_style_profile
 from .vfx_generator import VFX_PALETTES, generate_vfx_pack
+from .world_forge import WORLD_PRESETS, generate_world_asset, list_world_presets
 
 LIGHTING_MOODS = (
     "TwilightShrine",
@@ -120,10 +129,14 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
         "mesh_presets": sorted(MESH_PRESETS),
         "scene_templates": sorted(SCENE_TEMPLATES),
         "roblox_genres": sorted(ROBLOX_GENRES),
+        "roblox_biomes": sorted(ROBLOX_BIOMES),
         "sfx_presets": list(SFX_NAMES),
         "engines": list(ENGINES),
         "blender_sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
         "nature_presets": sorted(NATURE_PRESETS),
+        "world_presets": sorted(WORLD_PRESETS),
+        "mob_presets": sorted(MOB_PRESETS),
+        "nature_art_styles": list(NATURE_ART_STYLES),
         "blender_vfx_presets": sorted(BLENDER_VFX_PRESETS),
         "sprite_modes": list(SPRITE_MODES),
         "recipes": [r["id"] for r in list_recipes()],
@@ -388,12 +401,25 @@ def cmd_gen_nature(args: argparse.Namespace) -> int:
     out = Path(args.out)
     targets = list(NATURE_PRESETS.keys()) if args.preset == "all" else [args.preset]
     if len(targets) == 1:
+        if args.variants > 1:
+            res = generate_nature_variants(
+                targets[0],
+                out,
+                variants=args.variants,
+                art_style=args.art_style,
+                make_preview=not args.no_preview,
+                preview_res=args.resolution,
+                seed=args.seed,
+            )
+            _print_json(res)
+            return 0 if res.get("ok") else 1
         res = generate_nature_asset(
             targets[0],
             out,
             make_preview=not args.no_preview,
             preview_res=args.resolution,
             seed=args.seed,
+            art_style=args.art_style,
         )
         _print_json(res)
         return 0 if res.get("ok") else 1
@@ -404,12 +430,59 @@ def cmd_gen_nature(args: argparse.Namespace) -> int:
             make_preview=not args.no_preview,
             preview_res=args.resolution,
             seed=args.seed,
+            art_style=args.art_style,
             tex_cache_dir=out / "_botanical_tex",
         )
         for p in targets
     ]
     _print_json({"ok": all(r.get("ok") for r in results), "count": len(results), "items": results})
     return 0 if all(r.get("ok") for r in results) else 1
+
+
+def cmd_list_mobs(args: argparse.Namespace) -> int:
+    _print_json(list_mob_presets(query=args.query))
+    return 0
+
+
+def cmd_gen_mob(args: argparse.Namespace) -> int:
+    out = Path(args.out)
+    targets = list(MOB_PRESETS.keys()) if args.preset == "all" else [args.preset]
+    if len(targets) == 1:
+        res = generate_mob_asset(targets[0], out, make_preview=not args.no_preview, preview_res=args.resolution, seed=args.seed)
+        _print_json(res)
+        return 0 if res.get("ok") else 1
+    results = [generate_mob_asset(p, out, make_preview=not args.no_preview, preview_res=args.resolution, seed=args.seed, pbr_cache_dir=out / "_mob_pbr") for p in targets]
+    _print_json({"ok": all(r.get("ok") for r in results), "count": len(results), "items": results})
+    return 0 if all(r.get("ok") for r in results) else 1
+
+
+def cmd_list_world(args: argparse.Namespace) -> int:
+    _print_json(list_world_presets(category=args.category, query=args.query))
+    return 0
+
+
+def cmd_gen_world(args: argparse.Namespace) -> int:
+    out = Path(args.out)
+    targets = list(WORLD_PRESETS.keys()) if args.preset == "all" else [args.preset]
+    if len(targets) == 1:
+        res = generate_world_asset(targets[0], out, make_preview=not args.no_preview, preview_res=args.resolution, seed=args.seed)
+        _print_json(res)
+        return 0 if res.get("ok") else 1
+    results = [generate_world_asset(p, out, make_preview=not args.no_preview, preview_res=args.resolution, seed=args.seed, tex_cache_dir=out / "_world_tex") for p in targets]
+    _print_json({"ok": all(r.get("ok") for r in results), "count": len(results), "items": results})
+    return 0 if all(r.get("ok") for r in results) else 1
+
+
+def cmd_studio_bridge(args: argparse.Namespace) -> int:
+    srv = make_bridge_server(Path(args.out), host="127.0.0.1", port=args.port)
+    print(json.dumps({"ok": True, "url": f"http://127.0.0.1:{args.port}", "out_dir": str(Path(args.out).resolve())}), flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
 
 
 def cmd_gen_mesh(args: argparse.Namespace) -> int:
@@ -547,6 +620,7 @@ def cmd_init_roblox(args: argparse.Namespace) -> int:
         with_assets=not args.no_assets,
         source=args.source,
         genre=args.genre,
+        biome=args.biome,
         export_rbxlx=args.rbxlx,
     )
     _print_json(res)
@@ -561,6 +635,7 @@ def cmd_export_rbxlx(args: argparse.Namespace) -> int:
         scene_template=args.scene,
         name=args.name,
         studs_per_meter=args.studs_per_meter,
+        biome=args.biome,
     )
     _print_json(res)
     return 0 if res.get("ok") else 1
@@ -750,10 +825,42 @@ def build_parser() -> argparse.ArgumentParser:
     p_gn = sub.add_parser("gen-nature", help="Build high-detail Blender 4.5 organic trees with alpha-cutout foliage & animated falling leaves/petals, mossy boulders, or Roblox essential props.")
     p_gn.add_argument("preset", choices=["all", *sorted(NATURE_PRESETS)])
     p_gn.add_argument("-o", "--out", required=True)
+    p_gn.add_argument("--variants", type=int, default=1, help="Generate N unique seeded forest silhouettes (1-8).")
+    p_gn.add_argument("--art-style", choices=NATURE_ART_STYLES, default="realistic", help="Target art style pass: realistic, anime, stylized, or voxel.")
     p_gn.add_argument("--resolution", type=int, default=560)
     p_gn.add_argument("--seed", type=int, default=42)
     p_gn.add_argument("--no-preview", action="store_true")
     p_gn.set_defaults(func=cmd_gen_nature)
+
+    p_lm = sub.add_parser("list-mobs", help="List reconstructed high-detail Blender 4.5 sculpted Hero Mobs, Bosses, NPCs & animated Hero Props.")
+    p_lm.add_argument("query", nargs="?", default="")
+    p_lm.set_defaults(func=cmd_list_mobs)
+
+    p_gm = sub.add_parser("gen-mob", help="Sculpt & export high-detail Blender 4.5 Hero Mobs (demon boss, paladin, crystal golem, mecha trooper, shrine merchant, ember drake, katana, animated chest, articulated turret).")
+    p_gm.add_argument("preset", choices=["all", *sorted(MOB_PRESETS)])
+    p_gm.add_argument("-o", "--out", required=True)
+    p_gm.add_argument("--resolution", type=int, default=480)
+    p_gm.add_argument("--seed", type=int, default=42)
+    p_gm.add_argument("--no-preview", action="store_true")
+    p_gm.set_defaults(func=cmd_gen_mob)
+
+    p_lw = sub.add_parser("list-world", help="List Desert biome (cactus, sandstone arch, oasis, obelisk), Nature pack 2 (glowing mushrooms, lotus, meadow), Buildings & Gameplay props.")
+    p_lw.add_argument("query", nargs="?", default="")
+    p_lw.add_argument("--category", choices=("desert_biome", "nature_trees", "buildings_props"), default=None)
+    p_lw.set_defaults(func=cmd_list_world)
+
+    p_gw = sub.add_parser("gen-world", help="Sculpt & export Desert biome, Nature pack 2, Buildings (cabin, bridge, stall, street lamp) & Gameplay props (potions, checkpoint).")
+    p_gw.add_argument("preset", choices=["all", *sorted(WORLD_PRESETS)])
+    p_gw.add_argument("-o", "--out", required=True)
+    p_gw.add_argument("--resolution", type=int, default=420)
+    p_gw.add_argument("--seed", type=int, default=42)
+    p_gw.add_argument("--no-preview", action="store_true")
+    p_gw.set_defaults(func=cmd_gen_world)
+
+    p_sb = sub.add_parser("studio-bridge", help="Start the localhost-only HTTP bridge (127.0.0.1:43777) for the Game-Forge Roblox Studio Plugin.")
+    p_sb.add_argument("-o", "--out", default="./RobloxAssets")
+    p_sb.add_argument("--port", type=int, default=43777)
+    p_sb.set_defaults(func=cmd_studio_bridge)
 
     p_rp = sub.add_parser("render-preview", help="Render a 2-angle (or 3-panel --closeup) AgX EEVEE Next 3D studio beauty turntable for ANY .glb/.gltf/.obj/.fbx.")
     p_rp.add_argument("mesh")
@@ -882,6 +989,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--name", default="RobloxForgeGame")
     p_init.add_argument("--style", choices=sorted(STYLE_PROFILES), default="dark_fantasy")
     p_init.add_argument("--genre", choices=sorted(ROBLOX_GENRES), default=None, help="Optional playable genre starter (arena_shooter, dungeon_rpg, survival_horror, town_sim) with UI, SFX & .rbxlx place.")
+    p_init.add_argument("--biome", choices=sorted(ROBLOX_BIOMES), default=None, help="Optional Smooth Terrain biome (sakura_shrine, alpine_trail, desert_oasis, medieval_dock).")
     p_init.add_argument("--rbxlx", action="store_true", help="Also export a double-click-to-open <name>.rbxlx Roblox Studio place file.")
     p_init.add_argument("--source", choices=("auto", "cc0", "blender", "offline"), default="auto")
     p_init.add_argument("--mood", choices=LIGHTING_MOODS, default=None)
@@ -894,6 +1002,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rx.add_argument("-o", "--out", required=True, help="Output .rbxlx file path.")
     p_rx.add_argument("--style", choices=sorted(STYLE_PROFILES), default="cyberpunk_neon")
     p_rx.add_argument("--genre", choices=sorted(ROBLOX_GENRES), default="arena_shooter")
+    p_rx.add_argument("--biome", choices=sorted(ROBLOX_BIOMES), default=None, help="Optional Smooth Terrain biome (sakura_shrine, alpine_trail, desert_oasis, medieval_dock).")
     p_rx.add_argument("--scene", choices=sorted(SCENE_TEMPLATES), default=None)
     p_rx.add_argument("--name", default="GameForgePlace")
     p_rx.add_argument("--studs-per-meter", type=float, default=3.57)

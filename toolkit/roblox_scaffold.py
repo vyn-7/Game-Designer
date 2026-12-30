@@ -85,9 +85,10 @@ def init_roblox_project(
     with_assets: bool = True,
     source: str = "auto",
     genre: str | None = None,
+    biome: str | None = None,
     export_rbxlx: bool = False,
 ) -> dict[str, Any]:
-    """Create a Rojo 7.7.1+ project with 10 --!strict ForgeKit Luau modules, Studio plugin, and studio assets."""
+    """Create a Rojo 7.7.1+ project with 11 --!strict ForgeKit Luau modules, Studio plugin, and studio assets."""
     if genre is not None and genre not in ROBLOX_GENRES:
         raise ValueError(f"Unknown genre '{genre}'. Choose from: {', '.join(ROBLOX_GENRES)}")
     profile = get_style_profile(style)
@@ -111,6 +112,7 @@ def init_roblox_project(
 
     kit_modules = (
         "LightingRig.luau",
+        "TerrainRig.luau",
         "VfxKit.luau",
         "PbrBinder.luau",
         "CameraFeel.luau",
@@ -130,7 +132,7 @@ def init_roblox_project(
     server_main = server_dir / "Main.server.luau"
     client_main = client_dir / "Main.client.luau"
     if genre is not None:
-        s_src, c_src = build_genre_scripts(genre, style, resolved_mood, resolved_palette)
+        s_src, c_src = build_genre_scripts(genre, style, resolved_mood, resolved_palette, biome=biome)
         if not server_main.exists():
             server_main.write_text(s_src)
         if not client_main.exists():
@@ -185,13 +187,14 @@ def init_roblox_project(
             )
 
     rbxlx_info = None
-    if export_rbxlx or genre is not None:
+    if export_rbxlx or genre is not None or biome is not None:
         rbxlx_path = target / f"{name}.rbxlx"
         rbxlx_info = export_rbxlx_place(
             rbxlx_path,
             style=style,
-            genre=genre or "arena_shooter",
+            genre=genre or "town_sim",
             name=name,
+            biome=biome,
         )
 
     style_summary = {

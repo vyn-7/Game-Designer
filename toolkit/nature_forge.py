@@ -241,6 +241,7 @@ TEX_BARK_RGH = CFG["bark_roughness"]
 TEX_STONE_ALB = CFG["stone_albedo"]
 TEX_STONE_NRM = CFG["stone_normal"]
 TEX_STONE_RGH = CFG["stone_roughness"]
+ART_STYLE = str(CFG.get("art_style", "realistic"))
 SEED = int(CFG.get("seed", 42))
 RES = int(CFG.get("preview_res", 512))
 
@@ -1507,6 +1508,28 @@ elif KIND in ("boulders", "shrub"):
 else:
     root_obj = build_essential_prop(KIND)
 
+# Apply optional art-style pass (`anime` vibrant brightness lift, `stylized` softer warm wrap, `voxel` stepped cubic Remesh!)
+if ART_STYLE == "voxel":
+    for o in list(scene.objects):
+        if o.type == "MESH" and not o.name.startswith("Part_fall_") and "Foliage" not in o.name and o.name != "Part_canopy":
+            bpy.context.view_layer.objects.active = o
+            rm = o.modifiers.new("VoxelStyle", "REMESH")
+            rm.mode = "BLOCKS"
+            rm.octree_depth = 5
+            bpy.ops.object.modifier_apply(modifier="VoxelStyle")
+elif ART_STYLE == "anime":
+    for mat in bpy.data.materials:
+        if mat.use_nodes:
+            bsdf = mat.node_tree.nodes.get("Principled BSDF")
+            if bsdf and "Roughness" in bsdf.inputs and not bsdf.inputs["Roughness"].is_linked:
+                bsdf.inputs["Roughness"].default_value = min(0.85, bsdf.inputs["Roughness"].default_value + 0.12)
+            if bsdf and "Emission Strength" in bsdf.inputs and bsdf.inputs["Emission Strength"].default_value == 0.0:
+                if "Foliage" in mat.name or "Needles" in mat.name or "Frond" in mat.name or "Leaf" in mat.name:
+                    bc_in = bsdf.inputs["Base Color"]
+                    if bc_in.is_linked:
+                        mat.node_tree.links.new(bc_in.links[0].from_socket, bsdf.inputs["Emission Color"])
+                        bsdf.inputs["Emission Strength"].default_value = 0.22
+
 # Count final triangles across all meshes
 total_tris = 0
 for o in scene.objects:
@@ -1632,6 +1655,9 @@ def list_nature_presets(category: str | None = None, query: str = "") -> list[di
     return out
 
 
+NATURE_ART_STYLES = ("realistic", "anime", "stylized", "voxel")
+
+
 def generate_nature_asset(
     preset: str,
     out_dir: Path,
@@ -1639,12 +1665,16 @@ def generate_nature_asset(
     make_preview: bool = True,
     preview_res: int = 512,
     seed: int = 42,
+    art_style: str = "realistic",
+    file_stem: str | None = None,
     tex_cache_dir: Path | None = None,
     timeout_sec: int = 150,
 ) -> dict[str, Any]:
     """Generate a high-craft Blender 4.5 sculpted tree, nature, or Roblox essential `.glb`."""
     if preset not in NATURE_PRESETS:
         raise ValueError(f"Unknown nature preset '{preset}'. Available: {', '.join(NATURE_PRESETS)}")
+    if art_style not in NATURE_ART_STYLES:
+        raise ValueError(f"Unknown art_style '{art_style}'. Choose from: {', '.join(NATURE_ART_STYLES)}")
     exe = find_blender()
     if not exe:
         return {"ok": False, "error": "Blender 4.x not found on PATH or ~/.local/bin/blender"}
@@ -1655,12 +1685,13 @@ def generate_nature_asset(
     t_dir = Path(tex_cache_dir).resolve() if tex_cache_dir else (out_dir / "_botanical_tex")
     t_dir.mkdir(parents=True, exist_ok=True)
 
-    fol = generate_foliage_texture(meta["foliage"], t_dir, size=512, seed=seed)
-    bark = generate_bark_texture(meta["bark"], t_dir, size=512, seed=seed + 7)
-    stone = generate_bark_texture("stone_granite", t_dir, size=512, seed=seed + 19)
+    fol = generate_foliage_texture(meta["foliage"], t_dir, size=512, seed=42)
+    bark = generate_bark_texture(meta["bark"], t_dir, size=512, seed=49)
+    stone = generate_bark_texture("stone_granite", t_dir, size=512, seed=61)
 
-    out_glb = out_dir / f"{preset}.glb"
-    out_preview = (out_dir / f"{preset}_preview.png") if make_preview else None
+    stem = file_stem or preset
+    out_glb = out_dir / f"{stem}.glb"
+    out_preview = (out_dir / f"{stem}_preview.png") if make_preview else None
 
     cfg = {
         "kind": meta["kind"],
@@ -1676,6 +1707,7 @@ def generate_nature_asset(
         "stone_albedo": str(stone["albedo"]),
         "stone_normal": str(stone["normal"]),
         "stone_roughness": str(stone["roughness"]),
+        "art_style": art_style,
         "seed": seed,
         "preview_res": preview_res,
     }
@@ -1714,14 +1746,54 @@ def generate_nature_asset(
         "title": meta["title"],
         "category": meta["category"],
         "style": meta["style"],
+        "art_style": art_style,
+        "seed": seed,
         "description": meta["description"],
         "animated": anim_channels > 0,
         "animation_channels": anim_channels,
         "falling_effect": meta.get("falling"),
     }
     if meta.get("falling") and "single" in fol:
-        # Also copy the standalone falling-leaf RGBA texture next to the GLB for Roblox ParticleEmitter!
-        dst_p = out_dir / f"{preset}_particle.png"
+        dst_p = out_dir / f"{stem}_particle.png"
         dst_p.write_bytes(fol["single"].read_bytes())
         result["roblox_particle_texture"] = str(dst_p)
     return result
+
+
+def generate_nature_variants(
+    preset: str,
+    out_dir: Path,
+    *,
+    variants: int = 3,
+    art_style: str = "realistic",
+    make_preview: bool = True,
+    preview_res: int = 420,
+    seed: int = 42,
+    tex_cache_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Generate `variants` organically distinct seeded silhouettes of a tree/nature asset for non-repetitive Roblox forests."""
+    n = max(1, min(8, int(variants)))
+    out_dir = Path(out_dir).resolve()
+    t_dir = Path(tex_cache_dir).resolve() if tex_cache_dir else (out_dir / "_botanical_tex")
+    items = []
+    for idx in range(n):
+        stem = preset if n == 1 else f"{preset}_v{idx + 1}"
+        items.append(
+            generate_nature_asset(
+                preset,
+                out_dir,
+                make_preview=make_preview,
+                preview_res=preview_res,
+                seed=seed + idx * 97,
+                art_style=art_style,
+                file_stem=stem,
+                tex_cache_dir=t_dir,
+            )
+        )
+    return {
+        "ok": all(r.get("ok") for r in items),
+        "preset": preset,
+        "art_style": art_style,
+        "variants": len(items),
+        "items": items,
+    }

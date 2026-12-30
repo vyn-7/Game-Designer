@@ -44,6 +44,37 @@ ROBLOX_GENRES: dict[str, dict[str, str]] = {
     },
 }
 
+ROBLOX_BIOMES: dict[str, dict[str, str]] = {
+    "sakura_shrine": {
+        "terrain": "SakuraShrineIsland",
+        "style": "mythic_eastern",
+        "mood": "TwilightShrine",
+        "particle": "sakura_petals",
+        "description": "Rolling emerald hills, tranquil lotus pond, stone garden path, shrine lighting & falling sakura petals",
+    },
+    "alpine_trail": {
+        "terrain": "AlpineForestTrail",
+        "style": "realistic_industrial",
+        "mood": "GoldenMeadow",
+        "particle": "snowflakes",
+        "description": "Snow-capped alpine peaks, rocky pine ridges, mountain creek, dirt forest trail & gentle snow flurries",
+    },
+    "desert_oasis": {
+        "terrain": "DesertOasisCanyon",
+        "style": "desert_nomad",
+        "mood": "DesertMirage",
+        "particle": "ash_motes",
+        "description": "Golden desert sand dunes, Navajo sandstone canyon mesas, sunken turquoise oasis spring & sunlit desert dust",
+    },
+    "medieval_dock": {
+        "terrain": "MedievalLakesideDock",
+        "style": "medieval_fantasy",
+        "mood": "KingdomSunlit",
+        "particle": "oak_leaves",
+        "description": "Grassy lakeside bluff sloping down to a sandy cove, cobblestone road, deep water & woodland leaves",
+    },
+}
+
 # Roblox Enum.Material numeric tokens (avoiding raw Plastic=256 / SmoothPlastic=272!).
 _STYLE_MATERIALS: dict[str, tuple[int, int, int]] = {
     # (primary_body, trim, accent) -> Metal=1088, Slate=800, WoodPlanks=528, Concrete=816, Cobblestone=880, Sandstone=912, Neon=288
@@ -404,8 +435,14 @@ def _append_asset_model(
     }
 
 
-def build_genre_scripts(genre: str, style: str, mood: str, vfx_palette: str) -> tuple[str, str]:
-    """Return modern --!strict (ServerMain, ClientMain) Luau scripts tailored to the chosen Roblox genre."""
+def build_genre_scripts(
+    genre: str,
+    style: str,
+    mood: str,
+    vfx_palette: str,
+    biome: str | None = None,
+) -> tuple[str, str]:
+    """Return modern --!strict (ServerMain, ClientMain) Luau scripts tailored to the chosen Roblox genre & optional smooth biome terrain."""
     show_crosshair = "true" if genre == "arena_shooter" else "false"
     weapon_id = "default_rifle" if genre == "arena_shooter" else "default_melee"
     banner_titles = {
@@ -415,6 +452,10 @@ def build_genre_scripts(genre: str, style: str, mood: str, vfx_palette: str) -> 
         "town_sim": ("FRONTIER PLAZA", "Press E at stalls, forge & workbench to earn Gold"),
     }
     b_title, b_sub = banner_titles.get(genre, ("GAME FORGE", "Press Play to explore"))
+    terrain_block = ""
+    if biome and biome in ROBLOX_BIOMES:
+        t_name = ROBLOX_BIOMES[biome]["terrain"]
+        terrain_block = f'local TerrainRig = require(ForgeKit:WaitForChild("TerrainRig"))\nTerrainRig.Apply("{t_name}")\n'
 
     server_src = f"""--!strict
 -- Game-Forge {genre} server bootstrapper ({style} / {mood}).
@@ -427,7 +468,7 @@ local DataKit = require(ForgeKit:WaitForChild("DataKit"))
 local CombatKit = require(ForgeKit:WaitForChild("CombatKit"))
 local InteractKit = require(ForgeKit:WaitForChild("InteractKit"))
 
-LightingRig.Apply("{mood}")
+{terrain_block}LightingRig.Apply("{mood}")
 DataKit.StartServer()
 CombatKit.StartServer()
 
@@ -601,16 +642,21 @@ def export_rbxlx_place(
     name: str = "GameForgePlace",
     studs_per_meter: float = 3.57,
     asset_ids: dict[str, str] | None = None,
+    biome: str | None = None,
 ) -> dict[str, Any]:
-    """Export a double-click-to-open playable Roblox Studio .rbxlx Place XML file."""
+    """Export a double-click-to-open playable Roblox Studio .rbxlx Place XML file (with optional Smooth Terrain Biome!)."""
     if genre not in ROBLOX_GENRES:
         raise ValueError(f"Unknown genre '{genre}'. Choose from: {', '.join(ROBLOX_GENRES)}")
+    if biome is not None and biome not in ROBLOX_BIOMES:
+        raise ValueError(f"Unknown biome '{biome}'. Choose from: {', '.join(ROBLOX_BIOMES)}")
+    if biome:
+        style = ROBLOX_BIOMES[biome]["style"]
     tpl = scene_template or ROBLOX_GENRES[genre]["scene"]
     if tpl not in SCENE_TEMPLATES:
         raise ValueError(f"Unknown scene template '{tpl}'. Choose from: {', '.join(SCENE_TEMPLATES)}")
 
     profile = get_style_profile(style)
-    mood = profile["mood"]
+    mood = ROBLOX_BIOMES[biome]["mood"] if biome else profile["mood"]
     vfx_palette = profile["vfx_palette"]
     swatches = [_hex_to_floats(h) for h in FINISHES[style][1].split()]
     out = Path(out_path)
@@ -658,7 +704,7 @@ def export_rbxlx_place(
         total_sockets += rec["sockets"]
 
     # Attach native Roblox ambient falling-petal/leaf/snow/ash emitter above atmospheric outdoor scenes
-    style_effect = {
+    style_effect = ROBLOX_BIOMES[biome]["particle"] if biome else {
         "mythic_eastern": "sakura_petals",
         "stylized_adventure": "oak_leaves",
         "medieval_fantasy": "oak_leaves",
@@ -701,11 +747,11 @@ def export_rbxlx_place(
     _p_float(cc_props, "Contrast", 0.12)
     _p_float(cc_props, "Saturation", 0.10)
 
-    # 3. ReplicatedStorage/ForgeKit with all 10 --!strict Luau modules!
+    # 3. ReplicatedStorage/ForgeKit with all 11 --!strict Luau modules (including Smooth TerrainRig)!
     rs, _ = _item(root, "ReplicatedStorage", "ReplicatedStorage", refs)
     kit_folder, _ = _item(rs, "Folder", "ForgeKit", refs)
     kit_modules = (
-        "LightingRig", "VfxKit", "StyleKit", "PbrBinder", "CameraFeel",
+        "LightingRig", "TerrainRig", "VfxKit", "StyleKit", "PbrBinder", "CameraFeel",
         "AudioKit", "HudKit", "CombatKit", "InteractKit", "DataKit",
     )
     for mod in kit_modules:
@@ -715,7 +761,7 @@ def export_rbxlx_place(
             _p_source(mprops, mod_path.read_text())
 
     # 4. ServerScriptService & StarterPlayerScripts playable genre bootstrappers.
-    server_src, client_src = build_genre_scripts(genre, style, mood, vfx_palette)
+    server_src, client_src = build_genre_scripts(genre, style, mood, vfx_palette, biome=biome)
     sss, _ = _item(root, "ServerScriptService", "ServerScriptService", refs)
     _, sprops = _item(sss, "Script", "Main", refs)
     _p_source(sprops, server_src)
@@ -734,6 +780,7 @@ def export_rbxlx_place(
         "file": str(out),
         "style": style,
         "genre": genre,
+        "biome": biome,
         "scene_template": tpl,
         "mood": mood,
         "studs_per_meter": studs_per_meter,

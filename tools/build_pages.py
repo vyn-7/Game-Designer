@@ -26,9 +26,12 @@ from toolkit.botanical_textures import generate_bark_texture, generate_foliage_t
 from toolkit.mesh_gallery import _GALLERY_HTML
 from toolkit.mesh_generator import generate_mesh_asset, list_meshes
 from toolkit.mesh_workshop import FINISHES
+from toolkit.mob_forge import MOB_PRESETS, generate_mob_asset
 from toolkit.nature_forge import NATURE_PRESETS, generate_nature_asset
+from toolkit.pbr_generator import generate_pbr_pack
 from toolkit.recipes import RECIPES
 from toolkit.scene_assembler import build_scene
+from toolkit.world_forge import WORLD_PRESETS, generate_world_asset
 
 # Hand-picked showcase GLBs floated near the top of "All" so first-time visitors see peak craft immediately.
 FEATURED_PRESETS = [
@@ -615,6 +618,136 @@ def _export_blender_nature(out_dir: Path, meshes_dir: Path) -> list[dict[str, An
         return rows
 
 
+def _export_one_world(args: tuple[str, str, str, str]) -> dict[str, Any] | None:
+    pid, out_str, meshes_str, tex_str = args
+    meta = WORLD_PRESETS.get(pid)
+    if not meta:
+        return None
+    out_dir = Path(out_str)
+    meshes_dir = Path(meshes_str)
+    with tempfile.TemporaryDirectory() as td:
+        res = generate_world_asset(pid, Path(td), make_preview=True, preview_res=320, tex_cache_dir=Path(tex_str), timeout_sec=180)
+        if not res.get("ok") or not res.get("glb"):
+            res = generate_world_asset(pid, Path(td), make_preview=False, tex_cache_dir=Path(tex_str), timeout_sec=120)
+        if not res.get("ok") or not res.get("glb"):
+            return None
+        dst_glb = meshes_dir / f"world_{pid}.glb"
+        shutil.copy2(Path(res["glb"]), dst_glb)
+        thumb_rel = ""
+        if res.get("preview") and Path(res["preview"]).is_file():
+            with Image.open(res["preview"]) as pim:
+                sq = pim.convert("RGB").resize((260, 260), Image.Resampling.LANCZOS)
+                thumb_rel = f"thumbs/world_{pid}.webp"
+                sq.save(out_dir / thumb_rel, format="WEBP", quality=88, method=4)
+        return {
+            "preset": f"world:{pid}",
+            "style": meta["style"],
+            "category": meta["category"],
+            "family": pid,
+            "description": meta["description"],
+            "glb": f"meshes/world_{pid}.glb",
+            "thumb": thumb_rel,
+            "triangles": int(res.get("triangles") or 0),
+            "animated": bool(res.get("animated")),
+        }
+
+
+def _export_blender_world(out_dir: Path, meshes_dir: Path) -> list[dict[str, Any]]:
+    if not find_blender():
+        return []
+    (out_dir / "thumbs").mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tex_td:
+        tex_dir = Path(tex_td)
+        for bk in ("sandstone_red", "cactus_ribbed", "bark_palm", "bark_oak", "wood_planks"):
+            generate_bark_texture(bk, tex_dir / "bot", size=512, seed=49)
+        for fk in ("palm_frond", "wildflower_shrub"):
+            generate_foliage_texture(fk, tex_dir / "bot", size=512, seed=42)
+        seen_p: set[str] = set()
+        for meta in WORLD_PRESETS.values():
+            for p_name in meta["pbr"]:
+                if p_name not in seen_p:
+                    generate_pbr_pack(p_name, tex_dir / "pbr" / p_name, size=512, seed=42)
+                    seen_p.add(p_name)
+        work = [(pid, str(out_dir), str(meshes_dir), str(tex_dir)) for pid in WORLD_PRESETS]
+        workers = min(2, max(1, os.cpu_count() or 1))
+        rows: list[dict[str, Any]] = []
+        if len(work) > 1 and workers > 1:
+            with ProcessPoolExecutor(max_workers=workers) as pool:
+                for item in pool.map(_export_one_world, work):
+                    if item:
+                        rows.append(item)
+        else:
+            for arg in work:
+                item = _export_one_world(arg)
+                if item:
+                    rows.append(item)
+        return rows
+
+
+def _export_one_mob(args: tuple[str, str, str, str]) -> dict[str, Any] | None:
+    pid, out_str, meshes_str, pbr_str = args
+    meta = MOB_PRESETS.get(pid)
+    if not meta:
+        return None
+    out_dir = Path(out_str)
+    meshes_dir = Path(meshes_str)
+    with tempfile.TemporaryDirectory() as td:
+        res = generate_mob_asset(pid, Path(td), make_preview=True, preview_res=320, pbr_cache_dir=Path(pbr_str), timeout_sec=180)
+        if not res.get("ok") or not res.get("glb"):
+            res = generate_mob_asset(pid, Path(td), make_preview=False, pbr_cache_dir=Path(pbr_str), timeout_sec=120)
+        if not res.get("ok") or not res.get("glb"):
+            return None
+        dst_glb = meshes_dir / f"mob_{pid}.glb"
+        shutil.copy2(Path(res["glb"]), dst_glb)
+        thumb_rel = ""
+        if res.get("preview") and Path(res["preview"]).is_file():
+            with Image.open(res["preview"]) as pim:
+                sq = pim.convert("RGB").resize((260, 260), Image.Resampling.LANCZOS)
+                thumb_rel = f"thumbs/mob_{pid}.webp"
+                sq.save(out_dir / thumb_rel, format="WEBP", quality=88, method=4)
+        return {
+            "preset": f"mob:{pid}",
+            "style": meta["style"],
+            "category": meta["category"],
+            "family": pid,
+            "description": meta["description"],
+            "glb": f"meshes/mob_{pid}.glb",
+            "thumb": thumb_rel,
+            "triangles": int(res.get("triangles") or 0),
+            "animated": bool(res.get("animated")),
+        }
+
+
+def _export_blender_mobs(out_dir: Path, meshes_dir: Path) -> list[dict[str, Any]]:
+    """Build all 9 reconstructed high-craft Metaball/Plate Blender Hero Mobs, NPCs & Hero Props."""
+    if not find_blender():
+        return []
+    (out_dir / "thumbs").mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as pbr_td:
+        pbr_dir = Path(pbr_td)
+        seen: set[str] = set()
+        for meta in MOB_PRESETS.values():
+            for p_name in meta["pbr"]:
+                if p_name not in seen:
+                    generate_pbr_pack(p_name, pbr_dir / p_name, size=512, seed=42)
+                    seen.add(p_name)
+        generate_bark_texture("stone_granite", pbr_dir / "_stone", size=512, seed=61)
+        work = [(pid, str(out_dir), str(meshes_dir), str(pbr_dir)) for pid in MOB_PRESETS]
+        workers = min(2, max(1, os.cpu_count() or 1))
+        rows: list[dict[str, Any]] = []
+        if len(work) > 1 and workers > 1:
+            with ProcessPoolExecutor(max_workers=workers) as pool:
+                for item in pool.map(_export_one_mob, work):
+                    if item:
+                        rows.append(item)
+        else:
+            for arg in work:
+                item = _export_one_mob(arg)
+                if item:
+                    rows.append(item)
+        return rows
+
+
 def build_pages_site(
     out_dir: Path,
     *,
@@ -627,11 +760,11 @@ def build_pages_site(
     meshes_dir = out / "meshes"
     meshes_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. High-craft Blender 4.x Organic Trees (Sakura, Pine, Oak, Maple, Willow...) & Roblox Essentials FIRST!
+    # 1. All 37 Studio-Craft Blender 4.x assets (15 Trees/Essentials + 13 Desert/Buildings/Props + 9 Reconstructed Hero Mobs)!
     nature_rows = _export_blender_nature(out, meshes_dir) if include_blender_heroes else []
-
-    # 2. Real Blender 4.x sculpted Hero Mobs, Bosses, NPCs & Hero Props (when Blender is installed).
-    hero_rows = _export_blender_heroes(out, meshes_dir) if include_blender_heroes else []
+    world_rows = _export_blender_world(out, meshes_dir) if include_blender_heroes else []
+    mob_rows = _export_blender_mobs(out, meshes_dir) if include_blender_heroes else []
+    hero_rows = mob_rows
 
     # 2. Assembled 12m x 12m multi-node scenes (with articulated turrets, canopies, shrines).
     scene_rows: list[dict[str, Any]] = []
@@ -690,7 +823,7 @@ def build_pages_site(
             rest_rows.append(entry)
     featured_rows.sort(key=lambda r: featured_rank[r["preset"]])
 
-    catalog = [*nature_rows, *hero_rows, *scene_rows, *featured_rows, *rest_rows]
+    catalog = [*nature_rows, *world_rows, *hero_rows, *scene_rows, *featured_rows, *rest_rows]
 
     # 4. Render crisp 220x220 studio .webp thumbnails for every exported GLB without one yet.
     thumbs_rendered = _render_thumbnails(catalog, out) if render_thumbs else 0
@@ -707,10 +840,12 @@ def build_pages_site(
         "out_dir": str(out),
         "total_entries": len(catalog),
         "live_glbs": sum(1 for r in catalog if r.get("glb")),
+        "studio_craft": len(nature_rows) + len(world_rows) + len(hero_rows),
         "nature_and_essentials": len(nature_rows),
+        "desert_and_buildings": len(world_rows),
         "hero_sculpted": len(hero_rows),
         "scenes": len(scene_rows),
-        "thumbs_rendered": thumbs_rendered + sum(1 for r in (*nature_rows, *hero_rows) if r.get("thumb")),
+        "thumbs_rendered": thumbs_rendered + sum(1 for r in (*nature_rows, *world_rows, *hero_rows) if r.get("thumb")),
         "site_size_mb": round(total_bytes / (1024 * 1024), 2),
     }
 
