@@ -147,10 +147,10 @@ python3 tools/install_skills.py --print-mcp
 | --- | --- |
 | `forge_recipe` | Browse 12 starting points for monsters, NPCs, props and maps. |
 | `forge_cc0` | Search OpenGame and Quaternius, or fetch Poly Haven and ambientCG assets. First downloads need a network connection. |
-| `forge_blender` | Model with [forge_bpy](toolkit/forge_bpy.py), browse/export 1,012 PBR+emissive animated meshes with sockets & collision, assemble full 3D scenes (`build_scene`), upgrade any mesh to Cycles-AO Hero + LOD1, and render directional sprites with normal maps. |
+| `forge_blender` | Model with [forge_bpy](toolkit/forge_bpy.py), browse/export 1,012 PBR+emissive animated meshes with sockets & collision, assemble 3D scenes (`build_scene`), render transparent 2D inventory icons (`render_icon`), upgrade to Cycles-AO Hero + LOD1, and render sprites with normal maps. |
 | `forge_vfx` | Generate a texture pack or render Blender effects in 10 palettes. |
-| `forge_project` | Check your environment, browse styles, scaffold a Rojo/Three.js/Godot/Unity project, or export a 3D HTML gallery. |
-| `forge_audit` | Inspect project files or a live StudioInspect JSON export. |
+| `forge_project` | Check environment, browse styles, scaffold Rojo/Three.js/Godot/Unity projects, generate 9-slice 2D UI kits (`gen_ui_kit`), synthesize procedural `.wav` SFX packs (`gen_sfx_pack`), or export an interactive 3D gallery. |
+| `forge_audit` | Inspect Roblox project files / StudioInspect dumps AND run automated visual QA grading (`image_path` / `glb_path`). |
 
 Clients with resource support can open `forge://api/forge_bpy`, `forge://styles/catalog`, `forge://recipes/list` and `forge://kits/studio-inspect`. The server also offers `forge_hero_asset`, `forge_vfx_suite` and `forge_roblox_scene` prompts.
 
@@ -209,13 +209,17 @@ Assemble full GPU-instanced **12m × 12m playable 3D scenes** (`combat_arena`, `
 
 ![Assembled multi-node cyberpunk neon combat arena with walkable ramps, elevated catwalk overpass, turrets, hard-light cover, nexus obelisk, and holo-tree](docs/assets/scene_combat_arena_preview.png)
 
+![Auto-rendered 3D-to-2D framed inventory icons across dark fantasy, realistic industrial, anime action, and pixel-3D HD-2D styles](docs/assets/inventory_icons_showcase.png)
+
 ![Twelve sculpted PBR-textured meshes across realistic industrial, shooter, mecha sci-fi, cyberpunk, medieval fantasy, dark fantasy, mythic eastern, retro horror, stylized adventure, and pixel-3D styles](docs/assets/styled_meshes_showcase.png)
 
 ```bash
 uv run python gds.py list-meshes --style mythic_eastern --category foliage
 uv run python gds.py build-scene combat_arena --style cyberpunk_neon -o ./generated_assets/arena
-uv run python gds.py build-scene town_square --style mythic_eastern -o ./generated_assets/plaza
-uv run python gds.py gen-mesh anime_action_sky_skiff -o ./generated_assets/skiff --hero --preview
+uv run python gds.py render-icon dark_fantasy_war_helm -o ./generated_assets/icons
+uv run python gds.py gen-ui --style cyberpunk_neon -o ./generated_assets/ui
+uv run python gds.py gen-sfx --style cyberpunk_neon -o ./generated_assets/sfx
+uv run python gds.py grade-visual --image ./generated_assets/arena/cyberpunk_neon_combat_arena_preview.png --glb ./generated_assets/arena/cyberpunk_neon_combat_arena.glb
 uv run python gds.py init-engine threejs --style cyberpunk_neon -o ./my-threejs-game
 uv run python gds.py gallery --style anime_action --export-meshes -o ./generated_assets/gallery
 ```
@@ -306,7 +310,7 @@ uv run python gds.py audit-roblox --project ./my-game
 
 ## Repository Layout
 
-- `gds.py`, `toolkit/` — CLI and asset runtime (`character_library.py`, `cc0_library.py`, `forge_bpy.py`, `blender_forge.py`, `sprite_forge.py`, `blender_vfx.py`, `recipes.py`, `style_profiles.py`, `roblox_scaffold.py`, `engine_scaffold.py`, `scene_assembler.py`, `mesh_gallery.py`, `roblox_auditor.py`, `pbr_generator.py`, `vfx_generator.py`, `mesh_generator.py`, `mesh_catalog.py`, `mesh_surfaces.py`, `mesh_shading.py`, `mesh_sockets.py`, `mesh_collision.py`, `mesh_animation.py`, `mesh_workshop.py`, `styled_*.py`, `*_surfaces.py`).
+- `gds.py`, `toolkit/` — CLI and asset runtime (`character_library.py`, `cc0_library.py`, `forge_bpy.py`, `blender_forge.py`, `sprite_forge.py`, `blender_vfx.py`, `recipes.py`, `style_profiles.py`, `roblox_scaffold.py`, `engine_scaffold.py`, `scene_assembler.py`, `ui_forge.py`, `audio_forge.py`, `visual_qa.py`, `mesh_gallery.py`, `roblox_auditor.py`, `pbr_generator.py`, `vfx_generator.py`, `mesh_generator.py`, `mesh_catalog.py`, `mesh_surfaces.py`, `mesh_shading.py`, `mesh_sockets.py`, `mesh_collision.py`, `mesh_animation.py`, `mesh_workshop.py`, `styled_*.py`, `*_surfaces.py`).
 - `mcp/roblox_forge_mcp.py` — Zero-dependency 6-tool multimodal stdio MCP server.
 - `kits/roblox/` — `--!strict` Luau & Rojo 7.7.1+ modules (`LightingRig`, `VfxKit`, `StyleKit`, `PbrBinder`, `CameraFeel`, `StudioInspect`).
 - `skills/` — 17 runtime skills (`blender-3d-vfx-forge`, `roblox-studio-forge`, `game-design-router`, and 14 domain specialists) with cookbooks and `evidence-notes.md`.

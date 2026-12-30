@@ -445,4 +445,6 @@ def build_scene(
             pr = render_mesh_preview(glb_path, prev_png, resolution=512, label=scene_name, style=style)
             if pr.get("ok") and prev_png.is_file():
                 result["preview"] = str(prev_png)
+                if "visual_qa" in pr:
+                    result["visual_qa"] = pr["visual_qa"]
     return result

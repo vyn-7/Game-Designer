@@ -17,9 +17,12 @@ from .blender_forge import (
     sculpt_mesh_in_blender,
     upgrade_mesh_hero,
 )
+from .audio_forge import SFX_NAMES, generate_sfx_pack
 from .engine_scaffold import ENGINES, init_engine_project
 from .mesh_gallery import build_mesh_gallery
 from .scene_assembler import SCENE_TEMPLATES, build_scene
+from .ui_forge import generate_ui_kit, render_inventory_icon
+from .visual_qa import grade_visual_artifact
 from .blender_vfx import BLENDER_VFX_PRESETS, render_blender_vfx
 from .cc0_library import (
     STYLE_CC0_CURATION,
@@ -113,6 +116,7 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
         "pbr_presets": sorted(PBR_PRESETS),
         "mesh_presets": sorted(MESH_PRESETS),
         "scene_templates": sorted(SCENE_TEMPLATES),
+        "sfx_presets": list(SFX_NAMES),
         "engines": list(ENGINES),
         "blender_sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
         "blender_vfx_presets": sorted(BLENDER_VFX_PRESETS),
@@ -457,6 +461,43 @@ def cmd_build_scene(args: argparse.Namespace) -> int:
     return 0 if res.get("ok") else 1
 
 
+def cmd_gen_ui(args: argparse.Namespace) -> int:
+    res = generate_ui_kit(out_dir=Path(args.out), style=args.style, size=args.size)
+    _print_json(res)
+    return 0 if res.get("ok") else 1
+
+
+def cmd_render_icon(args: argparse.Namespace) -> int:
+    res = render_inventory_icon(
+        mesh_or_preset=args.target,
+        out_dir=Path(args.out),
+        style=args.style,
+        size=args.size,
+        outline=not args.no_outline,
+        pixelate=args.pixelate,
+        framed=not args.no_frame,
+    )
+    _print_json(res)
+    return 0 if res.get("ok") else 1
+
+
+def cmd_gen_sfx(args: argparse.Namespace) -> int:
+    names = tuple(args.names.split(",")) if args.names else None
+    res = generate_sfx_pack(out_dir=Path(args.out), style=args.style, seed=args.seed, names=names)
+    _print_json(res)
+    return 0 if res.get("ok") else 1
+
+
+def cmd_grade_visual(args: argparse.Namespace) -> int:
+    res = grade_visual_artifact(
+        image_path=Path(args.image) if args.image else None,
+        glb_path=Path(args.glb) if args.glb else None,
+        transparent_expected=args.transparent,
+    )
+    _print_json(res)
+    return 0 if res.get("passed") else 1
+
+
 def cmd_init_roblox(args: argparse.Namespace) -> int:
     res = init_roblox_project(
         target_dir=Path(args.out),
@@ -715,6 +756,35 @@ def build_parser() -> argparse.ArgumentParser:
     p_scn.add_argument("--name", default=None)
     p_scn.add_argument("--no-preview", action="store_true")
     p_scn.set_defaults(func=cmd_build_scene)
+
+    p_ui = sub.add_parser("gen-ui", help="Generate an 8-asset style-matched 9-slice 2D HUD/UI PNG kit + ui_manifest.json + preview.")
+    p_ui.add_argument("-o", "--out", required=True)
+    p_ui.add_argument("--style", choices=sorted(STYLE_PROFILES), default="dark_fantasy")
+    p_ui.add_argument("--size", type=int, default=256)
+    p_ui.set_defaults(func=cmd_gen_ui)
+
+    p_ic = sub.add_parser("render-icon", help="Render any of the 1,012 presets or any .glb/.obj/.fbx as a transparent 2D inventory icon + framed slot preview.")
+    p_ic.add_argument("target", help="Preset ID from list-meshes OR path to a .glb/.obj/.fbx mesh.")
+    p_ic.add_argument("-o", "--out", required=True)
+    p_ic.add_argument("--style", choices=sorted(STYLE_PROFILES), default=None)
+    p_ic.add_argument("--size", type=int, default=256)
+    p_ic.add_argument("--no-outline", action="store_true")
+    p_ic.add_argument("--pixelate", action="store_true")
+    p_ic.add_argument("--no-frame", action="store_true")
+    p_ic.set_defaults(func=cmd_render_icon)
+
+    p_sfx = sub.add_parser("gen-sfx", help="Synthesize a zero-API procedural 13-file .wav game SFX + seamless ambience pack + waveform preview.")
+    p_sfx.add_argument("-o", "--out", required=True)
+    p_sfx.add_argument("--style", choices=sorted(STYLE_PROFILES), default="dark_fantasy")
+    p_sfx.add_argument("--seed", type=int, default=42)
+    p_sfx.add_argument("--names", default=None, help="Optional comma-separated subset of SFX names.")
+    p_sfx.set_defaults(func=cmd_gen_sfx)
+
+    p_qa = sub.add_parser("grade-visual", help="Run automated visual framing/contrast/color & glTF PBR/socket/collision QA grading.")
+    p_qa.add_argument("--image", default=None, help="Path to a rendered PNG preview/icon/sprite.")
+    p_qa.add_argument("--glb", default=None, help="Path to a glTF 2.0 .glb asset.")
+    p_qa.add_argument("--transparent", action="store_true", help="Assert transparent RGBA background (for icons/sprites/VFX).")
+    p_qa.set_defaults(func=cmd_grade_visual)
 
     p_init = sub.add_parser("init-roblox", help="Scaffold a Rojo 7.7.1+ Roblox project with ForgeKit Luau modules and assets.")
     p_init.add_argument("-o", "--out", required=True)

@@ -5,9 +5,11 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .audio_forge import generate_sfx_pack
 from .mesh_generator import generate_mesh_asset, list_meshes
 from .mesh_workshop import FINISHES
 from .style_profiles import get_style_profile
+from .ui_forge import generate_ui_kit
 from .vfx_generator import generate_vfx_pack
 
 ENGINES = ("threejs", "godot", "unity")
@@ -259,6 +261,8 @@ def init_engine_project(
     name: str = "ForgeGame",
     style: str = "dark_fantasy",
     with_assets: bool = True,
+    with_ui: bool = True,
+    with_sfx: bool = True,
     categories: tuple[str, ...] = ("levelkit", "gameplay", "foliage", "vehicles"),
     max_meshes: int = 12,
     texture_size: int = 512,
@@ -307,6 +311,8 @@ def init_engine_project(
     meshes_dir.mkdir(parents=True, exist_ok=True)
     assets_meta: dict[str, Any] = {}
     vfx_info = None
+    ui_info = None
+    sfx_info = None
 
     if with_assets:
         selected = _select_starter_presets(style, categories, max_meshes)
@@ -327,6 +333,10 @@ def init_engine_project(
         vfx_info = generate_vfx_pack(
             assets_root / "vfx", size=texture_size, palette=profile["vfx_palette"], style=style
         )
+        if with_ui:
+            ui_info = generate_ui_kit(assets_root / "ui", style=style, size=min(256, max(128, texture_size)))
+        if with_sfx:
+            sfx_info = generate_sfx_pack(assets_root / "audio", style=style)
 
     manifest = {
         "name": name,
@@ -339,6 +349,8 @@ def init_engine_project(
         "grid_unit_meters": 4.0,
         "bloom": {"threshold": 1.0, "strength": 0.45, "radius": 0.35},
         "loader_file": str(code_path.relative_to(target)),
+        "ui_manifest": "ui/ui_manifest.json" if ui_info else None,
+        "audio_manifest": "audio/audio_manifest.json" if sfx_info else None,
         "assets": assets_meta,
     }
     manifest_path = assets_root / "FORGE_MANIFEST.json"
@@ -353,4 +365,6 @@ def init_engine_project(
         "manifest": str(manifest_path),
         "meshes_exported": len(assets_meta),
         "vfx_exported": vfx_info is not None,
+        "ui_exported": ui_info is not None,
+        "sfx_exported": sfx_info is not None,
     }

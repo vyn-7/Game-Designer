@@ -284,6 +284,14 @@ forge.weld_organic(parts, name='WeldedCreature', voxel_size=0.04, smooth_iters=3
     assert (tmp_path / "hero_out" / "sky_skiff_hero.glb").is_file()
     assert (tmp_path / "hero_out" / "sky_skiff_lod1.glb").is_file()
 
+    # 7. Blender 3D-to-2D Transparent Inventory Icon + Slot Frame + Visual QA!
+    from toolkit import ui_forge
+    ic = ui_forge.render_inventory_icon("dark_fantasy_war_helm", tmp_path / "icon_out", size=128)
+    assert ic["ok"] is True, ic
+    assert ic["visual_qa"]["passed"] is True and ic["visual_qa"]["grade"] in ("A", "B")
+    assert Image.open(ic["file"]).mode == "RGBA"
+    assert Path(ic["framed_icon"]).is_file()
+
 
 def test_every_style_scaffold_passes_strict_deterministic_audit(tmp_path: Path):
     for style_name in sorted(style_profiles.STYLE_PROFILES):

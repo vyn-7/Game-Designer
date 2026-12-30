@@ -43,9 +43,12 @@ from toolkit.blender_forge import (
     sculpt_mesh_in_blender,
     upgrade_mesh_hero,
 )
+from toolkit.audio_forge import SFX_NAMES, generate_sfx_pack
 from toolkit.engine_scaffold import ENGINES, init_engine_project
 from toolkit.mesh_gallery import build_mesh_gallery
 from toolkit.scene_assembler import SCENE_TEMPLATES, build_scene
+from toolkit.ui_forge import generate_ui_kit, render_inventory_icon
+from toolkit.visual_qa import grade_visual_artifact
 from toolkit.blender_vfx import BLENDER_VFX_PRESETS, render_blender_vfx
 from toolkit.cc0_library import (
     STYLE_CC0_CURATION,
@@ -162,8 +165,10 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["run_script", "list_meshes", "generate_mesh", "build_scene", "upgrade_mesh", "sculpt_preset", "kitbash", "render_preview", "render_sprite", "optimize_roblox"]},
+                "action": {"type": "string", "enum": ["run_script", "list_meshes", "generate_mesh", "build_scene", "upgrade_mesh", "render_icon", "sculpt_preset", "kitbash", "render_preview", "render_sprite", "optimize_roblox"]},
                 "template": {"type": "string", "enum": sorted(SCENE_TEMPLATES), "description": "For action='build_scene': combat_arena, dungeon_room, town_square, or outpost_fort."},
+                "icon_size": {"type": "integer", "default": 256, "description": "For action='render_icon': output icon pixel resolution."},
+                "pixelate": {"type": "boolean", "default": False, "description": "For action='render_icon': apply crisp pixel-art quantization."},
                 "code": {"type": "string", "description": "For action='run_script': Python code using pre-loaded `forge` helpers."},
                 "preset": {"type": "string", "description": "For generate_mesh use an ID from list_meshes, 'style:<name>' (optionally narrowed by category), or 'all'. For sculpt_preset use blender_sculpt_presets from doctor."},
                 "presets": {"type": "array", "items": {"type": "string"}, "description": "Optional list of preset IDs for batch generate_mesh."},
@@ -207,11 +212,11 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "forge_project",
-        "description": "Inspect local Blender/CC0 capabilities (`doctor`), list all 14 game visual styles with anatomy/map/sprite/perf budgets (`list_styles`), scaffold a Rojo 7.7.1+ Roblox project (`init_roblox`), scaffold a Three.js/Godot/Unity asset starter kit with sockets & collision (`init_engine`), export an interactive browser 3D gallery (`build_gallery`), or return `StudioInspect.luau` (`get_studio_inspect`).",
+        "description": "Inspect local capabilities (`doctor`), list all 14 styles (`list_styles`), scaffold a Rojo Roblox project (`init_roblox`), scaffold a Three.js/Godot/Unity starter pack with meshes, VFX, UI & SFX (`init_engine`), generate a style-matched 9-slice 2D HUD/UI kit (`gen_ui_kit`), synthesize a 13-file procedural .wav SFX + ambience pack (`gen_sfx_pack`), export an interactive 3D gallery (`build_gallery`), or return `StudioInspect.luau` (`get_studio_inspect`).",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["doctor", "list_styles", "init_roblox", "init_engine", "build_gallery", "get_studio_inspect"]},
+                "action": {"type": "string", "enum": ["doctor", "list_styles", "init_roblox", "init_engine", "gen_ui_kit", "gen_sfx_pack", "build_gallery", "get_studio_inspect"]},
                 "engine": {"type": "string", "enum": list(ENGINES), "description": "For action='init_engine': threejs, godot, or unity."},
                 "out_dir": {"type": "string", "description": "Output directory for init_roblox, init_engine, or build_gallery."},
                 "name": {"type": "string", "default": "RobloxForgeGame"},
@@ -230,12 +235,15 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "forge_audit",
-        "description": "Deterministically audit a Roblox/Rojo project folder and/or live StudioInspect JSON dump for raw Plastic stacks, missing Atmosphere/LightingStyle, default sparkle VFX, outdated Rojo, and legacy Luau APIs.",
+        "description": "Deterministically audit a Roblox/Rojo project folder and/or live StudioInspect JSON dump, AND/OR run automated visual QA grading (`image_path` / `glb_path`) checking framing, contrast, color richness, PBR textures, sockets & collision.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "project_dir": {"type": "string"},
                 "studio_dump": {"type": "string"},
+                "image_path": {"type": "string", "description": "Optional PNG render/icon/sprite path for automated visual QA grading."},
+                "glb_path": {"type": "string", "description": "Optional .glb asset path for automated geometry/PBR/collision QA grading."},
+                "transparent_expected": {"type": "boolean", "default": False},
                 "strict": {"type": "boolean", "default": False},
             },
         },
@@ -491,6 +499,18 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 make_preview=bool(args.get("make_preview", True)),
             )
             return r, _find_preview_path(r)
+        if act == "render_icon":
+            target = args.get("preset") or args.get("mesh_path")
+            if not target:
+                raise ValueError("Provide preset or mesh_path for render_icon")
+            r = render_inventory_icon(
+                mesh_or_preset=target,
+                out_dir=Path(args["out_dir"]),
+                style=args.get("style"),
+                size=int(args.get("icon_size", 256)),
+                pixelate=bool(args.get("pixelate", False)),
+            )
+            return r, _find_preview_path(r)
         if act == "sculpt_preset":
             out = Path(args["out_dir"])
             r = sculpt_mesh_in_blender(
@@ -578,6 +598,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 "mesh_categories": ["classic", *CATEGORIES],
                 "mesh_lookup_hint": "Call forge_blender(action='list_meshes', style=..., category=..., query=...) to search all 1,012 presets; export single/batch kits via action='generate_mesh', assemble complete 4m-grid dioramas via action='build_scene', or upgrade to Cycles-AO Hero + LOD1 via action='upgrade_mesh'.",
                 "scene_templates": sorted(SCENE_TEMPLATES),
+                "sfx_presets": list(SFX_NAMES),
                 "engines": list(ENGINES),
                 "styles": sorted(STYLE_PROFILES),
                 "lighting_moods": list(LIGHTING_MOODS),
@@ -625,6 +646,19 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 max_meshes=int(args.get("max_meshes", 12)),
                 texture_size=int(args.get("size", 512)),
             ), None
+        if act == "gen_ui_kit":
+            r = generate_ui_kit(
+                out_dir=Path(args["out_dir"]),
+                style=args.get("style", "dark_fantasy"),
+                size=int(args.get("size", 256)),
+            )
+            return r, _find_preview_path(r)
+        if act == "gen_sfx_pack":
+            r = generate_sfx_pack(
+                out_dir=Path(args["out_dir"]),
+                style=args.get("style", "dark_fantasy"),
+            )
+            return r, _find_preview_path(r)
         if act == "build_gallery":
             return build_mesh_gallery(
                 out_dir=Path(args["out_dir"]),
@@ -637,11 +671,26 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
         raise ValueError(f"Unknown forge_project action: {act}")
 
     if name == "forge_audit":
-        report = run_roblox_audit(
-            project_dir=Path(args["project_dir"]) if args.get("project_dir") else None,
-            studio_dump=Path(args["studio_dump"]) if args.get("studio_dump") else None,
-        )
-        return report.to_dict(), None
+        out: dict[str, Any] = {}
+        if args.get("project_dir") or args.get("studio_dump"):
+            report = run_roblox_audit(
+                project_dir=Path(args["project_dir"]) if args.get("project_dir") else None,
+                studio_dump=Path(args["studio_dump"]) if args.get("studio_dump") else None,
+            )
+            out.update(report.to_dict())
+        if args.get("image_path") or args.get("glb_path"):
+            vqa = grade_visual_artifact(
+                image_path=Path(args["image_path"]) if args.get("image_path") else None,
+                glb_path=Path(args["glb_path"]) if args.get("glb_path") else None,
+                transparent_expected=bool(args.get("transparent_expected", False)),
+            )
+            if not out:
+                return vqa, None
+            out["visual_qa"] = vqa
+        if not out:
+            report = run_roblox_audit()
+            return report.to_dict(), None
+        return out, None
 
     if name == "forge_recipe":
         act = args["action"]

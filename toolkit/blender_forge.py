@@ -400,6 +400,8 @@ print('FORGE_JSON:' + json.dumps({{
             draw.text((x + 2, 14), text, fill=(242, 245, 250))
         sheet.save(output_png)
         meta["preview"] = str(output_png)
+        from .visual_qa import grade_render_image
+        meta["visual_qa"] = grade_render_image(output_png)
         return meta
 
 
@@ -1562,6 +1564,8 @@ print('FORGE_JSON:' + json.dumps({{
         if pr.get("ok") and prev_png.is_file():
             files["preview"] = prev_png.name
             meta["preview"] = str(prev_png)
+            if "visual_qa" in pr:
+                meta["visual_qa"] = pr["visual_qa"]
     meta["asset_name"] = stem
     meta["out_dir"] = str(out_dir)
     meta["glb"] = str(hero_glb)
