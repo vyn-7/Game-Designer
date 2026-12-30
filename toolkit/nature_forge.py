@@ -358,8 +358,6 @@ def make_foliage_material(name="FoliageMat", alb_path=TEX_FOL_ALB, nrm_path=TEX_
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.inputs["Specular IOR Level"].default_value = 0.22
-    if "Subsurface Weight" in bsdf.inputs:
-        bsdf.inputs["Subsurface Weight"].default_value = 0.18
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
     t_alb = nt.nodes.new("ShaderNodeTexImage")
@@ -1530,9 +1528,18 @@ bpy.ops.export_scene.gltf(
     export_yup=True,
 )
 
-# Optional studio beauty preview render (warm daylight studio backdrop showing crisp alpha leaves!)
+# Optional studio beauty preview render (Cycles CPU with OpenImageDenoise: ~6s on headless servers,
+# zero software-OpenGL llvmpipe shader-compile bottleneck, plus real raytraced dappled foliage shadows!)
 if OUT_PREVIEW is not None:
-    scene.render.engine = "BLENDER_EEVEE_NEXT" if bpy.app.version >= (4, 2, 0) else "BLENDER_EEVEE"
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 24
+    scene.cycles.use_adaptive_sampling = True
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 3
+    scene.cycles.diffuse_bounces = 2
+    scene.cycles.glossy_bounces = 1
+    scene.cycles.transparent_max_bounces = 16
     scene.render.resolution_x = RES
     scene.render.resolution_y = RES
     scene.view_settings.view_transform = "AgX"
@@ -1678,13 +1685,16 @@ def generate_nature_asset(
         cfg_p = Path(td) / "cfg.json"
         script_p.write_text(_BLENDER_NATURE_SCRIPT)
         cfg_p.write_text(json.dumps(cfg))
-        proc = subprocess.run(
-            [exe, "--background", "--factory-startup", "--python", str(script_p), "--", str(cfg_p)],
-            capture_output=True,
-            text=True,
-            timeout=timeout_sec,
-            check=False,
-        )
+        try:
+            proc = subprocess.run(
+                [exe, "--background", "--factory-startup", "--python", str(script_p), "--", str(cfg_p)],
+                capture_output=True,
+                text=True,
+                timeout=timeout_sec,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return {"ok": False, "preset": preset, "error": f"Blender timed out after {timeout_sec}s"}
         parsed = None
         for line in reversed(proc.stdout.splitlines()):
             if line.startswith("NATURE_JSON:"):

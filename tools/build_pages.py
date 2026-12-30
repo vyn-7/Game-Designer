@@ -543,8 +543,9 @@ def _export_one_nature(args: tuple[str, str, str, str]) -> dict[str, Any] | None
             pid,
             Path(td),
             make_preview=True,
-            preview_res=480,
+            preview_res=320,
             tex_cache_dir=Path(tex_str),
+            timeout_sec=180,
         )
         if not res.get("ok") or not res.get("glb"):
             res = generate_nature_asset(
@@ -552,6 +553,7 @@ def _export_one_nature(args: tuple[str, str, str, str]) -> dict[str, Any] | None
                 Path(td),
                 make_preview=False,
                 tex_cache_dir=Path(tex_str),
+                timeout_sec=120,
             )
         if not res.get("ok") or not res.get("glb"):
             return None
@@ -598,7 +600,7 @@ def _export_blender_nature(out_dir: Path, meshes_dir: Path) -> list[dict[str, An
         generate_bark_texture("stone_granite", tex_dir, size=512, seed=61)
 
         work = [(pid, str(out_dir), str(meshes_dir), str(tex_dir)) for pid in NATURE_PRESETS]
-        workers = min(3, max(1, os.cpu_count() or 1))
+        workers = min(2, max(1, os.cpu_count() or 1))
         rows: list[dict[str, Any]] = []
         if len(work) > 1 and workers > 1:
             with ProcessPoolExecutor(max_workers=workers) as pool:
