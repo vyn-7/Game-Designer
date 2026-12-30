@@ -66,7 +66,8 @@ _CYLINDRICAL_FAMILIES = {
     "cargo_barrel", "alchemy_cauldron", "courtyard_well", "windmill",
     "iron_cage", "ward_totem", "nexus_obelisk", "signal_mast",
     "candelabrum", "armillary", "garden_fountain", "field_generator",
-    "flower_planter",
+    "flower_planter", "cliff_boulder", "shrub_cluster", "mushroom_grove",
+    "water_pool",
 }
 
 _PORTAL_ARCH_FAMILIES = {
@@ -136,6 +137,19 @@ def compute_collision(mesh: MeshData, design: Design | None) -> list[dict[str, A
                 px, pz = sx * 1.84, sz * 1.08
                 cols.append(_box(f"stanchion_{tag_x}{tag_z}", px - 0.14, px + 0.14, lo_y, 1.72, pz - 0.14, pz + 0.14))
         return cols
+
+    # Walkable fractured ruin arch & organic biome hero tree.
+    if fam == "ruin_arch":
+        return [
+            _box("pier_left", lo_x, -0.92, lo_y, hi_y, lo_z, hi_z),
+            _box("pier_right", 0.92, hi_x, lo_y, lo_y + h * 0.56, lo_z, hi_z),
+            _box("broken_arch", lo_x, 0.35, lo_y + h * 0.72, hi_y, lo_z, hi_z),
+        ]
+    if fam == "hero_tree":
+        return [
+            _cyl("trunk", cx * 0.35, cz * 0.35, lo_y, lo_y + h * 0.62, max(0.28, min(w, d) * 0.16)),
+            _cyl("canopy", cx, cz, lo_y + h * 0.58, hi_y, max(w, d) * 0.44),
+        ]
 
     # Walkable open bridges and architectural portals.
     if fam == "garden_bridge":

@@ -58,6 +58,7 @@ _LUMINOUS_FAMILIES = {
     "cloud_junk", "survey_rover", "yard_tug", "sky_skiff", "rally_buggy",
     "ward_ambulance", "steam_loco", "reef_jelly", "stone_warden",
     "doorway_wall", "cover_barricade", "floor_tile", "ramp_module", "catwalk_span",
+    "mushroom_grove", "water_pool", "hero_tree", "ruin_arch",
 }
 
 # Families where slot 4 is a non-emissive surface (upholstery, wood, cloth, flowers) unless neon/tech.
@@ -99,6 +100,15 @@ def materials(design):
     elif design.category in ("objects", "vehicles"):
         body = "aged_timber"
         panels = "woven_crimson_cloth" if design.family in ("throne", "merchant_wagon", "cloud_junk") else "painted_plaster"
+    elif design.category == "foliage":
+        if design.family in ("hero_tree", "shrub_cluster"):
+            body, panels, trim = "aged_timber", "lush_stylized_grass", "mossy_cobblestone"
+        elif design.family in ("cliff_boulder", "ruin_arch"):
+            body, panels, trim = "stone_masonry", "mossy_cobblestone", "aged_timber"
+        elif design.family == "water_pool":
+            body, panels, trim = "mossy_cobblestone", "wet_slate_flagstone", "stone_masonry"
+        else:  # mushroom_grove
+            body, panels, trim = "aged_timber", "lush_stylized_grass", "carved_obsidian_rune"
     elif design.category == "gameplay":
         if design.family in ("tactical_rifle", "defense_turret", "iron_cage", "alchemy_cauldron"):
             body, panels, trim = "forged_damascus_steel", "brushed_steel", "aged_brass"

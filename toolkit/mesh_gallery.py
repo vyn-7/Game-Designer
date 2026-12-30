@@ -109,11 +109,13 @@ _GALLERY_HTML = r"""<!DOCTYPE html>
 <main>
   <div class="toolbar">
     <button id="btnRotate" class="on">Auto-Rotate</button>
+    <button id="btnAnim" class="on">Play Anim</button>
     <button id="btnSockets" class="on">Sockets</button>
     <button id="btnCollision" class="on">Collision Hulls</button>
     <button id="btnWire">Wireframe</button>
     <button id="btnGrid" class="on">4m Grid</button>
     <span style="flex:1"></span>
+    <span id="animBadge" class="badge" style="display:none"></span>
     <button id="btnCopyCli">Copy CLI</button>
     <button id="btnCopyMcp">Copy MCP JSON</button>
   </div>
@@ -123,7 +125,7 @@ _GALLERY_HTML = r"""<!DOCTYPE html>
     <div class="hud">
       <div class="card" id="infoCard">
         <div style="font-weight:600" id="selName">No mesh selected</div>
-        <div style="color:var(--muted);margin-top:2px" id="selDesc">Browse 928 sculpted presets across 14 styles.</div>
+        <div style="color:var(--muted);margin-top:2px" id="selDesc">Browse 1,012 sculpted presets across 14 styles.</div>
         <pre id="selCmd">python3 gds.py gen-mesh dark_fantasy_doorway_wall -o ./out --hero</pre>
       </div>
     </div>
@@ -183,9 +185,12 @@ const socketGroup = new THREE.Group();
 const colGroup = new THREE.Group();
 scene.add(modelGroup, socketGroup, colGroup);
 
-let showSockets = true, showCollision = true, wireMode = false;
+let showSockets = true, showCollision = true, wireMode = false, playAnim = true;
 let activePreset = CATALOG[0] || null;
+let mixer = null;
+const clock = new THREE.Clock();
 const loader = new GLTFLoader();
+const animBadge = document.getElementById("animBadge");
 
 function resize() {
   const w = host.clientWidth || 640, h = host.clientHeight || 480;
@@ -198,9 +203,18 @@ function clearGroup(g) { while (g.children.length) g.remove(g.children[0]); }
 
 function displayLoadedGltf(gltf, entry) {
   clearGroup(modelGroup); clearGroup(socketGroup); clearGroup(colGroup);
+  if (mixer) { mixer.stopAllAction(); mixer = null; }
   dropHint.style.display = "none";
   const root = gltf.scene;
   modelGroup.add(root);
+  if (gltf.animations && gltf.animations.length) {
+    mixer = new THREE.AnimationMixer(root);
+    for (const clip of gltf.animations) mixer.clipAction(clip).play();
+    animBadge.textContent = `anim: ${gltf.animations.map(a => a.name).join(", ")}`;
+    animBadge.style.display = "inline-block";
+  } else {
+    animBadge.style.display = "none";
+  }
 
   const box = new THREE.Box3().setFromObject(root);
   const center = box.getCenter(new THREE.Vector3());
@@ -282,6 +296,7 @@ renderList();
 if (activePreset && activePreset.glb) selectEntry(activePreset);
 
 document.getElementById("btnRotate").onclick = (e) => { controls.autoRotate = !controls.autoRotate; e.target.classList.toggle("on", controls.autoRotate); };
+document.getElementById("btnAnim").onclick = (e) => { playAnim = !playAnim; e.target.classList.toggle("on", playAnim); };
 document.getElementById("btnSockets").onclick = (e) => { showSockets = !showSockets; socketGroup.visible = showSockets; e.target.classList.toggle("on", showSockets); };
 document.getElementById("btnCollision").onclick = (e) => { showCollision = !showCollision; colGroup.visible = showCollision; e.target.classList.toggle("on", showCollision); };
 document.getElementById("btnGrid").onclick = (e) => { grid.visible = !grid.visible; e.target.classList.toggle("on", grid.visible); };
@@ -312,7 +327,13 @@ vp.addEventListener("drop", async (e) => {
   });
 });
 
-(function tick() { requestAnimationFrame(tick); controls.update(); renderer.render(scene, camera); })();
+(function tick() {
+  requestAnimationFrame(tick);
+  const dt = clock.getDelta();
+  if (mixer && playAnim) mixer.update(dt);
+  controls.update();
+  renderer.render(scene, camera);
+})();
 </script>
 </body>
 </html>

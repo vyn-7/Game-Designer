@@ -19,6 +19,7 @@ from .blender_forge import (
 )
 from .engine_scaffold import ENGINES, init_engine_project
 from .mesh_gallery import build_mesh_gallery
+from .scene_assembler import SCENE_TEMPLATES, build_scene
 from .blender_vfx import BLENDER_VFX_PRESETS, render_blender_vfx
 from .cc0_library import (
     STYLE_CC0_CURATION,
@@ -111,6 +112,8 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
         "vfx_palettes": sorted(VFX_PALETTES),
         "pbr_presets": sorted(PBR_PRESETS),
         "mesh_presets": sorted(MESH_PRESETS),
+        "scene_templates": sorted(SCENE_TEMPLATES),
+        "engines": list(ENGINES),
         "blender_sculpt_presets": sorted(BLENDER_SCULPT_PRESETS),
         "blender_vfx_presets": sorted(BLENDER_VFX_PRESETS),
         "sprite_modes": list(SPRITE_MODES),
@@ -442,6 +445,18 @@ def cmd_gallery(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_build_scene(args: argparse.Namespace) -> int:
+    res = build_scene(
+        template=args.template,
+        style=args.style,
+        out_dir=Path(args.out),
+        name=args.name,
+        make_preview=not args.no_preview,
+    )
+    _print_json(res)
+    return 0 if res.get("ok") else 1
+
+
 def cmd_init_roblox(args: argparse.Namespace) -> int:
     res = init_roblox_project(
         target_dir=Path(args.out),
@@ -692,6 +707,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_gal.add_argument("--export-meshes", action="store_true", help="Also export matching .glb files into meshes/ for immediate live preview.")
     p_gal.add_argument("--limit", type=int, default=None)
     p_gal.set_defaults(func=cmd_gallery)
+
+    p_scn = sub.add_parser("build-scene", help="Assemble a multi-node GPU-instanced 3D scene (.glb + SCENE_MANIFEST.json + preview) on the 4m snap grid.")
+    p_scn.add_argument("template", choices=sorted(SCENE_TEMPLATES))
+    p_scn.add_argument("-o", "--out", required=True)
+    p_scn.add_argument("--style", choices=sorted(STYLE_PROFILES), default="dark_fantasy")
+    p_scn.add_argument("--name", default=None)
+    p_scn.add_argument("--no-preview", action="store_true")
+    p_scn.set_defaults(func=cmd_build_scene)
 
     p_init = sub.add_parser("init-roblox", help="Scaffold a Rojo 7.7.1+ Roblox project with ForgeKit Luau modules and assets.")
     p_init.add_argument("-o", "--out", required=True)

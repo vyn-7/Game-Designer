@@ -12,17 +12,19 @@ from toolkit.style_profiles import STYLE_PROFILES
 
 
 def test_catalog_coverage_and_search(capsys):
-    assert len(MESH_PRESETS) == 928
-    assert len(DESIGNS) == 882
+    assert len(MESH_PRESETS) == 1012
+    assert len(DESIGNS) == 966
     assert set(DESIGNS) <= MESH_PRESETS.keys()
     for style in STYLE_PROFILES:
         designs = [d for d in DESIGNS.values() if d.style == style and d.category != "vehicles"]
-        assert len({d.family for d in designs}) == 62
+        assert len({d.family for d in designs}) == 68
         assert len(list_meshes(style, "gear")) == 12
         assert len(list_meshes(style, "gameplay")) == 14
         assert len(list_meshes(style, "levelkit")) == 6
+        assert len(list_meshes(style, "foliage")) == 6
     assert len(list_meshes(category="vehicles")) == 14
     assert len(list_meshes(category="levelkit")) == 84
+    assert len(list_meshes(category="foliage")) == 84
     assert len(list_meshes(category="gameplay")) == 196
     assert len(list_meshes(category="classic")) == 46
     assert cli.main(["list-meshes", "--style", "dark_fantasy", "--category", "gear", "helm"]) == 0
@@ -171,12 +173,13 @@ def test_emissive_sockets_slim_doctor_and_batch_export(tmp_path):
     assert thinfo["materials"][0]["emissiveFactor"] == [0.0, 0.0, 0.0]
     assert "Socket_Seat" in thinfo["nodes"][0]["extras"]["sockets"]
 
-    # MCP doctor stays compact (no 928-element preset dump) while exposing count & categories.
+    # MCP doctor stays compact (no 1,012-element preset dump) while exposing count & categories.
     doc, _ = dispatch_tool("forge_project", {"action": "doctor"})
     assert "mesh_presets" not in doc
-    assert doc["mesh_presets_count"] == 928
-    assert {"gameplay", "levelkit", "vehicles"} <= set(doc["mesh_categories"])
+    assert doc["mesh_presets_count"] == 1012
+    assert {"gameplay", "levelkit", "foliage", "vehicles"} <= set(doc["mesh_categories"])
     assert set(doc["engines"]) == {"threejs", "godot", "unity"}
+    assert {"combat_arena", "dungeon_room", "town_square", "outpost_fort"} <= set(doc["scene_templates"])
 
     # MCP batch generate_mesh filters by style + category and includes socket + collision metadata.
     batch, preview = dispatch_tool("forge_blender", {
@@ -240,3 +243,44 @@ def test_levelkit_collision_engine_scaffolds_and_gallery(tmp_path):
     assert gal["ok"] is True and gal["entries"] == 1 and gal["meshes_exported"] == 1
     assert (tmp_path / "gallery" / "index.html").is_file()
     assert (tmp_path / "gallery" / "meshes" / "anime_action_sky_skiff.glb").is_file()
+
+
+def test_gltf_animations_foliage_and_scene_assembler(tmp_path):
+    from toolkit.scene_assembler import SCENE_TEMPLATES, build_scene
+
+    # Embedded glTF 2.0 keyframe animations on kinetic families + scaling support.
+    skiff = build_mesh("anime_action_sky_skiff", 2.0)
+    assert skiff.animations and skiff.animations[0]["name"] == "idle_hover"
+    skiff_glb = tmp_path / "skiff.glb"
+    write_glb(skiff, skiff_glb)
+    raw = skiff_glb.read_bytes()
+    jlen = struct.unpack_from("<I", raw, 12)[0]
+    info = json.loads(raw[20:20 + jlen])
+    assert len(info["animations"]) == 1
+    assert info["animations"][0]["name"] == "idle_hover"
+    assert len(info["animations"][0]["channels"]) == 2
+
+    # Foliage walkable ruin_arch & cylindrical hero_tree collision hulls.
+    ruin = build_mesh("mythic_eastern_ruin_arch")
+    assert {c["name"] for c in ruin.collision} == {"pier_left", "pier_right", "broken_arch"}
+    tree = build_mesh("dark_fantasy_hero_tree")
+    assert {c["name"] for c in tree.collision} == {"trunk", "canopy"}
+    assert tree.animations and tree.animations[0]["name"] == "idle_sway"
+
+    # Multi-node GPU-instanced scene assembly across all 4 templates.
+    for tpl in SCENE_TEMPLATES:
+        sc = build_scene(tpl, "cyberpunk_neon", tmp_path / f"scene_{tpl}", make_preview=False)
+        assert sc["ok"] is True
+        assert sc["placements_count"] >= 20
+        assert sc["unique_meshes"] < sc["placements_count"]  # shared floor tiles instanced!
+        assert sc["animated_instances"] >= 1
+        assert sc["collision_primitives"] >= 20
+        glb_bytes = Path(sc["glb"]).read_bytes()
+        assert glb_bytes[:4] == b"glTF"
+        sjlen = struct.unpack_from("<I", glb_bytes, 12)[0]
+        sgltf = json.loads(glb_bytes[20:20 + sjlen])
+        assert len(sgltf["meshes"]) == sc["unique_meshes"]
+        assert len(sgltf["animations"]) >= 1
+        assert len(sgltf["nodes"][0]["extras"]["collision"]) == sc["collision_primitives"]
+        manifest = json.loads(Path(sc["manifest"]).read_text())
+        assert manifest["template"] == tpl and manifest["style"] == "cyberpunk_neon"

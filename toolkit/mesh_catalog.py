@@ -6,6 +6,7 @@ from typing import NamedTuple
 from . import (
     styled_architecture,
     styled_creatures,
+    styled_foliage,
     styled_gameplay,
     styled_gear,
     styled_levelkit,
@@ -29,6 +30,7 @@ _PACKS = {
     "creatures": styled_creatures,
     "gameplay": styled_gameplay,
     "levelkit": styled_levelkit,
+    "foliage": styled_foliage,
 }
 DESIGNS = {
     f"{style}_{family}": Design(style, category, family, description)
@@ -45,6 +47,7 @@ CATEGORIES = (*_PACKS, "vehicles")
 
 
 def build(mesh):
+    from .mesh_animation import compute_animations
     from .mesh_collision import compute_collision
     from .mesh_shading import bake_cavity_and_wear
     from .mesh_sockets import compute_sockets
@@ -55,3 +58,4 @@ def build(mesh):
     mesh.shade = bake_cavity_and_wear(mesh, entry)
     mesh.sockets = compute_sockets(mesh, entry)
     mesh.collision = compute_collision(mesh, entry)
+    mesh.animations = compute_animations(mesh, entry)

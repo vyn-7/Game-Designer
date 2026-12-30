@@ -57,7 +57,13 @@ export async function loadForgeAsset(
   manifest: ForgeManifest,
   preset: string,
   basePath = "/assets/"
-): Promise<{ scene: THREE.Group; sockets: Map<string, THREE.Object3D>; collision: ForgeCollider[] }> {
+): Promise<{
+  scene: THREE.Group;
+  sockets: Map<string, THREE.Object3D>;
+  collision: ForgeCollider[];
+  animations: THREE.AnimationClip[];
+  mixer: THREE.AnimationMixer | null;
+}> {
   const entry = manifest.assets[preset];
   if (!entry) throw new Error(`Unknown Forge preset in manifest: ${preset}`);
   const gltf = await loader.loadAsync(`${basePath}${entry.path}`);
@@ -67,7 +73,12 @@ export async function loadForgeAsset(
       sockets.set(obj.name, obj);
     }
   });
-  return { scene: gltf.scene, sockets, collision: entry.collision || [] };
+  let mixer: THREE.AnimationMixer | null = null;
+  if (gltf.animations && gltf.animations.length > 0) {
+    mixer = new THREE.AnimationMixer(gltf.scene);
+    for (const clip of gltf.animations) mixer.clipAction(clip).play();
+  }
+  return { scene: gltf.scene, sockets, collision: entry.collision || [], animations: gltf.animations || [], mixer };
 }
 
 export function createCollisionDebugGroup(colliders: ForgeCollider[]): THREE.Group {
@@ -248,7 +259,7 @@ def init_engine_project(
     name: str = "ForgeGame",
     style: str = "dark_fantasy",
     with_assets: bool = True,
-    categories: tuple[str, ...] = ("levelkit", "gameplay", "vehicles"),
+    categories: tuple[str, ...] = ("levelkit", "gameplay", "foliage", "vehicles"),
     max_meshes: int = 12,
     texture_size: int = 512,
 ) -> dict[str, Any]:
@@ -311,6 +322,7 @@ def init_engine_project(
                 "triangles": info["triangles"],
                 "sockets": info.get("sockets", {}),
                 "collision": info.get("collision", []),
+                "animations": info.get("animations", []),
             }
         vfx_info = generate_vfx_pack(
             assets_root / "vfx", size=texture_size, palette=profile["vfx_palette"], style=style

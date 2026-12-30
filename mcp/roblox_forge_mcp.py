@@ -45,6 +45,7 @@ from toolkit.blender_forge import (
 )
 from toolkit.engine_scaffold import ENGINES, init_engine_project
 from toolkit.mesh_gallery import build_mesh_gallery
+from toolkit.scene_assembler import SCENE_TEMPLATES, build_scene
 from toolkit.blender_vfx import BLENDER_VFX_PRESETS, render_blender_vfx
 from toolkit.cc0_library import (
     STYLE_CC0_CURATION,
@@ -78,7 +79,7 @@ PROTOCOL_VERSION = "2024-11-05"
 
 SERVER_INSTRUCTIONS = (
     "Zero-API-key Realistic 3D Character/Monster/Map/Sprite/VFX & Roblox Studio Forge (14 styles). Use this 5-step loop:\n"
-    "1. REAL RIGGED, CC0 & 928 SCULPTED MESH LIBRARIES FIRST: Call `forge_cc0` to pull artist-sculpted, Mixamo-rigged 3D NPCs/monsters (`search_characters`/`fetch_character`, 2,375 models + 168 animations across 15 styles), Quaternius CC0 modular buildings/dungeons/props (`search_quaternius`/`fetch_quaternius`, 1,545 .glb assets), and Poly Haven/ambientCG 2,800+ PBR scans & 522+ props. For instant offline PBR+emissive GLB/OBJ meshes with embedded sockets and decomposed collision hulls across 14 styles and 7 categories (`levelkit` 4m modular grids, `gameplay`, `vehicles`, `architecture`, `gear`, `objects`, `creatures`), call `forge_blender(action='list_meshes', ...)` then `forge_blender(action='generate_mesh', ...)` (928 presets total), and upgrade any hero asset with Cycles AO + LOD1 via `forge_blender(action='upgrade_mesh')`.\n"
+    "1. REAL RIGGED, CC0 & 1,012 SCULPTED MESH LIBRARIES FIRST: Call `forge_cc0` to pull artist-sculpted, Mixamo-rigged 3D NPCs/monsters (`search_characters`/`fetch_character`, 2,375 models + 168 animations across 15 styles), Quaternius CC0 modular buildings/dungeons/props (`search_quaternius`/`fetch_quaternius`, 1,545 .glb assets), and Poly Haven/ambientCG 2,800+ PBR scans & 522+ props. For instant offline PBR+emissive GLB/OBJ meshes with embedded sockets, decomposed collision hulls, and glTF 2.0 keyframe animations across 14 styles and 8 categories (`levelkit` 4m modular grids, `foliage`, `gameplay`, `vehicles`, `architecture`, `gear`, `objects`, `creatures`), call `forge_blender(action='list_meshes', ...)` -> `generate_mesh` (1,012 presets total), assemble full playable multi-node scenes via `forge_blender(action='build_scene')`, or upgrade any hero asset with Cycles AO + LOD1 via `forge_blender(action='upgrade_mesh')`.\n"
     "2. BESPOKE REALISTIC BLENDER ASSETS: Read `forge://api/forge_bpy` or call `forge_recipe`, then run `forge_blender(action='run_script', role=..., export_lod=True)`. ALWAYS use `forge.pbr_mat(...)` (real glTF-packable PNG PBR, 32 presets) instead of untextured plastic `forge.mat`, fuse organic monsters with `forge.weld_organic(...)`, bake crevices with `forge.bake_ao_vertex_dirt()`, and ensure `geometry_audit.floating_parts == []`!\n"
     "3. CLOSE-UP 3-PANEL SELF-CRITIQUE & 3D-TO-2D SPRITES: NPCs/monsters return a 3-panel inline PNG (`Hero | Head & Seam Close-Up | Reverse`). Check hat/collar/shield/limb contact, textures & `perf_grade == 'A'`; refine if flawed. Call `forge_blender(action='render_sprite')` to render 4/8-dir pixel-art, cel-HD, or isometric 2D sprite + normal-map sheets from any rigged or custom .glb.\n"
     "4. REAL 3D SHADER & PIXEL VFX: Call `forge_vfx(action='render_blender_vfx')` across 9 presets x 10 palettes.\n"
@@ -157,11 +158,12 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "forge_blender",
-        "description": "Build custom 3D monsters, NPCs, objects & modular maps in Blender 4.5 (`run_script` with pre-loaded `forge`, optional `style` transform, `role` perf budget & `export_lod`), search (`list_meshes`) and export (`generate_mesh`) 928 offline PBR+emissive GLB/OBJ meshes with sockets & decomposed collision across 14 styles and 7 categories (levelkit, gameplay, architecture, gear, objects, creatures, vehicles), upgrade any mesh to a Cycles-AO Hero GLB + LOD1 (`upgrade_mesh`), sculpt presets, kitbash CC0 models, render 2-angle 3D beauty previews, render 3D-to-2D pixel/cel/isometric sprite sheets + normal maps (`render_sprite`), or optimize any mesh under Roblox's 10k-tri cap.",
+        "description": "Build custom 3D monsters, NPCs, objects & modular maps in Blender 4.5 (`run_script` with pre-loaded `forge`, optional `style` transform, `role` perf budget & `export_lod`), search (`list_meshes`) and export (`generate_mesh`) 1,012 offline PBR+emissive GLB/OBJ meshes with sockets, decomposed collision & glTF animations across 14 styles and 8 categories (levelkit, foliage, gameplay, architecture, gear, objects, creatures, vehicles), assemble full multi-node 3D scenes (`build_scene`), upgrade any mesh to a Cycles-AO Hero GLB + LOD1 (`upgrade_mesh`), sculpt presets, kitbash CC0 models, render 2-angle 3D beauty previews, render 3D-to-2D sprite sheets (`render_sprite`), or optimize any mesh under Roblox's 10k-tri cap.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["run_script", "list_meshes", "generate_mesh", "upgrade_mesh", "sculpt_preset", "kitbash", "render_preview", "render_sprite", "optimize_roblox"]},
+                "action": {"type": "string", "enum": ["run_script", "list_meshes", "generate_mesh", "build_scene", "upgrade_mesh", "sculpt_preset", "kitbash", "render_preview", "render_sprite", "optimize_roblox"]},
+                "template": {"type": "string", "enum": sorted(SCENE_TEMPLATES), "description": "For action='build_scene': combat_arena, dungeon_room, town_square, or outpost_fort."},
                 "code": {"type": "string", "description": "For action='run_script': Python code using pre-loaded `forge` helpers."},
                 "preset": {"type": "string", "description": "For generate_mesh use an ID from list_meshes, 'style:<name>' (optionally narrowed by category), or 'all'. For sculpt_preset use blender_sculpt_presets from doctor."},
                 "presets": {"type": "array", "items": {"type": "string"}, "description": "Optional list of preset IDs for batch generate_mesh."},
@@ -469,6 +471,15 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                     payload["preview"] = str(out_png)
                     prev_path = out_png
             return payload, prev_path
+        if act == "build_scene":
+            r = build_scene(
+                template=args["template"],
+                style=args.get("style", "dark_fantasy"),
+                out_dir=Path(args["out_dir"]),
+                name=args.get("asset_name"),
+                make_preview=bool(args.get("make_preview", True)),
+            )
+            return r, _find_preview_path(r)
         if act == "upgrade_mesh":
             r = upgrade_mesh_hero(
                 mesh_path=Path(args["mesh_path"]),
@@ -565,7 +576,8 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 "pbr_presets_count": len(PBR_PRESETS),
                 "mesh_presets_count": len(MESH_PRESETS),
                 "mesh_categories": ["classic", *CATEGORIES],
-                "mesh_lookup_hint": "Call forge_blender(action='list_meshes', style=..., category=..., query=...) to search all 928 presets; export single or batch kits with forge_blender(action='generate_mesh') or upgrade any mesh to Cycles-AO Hero + LOD1 via action='upgrade_mesh'.",
+                "mesh_lookup_hint": "Call forge_blender(action='list_meshes', style=..., category=..., query=...) to search all 1,012 presets; export single/batch kits via action='generate_mesh', assemble complete 4m-grid dioramas via action='build_scene', or upgrade to Cycles-AO Hero + LOD1 via action='upgrade_mesh'.",
+                "scene_templates": sorted(SCENE_TEMPLATES),
                 "engines": list(ENGINES),
                 "styles": sorted(STYLE_PROFILES),
                 "lighting_moods": list(LIGHTING_MOODS),

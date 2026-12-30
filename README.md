@@ -147,7 +147,7 @@ python3 tools/install_skills.py --print-mcp
 | --- | --- |
 | `forge_recipe` | Browse 12 starting points for monsters, NPCs, props and maps. |
 | `forge_cc0` | Search OpenGame and Quaternius, or fetch Poly Haven and ambientCG assets. First downloads need a network connection. |
-| `forge_blender` | Model with [forge_bpy](toolkit/forge_bpy.py), browse/export 928 PBR+emissive meshes with sockets & collision, upgrade any mesh to Cycles-AO Hero + LOD1, and render directional sprites with normal maps. |
+| `forge_blender` | Model with [forge_bpy](toolkit/forge_bpy.py), browse/export 1,012 PBR+emissive animated meshes with sockets & collision, assemble full 3D scenes (`build_scene`), upgrade any mesh to Cycles-AO Hero + LOD1, and render directional sprites with normal maps. |
 | `forge_vfx` | Generate a texture pack or render Blender effects in 10 palettes. |
 | `forge_project` | Check your environment, browse styles, scaffold a Rojo/Three.js/Godot/Unity project, or export a 3D HTML gallery. |
 | `forge_audit` | Inspect project files or a live StudioInspect JSON export. |
@@ -201,24 +201,29 @@ uv run python gds.py list-styles
 uv run python gds.py recipe list --category monster
 ```
 
-### Generate offline meshes, hero upgrades, multi-engine packs & 3D gallery
+### Generate offline meshes, animated scenes, hero upgrades, multi-engine packs & 3D gallery
 
-Browse and export any of **928 offline meshes** as GLB and OBJ: **882 sculpted, style-specific meshes** built across all 14 visual styles — each with style-distinct silhouettes, continuous curved/stepped surfaces, UVs, **baked cavity AO & edge wear**, **named glTF attachment sockets/pivots** (`Socket_Grip`, `Socket_Muzzle`, `Pivot_Yaw`, `Socket_Snap_N/S/E/W`, `Socket_Doorway`, `Socket_RampTop`, etc.), **decomposed walkable collision hulls** (`extras.collision` boxes/cylinders preserving pass-through doorways, ramps, bridges & catwalks), and **embedded 4-map glTF PBR atlases** (albedo, tangent-normal, packed ORM, and selective emissive glow with `KHR_materials_emissive_strength`) — plus **46 classic presets**.
+Browse and export any of **1,012 offline meshes** as GLB and OBJ: **966 sculpted, style-specific meshes** built across all 14 visual styles — each with style-distinct silhouettes, continuous curved/stepped surfaces, UVs, **baked cavity AO & edge wear**, **named glTF attachment sockets/pivots**, **decomposed walkable collision hulls**, **embedded glTF 2.0 keyframe animations** (`idle_hover`, `idle_patrol`, `idle_sway`, `idle_pulse` on kinetic props, turrets, trees, crystals & hover vehicles), and **embedded 4-map glTF PBR atlases** (albedo, tangent-normal, packed ORM, and selective emissive glow with `KHR_materials_emissive_strength`) — plus **46 classic presets**.
+
+Assemble full GPU-instanced **12m × 12m playable 3D scenes** (`combat_arena`, `dungeon_room`, `town_square`, `outpost_fort`) in any of the 14 styles into a single multi-node `.glb` + `SCENE_MANIFEST.json` + Blender beauty preview.
+
+![Assembled multi-node cyberpunk neon combat arena with walkable ramps, elevated catwalk overpass, turrets, hard-light cover, nexus obelisk, and holo-tree](docs/assets/scene_combat_arena_preview.png)
 
 ![Twelve sculpted PBR-textured meshes across realistic industrial, shooter, mecha sci-fi, cyberpunk, medieval fantasy, dark fantasy, mythic eastern, retro horror, stylized adventure, and pixel-3D styles](docs/assets/styled_meshes_showcase.png)
 
 ```bash
-uv run python gds.py list-meshes --style realistic_industrial --category levelkit
+uv run python gds.py list-meshes --style mythic_eastern --category foliage
+uv run python gds.py build-scene combat_arena --style cyberpunk_neon -o ./generated_assets/arena
+uv run python gds.py build-scene town_square --style mythic_eastern -o ./generated_assets/plaza
 uv run python gds.py gen-mesh anime_action_sky_skiff -o ./generated_assets/skiff --hero --preview
-uv run python gds.py gen-mesh style:cyberpunk_neon --category levelkit -o ./generated_assets/cyber_kit --offline-math
 uv run python gds.py init-engine threejs --style cyberpunk_neon -o ./my-threejs-game
-uv run python gds.py init-engine godot --style dark_fantasy -o ./my-godot-game
 uv run python gds.py gallery --style anime_action --export-meshes -o ./generated_assets/gallery
 ```
 
 | Category | Count | Highlights (14 styles × each sculpted family) |
 | --- | :---: | --- |
 | [Levelkit (4m Grid)](toolkit/styled_levelkit.py) | 84 | **Snap-to-grid modular levels (walkable collision):** `floor_tile`, `doorway_wall`, `corner_wall`, `cover_barricade`, `ramp_module`, `catwalk_span` |
+| [Foliage & Biomes](toolkit/styled_foliage.py) | 84 | **Sculpted nature & landmarks:** `hero_tree`, `cliff_boulder`, `shrub_cluster`, `mushroom_grove`, `ruin_arch`, `water_pool` |
 | [Gameplay](toolkit/styled_gameplay.py) | 196 | **Shooter / MOBA / Horror / MMORPG / Sim / Pixel:** `tactical_rifle`, `defense_turret`, `nexus_obelisk`, `ward_totem`, `field_generator`, `iron_cage`, `supply_crate`, `vintage_terminal`, `forge_anvil`, `alchemy_cauldron`, `guild_banner`, `vending_kiosk`, `cargo_barrel`, `workbench` |
 | [Architecture](toolkit/styled_architecture.py) | 168 | `waystation`, `market_stall`, `garden_bridge`, `stair_flight`, `wall_bay`, `arcade_window`, `lookout_platform`, `courtyard_well`, `signal_mast`, `shrine_altar`, `windmill`, `ferry_pier` |
 | [Gear](toolkit/styled_gear.py) | 168 | `longbow`, `crossbow`, `spear`, `scythe`, `trident`, `war_helm`, `gauntlet`, `expedition_pack`, `quiver`, `glider`, `battle_harp`, `spellbook` |
@@ -227,7 +232,7 @@ uv run python gds.py gallery --style anime_action --export-meshes -o ./generated
 | [Vehicles (14/14 Styles)](toolkit/styled_vehicles.py) | 14 | `yard_tug`, `sky_skiff`, `moon_carriage`, `ramjet_bike`, `balloon_ferry`, `rally_buggy`, `ward_ambulance`, `mine_cart`, `survey_rover`, `festival_float`, `steam_loco`, `merchant_wagon`, `cloud_junk`, `sand_sled` |
 | [Classic packs](toolkit/mesh_generator.py) | 46 | 22 starter VFX/architecture meshes + 24 [effects](toolkit/mesh_effects.py), [equipment](toolkit/mesh_equipment.py), [nature](toolkit/mesh_nature.py), and [props](toolkit/mesh_props.py) presets |
 
-For MCP, call `forge_blender` with `action="list_meshes"` to search all 928 presets, `action="generate_mesh"` to export single or batch kits (with optional `make_preview=True` bloom sheet), and `action="upgrade_mesh"` to bake Cycles AO + weighted normals + 35%-tri LOD1 while preserving sockets and collision hulls. Call `forge_project` with `action="init_engine"` (`threejs` / `godot` / `unity`) or `action="build_gallery"` to scaffold complete engine starters or an interactive 3D browser viewer.
+For MCP, call `forge_blender` with `action="list_meshes"` to search all 1,012 presets, `action="generate_mesh"` to export single or batch kits, `action="build_scene"` to assemble complete 4m-grid dioramas with instanced meshes + world collision + animation clips, and `action="upgrade_mesh"` for Cycles AO + LOD1. Call `forge_project` with `action="init_engine"` (`threejs` / `godot` / `unity`) or `action="build_gallery"` to scaffold engine starters or an interactive 3D browser viewer with live animation playback.
 
 ### Fetch characters and CC0 assets
 
@@ -301,7 +306,7 @@ uv run python gds.py audit-roblox --project ./my-game
 
 ## Repository Layout
 
-- `gds.py`, `toolkit/` — CLI and asset runtime (`character_library.py`, `cc0_library.py`, `forge_bpy.py`, `blender_forge.py`, `sprite_forge.py`, `blender_vfx.py`, `recipes.py`, `style_profiles.py`, `roblox_scaffold.py`, `engine_scaffold.py`, `mesh_gallery.py`, `roblox_auditor.py`, `pbr_generator.py`, `vfx_generator.py`, `mesh_generator.py`, `mesh_catalog.py`, `mesh_surfaces.py`, `mesh_shading.py`, `mesh_sockets.py`, `mesh_collision.py`, `mesh_workshop.py`, `styled_*.py`, `*_surfaces.py`).
+- `gds.py`, `toolkit/` — CLI and asset runtime (`character_library.py`, `cc0_library.py`, `forge_bpy.py`, `blender_forge.py`, `sprite_forge.py`, `blender_vfx.py`, `recipes.py`, `style_profiles.py`, `roblox_scaffold.py`, `engine_scaffold.py`, `scene_assembler.py`, `mesh_gallery.py`, `roblox_auditor.py`, `pbr_generator.py`, `vfx_generator.py`, `mesh_generator.py`, `mesh_catalog.py`, `mesh_surfaces.py`, `mesh_shading.py`, `mesh_sockets.py`, `mesh_collision.py`, `mesh_animation.py`, `mesh_workshop.py`, `styled_*.py`, `*_surfaces.py`).
 - `mcp/roblox_forge_mcp.py` — Zero-dependency 6-tool multimodal stdio MCP server.
 - `kits/roblox/` — `--!strict` Luau & Rojo 7.7.1+ modules (`LightingRig`, `VfxKit`, `StyleKit`, `PbrBinder`, `CameraFeel`, `StudioInspect`).
 - `skills/` — 17 runtime skills (`blender-3d-vfx-forge`, `roblox-studio-forge`, `game-design-router`, and 14 domain specialists) with cookbooks and `evidence-notes.md`.

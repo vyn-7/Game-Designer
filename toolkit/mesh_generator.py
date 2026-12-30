@@ -46,6 +46,7 @@ class MeshData:
     shade: list[float] = field(default_factory=list)
     sockets: dict[str, Vec3] = field(default_factory=dict)
     collision: list[dict[str, Any]] = field(default_factory=list)
+    animations: list[dict[str, Any]] = field(default_factory=list)
     metallic: float = 0.0
     roughness: float = 0.72
 
@@ -264,6 +265,9 @@ def build_mesh(preset: str, scale: float = 1.0) -> MeshData:
                 if m.collision:
                     from .mesh_collision import scale_collision
                     m.collision = scale_collision(m.collision, scale)
+                if m.animations:
+                    from .mesh_animation import scale_animations
+                    m.animations = scale_animations(m.animations, scale)
             return m
 
     if preset == "slash_arc":
@@ -979,6 +983,10 @@ def write_glb(mesh: MeshData, path: Path) -> None:
         if mesh.collision:
             extras["collision"] = mesh.collision
 
+    if mesh.animations:
+        from .mesh_animation import append_gltf_animations
+        bin_blob = append_gltf_animations(gltf, bin_blob, mesh.animations, target_node=0)
+
     json_bytes = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
     while len(json_bytes) % 4:
         json_bytes += b" "
@@ -1020,4 +1028,9 @@ def generate_mesh_asset(
         result["sockets"] = {k: list(v) for k, v in mesh.sockets.items()}
     if mesh.collision:
         result["collision"] = mesh.collision
+    if mesh.animations:
+        result["animations"] = [
+            {"name": c["name"], "duration": c["duration"], "tracks": [t["path"] for t in c["tracks"]]}
+            for c in mesh.animations
+        ]
     return result

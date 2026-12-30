@@ -104,6 +104,16 @@ def compute_sockets(mesh: MeshData, design: Design) -> dict[str, Vec3]:
     elif cat == "creatures":
         sockets["Socket_Head"] = _r3(0.0, lo_y + h * 0.72, cz + d * 0.14)
         sockets["Socket_Center"] = _r3(cx, cy, cz)
+    elif cat == "foliage":
+        if fam == "hero_tree":
+            sockets["Socket_Canopy"] = _r3(cx, lo_y + h * 0.72, cz)
+        elif fam == "ruin_arch":
+            sockets["Socket_Passage"] = _r3(0.0, lo_y, 0.0)
+            sockets["Socket_Effect"] = _r3(cx, lo_y + h * 0.65, cz)
+        elif fam == "water_pool":
+            sockets["Socket_WaterSurface"] = _r3(0.0, lo_y + 0.26, 0.0)
+        else:
+            sockets["Socket_Effect"] = _r3(cx, lo_y + h * 0.62, cz)
     elif cat == "levelkit":
         if fam == "floor_tile":
             sockets["Socket_Snap_N"] = _r3(0.0, lo_y, -2.0)
