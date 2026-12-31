@@ -95,6 +95,8 @@ DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
             "TEXT_CLIPPED_IN_STUDIO": "Enable TextScaled with UITextSizeConstraint or AutomaticSize, widen container padding, and re-verify rendered TextFits in Studio.",
             "OVERLAPPING_INTERACTIVE_BOUNDS": "Replace manual sibling positioning with UIListLayout/UIGridLayout + Padding so buttons never overlap.",
             "UNSAFE_CLIENT_AUTHORITY": "Move currency, inventory, and damage mutations to a server RemoteEvent handler; UI only sends intent and renders replicated state.",
+            "GENERIC_STYLE_FONT_MISMATCH": "Replace generic Gotham/SourceSans fonts with style-matched native Roblox fonts (`ui_constructor._STYLE_FONTS`: GrenzeGotisch/Antique for dark fantasy, Michroma/Jura for cyberpunk, Bodoni/Garamond for mythic eastern).",
+            "RAW_UNSTYLED_UI_BOX": "Eliminate plain untextured gray Frame boxes; author bespoke UI chrome via `toolkit/ui_art_forge.py` + `ForgeOrnateHud` (1 sprite atlas) or styled UIStroke + UIGradient + UICorner hierarchy.",
         },
         "roblox_constraints": [
             "Set ScreenGui.IgnoreGuiInset intentionally for full-screen overlays and respect SafeArea insets on mobile.",
@@ -148,6 +150,8 @@ DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
             "DEGENERATE_TRIANGLES": "Clamp tapered blade tips and thin ribbons to >= 3 mm thickness and weld duplicate vertices.",
             "COLOR0_ONLY_ALBEDO": "Bake style/material albedo colors into baseColorTexture PNG so Roblox native 3D Importer and SurfaceAppearance display true color.",
             "TRIANGLE_BUDGET": "Decimate low-detail curvature areas while preserving silhouette silhouette edges and functional cutouts.",
+            "PLAY_CLIENT_MESH_BUDGET": "Keep unskinned multi-part GLBs <= 7 mesh nodes and <= 6 materials (ideally 1 shared Cycles PBR atlas across <= 6 articulated limbs) so Roblox Play Client EditableMesh limits never drop parts.",
+            "BLACK_BAKED_METALLIC_ALBEDO": "Temporarily set Metallic = 0 on Principled BSDF materials during the Cycles DIFFUSE color bake pass (restoring Metallic afterward), or Cycles bakes steel/brass/armor metals pure black.",
         },
         "roblox_constraints": [
             "Hard Roblox MeshPart ceiling is 10,000 triangles; keep props <= 2,000 and hero assets <= 4,500 on mobile.",
@@ -198,6 +202,9 @@ DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
             "INVERTED_NORMALS": "Reverse mirrored X-axis loft row winding and run `bmesh.ops.recalc_face_normals` before export.",
             "LOW_CONTRAST_SILHOUETTE": "Separate skin/cloth/metal roughness values, add crevice AO, and boost rim/focal readability around head and weapon.",
             "MISSING_RIG_PLAN": "Either export with a skinned bone rig (R15/S15 compatible) or pull a verified Mixamo-rigged character when locomotion deformation is needed.",
+            "RIGID_STATUE_MOB": "Partition the mob into separate articulated joint-pivot nodes (`forge.group_articulated_limb` -> Part_Torso, Part_Head, Part_LegL, Part_LegR, Part_ArmR_*, Part_ArmL_*) sharing 1 Cycles PBR atlas and drive animations via `ForgeMobAnimator`, or fetch a Mixamo-rigged character (`forge_cc0`).",
+            "PLAY_CLIENT_MESH_BUDGET": "Consolidate limbs onto 1 shared Cycles PBR atlas (<= 6 articulated MeshParts, 1 material) so Play Client stays cleanly under Roblox's EditableMesh cap.",
+            "BLACK_BAKED_METALLIC_ALBEDO": "Zero Principled BSDF Metallic during Cycles DIFFUSE baking so armor/steel/brass bakes true metallic albedo instead of pitch black.",
         },
         "roblox_constraints": [
             "Humanoid/NPC rigs need clean CollisionGroup separation and RootPart ground height aligned to hip height.",
@@ -240,6 +247,11 @@ DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
             "FLOOR_PENETRATION": "Audit vertex minima across all keyframes and clamp downward rotation/translation or lift weapon rest pose above Y=0.",
             "DEPRECATED_ANIMATION_API": "Load AnimationTracks through `Humanoid:WaitForChild('Animator')` or `AnimationController.Animator`, never `Humanoid:LoadAnimation()`.",
             "STIFF_OR_MISSING_KEYFRAMES": "Add anticipation and follow-through keyframes with >= 6 samples per cycle and matching loop endpoints.",
+            "RIGID_MOB_MISSING_ANIMATOR": "Replace whole-model `PivotTo` bobbing with per-limb articulated animation (`kits/roblox/ForgeMobAnimator.luau`) or `Animator:LoadAnimation()` driving stride, head-look, and telegraphed attack combos.",
+            "WEAPON_SWING_BACKWARDS": "Fix joint Euler rotation sign/order around the shoulder/torso pivot so the weapon BLADE TIP (not the handle butt!) sweeps forward (+Z) through the target during impact, then re-verify with `verify_weapon_swing`.",
+            "WEAPON_SWING_SHORT_ARC": "Increase torso windup coil and weapon-arm follow-through so the blade tip sweeps >= 3.5 studs in a clear readable telegraph-to-impact arc.",
+            "WEAPON_FLOOR_CLIP": "Raise weapon rest height or clamp downward arm pitch so neither blade tip nor handle butt drops below Y = 0 during the swing.",
+            "WEAPON_MISSING_STRIKE_REACH": "Drive torso forward pitch/yaw and arm extension during impact frames so the weapon blade reaches the mob's strike standoff distance in front (+Z).",
         },
         "roblox_constraints": [
             "Always load AnimationTrack on Animator (not deprecated Humanoid:LoadAnimation).",
@@ -285,6 +297,12 @@ DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
             "EXCESSIVE_PARTICLE_OVERDRAW": "Reduce Rate or Lifetime so Rate * LifetimeMax <= 60 and cap Squash/Size on mobile quality levels.",
             "MISSING_VFX_CLEANUP": "Trigger one-shots via `emitter:Emit(n)` and schedule parent cleanup with `task.delay(maxLifetime + 0.2, cleanup)`.",
             "MISSING_ALPHA_FADE": "Add a Transparency NumberSequence ramping smoothly to 1.0 at lifetime end so particles never pop off abruptly.",
+            "BILLBOARD_WORLD_FIRE": "NEVER use `BillboardGui` for standing world fire (it tilts flat onto the floor from bird's-eye/top-down views!). Use 3-plane crossed VERTICAL world-space `SurfaceGui` flame cards (`kits/roblox/ForgeVfxRig.luau` at 0/60/120 deg around World Y) and verify from both eye-level and bird's-eye camera angles.",
+            "UNSUPPORTED_EDITABLE_PARTICLE_CONTENT": "Roblox Play Client does not render `ParticleEmitter.TextureContent = Content.fromObject(editableImage)`. Render custom EditableImage flipbooks via 3-plane crossed `SurfaceGui` `ImageLabel.ImageContent` and layer built-in `fire_main.dds`/`smoke_main.dds` particles for wisps, embers, and smoke.",
+            "FLAT_BEAM_OR_NEON_FIRE": "Replace flat geometric `Beam` cones or solid `Neon` fire spheres with 3-plane crossed vertical `SurfaceGui` 16-frame curling flames (`ForgeVfxRig`) + charred `CrackedLava` embers + wisps + sparks + dark smoke.",
+            "MISSING_STREAMING_HYDRATION": "Attach world VFX via `root.DescendantAdded` (`ForgeVfxRig.HydrateWorld`) and `ModelStreamingMode.Persistent` on key landmarks so `StreamingEnabled` never leaves distant torches unlit.",
+            "VFX_LOW_FLAME_DETAIL": "Re-render the flame flipbook using sharp multi-tongue domain-warped ridge turbulence (`toolkit/vfx_studio_runtime.py`) instead of a soft blurred radial oval.",
+            "OVEREXPOSED_POINT_LIGHT": "Calibrate point-blank character/lantern/heart PointLight Brightness <= 1.5 so nearby PBR `SurfaceAppearance` meshes keep rich dark shading instead of blowing out flat yellow/white.",
         },
         "roblox_constraints": [
             "Use FlipbookLayout (Grid2x2, Grid4x4, Grid8x8) only with square power-of-two textures.",
@@ -455,6 +473,7 @@ DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
             "UNSAFE_DATASTORE": "Wrap DataStore operations in `pcall` with exponential backoff and prefer `UpdateAsync` over `SetAsync`.",
             "CONNECTION_LEAK_RISK": "Store RBXScriptConnections and disconnect on `Destroying`/`PlayerRemoving` or move polling to a single shared Heartbeat loop.",
             "MISSING_CONTRACT_SYMBOL": "Ensure exact RemoteEvent names, ModuleScript exports, and tags declared in the plan exist in both producer and consumer scripts.",
+            "ENEMY_NO_STANDOFF_OR_COLLISION": "Give enemy/boss root parts solid `CanCollide = true`, stop pursuit at a weapon `STRIKE_STANDOFF` distance instead of walking inside the player's torso, and add obstacle steering or `PathfindingService` around pillars and walls.",
         },
         "roblox_constraints": [
             "Never trust client arguments over RemoteEvents; exploiters can send arbitrary types, NaN, inf, or spoofed Instances.",

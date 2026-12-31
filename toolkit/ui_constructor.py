@@ -459,6 +459,22 @@ def _ident(name: str, fallback: str = "ForgeUi") -> str:
     return cleaned
 
 
+_STYLE_FONTS: dict[str, tuple[str, str]] = {
+    "dark_fantasy": ("GrenzeGotisch", "Antique"),
+    "medieval_fantasy": ("GrenzeGotisch", "Antique"),
+    "mythic_eastern": ("Bodoni", "Garamond"),
+    "retro_psx_horror": ("Code", "SourceSansSemibold"),
+    "cyberpunk_neon": ("Michroma", "Jura"),
+    "mecha_scifi": ("Michroma", "Jura"),
+    "realistic_industrial": ("Oswald", "GothamMedium"),
+    "desert_nomad": ("Antique", "Garamond"),
+}
+
+
+def _fonts_for(style: str) -> tuple[str, str]:
+    return _STYLE_FONTS.get(style, ("GothamBold", "GothamMedium"))
+
+
 def _theme_for(style: str) -> dict[str, tuple[int, int, int]]:
     return _STYLE_UI_THEMES.get(style, _STYLE_UI_THEMES["dark_fantasy"])
 
@@ -485,6 +501,7 @@ def build_ui_module_source(
         style = "dark_fantasy"
 
     th = _theme_for(style).copy()
+    heading_font, body_font = _fonts_for(style)
     mod_name = _ident(name or f"{archetype.title().replace('_', '')}Gui")
     heading = title or archetype.replace("_", " ").upper()
     rem_list = list(remotes or ())
@@ -932,7 +949,7 @@ local function makeLabel(name: string, text: string, parent: Instance, order: nu
     lbl.LayoutOrder = order
     lbl.Size = UDim2.fromScale(1, hScale)
     lbl.BackgroundTransparency = 1
-    lbl.Font = Enum.Font.GothamBold
+    lbl.Font = Enum.Font.{heading_font}
     lbl.Text = text
     lbl.TextColor3 = color
     lbl.TextScaled = true

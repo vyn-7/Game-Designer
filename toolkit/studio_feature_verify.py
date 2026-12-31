@@ -123,6 +123,8 @@ def verify_feature_in_studio(
     client_script: Path | None = None,
     client_probe_luau: str | None = None,
     server_probe_luau: str | None = None,
+    extra_camera_shots: list[dict[str, Any]] | None = None,
+    include_birdseye_vfx_check: bool = True,
     studio_mcp: str | None = None,
     studio_id: str | None = None,
     wait_seconds: float = 1.5,
@@ -232,13 +234,62 @@ return HttpService:JSONEncode({{ ok = (folder ~= nil), server_script_mounted = (
                 except json.JSONDecodeError:
                     server_check = {"ok": True, "raw": txt}
 
-            # 5. Capture live Play screenshot & collect console output
+            # 5. Capture live Play screenshot + optional multi-angle / bird's-eye VFX check & console output
             cap = session.call_tool(
                 "screen_capture",
                 {"studio_id": sid, "datamodel_type": "Client", "capture_id": f"{bundle_name}_play"},
                 timeout=45.0,
             )
             _save_capture_png(cap, capture_png)
+            extra_captures: dict[str, str] = {}
+            shots = list(extra_camera_shots or ())
+            if include_birdseye_vfx_check and not any(str(s.get("label", "")).startswith("birdseye") for s in shots):
+                # Auto-locate any tagged ForgeFireKind emitter or workspace origin for overhead tilt verification
+                fire_pos_res = session.call_tool(
+                    "execute_luau",
+                    {
+                        "studio_id": sid,
+                        "datamodel_type": "Client",
+                        "code": """
+local HttpService = game:GetService("HttpService")
+for _, d in ipairs(workspace:GetDescendants()) do
+    if d:IsA("BasePart") and typeof(d:GetAttribute("ForgeFireKind")) == "string" then
+        local p = d.Position
+        return HttpService:JSONEncode({ found = true, pos = { p.X, p.Y, p.Z } })
+    end
+end
+return HttpService:JSONEncode({ found = false })
+""",
+                    },
+                    timeout=20.0,
+                )
+                if not fire_pos_res.get("isError"):
+                    try:
+                        finfo = json.loads(fire_pos_res["content"][0]["text"])
+                        if finfo.get("found") and finfo.get("pos"):
+                            fx, fy, fz = finfo["pos"]
+                            shots.append({
+                                "label": "birdseye_vfx_check",
+                                "camera_position": [fx + 1.5, fy + 10.0, fz + 1.5],
+                                "look_at_position": [fx, fy, fz],
+                            })
+                    except Exception:
+                        pass
+            for idx_s, shot in enumerate(shots):
+                lbl = str(shot.get("label") or f"angle_{idx_s + 1}")
+                shot_args: dict[str, Any] = {
+                    "studio_id": sid,
+                    "datamodel_type": "Client",
+                    "capture_id": f"{bundle_name}_{lbl}",
+                }
+                if shot.get("camera_position"):
+                    shot_args["camera_position"] = shot["camera_position"]
+                if shot.get("look_at_position"):
+                    shot_args["look_at_position"] = shot["look_at_position"]
+                sc = session.call_tool("screen_capture", shot_args, timeout=45.0)
+                shot_png = out_path / f"{lbl}.png"
+                _save_capture_png(sc, shot_png)
+                extra_captures[lbl] = str(shot_png)
             con = session.call_tool("get_console_output", {"studio_id": sid}, timeout=20.0)
             if not con.get("isError"):
                 console_output = (con["content"][0].get("text") or "").strip()
@@ -266,5 +317,6 @@ return HttpService:JSONEncode({{ ok = (folder ~= nil), server_script_mounted = (
         "console_output": console_output,
         "has_console_errors": has_console_err,
         "preview": str(capture_png),
+        "extra_captures": extra_captures,
         "cleaned_up": True,
     }

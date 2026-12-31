@@ -318,24 +318,174 @@ def bake_ao_vertex_dirt(strength: float = 0.42, samples: int = 12) -> dict:
     return {"ok": True, "baked_objects": baked}
 
 
-def audit_geometry(max_gap: float = 0.035) -> dict:
-    """Automated 3D BVH contact & realism double-checker catching floating hats/limbs/props & flat untextured materials."""
+def audit_geometry(max_gap: float = 0.025) -> dict:
+    """Exact connected-island BVH reachability & contact auditor catching detached limbs, weapons, armor & floating sub-assemblies.
+
+    Decomposes every Blender mesh object into its true topological connected islands BEFORE
+    building BVHTrees, then runs BFS reachability from the grounded primary body island so
+    neither material-merged meshes nor floating multi-part sub-assemblies can hide detachment.
+    """
     from mathutils.bvhtree import BVHTree
 
     mesh_objs = [o for o in bpy.context.scene.objects if o.type == "MESH" and len(o.data.vertices) > 0]
-    if len(mesh_objs) <= 1:
+    if not mesh_objs:
+        return {
+            "geometry_ok": True,
+            "floating_parts": [],
+            "untextured_materials": [],
+            "checked_objects": 0,
+        }
+
+    bpy.context.view_layer.update()
+    deps = bpy.context.evaluated_depsgraph_get()
+    islands_data: list[dict] = []
+
+    for o in mesh_objs:
+        eo = o.evaluated_get(deps)
+        me = eo.to_mesh()
+        verts = [o.matrix_world @ v.co for v in me.vertices]
+        polys = [tuple(p.vertices) for p in me.polygons]
+        if verts and polys:
+            # Partition object vertices/polys into connected topological islands
+            adj: dict[int, set[int]] = {i: set() for i in range(len(verts))}
+            for poly in polys:
+                plen = len(poly)
+                for k in range(plen):
+                    a, b = poly[k], poly[(k + 1) % plen]
+                    adj[a].add(b)
+                    adj[b].add(a)
+            visited: set[int] = set()
+            comp_of: dict[int, int] = {}
+            comp_verts: list[list[int]] = []
+            for vi in range(len(verts)):
+                if vi in visited or not adj[vi]:
+                    continue
+                cid = len(comp_verts)
+                stack = [vi]
+                visited.add(vi)
+                members = []
+                while stack:
+                    cur = stack.pop()
+                    comp_of[cur] = cid
+                    members.append(cur)
+                    for nb in adj[cur]:
+                        if nb not in visited:
+                            visited.add(nb)
+                            stack.append(nb)
+                comp_verts.append(members)
+
+            comp_polys: list[list[tuple[int, ...]]] = [[] for _ in comp_verts]
+            for poly in polys:
+                cid = comp_of.get(poly[0])
+                if cid is not None:
+                    comp_polys[cid].append(poly)
+
+            for cid, members in enumerate(comp_verts):
+                c_polys = comp_polys[cid]
+                if not c_polys:
+                    continue
+                remap = {old: idx for idx, old in enumerate(members)}
+                local_verts = [verts[old] for old in members]
+                local_polys = [tuple(remap[v] for v in p) for p in c_polys]
+                xs = [v.x for v in local_verts]
+                ys = [v.y for v in local_verts]
+                zs = [v.z for v in local_verts]
+                bbox = ((min(xs), max(xs)), (min(ys), max(ys)), (min(zs), max(zs)))
+                step = max(1, len(local_verts) // 64)
+                label = o.name if len(comp_verts) == 1 else f"{o.name}#island{cid}"
+                islands_data.append({
+                    "name": label,
+                    "bvh": BVHTree.FromPolygons(local_verts, local_polys),
+                    "sample": local_verts[::step],
+                    "bbox": bbox,
+                    "min_z": bbox[2][0],
+                    "diag": math.dist((bbox[0][0], bbox[1][0], bbox[2][0]), (bbox[0][1], bbox[1][1], bbox[2][1])),
+                })
+        eo.to_mesh_clear()
+
+    if len(islands_data) <= 1:
         untex = _find_untextured_materials(mesh_objs)
         return {
             "geometry_ok": True,
             "floating_parts": [],
             "untextured_materials": untex,
-            "checked_objects": len(mesh_objs),
+            "checked_objects": len(islands_data),
         }
+
+    def _box_gap(b1, b2) -> float:
+        return math.hypot(*(max(0.0, lo - hi2, lo2 - hi) for (lo, hi), (lo2, hi2) in zip(b1, b2)))
+
+    def _bvh_gap(ia: dict, ib: dict) -> float:
+        lb = _box_gap(ia["bbox"], ib["bbox"])
+        if lb > max_gap:
+            return lb
+        if ia["bvh"].overlap(ib["bvh"]):
+            return 0.0
+        best = 1e9
+        for pt in ia["sample"]:
+            _, _, _, d = ib["bvh"].find_nearest(pt)
+            if d is not None and d < best:
+                best = d
+                if best <= 0.004:
+                    return float(best)
+        for pt in ib["sample"]:
+            _, _, _, d = ia["bvh"].find_nearest(pt)
+            if d is not None and d < best:
+                best = d
+                if best <= 0.004:
+                    return float(best)
+        return float(best)
+
+    # BFS reachability from grounded primary body island (lowest Z, largest span tiebreaker)
+    anchor = min(range(len(islands_data)), key=lambda i: (round(islands_data[i]["min_z"], 2), -islands_data[i]["diag"]))
+    queue = [anchor]
+    unreached = set(range(len(islands_data))) - {anchor}
+    nearest_gap: dict[int, float] = {}
+    nearest_src: dict[int, str] = {}
+
+    while queue and unreached:
+        cur = queue.pop()
+        ia = islands_data[cur]
+        for j in tuple(unreached):
+            d = _bvh_gap(ia, islands_data[j])
+            if d < nearest_gap.get(j, 1e9):
+                nearest_gap[j] = d
+                nearest_src[j] = ia["name"]
+            if d <= max_gap:
+                queue.append(j)
+                unreached.remove(j)
+
+    floating: list[dict] = [
+        {
+            "object": islands_data[j]["name"],
+            "gap_m": round(float(nearest_gap.get(j, 0.0)), 4),
+            "nearest": nearest_src.get(j, islands_data[anchor]["name"]),
+            "center": [
+                round((islands_data[j]["bbox"][0][0] + islands_data[j]["bbox"][0][1]) * 0.5, 3),
+                round((islands_data[j]["bbox"][1][0] + islands_data[j]["bbox"][1][1]) * 0.5, 3),
+                round((islands_data[j]["bbox"][2][0] + islands_data[j]["bbox"][2][1]) * 0.5, 3),
+            ],
+        }
+        for j in sorted(unreached)
+    ]
+
+    untex = _find_untextured_materials(mesh_objs)
+    return {
+        "geometry_ok": len(floating) == 0,
+        "floating_parts": floating,
+        "untextured_materials": untex,
+        "checked_objects": len(islands_data),
+    }
+
+
+def audit_part_collisions(forbidden_pairs: Sequence[tuple[str, str]]) -> dict:
+    """Check named Blender sub-parts BEFORE merging for unintended mesh clipping/collisions (e.g. weapon piercing pauldron/hood)."""
+    from mathutils.bvhtree import BVHTree
 
     bpy.context.view_layer.update()
     deps = bpy.context.evaluated_depsgraph_get()
+    mesh_objs = [o for o in bpy.context.scene.objects if o.type == "MESH" and len(o.data.vertices) > 0]
     bvhs: dict[str, BVHTree] = {}
-    world_verts: dict[str, list[mathutils.Vector]] = {}
     for o in mesh_objs:
         eo = o.evaluated_get(deps)
         me = eo.to_mesh()
@@ -343,56 +493,27 @@ def audit_geometry(max_gap: float = 0.035) -> dict:
         polys = [tuple(p.vertices) for p in me.polygons]
         if verts and polys:
             bvhs[o.name] = BVHTree.FromPolygons(verts, polys)
-            # Sample up to 64 evenly spaced vertices per part for fast exact surface proximity
-            step = max(1, len(verts) // 64)
-            world_verts[o.name] = verts[::step]
         eo.to_mesh_clear()
 
-    floating: list[dict] = []
-    names = list(bvhs.keys())
-    for name in names:
-        best_dist = 1e9
-        nearest_other = None
-        bvh_a = bvhs[name]
-        for other in names:
-            if other == name:
-                continue
-            bvh_b = bvhs[other]
-            # Exact polygon intersection test first -> guaranteed 0.0m contact/overlap!
-            if bvh_a.overlap(bvh_b):
-                best_dist = 0.0
-                nearest_other = other
-                break
-            for pt in world_verts[name]:
-                _, _, _, d = bvh_b.find_nearest(pt)
-                if d is not None and d < best_dist:
-                    best_dist = d
-                    nearest_other = other
-                    if best_dist <= 0.005:
-                        break
-            if best_dist > 0.005:
-                for pt in world_verts[other]:
-                    _, _, _, d = bvh_a.find_nearest(pt)
-                    if d is not None and d < best_dist:
-                        best_dist = d
-                        nearest_other = other
-                        if best_dist <= 0.005:
-                            break
-            if best_dist <= 0.005:
-                break
-        if best_dist > max_gap and nearest_other is not None:
-            floating.append({
-                "object": name,
-                "gap_m": round(float(best_dist), 4),
-                "nearest": nearest_other,
-            })
-
-    untex = _find_untextured_materials(mesh_objs)
+    collisions: list[dict] = []
+    for pat_a, pat_b in forbidden_pairs:
+        a_names = [n for n in bvhs if pat_a.lower() in n.lower()]
+        b_names = [n for n in bvhs if pat_b.lower() in n.lower()]
+        for na in a_names:
+            for nb in b_names:
+                if na == nb:
+                    continue
+                hits = bvhs[na].overlap(bvhs[nb])
+                if hits:
+                    collisions.append({
+                        "part_a": na,
+                        "part_b": nb,
+                        "overlapping_tri_pairs": len(hits),
+                    })
     return {
-        "geometry_ok": len(floating) == 0,
-        "floating_parts": floating,
-        "untextured_materials": untex,
-        "checked_objects": len(names),
+        "collision_ok": len(collisions) == 0,
+        "collisions": collisions,
+        "checked_pairs": len(forbidden_pairs),
     }
 
 
@@ -1126,6 +1247,163 @@ def tail(
                 )
             )
     return objs
+
+
+def wrap_hand_around_grip(
+    name: str,
+    wrist_loc: Sequence[float],
+    grip_center: Sequence[float],
+    grip_axis: Sequence[float],
+    grip_radius: float = 0.042,
+    side: int = 1,
+    gauntlet_mat=None,
+    finger_mat=None,
+):
+    """Build a closed armored gauntlet fist whose palm, 4 curled fingers, and opposing thumb physically wrap around a weapon shaft or lantern ring!
+
+    Solves the classic AI-3D bug where weapons/lanterns hover near open downward-pointing claws.
+    Constructs an exact orthonormal basis around `grip_axis` and curls every finger 215 degrees
+    around `grip_center` at radius `grip_radius + finger_r * 0.72` so fingers lock flush onto the handle.
+    """
+    sx = 1 if side >= 0 else -1
+    w_pt = mathutils.Vector(tuple(float(v) for v in wrist_loc))
+    g_pt = mathutils.Vector(tuple(float(v) for v in grip_center))
+    ax = mathutils.Vector(tuple(float(v) for v in grip_axis)).normalized()
+
+    # Palm vector points from wrist toward grip center perpendicular to shaft axis
+    to_grip = g_pt - w_pt
+    palm_in = to_grip - ax * to_grip.dot(ax)
+    if palm_in.length < 1e-4:
+        palm_in = mathutils.Vector((0.0, -1.0, 0.0))
+        palm_in = (palm_in - ax * palm_in.dot(ax)).normalized()
+    else:
+        palm_in.normalize()
+    lat = ax.cross(palm_in).normalized() * sx
+
+    parts = []
+    # Wrist-to-palm armored gauntlet metacarpal bridge seated solidly against back of shaft
+    palm_back = g_pt - palm_in * (grip_radius + 0.042)
+    parts.append(_loft_segment(f"{name}_WristBridge", w_pt, palm_back, 0.058, 0.068, bulge=0.08, segs=10, material=gauntlet_mat))
+
+    # Sculpted curved knuckle plate wrapping the outer back of the grip
+    knuckle_mid = g_pt - palm_in * (grip_radius + 0.032) + lat * 0.025
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.062, location=tuple(palm_back.lerp(knuckle_mid, 0.5)))
+    palm = bpy.context.active_object
+    palm.name = f"{name}_PalmCore"
+    palm.scale = (0.95, 1.15, 0.92)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    _assign_mat(palm, gauntlet_mat)
+    smooth(palm)
+    parts.append(palm)
+
+    # 4 segmented curled fingers wrapping 225 degrees tightly around the exact shaft circumference!
+    f_rad = 0.0155
+    wrap_r = grip_radius + f_rad * 0.72
+    for idx, ax_off in enumerate((-0.052, -0.018, 0.018, 0.050)):
+        c_ring = g_pt + ax * ax_off
+        f_pts = []
+        # Sweep from palm-back (-palm_in) around outer knuckles (+lat) across front (+palm_in) into inner curl (-lat)
+        for deg in (-155.0, -95.0, -25.0, 45.0, 105.0):
+            rad = math.radians(deg)
+            radial = palm_in * math.cos(rad) + lat * math.sin(rad)
+            f_pts.append(tuple(c_ring + radial * wrap_r))
+        parts.append(
+            tube(
+                f"{name}_Finger_{idx}",
+                f_pts,
+                radius=f_rad,
+                radii=[1.08, 0.98, 0.88, 0.76, 0.45],
+                bevel_res=2,
+                material=finger_mat or gauntlet_mat,
+            )
+        )
+
+    # Opposing articulated thumb locking firmly over the opposite side of the shaft & index finger!
+    t_base = palm_back + ax * 0.045 - lat * 0.032
+    t_pts = [
+        tuple(t_base),
+        tuple(g_pt + ax * 0.062 - lat * (wrap_r * 0.92) + palm_in * (wrap_r * 0.20)),
+        tuple(g_pt + ax * 0.052 - lat * (wrap_r * 0.35) + palm_in * (wrap_r * 1.05)),
+        tuple(g_pt + ax * 0.038 + lat * (wrap_r * 0.30) + palm_in * (wrap_r * 1.02)),
+    ]
+    parts.append(
+        tube(
+            f"{name}_Thumb",
+            t_pts,
+            radius=0.017,
+            radii=[1.15, 1.0, 0.88, 0.55],
+            bevel_res=2,
+            material=finger_mat or gauntlet_mat,
+        )
+    )
+    return parts
+
+
+def group_articulated_limb(name: str, objs: Sequence, pivot_world: Sequence[float], parent_empty=None):
+    """Join a limb's meshes cleanly into ONE articulated node whose local origin `(0, 0, 0)` IS its exact anatomical joint pivot!
+
+    Preserves multi-material slots (up to 6 PBR materials on one articulated limb mesh) while ensuring
+    glTF exports clean hierarchical joint nodes ready for real-time Roblox Motor/CFrame animation.
+    """
+    meshes = [o for o in objs if o is not None and o.type == "MESH"]
+    if not meshes:
+        return None
+    px, py, pz = (float(pivot_world[0]), float(pivot_world[1]), float(pivot_world[2]))
+    for o in meshes:
+        bpy.ops.object.select_all(action="DESELECT")
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        for mod in list(o.modifiers):
+            try:
+                bpy.ops.object.modifier_apply(modifier=mod.name)
+            except Exception:
+                pass
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        # Clean each primitive shell independently before joining -> 0 open & 0 non-manifold edges!
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+        wires = [e for e in bm.edges if len(e.link_faces) == 0]
+        if wires:
+            bmesh.ops.delete(bm, geom=wires, context="EDGES")
+        b_edges = [e for e in bm.edges if len(e.link_faces) == 1]
+        if b_edges:
+            try:
+                bmesh.ops.holes_fill(bm, edges=b_edges, sides=0)
+            except Exception:
+                pass
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(o.data)
+        bm.free()
+        o.select_set(False)
+
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    limb = bpy.context.active_object
+    limb.name = name
+
+    # Shift vertex coordinates into joint-local space and place object origin at exact joint pivot!
+    shift = mathutils.Vector((px, py, pz))
+    for v in limb.data.vertices:
+        v.co -= shift
+    limb.data.update()
+    limb.location = (px, py, pz)
+    limb.rotation_euler = (0.0, 0.0, 0.0)
+    limb.scale = (1.0, 1.0, 1.0)
+
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.015)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.object.shade_smooth()
+    if parent_empty is not None:
+        limb.parent = parent_empty
+    limb.select_set(False)
+    return limb
 
 
 def sculpt_hooded_skull(

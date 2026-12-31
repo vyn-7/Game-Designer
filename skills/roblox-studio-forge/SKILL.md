@@ -11,16 +11,16 @@ metadata:
 
 # Roblox Studio Production & Quality-Engineering Forge
 
-**Mandatory Production-First Rule:** Game-Forge is an **agentic Roblox game-development production and quality-engineering system** (not just an asset catalog). For ANY **Roblox or Roblox Studio** task (full game, horror encounter, monster/NPC, HUD/UI, VFX, audio, map, weapon, or Luau system), **ALWAYS start with `forge_production` (`plan` / `init_run`) or `gds.py produce` FIRST**, then use the 6 backend MCP tools (`forge_project`, `forge_blender`, `forge_cc0`, `forge_vfx`, `forge_audit`, `forge_recipe`) inside the governed evaluate-and-revise loop.
+**Mandatory Production-First Rule:** Game-Forge is an **agentic Roblox game-development production and quality-engineering system** (not just an asset catalog). For ANY **Roblox or Roblox Studio** task, **ALWAYS start with `forge_production` (`plan` / `init_run`) or `gds.py produce` FIRST**, then use the 6 backend MCP tools (`forge_project`, `forge_blender`, `forge_cc0`, `forge_vfx`, `forge_audit`, `forge_recipe`) inside the governed evaluate-and-revise loop.
 
-**Zero API keys required:** combines **10-domain production intelligence, DAG planning, pluggable provider ranking, deterministic UI/VFX/gameplay/audio/rig/map/3D evaluators, surgical Blender 4.5 refinement (`refine_3d`), multi-viewport live Roblox Studio UI & Server+Client Play verification**, plus Mixamo-rigged OpenGame characters, CC0 PBR/models, 37 Studio-Craft Blender bases, `.rbxlx`/`.rbxmx` exports, and 11 `--!strict` Luau kits.
+**Zero API keys required:** combines **10-domain production intelligence, DAG planning, deterministic UI/VFX/gameplay/audio/rig/map/3D/weapon-swing evaluators, surgical Blender 4.5 refinement (`refine_3d`), multi-viewport Studio UI & Play verifiers**, plus Mixamo-rigged OpenGame characters, CC0 PBR/models, 37 Studio-Craft Blender bases, `.rbxlx`/`.rbxmx` exports, and `--!strict` Luau kits.
 
 ## Asset quality waterfall (zero API keys — always prefer highest tier)
 
 1. **Tier 1 — Real Rigged Character & CC0 Libraries (`forge_cc0`):** `search_characters`/`fetch_character` (OpenGame 2,375 Mixamo-rigged models <=9.5k tris + 168 anims), `search_quaternius`/`fetch_quaternius` (1,545 CC0 `.glb`), and `search`/`fetch_pbr`/`fetch_model`/`fetch_style` (Poly Haven & ambientCG).
-2. **Tier 2 — 37 Studio-Craft Blender Assets & Bespoke `forge_bpy` (`forge_blender`):** `list_nature`/`generate_nature` (15 trees/essentials with `--variants` & `realistic|anime|stylized|voxel`), `list_world`/`generate_world` (13 desert/buildings/props), `list_mobs`/`generate_mob` (9 Metaball-sculpted mobs & hero props), or bespoke `run_script` (`pbr_mat` + `weld_organic` + `bake_ao_vertex_dirt`).
-3. **Tier 3 — Blender 3D Shader / Pixel Bloom VFX (`forge_vfx`):** Render 9 presets × 10 palettes via `render_blender_vfx`.
-4. **Tier 4 — Offline Catalog & Multi-Engine Kits:** `list_meshes`/`generate_mesh` (1,012 style-built PBR+emissive animated GLB/OBJ meshes with sockets & walkable collision; `--hero` adds Cycles AO + LOD1), `build_scene`, `init_engine`, `gen_pbr`, `gen_vfx`.
+2. **Tier 2 — 37 Studio-Craft Blender Assets & Bespoke `forge_bpy` (`forge_blender`):** `list_nature`/`generate_nature` (15 trees/essentials), `list_world`/`generate_world` (13 desert/buildings/props), `list_mobs`/`generate_mob` (9 sculpted mobs/props), or bespoke `run_script` (`pbr_mat` + `wrap_hand_around_grip` + `group_articulated_limb` + `audit_part_collisions` + Cycles PBR atlas).
+3. **Tier 3 — Blender & Runtime Volumetric VFX (`forge_vfx`):** 9 presets × 10 palettes via `render_blender_vfx`, plus `vfx_studio_runtime` + `ForgeVfxRig` (3-plane crossed vertical `SurfaceGui` flames).
+4. **Tier 4 — Offline Catalog & Multi-Engine Kits:** `list_meshes`/`generate_mesh` (1,012 style-built PBR+emissive animated GLBs), `build_scene`, `init_engine`, `gen_pbr`, `gen_vfx`.
 
 ## Read before building
 
@@ -50,9 +50,10 @@ Prefer the 7 consolidated `game-forge` MCP tools (`forge_production`, `forge_cc0
 
 ## Anti-patterns
 
-- **Shipping smooth untextured primitive NPCs/monsters or unverified `.glb` files** -> Pull rigged OpenGame characters (`forge_cc0`) or author with `forge.pbr_mat` + `weld_organic` + `bake_ao_vertex_dirt` and inspect the 3-panel close-up first.
-- **Breaking Roblox draw-call instancing with duplicate uploads or >6 materials** -> Upload modular chunks once, set `RenderFidelity = Automatic/Performance`, and keep `perf_grade == "A"`.
-- **Hand-coding raw `Part` + `Enum.Material.Plastic`, default sparkle emitters, or legacy Luau (`wait`/`spawn`/`delay`, 2-arg `Instance.new`)** -> Keep `--!strict`, `task.*`, and pass `forge_audit`.
+- **Rigid floating mob statues, hovering grips, or backwards weapon swings** -> Use rigged OpenGame characters (`forge_cc0`) or articulated joint-pivot limbs (`group_articulated_limb` + `wrap_hand_around_grip` + `audit_part_collisions` + 1 shared Cycles PBR atlas + `ForgeMobAnimator`), and run `forge_production(action="verify_weapon_swing")` before Studio deploy.
+- **Generic gray UI boxes or mismatched style fonts** -> Author custom `ui_spec` with `ui_art_forge` (7 style-matched 1-atlas HUD packs) + `ForgeOrnateHud` + style-matched native fonts (`ui_constructor._STYLE_FONTS`).
+- **Exceeding Play Client limits (>6 materials / >7 meshes)** -> Bake articulated mobs onto 1 shared Cycles PBR atlas (<=6 EditableMeshes + 1 EditableImage, zero Metallic during Cycles DIFFUSE bake) and keep `perf_grade == "A"`.
+- **Using `BillboardGui` for world fire (tilts flat from bird's-eye view!), default sparkles, Neon fire balls, or flat `Beam` cones** -> Use `vfx_studio_runtime` + `ForgeVfxRig` (3-plane crossed vertical `SurfaceGui` flames + `HydrateWorld` for `StreamingEnabled` + embers, smoke, and calibrated `math.noise` firelight), verified from eye-level and bird's-eye angles. Keep `--!strict`, `task.*`, and pass `forge_audit`.
 
 ## Verification
 

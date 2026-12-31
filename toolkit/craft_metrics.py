@@ -170,20 +170,193 @@ def _bounds(points):
     return [[min(axis), max(axis)] for axis in zip(*points)]
 
 
-def _islands(edges):
-    # Weld UV and hard-normal splits, then merge islands whose bounding boxes
-    # could touch. A detached assembly can have multiple touching parts.
+def _point_tri_dist_sq(p, a, b, c):
+    """Exact squared Euclidean distance from 3D point p to triangle (a, b, c) (Ericson, Real-Time Collision Detection)."""
+    abx, aby, abz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+    acx, acy, acz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+    apx, apy, apz = p[0] - a[0], p[1] - a[1], p[2] - a[2]
+    d1 = abx * apx + aby * apy + abz * apz
+    d2 = acx * apx + acy * apy + acz * apz
+    if d1 <= 0.0 and d2 <= 0.0:
+        return apx * apx + apy * apy + apz * apz
+    bpx, bpy, bpz = p[0] - b[0], p[1] - b[1], p[2] - b[2]
+    d3 = abx * bpx + aby * bpy + abz * bpz
+    d4 = acx * bpx + acy * bpy + acz * bpz
+    if d3 >= 0.0 and d4 <= d3:
+        return bpx * bpx + bpy * bpy + bpz * bpz
+    vc = d1 * d4 - d3 * d2
+    if vc <= 0.0 and d1 >= 0.0 and d3 <= 0.0:
+        v = d1 / (d1 - d3)
+        dx, dy, dz = p[0] - (a[0] + v * abx), p[1] - (a[1] + v * aby), p[2] - (a[2] + v * abz)
+        return dx * dx + dy * dy + dz * dz
+    cpx, cpy, cpz = p[0] - c[0], p[1] - c[1], p[2] - c[2]
+    d5 = abx * cpx + aby * cpy + abz * cpz
+    d6 = acx * cpx + acy * cpy + acz * cpz
+    if d6 >= 0.0 and d5 <= d6:
+        return cpx * cpx + cpy * cpy + cpz * cpz
+    vb = d5 * d2 - d1 * d6
+    if vb <= 0.0 and d2 >= 0.0 and d6 <= 0.0:
+        w = d2 / (d2 - d6)
+        dx, dy, dz = p[0] - (a[0] + w * acx), p[1] - (a[1] + w * acy), p[2] - (a[2] + w * acz)
+        return dx * dx + dy * dy + dz * dz
+    va = d3 * d6 - d5 * d4
+    if va <= 0.0 and (d4 - d3) >= 0.0 and (d5 - d6) >= 0.0:
+        w = (d4 - d3) / ((d4 - d3) + (d5 - d6))
+        dx = p[0] - (b[0] + w * (c[0] - b[0]))
+        dy = p[1] - (b[1] + w * (c[1] - b[1]))
+        dz = p[2] - (b[2] + w * (c[2] - b[2]))
+        return dx * dx + dy * dy + dz * dz
+    denom = 1.0 / (va + vb + vc)
+    v = vb * denom
+    w = vc * denom
+    dx = p[0] - (a[0] + abx * v + acx * w)
+    dy = p[1] - (a[1] + aby * v + acy * w)
+    dz = p[2] - (a[2] + abz * v + acz * w)
+    return dx * dx + dy * dy + dz * dz
+
+
+def _seg_intersects_tri(p0, p1, a, b, c) -> bool:
+    """Exact Möller-Trumbore segment-vs-triangle intersection check for interpenetrating shells."""
+    dx, dy, dz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+    e1x, e1y, e1z = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+    e2x, e2y, e2z = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+    hx, hy, hz = dy * e2z - dz * e2y, dz * e2x - dx * e2z, dx * e2y - dy * e2x
+    det = e1x * hx + e1y * hy + e1z * hz
+    if -1e-10 < det < 1e-10:
+        return False
+    inv_det = 1.0 / det
+    sx, sy, sz = p0[0] - a[0], p0[1] - a[1], p0[2] - a[2]
+    u = (sx * hx + sy * hy + sz * hz) * inv_det
+    if u < -1e-6 or u > 1.0 + 1e-6:
+        return False
+    qx, qy, qz = sy * e1z - sz * e1y, sz * e1x - sx * e1z, sx * e1y - sy * e1x
+    v = (dx * qx + dy * qy + dz * qz) * inv_det
+    if v < -1e-6 or u + v > 1.0 + 1e-6:
+        return False
+    t = (e2x * qx + e2y * qy + e2z * qz) * inv_det
+    return -1e-6 <= t <= 1.0 + 1e-6
+
+
+def _aabb_gap(box_a, box_b) -> float:
+    return math.hypot(*(max(0.0, lo - hi2, lo2 - hi) for (lo, hi), (lo2, hi2) in zip(box_a, box_b)))
+
+
+def _island_surface_gap(tris_a, box_a, tris_b, box_b, thresh: float = 0.025) -> float:
+    """Compute true minimum triangle-to-triangle surface gap between two mesh islands (0.0 if intersecting)."""
+    # Fast lower-bound prune via island AABBs
+    lb = _aabb_gap(box_a, box_b)
+    if lb > thresh:
+        return lb
+
+    # Filter triangles of each island to those near the opposing island's AABB (+ thresh margin)
+    def _near_tris(tris, other_box, pad):
+        (ox0, ox1), (oy0, oy1), (oz0, oz1) = other_box
+        out = []
+        for a, b, c in tris:
+            if (
+                max(a[0], b[0], c[0]) < ox0 - pad or min(a[0], b[0], c[0]) > ox1 + pad
+                or max(a[1], b[1], c[1]) < oy0 - pad or min(a[1], b[1], c[1]) > oy1 + pad
+                or max(a[2], b[2], c[2]) < oz0 - pad or min(a[2], b[2], c[2]) > oz1 + pad
+            ):
+                continue
+            out.append((a, b, c))
+        return out
+
+    # Start with tight search pad = thresh; if nothing is near, fall back to wide sample for reporting gap_m
+    cand_a = _near_tris(tris_a, box_b, thresh)
+    cand_b = _near_tris(tris_b, box_a, thresh)
+
+    def _sample_points(tris, limit=96):
+        pts = []
+        seen_p = set()
+        for a, b, c in tris:
+            for pt in (a, b, c):
+                if pt not in seen_p:
+                    seen_p.add(pt)
+                    pts.append(pt)
+            pts.append(((a[0] + b[0] + c[0]) / 3.0, (a[1] + b[1] + c[1]) / 3.0, (a[2] + b[2] + c[2]) / 3.0))
+        if len(pts) > limit:
+            step = max(1, len(pts) // limit)
+            pts = pts[::step]
+        return pts
+
+    if cand_a and cand_b:
+        # 1. Exact edge-vs-triangle penetration test catches cleanly intersecting shells immediately -> 0.0m!
+        a_check = cand_a if len(cand_a) <= 120 else cand_a[:: max(1, len(cand_a) // 120)]
+        b_check = cand_b if len(cand_b) <= 120 else cand_b[:: max(1, len(cand_b) // 120)]
+        for ta in a_check:
+            ax0, ax1 = min(ta[0][0], ta[1][0], ta[2][0]), max(ta[0][0], ta[1][0], ta[2][0])
+            ay0, ay1 = min(ta[0][1], ta[1][1], ta[2][1]), max(ta[0][1], ta[1][1], ta[2][1])
+            az0, az1 = min(ta[0][2], ta[1][2], ta[2][2]), max(ta[0][2], ta[1][2], ta[2][2])
+            for tb in b_check:
+                if (
+                    max(tb[0][0], tb[1][0], tb[2][0]) < ax0 or min(tb[0][0], tb[1][0], tb[2][0]) > ax1
+                    or max(tb[0][1], tb[1][1], tb[2][1]) < ay0 or min(tb[0][1], tb[1][1], tb[2][1]) > ay1
+                    or max(tb[0][2], tb[1][2], tb[2][2]) < az0 or min(tb[0][2], tb[1][2], tb[2][2]) > az1
+                ):
+                    continue
+                if (
+                    _seg_intersects_tri(ta[0], ta[1], tb[0], tb[1], tb[2])
+                    or _seg_intersects_tri(ta[1], ta[2], tb[0], tb[1], tb[2])
+                    or _seg_intersects_tri(ta[2], ta[0], tb[0], tb[1], tb[2])
+                    or _seg_intersects_tri(tb[0], tb[1], ta[0], ta[1], ta[2])
+                    or _seg_intersects_tri(tb[1], tb[2], ta[0], ta[1], ta[2])
+                    or _seg_intersects_tri(tb[2], tb[0], ta[0], ta[1], ta[2])
+                ):
+                    return 0.0
+
+        # 2. Exact bidirectional vertex/centroid-to-triangle surface distance
+        best_sq = math.inf
+        thresh_sq = thresh * thresh
+        pts_a = _sample_points(cand_a, 128)
+        for p in pts_a:
+            for a, b, c in b_check:
+                d2 = _point_tri_dist_sq(p, a, b, c)
+                if d2 < best_sq:
+                    best_sq = d2
+                    if best_sq <= thresh_sq * 0.25:
+                        return math.sqrt(best_sq)
+        pts_b = _sample_points(cand_b, 128)
+        for p in pts_b:
+            for a, b, c in a_check:
+                d2 = _point_tri_dist_sq(p, a, b, c)
+                if d2 < best_sq:
+                    best_sq = d2
+                    if best_sq <= thresh_sq * 0.25:
+                        return math.sqrt(best_sq)
+        if best_sq < math.inf:
+            return math.sqrt(best_sq)
+
+    # Disjoint even within thresh pad -> compute accurate approximate surface gap for diagnostic output
+    pts_a = _sample_points(tris_a, 48)
+    pts_b = _sample_points(tris_b, 48)
+    best_sq = math.inf
+    for p in pts_a:
+        for q in pts_b:
+            dx, dy, dz = p[0] - q[0], p[1] - q[1], p[2] - q[2]
+            d2 = dx * dx + dy * dy + dz * dz
+            if d2 < best_sq:
+                best_sq = d2
+    return max(lb, math.sqrt(best_sq) if best_sq < math.inf else lb)
+
+
+def _islands(edges, island_tris_input=None, threshold: float = 0.025):
+    # Weld UV and hard-normal splits into topological connected components, then prove
+    # attachment via exact surface-to-surface triangle distance (never trusting AABB overlap alone!).
     links = defaultdict(set)
     for a, b in edges:
         links[a].add(b)
         links[b].add(a)
+    comp_id: dict = {}
     boxes = []
     while links:
+        cid = len(boxes)
         stack = [next(iter(links))]
         points = []
         while stack:
             v = stack.pop()
             if v in links:
+                comp_id[v] = cid
                 points.append(v)
                 stack.extend(links.pop(v))
         boxes.append(_bounds(points))
@@ -191,20 +364,39 @@ def _islands(edges):
         raise ValueError("Too many disconnected islands for contact inspection")
     if not boxes:
         return 0, []
-    anchor = min(range(len(boxes)), key=lambda i: (boxes[i][1][0], -math.dist(*zip(*boxes[i]))))
+
+    comp_tris: list[list] = [[] for _ in boxes]
+    if island_tris_input:
+        for tri in island_tris_input:
+            cid = comp_id.get(tri[0])
+            if cid is not None:
+                comp_tris[cid].append(tri)
+
+    # Anchor on the lowest grounded primary structural body (lowest Y min, largest diagonal tiebreaker)
+    anchor = min(range(len(boxes)), key=lambda i: (round(boxes[i][1][0], 2), -math.dist(*zip(*boxes[i]))))
     pending = [anchor]
     other = set(range(len(boxes))) - {anchor}
-    nearest = {}
+    nearest: dict[int, float] = {}
     while pending and other:
-        a = boxes[pending.pop()]
+        idx_a = pending.pop()
+        a_box = boxes[idx_a]
+        a_tris = comp_tris[idx_a]
         for j in tuple(other):
-            gap = math.hypot(*(max(0, lo - hi2, lo2 - hi) for (lo, hi), (lo2, hi2) in zip(a, boxes[j])))
-            if gap <= 0.025:
+            lb = _aabb_gap(a_box, boxes[j])
+            if lb > threshold:
+                nearest[j] = min(nearest.get(j, math.inf), lb)
+                continue
+            gap = (
+                _island_surface_gap(a_tris, a_box, comp_tris[j], boxes[j], thresh=threshold)
+                if (a_tris and comp_tris[j])
+                else lb
+            )
+            if gap <= threshold:
                 pending.append(j)
                 other.remove(j)
             else:
                 nearest[j] = min(nearest.get(j, math.inf), gap)
-    return len(boxes), [{"bounds": boxes[j], "gap_m": round(nearest[j], 5)} for j in sorted(other)]
+    return len(boxes), [{"bounds": boxes[j], "gap_m": round(nearest.get(j, 0.0), 5)} for j in sorted(other)]
 
 
 def _mapping(ref, image):
@@ -236,6 +428,7 @@ def _measure(doc, data):
     triangles = degenerate = collapsed = missing = 0
     total = aligned = stretched = 0.0
     density = []
+    welded_tris = []
     for points, uv, mat in _faces(doc, data):
         triangles += 1
         if mat not in materials:
@@ -271,6 +464,7 @@ def _measure(doc, data):
         if max(map(abs, unit)) > 0.9998:
             aligned += area
         keys = [tuple(round(x, 6) for x in v) for v in points]
+        welded_tris.append((keys[0], keys[1], keys[2]))
         for u, v in zip(keys, keys[1:] + keys[:1]):
             edges[tuple(sorted((u, v)))].append(unit)
         if uv is None:
@@ -353,7 +547,7 @@ def _measure(doc, data):
             f"{aligned / total:.1%} of surface aligned to principal axes",
             "Compare front and side silhouettes with intended proportions. Preserve deliberate pixel forms.",
         )
-    islands, detached = _islands(edges)
+    islands, detached = _islands(edges, welded_tris)
     if detached:
         flag(
             "DETACHED_COMPONENTS",

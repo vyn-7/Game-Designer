@@ -186,6 +186,7 @@ TOOLS: list[dict[str, Any]] = [
                         "construct_map",
                         "build_vertical_slice",
                         "evaluate",
+                        "verify_weapon_swing",
                         "refine_3d",
                         "refine_audio",
                         "refine_vfx",
@@ -251,6 +252,10 @@ TOOLS: list[dict[str, Any]] = [
                 "export_rbxlx": {"type": "boolean", "default": True},
                 "assembled_dir": {"type": "string", "description": "Output directory from `assemble` for `studio_sync`."},
                 "notes": {"type": "string"},
+                "arm_node_name": {"type": "string", "default": "Part_ArmR", "description": "Articulated weapon/arm glTF node prefix for `verify_weapon_swing`."},
+                "torso_node_name": {"type": "string", "default": "Part_Torso", "description": "Torso glTF node prefix for `verify_weapon_swing`."},
+                "keyframes": {"type": "array", "items": {"type": "object"}, "description": "Swing keyframes (`label`, `torso_yaw_deg`, `torso_pitch_deg`, `arm_x_deg`, `arm_y_deg`, `arm_z_deg`) for `verify_weapon_swing`."},
+                "strike_zone_z_min": {"type": "number", "default": 3.5, "description": "Minimum forward (+Z studs) blade reach required at impact for `verify_weapon_swing`."},
                 "reviewer": {"type": "string", "description": "Named human reviewer for `approve_task`."},
                 "observation": {"type": "string", "description": "Human review observation for `approve_task`."},
                 "reference_dir": {"type": "string", "description": "Directory storing accepted cross-domain project references."},
@@ -893,6 +898,18 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
             if not target_dir:
                 raise ValueError("Provide assembled_dir for studio_sync")
             return sync_assembled_to_studio(Path(target_dir), studio_mcp=args.get("studio_mcp")), None
+        if act == "verify_weapon_swing":
+            from toolkit.production_evaluators import verify_weapon_swing_kinematics
+
+            if not args.get("artifact_path") or not args.get("keyframes"):
+                raise ValueError("Provide artifact_path (.glb) and keyframes list for verify_weapon_swing")
+            return verify_weapon_swing_kinematics(
+                Path(args["artifact_path"]),
+                arm_node_name=str(args.get("arm_node_name", "Part_ArmR")),
+                torso_node_name=str(args.get("torso_node_name", "Part_Torso")),
+                keyframes=list(args["keyframes"]),
+                strike_zone_z_min=float(args.get("strike_zone_z_min", 3.5)),
+            ), None
         if act == "evaluate":
             if not args.get("run_dir") or not args.get("task_id"):
                 raise ValueError("Provide run_dir and task_id for evaluate")

@@ -121,6 +121,7 @@ def evaluate_gui_ui(
     *,
     expected_signals: list[str] | None = None,
     studio_ui_report: dict[str, Any] | None = None,
+    style: str | None = None,
 ) -> dict[str, Any]:
     """Evaluate a Roblox Luau UI script (or directory of UI scripts) for responsiveness, wiring, and accessibility."""
     target = Path(artifact_path)
@@ -295,6 +296,40 @@ def evaluate_gui_ui(
                 )
             )
 
+        # Expert UI Craftsmanship Gate: catch plain untextured gray box UIs & style-mismatched generic fonts
+        frame_count = len(re.findall(r'Instance\.new\(\s*["\']Frame["\']\s*\)', src))
+        has_ui_craft = bool(re.search(r"UIStroke|UIGradient|UICorner|ImageLabel|ImageContent|ForgeOrnateHud|ForgeUiArt", src))
+        if frame_count >= 4 and not has_ui_craft:
+            defects.append(
+                _defect(
+                    "RAW_UNSTYLED_UI_BOX",
+                    "warning",
+                    f"UI creates {frame_count} Frame containers with zero UIStroke, UIGradient, UICorner, or bespoke ImageLabel/ImageContent art (will look like generic flat boxes).",
+                    loc,
+                )
+            )
+        inferred_style = (style or "").lower()
+        if not inferred_style:
+            low_src = src.lower()
+            if any(k in low_src for k in ("dark_fantasy", "crypt", "gothic", "souls", "revenant", "medieval")):
+                inferred_style = "dark_fantasy"
+            elif any(k in low_src for k in ("cyberpunk", "neon_hud", "sci_fi_mech")):
+                inferred_style = "cyberpunk_neon"
+        if inferred_style in ("dark_fantasy", "medieval_fantasy", "mythic_eastern", "cyberpunk_neon"):
+            uses_generic_font = bool(re.search(r"Enum\.Font\.(?:SourceSans|Legacy|Arial|Gotham\w*)\b", src))
+            uses_styled_font = bool(
+                re.search(r"Enum\.Font\.(?:GrenzeGotisch|Antique|Fondamento|Bodoni|Garamond|Merriweather|Michroma|Jura|Arcade|Fantasy)\b", src)
+            )
+            if uses_generic_font and not uses_styled_font:
+                defects.append(
+                    _defect(
+                        "GENERIC_STYLE_FONT_MISMATCH",
+                        "warning",
+                        f"UI targeting `{inferred_style}` uses generic Gotham/SourceSans instead of style-matched native Roblox typography (e.g. GrenzeGotisch, Antique, Bodoni, Michroma).",
+                        loc,
+                    )
+                )
+
     if expected_signals:
         for sig in expected_signals:
             if sig not in combined_src:
@@ -467,6 +502,32 @@ def evaluate_vfx_particles(
                 )
             )
 
+        # Expert VFX Detail Gate: measure internal high-frequency gradient richness on fire/flame flipbooks
+        if any(k in tp.stem.lower() for k in ("fire", "flame", "torch", "blaze", "inferno")):
+            grad_sum = 0.0
+            grad_cnt = 0
+            for y in range(1, h - 1, 2):
+                row_off = y * w * 4
+                for x in range(1, w - 1, 2):
+                    idx = row_off + x * 4
+                    if raw[idx + 3] > 60:
+                        lum = 0.299 * raw[idx] + 0.587 * raw[idx + 1] + 0.114 * raw[idx + 2]
+                        lum_r = 0.299 * raw[idx + 4] + 0.587 * raw[idx + 5] + 0.114 * raw[idx + 6]
+                        lum_d = 0.299 * raw[idx + w * 4] + 0.587 * raw[idx + w * 4 + 1] + 0.114 * raw[idx + w * 4 + 2]
+                        grad_sum += abs(lum - lum_r) + abs(lum - lum_d)
+                        grad_cnt += 1
+            flame_detail = (grad_sum / max(1, grad_cnt)) / 255.0
+            metrics["flame_detail_index"] = round(flame_detail, 4)
+            if grad_cnt > 20 and flame_detail < 0.045:
+                defects.append(
+                    _defect(
+                        "VFX_LOW_FLAME_DETAIL",
+                        "warning",
+                        f"Fire spritesheet internal detail gradient ({flame_detail:.3f}) is too smooth/blurry; add sharp multi-tongue domain-warped turbulence.",
+                        tp.name,
+                    )
+                )
+
     if script_path is not None:
         sp = Path(script_path)
         if not sp.is_file():
@@ -474,6 +535,66 @@ def evaluate_vfx_particles(
         src = sp.read_text(encoding="utf-8", errors="replace")
         emitters = len(re.findall(r'Instance\.new\(\s*["\']ParticleEmitter["\']\s*\)', src))
         metrics["particle_emitters"] = emitters
+        is_fire_script = bool(re.search(r"(?:fire|flame|torch|brazier|bonfire|campfire|inferno)", src + " " + sp.name, re.IGNORECASE))
+
+        # Expert VFX Anti-Mistake Gate 1: NEVER use BillboardGui for standing world fire (tilts flat from bird's-eye view!)
+        if is_fire_script and re.search(r'Instance\.new\(\s*["\']BillboardGui["\']\s*\)', src):
+            defects.append(
+                _defect(
+                    "BILLBOARD_WORLD_FIRE",
+                    "error",
+                    "Standing world fire uses `BillboardGui`, which tilts flat onto the floor when viewed from bird's-eye/top-down cameras! Use 3-plane crossed VERTICAL world-space `SurfaceGui` flame cards (`ForgeVfxRig.AttachVolumetricFire`).",
+                    sp.name,
+                )
+            )
+
+        # Expert VFX Anti-Mistake Gate 2: ParticleEmitter.TextureContent = Content.fromObject(EditableImage) is invisible on Play Client!
+        if emitters > 0 and re.search(r"\.TextureContent\s*=\s*Content\.fromObject\(", src):
+            defects.append(
+                _defect(
+                    "UNSUPPORTED_EDITABLE_PARTICLE_CONTENT",
+                    "error",
+                    "`ParticleEmitter.TextureContent = Content.fromObject(editableImage)` renders invisible on Roblox Play Client; render custom EditableImage flipbooks via vertical `SurfaceGui` `ImageLabel.ImageContent`.",
+                    sp.name,
+                )
+            )
+
+        # Expert VFX Anti-Mistake Gate 3: Reject stiff flat Beam cones or solid Neon balls used as standing torch/brazier flames
+        if is_fire_script and re.search(r'Instance\.new\(\s*["\']Beam["\']\s*\)', src) and "SurfaceGui" not in src:
+            defects.append(
+                _defect(
+                    "FLAT_BEAM_OR_NEON_FIRE",
+                    "error",
+                    "Fire VFX relies on flat geometric `Beam` ribbons instead of 3-plane crossed vertical `SurfaceGui` flipbook fire + particle wisps/embers/smoke.",
+                    sp.name,
+                )
+            )
+
+        # Expert VFX Anti-Mistake Gate 4: StreamingEnabled safety — world VFX hydration must bind DescendantAdded
+        if re.search(r":GetDescendants\(\)", src) and ("ForgeFireKind" in src or is_fire_script) and "DescendantAdded" not in src:
+            defects.append(
+                _defect(
+                    "MISSING_STREAMING_HYDRATION",
+                    "warning",
+                    "World VFX hydration scans `:GetDescendants()` without connecting `.DescendantAdded` (under StreamingEnabled distant torches/braziers stay unlit).",
+                    sp.name,
+                )
+            )
+
+        # Expert Lighting Calibration Gate: prevent point-blank overexposed PointLights washing out PBR textures
+        for m_pl in re.finditer(r"(\w+)\.Brightness\s*=\s*([0-9.]+)", src):
+            bval = float(m_pl.group(2))
+            ctx_win = src[max(0, m_pl.start() - 260) : min(len(src), m_pl.end() + 180)].lower()
+            if bval > 2.2 and any(k in ctx_win for k in ("boss", "heart", "lantern", "character", "hand")) and "shadows = false" in ctx_win:
+                defects.append(
+                    _defect(
+                        "OVEREXPOSED_POINT_LIGHT",
+                        "warning",
+                        f"Point-blank character/lantern light Brightness={bval:.2f} (>2.2 with Shadows=false) blows out nearby PBR SurfaceAppearance meshes into flat yellow/white.",
+                        sp.name,
+                    )
+                )
+                break
         if emitters > 0:
             has_texture = bool(re.search(r"\.Texture\s*=\s*(?![\"\']\s*[\"\'])", src))
             has_default_sparkle = bool(re.search(r"rbxasset://textures/particles/sparkles_main\.dds|rbxassetid://241650934", src))
@@ -630,6 +751,26 @@ def evaluate_gameplay_system(
                         "CONNECTION_LEAK_RISK",
                         "error",
                         "Connects RunService.Heartbeat/RenderStepped inside an event handler without disconnecting.",
+                        loc,
+                    )
+                )
+
+        # Expert Enemy Collision & Standoff Gate: prevent chasing mobs from walking inside the player's torso or through pillars!
+        is_enemy_chase = bool(
+            re.search(r"(?:stalker|boss|monster|enemy|revenant|zombie|mob)", src, re.IGNORECASE)
+            and re.search(r"HumanoidRootPart", src)
+            and re.search(r"CFrame\s*=|:Lerp\(|:PivotTo\(", src)
+        )
+        if is_enemy_chase:
+            has_standoff_or_collide = bool(
+                re.search(r"STANDOFF|standoff|stopDist|attackRange|PathfindingService|resolveObstacles|CanCollide\s*=\s*true", src)
+            )
+            if not has_standoff_or_collide:
+                defects.append(
+                    _defect(
+                        "ENEMY_NO_STANDOFF_OR_COLLISION",
+                        "warning",
+                        "Enemy chase loop moves directly toward player HumanoidRootPart with no strike standoff distance, obstacle avoidance, or solid `CanCollide = true` hull (mob will walk inside player torso & clip walls).",
                         loc,
                     )
                 )
@@ -1094,8 +1235,200 @@ def evaluate_rig_animation(
             defects.append(
                 _defect("DEPRECATED_ANIMATION_API", "error", "Uses deprecated `Humanoid:LoadAnimation()` instead of `Animator:LoadAnimation()`.", sp.name)
             )
-        metrics["uses_animator"] = "Animator" in src
+        # Expert Animation Gate: catch rigid floating statue mob loops using whole-model PivotTo bobbing with zero limb articulation!
+        is_mob_visual = bool(re.search(r"(?:boss|monster|mob|stalker|revenant|enemy|creature)", src, re.IGNORECASE))
+        uses_whole_pivot_bob = bool(re.search(r":PivotTo\(", src)) and bool(re.search(r"RenderStepped|Heartbeat", src))
+        has_real_articulation = bool(
+            re.search(r"ForgeMobAnimator|Animator|LoadAnimation|Part_Arm|Part_Leg|Part_Head|Motor6D|Bone", src)
+        )
+        if is_mob_visual and uses_whole_pivot_bob and not has_real_articulation:
+            defects.append(
+                _defect(
+                    "RIGID_MOB_MISSING_ANIMATOR",
+                    "error",
+                    "Mob animation script only bobs/pivots the entire model via `:PivotTo()` with zero limb, weapon, or skeletal articulation (looks like a floating rigid statue!). Bind articulated limbs with `ForgeMobAnimator` or `Animator:LoadAnimation()`.",
+                    sp.name,
+                )
+            )
+        metrics["uses_animator"] = has_real_articulation
 
+    return _finalize_eval("rig_animation", metrics, defects)
+
+
+def _rot_x(v: tuple[float, float, float], rad: float) -> tuple[float, float, float]:
+    c, s = math.cos(rad), math.sin(rad)
+    return (v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c)
+
+
+def _rot_y(v: tuple[float, float, float], rad: float) -> tuple[float, float, float]:
+    c, s = math.cos(rad), math.sin(rad)
+    return (v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c)
+
+
+def _rot_z(v: tuple[float, float, float], rad: float) -> tuple[float, float, float]:
+    c, s = math.cos(rad), math.sin(rad)
+    return (v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2])
+
+
+def _apply_roblox_angles(v: tuple[float, float, float], rx_deg: float, ry_deg: float, rz_deg: float) -> tuple[float, float, float]:
+    """Exact Roblox `CFrame.Angles(rx, ry, rz)` = Rx * Ry * Rz applied to local vector v."""
+    return _rot_x(_rot_y(_rot_z(v, math.radians(rz_deg)), math.radians(ry_deg)), math.radians(rx_deg))
+
+
+def verify_weapon_swing_kinematics(
+    glb_path: Path,
+    *,
+    arm_node_name: str = "Part_ArmR",
+    torso_node_name: str = "Part_Torso",
+    keyframes: list[dict[str, Any]],
+    studs_per_meter: float = 1.0 / 0.28,
+    strike_zone_z_min: float = 3.5,
+    blade_tip_local: tuple[float, float, float] | None = None,
+    handle_butt_local: tuple[float, float, float] | None = None,
+) -> dict[str, Any]:
+    """Mathematically verify 3D weapon-blade trajectory across swing keyframes on a REAL GLB articulated limb!
+
+    Prevents backwards weapon swings (handle striking before blade!), underground floor clipping,
+    stiff micro-twitches, and missed strike reach BEFORE deploying to Roblox Studio.
+
+    Each keyframe dict expects:
+      `label`: str (include 'impact' or 'slash' or 'slam' on the hit frame!)
+      `torso_yaw_deg`, `torso_pitch_deg`, `arm_x_deg`, `arm_y_deg`, `arm_z_deg`
+    """
+    gp = Path(glb_path)
+    if not gp.is_file():
+        raise ValueError(f"GLB not found: {gp}")
+    if len(keyframes) < 2:
+        raise ValueError("Provide at least 2 keyframes (e.g. windup and impact) for weapon swing verification")
+
+    doc, blob = _read(gp)
+    nodes = doc.get("nodes", [])
+    arm_nd = next((n for n in nodes if str(n.get("name", "")).startswith(arm_node_name)), None)
+    if arm_nd is None or "mesh" not in arm_nd:
+        raise ValueError(f"Articulated weapon/arm node matching `{arm_node_name}` not found in {gp.name}")
+    torso_nd = next((n for n in nodes if str(n.get("name", "")).startswith(torso_node_name)), None)
+
+    arm_pivot = tuple(float(c) * studs_per_meter for c in arm_nd.get("translation", [0.0, 0.0, 0.0]))
+    torso_pivot = (
+        tuple(float(c) * studs_per_meter for c in torso_nd.get("translation", [0.0, 0.0, 0.0]))
+        if torso_nd is not None
+        else (0.0, arm_pivot[1] * 0.62, 0.0)
+    )
+    rel_arm = (arm_pivot[0] - torso_pivot[0], arm_pivot[1] - torso_pivot[1], arm_pivot[2] - torso_pivot[2])
+
+    # Extract actual weapon/arm mesh vertices in node-local studs
+    mesh = _item(doc["meshes"], arm_nd["mesh"])
+    verts: list[tuple[float, float, float]] = []
+    for prim in mesh["primitives"]:
+        raw_v = _values(doc, blob, prim["attributes"]["POSITION"], "VEC3")
+        verts.extend((x * studs_per_meter, y * studs_per_meter, z * studs_per_meter) for x, y, z in raw_v)
+    if not verts:
+        raise ValueError(f"Node `{arm_nd.get('name')}` contains no vertices")
+
+    top_v = max(verts, key=lambda v: v[1])
+    bot_v = min(verts, key=lambda v: v[1])
+    if blade_tip_local is None:
+        upper_band = [v for v in verts if v[1] >= top_v[1] - 2.6]
+        blade_tip_local = max(upper_band, key=lambda v: math.hypot(v[0] - top_v[0], v[2] - top_v[2]) + max(0.0, v[2]) * 0.35)
+    if handle_butt_local is None:
+        handle_butt_local = bot_v
+
+    def _world_pt(lv: tuple[float, float, float], kf: dict[str, Any]) -> tuple[float, float, float]:
+        va = _apply_roblox_angles(
+            lv,
+            float(kf.get("arm_x_deg", 0.0)),
+            float(kf.get("arm_y_deg", 0.0)),
+            float(kf.get("arm_z_deg", 0.0)),
+        )
+        vrel = (rel_arm[0] + va[0], rel_arm[1] + va[1], rel_arm[2] + va[2])
+        vt = _apply_roblox_angles(
+            vrel,
+            float(kf.get("torso_pitch_deg", 0.0)),
+            float(kf.get("torso_yaw_deg", 0.0)),
+            0.0,
+        )
+        return (torso_pivot[0] + vt[0], torso_pivot[1] + vt[1], torso_pivot[2] + vt[2])
+
+    defects: list[dict[str, str]] = []
+    trace: list[dict[str, Any]] = []
+    tips: list[tuple[float, float, float]] = []
+    min_y = float("inf")
+    impact_entries: list[dict[str, Any]] = []
+
+    for kf in keyframes:
+        lbl = str(kf.get("label", "frame"))
+        w_tip = _world_pt(blade_tip_local, kf)
+        w_butt = _world_pt(handle_butt_local, kf)
+        tips.append(w_tip)
+        min_y = min(min_y, w_tip[1], w_butt[1])
+        entry = {
+            "label": lbl,
+            "blade_tip_studs": [round(c, 2) for c in w_tip],
+            "handle_butt_studs": [round(c, 2) for c in w_butt],
+        }
+        trace.append(entry)
+        if any(tag in lbl.lower() for tag in ("impact", "slash", "slam", "hit", "chop", "strike")):
+            impact_entries.append(entry)
+
+    if not impact_entries:
+        impact_entries = [trace[len(trace) // 2]]
+
+    # Total 3D blade-tip travel length along swing arc
+    arc_len = sum(
+        math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2)
+        for a, b in zip(tips, tips[1:])
+    )
+    best_impact = max(impact_entries, key=lambda e: e["blade_tip_studs"][2])
+    imp_tip_z = best_impact["blade_tip_studs"][2]
+    imp_butt_z = best_impact["handle_butt_studs"][2]
+
+    if imp_tip_z <= 0.5 or imp_butt_z > imp_tip_z + 0.35:
+        defects.append(
+            _defect(
+                "WEAPON_SWING_BACKWARDS",
+                "error",
+                f"At impact (`{best_impact['label']}`), blade tip Z={imp_tip_z:.2f} vs handle butt Z={imp_butt_z:.2f} — weapon is swinging backwards or hitting with the handle!",
+                gp.name,
+            )
+        )
+    if arc_len < 3.5:
+        defects.append(
+            _defect(
+                "WEAPON_SWING_SHORT_ARC",
+                "error",
+                f"Blade tip total travel arc is only {arc_len:.2f} studs (< 3.5 studs); swing looks stiff/barely moving.",
+                gp.name,
+            )
+        )
+    if min_y < -0.15:
+        defects.append(
+            _defect(
+                "WEAPON_FLOOR_CLIP",
+                "error",
+                f"Weapon clips {abs(min_y):.2f} studs below floor plane (Y={min_y:.2f} studs) during swing.",
+                gp.name,
+            )
+        )
+    if imp_tip_z < strike_zone_z_min:
+        defects.append(
+            _defect(
+                "WEAPON_MISSING_STRIKE_REACH",
+                "warning",
+                f"Peak impact blade reach Z={imp_tip_z:.2f} studs is short of strike standoff ({strike_zone_z_min:.1f} studs).",
+                gp.name,
+            )
+        )
+
+    metrics = {
+        "arm_node": arm_nd.get("name"),
+        "blade_tip_local_studs": [round(c, 2) for c in blade_tip_local],
+        "handle_butt_local_studs": [round(c, 2) for c in handle_butt_local],
+        "blade_arc_studs": round(arc_len, 2),
+        "peak_impact_tip_z_studs": round(imp_tip_z, 2),
+        "impact_handle_butt_z_studs": round(imp_butt_z, 2),
+        "min_weapon_y_studs": round(min_y, 2),
+        "trajectory": trace,
+    }
     return _finalize_eval("rig_animation", metrics, defects)
 
 
@@ -1137,8 +1470,13 @@ def evaluate_3d_asset(
     doc, blob = _read(gp)
     has_base_tex = False
     base_tex_chromatic = False
+    black_baked_metal = False
+    has_metallic_mat = False
     for mat in doc.get("materials", []):
-        bref = mat.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+        pbr = mat.get("pbrMetallicRoughness", {})
+        if float(pbr.get("metallicFactor", 0.0)) >= 0.2:
+            has_metallic_mat = True
+        bref = pbr.get("baseColorTexture")
         if bref is None:
             continue
         has_base_tex = True
@@ -1152,12 +1490,70 @@ def evaluate_3d_asset(
         step = max(3, (len(px) // 2048 // 3) * 3)
         min_luma = 255
         max_sat = 0
+        non_gutter = 0
+        very_dark = 0
         for i in range(0, len(px), step):
             r, g, b = px[i], px[i + 1], px[i + 2]
-            min_luma = min(min_luma, (r + g + b) // 3)
+            luma = (r + g + b) // 3
+            min_luma = min(min_luma, luma)
             max_sat = max(max_sat, max(r, g, b) - min(r, g, b))
+            if r > 2 or g > 2 or b > 2:
+                non_gutter += 1
+                if luma < 18:
+                    very_dark += 1
         if min_luma < 180 or max_sat > 25:
             base_tex_chromatic = True
+        if has_metallic_mat and non_gutter > 40 and (very_dark / non_gutter) > 0.55:
+            black_baked_metal = True
+
+    if black_baked_metal:
+        defects.append(
+            _defect(
+                "BLACK_BAKED_METALLIC_ALBEDO",
+                "warning",
+                "Over 55% of baked baseColorTexture texels are near-black on a metallic asset (likely Cycles Metallic=1 black Diffuse bake bug; zero Metallic during DIFFUSE bake!).",
+                gp.name,
+            )
+        )
+
+    # Expert Rig & Play-Client EditableMesh Budget Gates!
+    mesh_nodes = [n for n in doc.get("nodes", []) if "mesh" in n]
+    skins_cnt = len(doc.get("skins", []))
+    anims_cnt = len(doc.get("animations", []))
+    mat_cnt = len(doc.get("materials", []))
+    if mat_cnt > 6:
+        defects.append(
+            _defect(
+                "PLAY_CLIENT_MESH_BUDGET",
+                "error",
+                f"Asset uses {mat_cnt} materials (> 6 Roblox mobile/Play Client draw-call & EditableImage budget); bake into <= 6 materials or 1 shared Cycles PBR atlas.",
+                gp.name,
+            )
+        )
+    if skins_cnt == 0 and len(mesh_nodes) > ROBLOX_ENGINE_METRICS["max_play_client_mutable_editable_meshes"]:
+        # Count distinct non-coalescable (translated/animated) mesh nodes
+        non_origin_nodes = [
+            n for n in mesh_nodes
+            if any(abs(float(v)) > 1e-5 for v in n.get("translation", [0, 0, 0]))
+        ]
+        if len(non_origin_nodes) > ROBLOX_ENGINE_METRICS["max_play_client_mutable_editable_meshes"]:
+            defects.append(
+                _defect(
+                    "PLAY_CLIENT_MESH_BUDGET",
+                    "error",
+                    f"Unskinned asset exports {len(non_origin_nodes)} distinct translated MeshPart nodes (> 7 Roblox Play Client EditableMesh cap).",
+                    gp.name,
+                )
+            )
+    if domain == "character_mob" and skins_cnt == 0 and anims_cnt == 0 and len(mesh_nodes) <= 1:
+        defects.append(
+            _defect(
+                "RIGID_STATUE_MOB",
+                "error",
+                "Character/mob exports as a single static unrigged mesh with 0 skins and 0 animations (will float like a rigid statue!). Partition into articulated anatomical joint-pivot limbs (`forge.group_articulated_limb`) or fetch a rigged character (`forge_cc0`).",
+                gp.name,
+            )
+        )
 
     has_chromatic_color0 = False
     for mesh in doc.get("meshes", []):
