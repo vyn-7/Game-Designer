@@ -81,3 +81,18 @@ def test_no_writes_through_linked_map_outputs(tmp_path):
         construct_map_layout("custom", tmp_path, map_spec=MAP_SPEC_EXAMPLE)
     assert destination.read_text() == "existing module"
     assert not (tmp_path / "custom_manifest.json").exists()
+
+
+def test_custom_map_enclosed_gothic_architecture_passes_audit(tmp_path):
+    spec = deepcopy(MAP_SPEC_EXAMPLE)
+    spec["architecture"] = "gothic_crypt"
+    spec["lighting_mood"] = "GothicMoonlight"
+    res = construct_map_layout("custom", tmp_path, map_spec=spec, style="dark_fantasy")
+    assert res["ok"], res["evaluation"]["defects"]
+    src = Path(res["luau_builder"]).read_text()
+    assert "ARCH_THEMES" in src
+    assert "_VaultRib_" in src and "_ArchHeader_" in src and "_Keystone_" in src
+    assert "shadowLightsUsed < 4" in src
+    assert "rbxasset://textures/particles/fire_main.dds" in src
+    report = run_roblox_audit(project_dir=tmp_path)
+    assert not report.errors and not report.warnings, report.to_dict()

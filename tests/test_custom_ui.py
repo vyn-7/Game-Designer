@@ -87,3 +87,31 @@ def test_custom_panel_rejects_unbound_contracts_and_ignored_inputs():
         build_ui_module_source("custom")
     with pytest.raises(ValueError, match="ui_spec"):
         build_ui_module_source("shop_modal", ui_spec=UI_SPEC_EXAMPLE)
+
+
+def test_forgegui_bottom_anchors_vignette_keybind_and_meter_defaults(tmp_path):
+    spec = {
+        "anchor": "bottom_left",
+        "width": 380,
+        "subtitle": "SUNKEN CRYPT // SURVIVAL",
+        "vignette_state": "ThreatIntensity",
+        "rows": [
+            {"id": "TitleRow", "cells": [{"kind": "heading", "id": "CryptTitle", "text": "CRYPT VIGIL"}]},
+            {"id": "StaminaRow", "cells": [
+                {"kind": "text", "id": "StaminaLbl", "text": "Stamina", "state": "StaminaLabel"},
+                {"kind": "meter", "id": "StaminaBar", "state": "StaminaRatio", "default": 0.88, "tone": "accent"},
+            ]},
+            {"id": "ActionRow", "cells": [
+                {"kind": "button", "id": "SprintBtn", "text": "SPRINT", "remote": "ToggleSprint", "keybind": "SHIFT", "primary": True},
+            ]},
+        ],
+    }
+    res = construct_ui_module("custom", tmp_path / "crypt_hud.luau", name="CryptHud", ui_spec=spec)
+    assert res["ok"], res["evaluation"]["defects"]
+    src = Path(res["script_path"]).read_text()
+    assert "Vector2.new(0, 1)" in src
+    assert "VignetteTop" in src and 'state["ThreatIntensity"]' in src
+    assert "KeybindChip" in src and '"SHIFT"' in src
+    assert "UDim2.fromScale(0.880, 1)" in src
+    assert "wireInteractiveFeel(" in src
+    assert "TweenService" in src

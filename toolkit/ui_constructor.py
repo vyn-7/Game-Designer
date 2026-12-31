@@ -49,33 +49,47 @@ _STYLE_UI_THEMES: dict[str, dict[str, tuple[int, int, int]]] = {
 }
 
 
-_ANCHORS = {"top_left": (0, 0), "top_center": (0.5, 0), "top_right": (1, 0), "center": (0.5, 0.5)}
+_ANCHORS = {
+    "top_left": (0, 0),
+    "top_center": (0.5, 0),
+    "top_right": (1, 0),
+    "center": (0.5, 0.5),
+    "bottom_left": (0, 1),
+    "bottom_center": (0.5, 1),
+    "bottom_right": (1, 1),
+}
 _NAME = {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"}
 _TEXT = {"type": "string", "minLength": 1, "maxLength": 200}
 _CELL = {
     "type": "object", "required": ["id", "kind"], "additionalProperties": False,
     "description": (
         "Headings and labels display text and optionally bind a string state. Meters bind a numeric "
-        "0–1 state. Buttons send a literal payload (default true) to a server-validated remote."
+        "0–1 state (optional default 0–1 and tone accent|accent2). Buttons send a literal payload "
+        "(default true) to a server-validated remote and support optional primary styling and keybind chip."
     ),
     "properties": {
         "id": _NAME, "kind": {"enum": ["heading", "text", "meter", "button"]},
         "text": _TEXT, "state": _NAME, "remote": _NAME,
         "payload": {"oneOf": [_TEXT, {"type": "boolean"}, {"type": "integer", "minimum": -(2**53 - 1), "maximum": 2**53 - 1}]},
         "primary": {"type": "boolean", "description": "Use the accent2 background for a primary button."},
+        "keybind": {"type": "string", "minLength": 1, "maxLength": 12, "description": "Optional tactile keybind chip label on a button (e.g. SHIFT, F, E)."},
+        "default": {"type": "number", "minimum": 0, "maximum": 1, "description": "Initial fill ratio (0..1) for a meter before server state arrives."},
+        "tone": {"enum": ["accent", "accent2"], "description": "Optional meter bar palette role (default accent)."},
     },
     "oneOf": [
-        {"properties": {"kind": {"enum": ["heading", "text"]}, "remote": False, "payload": False, "primary": False}, "required": ["text"]},
-        {"properties": {"kind": {"const": "meter"}, "text": False, "remote": False, "payload": False, "primary": False}, "required": ["state"]},
-        {"properties": {"kind": {"const": "button"}, "state": False}, "required": ["text", "remote"]},
+        {"properties": {"kind": {"enum": ["heading", "text"]}, "remote": False, "payload": False, "primary": False, "keybind": False, "default": False, "tone": False}, "required": ["text"]},
+        {"properties": {"kind": {"const": "meter"}, "text": False, "remote": False, "payload": False, "primary": False, "keybind": False}, "required": ["state"]},
+        {"properties": {"kind": {"const": "button"}, "state": False, "default": False, "tone": False}, "required": ["text", "remote"]},
     ],
 }
 UI_SPEC_SCHEMA = {
     "type": "object", "required": ["rows"], "additionalProperties": False,
-    "description": "A named panel of ordered rows. Cells share width and stack below 140px each. IDs must be unique. Palette overrides style colors.",
+    "description": "A named ForgeGUI panel of ordered rows with layered dark-glass styling, metallic borders, glowing meters, and tactile controls. Cells share width and stack below 140px each. IDs must be unique.",
     "properties": {
         "anchor": {"enum": list(_ANCHORS)},
         "width": {"type": "integer", "minimum": 280, "maximum": 900},
+        "subtitle": _TEXT,
+        "vignette_state": _NAME,
         "palette": {
             "type": "object", "additionalProperties": False,
             "properties": {key: {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}
@@ -153,7 +167,53 @@ def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]
     rows = spec.get("rows")
     if not isinstance(rows, list) or not 1 <= len(rows) <= 12:
         raise ValueError("Provide 1–12 UI rows")
+    subtitle = spec.get("subtitle")
+    if subtitle is not None:
+        literal(subtitle)
+    vignette_state = spec.get("vignette_state")
+    if vignette_state is not None:
+        vignette_state = key(vignette_state)
+        used_signals[vignette_state] = "number"
+
     code, bindings = [], []
+    if vignette_state is not None:
+        code.append('''    local vignetteEdges: { Frame } = {}
+    local edgeSpecs = {
+        { name = "VignetteTop", size = UDim2.new(1, 0, 0, 128), pos = UDim2.new(0, 0, 0, -64), rot = 90 },
+        { name = "VignetteBottom", size = UDim2.new(1, 0, 0, 96), pos = UDim2.new(0, 0, 1, -96), rot = 270 },
+        { name = "VignetteLeft", size = UDim2.new(0, 110, 1, 64), pos = UDim2.new(0, 0, 0, -64), rot = 0 },
+        { name = "VignetteRight", size = UDim2.new(0, 110, 1, 64), pos = UDim2.new(1, -110, 0, -64), rot = 180 },
+    }
+    for _, es in ipairs(edgeSpecs) do
+        local vf = Instance.new("Frame")
+        vf.Name = es.name
+        vf.Size = es.size
+        vf.Position = es.pos
+        vf.BackgroundColor3 = THEME.accent
+        vf.BackgroundTransparency = 1
+        vf.BorderSizePixel = 0
+        vf.ZIndex = 1
+        vf.Active = false
+        vf.Parent = gui
+        local vg = Instance.new("UIGradient")
+        vg.Rotation = es.rot
+        vg.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.35),
+            NumberSequenceKeypoint.new(0.45, 0.78),
+            NumberSequenceKeypoint.new(0.80, 0.96),
+            NumberSequenceKeypoint.new(1, 1),
+        })
+        vg.Parent = vf
+        table.insert(vignetteEdges, vf)
+    end''')
+        bindings.append(f'''        if typeof(state["{vignette_state}"]) == "number" then
+            local vIntensity = math.clamp(state["{vignette_state}"], 0, 1)
+            local targetTrans = 1 - (vIntensity * 0.56)
+            for _, vf in ipairs(vignetteEdges) do
+                vf.BackgroundTransparency = targetTrans
+            end
+        end''')
+
     for i, row in enumerate(rows, 1):
         fields(row, ("id", "cells"))
         rid = key(row.get("id"), unique=True)
@@ -172,7 +232,7 @@ def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]
             name = f"cell{i}_{j}"
             names.append(name)
             if kind == "button":
-                fields(cell, ("id", "kind", "text", "remote", "payload", "primary"))
+                fields(cell, ("id", "kind", "text", "remote", "payload", "primary", "keybind"))
                 remote = key(cell.get("remote"))
                 used_remotes.append(remote)
                 primary = cell.get("primary", False)
@@ -180,42 +240,114 @@ def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]
                     raise ValueError("primary must be a boolean")
                 if not primary and _contrast_ratio(theme["text"], theme["card"]) < 4.5:
                     raise ValueError(f"{cid} requires 4.5:1 contrast between text and card")
+                keybind = cell.get("keybind")
+                if keybind is not None:
+                    if not isinstance(keybind, str) or not 1 <= len(keybind.strip()) <= 12:
+                        raise ValueError("keybind must be 1–12 characters")
                 height = max(height, 48)
                 code.append(f'    local {name} = makeButton("{cid}", {literal(cell.get("text"))}, row{i}, {j})')
                 if primary:
-                    code.append(f"    {name}.BackgroundColor3 = THEME.accent2\n    {name}.TextColor3 = {_rgb(primary_ink)}")
+                    code.append(f'''    {name}.BackgroundColor3 = THEME.accent2
+    {name}.TextColor3 = {_rgb(primary_ink)}
+    local {name}Stroke = {name}:FindFirstChildOfClass("UIStroke")
+    if {name}Stroke then {name}Stroke.Color = THEME.accent2:Lerp(Color3.new(1, 1, 1), 0.35) end''')
+                if keybind is not None:
+                    kb_clean = keybind.strip()
+                    chip_w = max(26, min(52, len(kb_clean) * 7 + 12))
+                    pad_r = chip_w + 14
+                    code.append(f'''    {name}.TextXAlignment = Enum.TextXAlignment.Left
+    {name}.TextWrapped = false
+    local {name}Pad = Instance.new("UIPadding")
+    {name}Pad.PaddingLeft = UDim.new(0, 10)
+    {name}Pad.PaddingRight = UDim.new(0, {pad_r})
+    {name}Pad.Parent = {name}
+    local {name}Chip = Instance.new("TextLabel")
+    {name}Chip.Name = "KeybindChip"
+    {name}Chip.AnchorPoint = Vector2.new(1, 0.5)
+    {name}Chip.Position = UDim2.new(1, {pad_r - 7}, 0.5, 0)
+    {name}Chip.Size = UDim2.new(0, {chip_w}, 0, 22)
+    {name}Chip.BackgroundColor3 = THEME.bg
+    {name}Chip.BackgroundTransparency = 0.10
+    {name}Chip.Font = Enum.Font.Code
+    {name}Chip.Text = {literal(kb_clean)}
+    {name}Chip.TextColor3 = THEME.accent2
+    {name}Chip.TextSize = 11
+    {name}Chip.ZIndex = {name}.ZIndex + 2
+    {name}Chip.Parent = {name}
+    addCorner({name}Chip, 4)
+    addStroke({name}Chip, THEME.border, 1)''')
+                base_col = "THEME.accent2" if primary else "THEME.card"
                 code.append(f'''    {name}.Selectable = true
+    wireInteractiveFeel({name}, {base_col}, connections)
     table.insert(connections, {name}.Activated:Connect(function()
         fireRemote("{remote}", {literal(cell.get("payload", True))})
     end))''')
                 continue
             if kind == "meter":
-                if _contrast_ratio(theme["accent"], theme["card"]) < 3:
-                    raise ValueError(f"{cid} requires 3:1 contrast between meter accent and card")
-                fields(cell, ("id", "kind", "state"))
+                fields(cell, ("id", "kind", "state", "default", "tone"))
+                tone = cell.get("tone", "accent")
+                if tone not in ("accent", "accent2"):
+                    raise ValueError("meter tone must be 'accent' or 'accent2'")
+                if _contrast_ratio(theme[tone], theme["card"]) < 3:
+                    raise ValueError(f"{cid} requires 3:1 contrast between meter {tone} and card")
+                default_val = cell.get("default", 0.78)
+                if type(default_val) not in (int, float) or not (0.0 <= float(default_val) <= 1.0):
+                    raise ValueError("meter default must be a number between 0 and 1")
                 state = key(cell.get("state"))
-                height = max(height, 12)
+                height = max(height, 18)
                 code.append(f'''    local {name} = Instance.new("Frame")
     {name}.Name = "{cid}"
     {name}.BackgroundColor3 = THEME.card
+    {name}.BackgroundTransparency = 0.08
     {name}.BorderSizePixel = 0
+    {name}.ClipsDescendants = true
     {name}.Parent = row{i}
+    addCorner({name}, 6)
+    addStroke({name}, THEME.border, 1)
     local {name}Fill = Instance.new("Frame")
     {name}Fill.Name = "Fill"
-    {name}Fill.BackgroundColor3 = THEME.accent
+    {name}Fill.BackgroundColor3 = THEME.{tone}
     {name}Fill.BorderSizePixel = 0
-    {name}Fill.Size = UDim2.fromScale(0, 1)
-    {name}Fill.Parent = {name}''')
+    {name}Fill.Size = UDim2.fromScale({float(default_val):.3f}, 1)
+    {name}Fill.Parent = {name}
+    addCorner({name}Fill, 6)
+    addGradient({name}Fill, Color3.fromRGB(255, 255, 255), Color3.fromRGB(178, 178, 192), 90)
+    local {name}Tip = Instance.new("Frame")
+    {name}Tip.Name = "EdgeGlow"
+    {name}Tip.AnchorPoint = Vector2.new(1, 0.5)
+    {name}Tip.Position = UDim2.fromScale(1, 0.5)
+    {name}Tip.Size = UDim2.new(0, 3, 0.85, 0)
+    {name}Tip.BackgroundColor3 = Color3.new(1, 1, 1)
+    {name}Tip.BackgroundTransparency = 0.25
+    {name}Tip.BorderSizePixel = 0
+    {name}Tip.Parent = {name}Fill''')
                 bindings.append(f'        if typeof(state["{state}"]) == "number" then {name}Fill.Size = UDim2.fromScale(math.clamp(state["{state}"], 0, 1), 1) end')
             else:
                 fields(cell, ("id", "kind", "text", "state"))
                 if _contrast_ratio(theme["text"], theme["bg"]) < 4.5:
                     raise ValueError(f"{cid} requires 4.5:1 contrast between text and bg")
-                font_size = 25 if kind == "heading" else 16
-                height = max(height, font_size + 10)
+                font_size = 24 if kind == "heading" else 15
+                height = max(height, font_size + 12)
                 code.append(f'    local {name} = makeLabel("{cid}", {literal(cell.get("text"))}, row{i}, {j}, 1, THEME.text, {font_size})')
-                if kind == "text":
-                    code.append(f"    {name}.Font = Enum.Font.Gotham")
+                if kind == "heading":
+                    code.append(f'''    {name}.TextStrokeTransparency = 0.72
+    local {name}Rule = Instance.new("Frame")
+    {name}Rule.Name = "AccentRule"
+    {name}Rule.AnchorPoint = Vector2.new(0, 1)
+    {name}Rule.Position = UDim2.new(0, 0, 1, -1)
+    {name}Rule.Size = UDim2.new(1, 0, 0, 2)
+    {name}Rule.BackgroundColor3 = THEME.accent2
+    {name}Rule.BorderSizePixel = 0
+    {name}Rule.Parent = {name}
+    local {name}RuleGrad = Instance.new("UIGradient")
+    {name}RuleGrad.Transparency = NumberSequence.new({{
+        NumberSequenceKeypoint.new(0, 0.05),
+        NumberSequenceKeypoint.new(0.65, 0.35),
+        NumberSequenceKeypoint.new(1, 1),
+    }})
+    {name}RuleGrad.Parent = {name}Rule''')
+                elif kind == "text":
+                    code.append(f"    {name}.Font = Enum.Font.GothamMedium\n    {name}.TextStrokeTransparency = 0.82")
                 if "state" not in cell:
                     continue
                 state = key(cell["state"])
@@ -231,37 +363,82 @@ def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]
             raise ValueError(f"Missing UI bindings for {sorted(missing)}")
         required[:] = list(dict.fromkeys(used))
 
+    subtitle_block = ""
+    y_start = 18
+    if subtitle is not None:
+        y_start = 40
+        subtitle_block = f'''    local subtitleLbl = makeLabel("PanelSubtitle", {literal(subtitle)}, panel, 0, 1, THEME.muted, 12)
+    subtitleLbl.Font = Enum.Font.GothamSemibold
+    subtitleLbl.Position = UDim2.new(0, 18, 0, 14)
+    subtitleLbl.Size = UDim2.new(1, -36, 0, 18)'''
+
     return f'''    local panel = Instance.new("ScrollingFrame")
     panel.Name = "Content"
     panel.AnchorPoint = Vector2.new({ax}, {ay})
-    panel.Position = UDim2.new({ax}, {int(12 - 24 * ax)}, {ay}, {int(12 - 24 * ay)})
+    panel.Position = UDim2.new({ax}, {int(18 - 36 * ax)}, {ay}, {int(18 - 36 * ay)})
     panel.BackgroundColor3 = THEME.bg
+    panel.BackgroundTransparency = 0.08
     panel.BorderSizePixel = 0
     panel.ScrollBarThickness = 4
+    panel.ScrollBarImageColor3 = THEME.accent2
+    panel.ScrollBarImageTransparency = 0.45
+    panel.ZIndex = 2
     panel.Parent = gui
+    addCorner(panel, 10)
+    addGradient(panel, Color3.fromRGB(255, 255, 255), Color3.fromRGB(184, 182, 200), 90)
+    local panelScale = Instance.new("UIScale")
+    panelScale.Name = "ViewportFitScale"
+    panelScale.Scale = 1
+    panelScale.Parent = panel
+    local panelStroke = Instance.new("UIStroke")
+    panelStroke.Color = THEME.border
+    panelStroke.Thickness = 1.6
+    panelStroke.Transparency = 0.15
+    panelStroke.Parent = panel
+    addGradient(panelStroke, Color3.fromRGB(255, 244, 218), Color3.fromRGB(145, 140, 168), 90)
+    local topTrim = Instance.new("Frame")
+    topTrim.Name = "TopTrim"
+    topTrim.Size = UDim2.new(1, 0, 0, 2)
+    topTrim.BackgroundColor3 = THEME.accent2
+    topTrim.BorderSizePixel = 0
+    topTrim.ZIndex = 4
+    topTrim.Parent = panel
+    local topTrimGrad = Instance.new("UIGradient")
+    topTrimGrad.Transparency = NumberSequence.new({{
+        NumberSequenceKeypoint.new(0, 0.85),
+        NumberSequenceKeypoint.new(0.25, 0.05),
+        NumberSequenceKeypoint.new(0.75, 0.05),
+        NumberSequenceKeypoint.new(1, 0.85),
+    }})
+    topTrimGrad.Parent = topTrim
+{subtitle_block}
     local rows: {{ {{frame: Frame, cells: {{GuiObject}}, height: number}} }} = {{}}
 {chr(10).join(code)}
 
     local function layout()
         local width = math.min({width}, math.max(80, gui.AbsoluteSize.X - 24))
-        local usable, y = width - 32, 16
+        local usable, y = width - 36, {y_start}
         for _, row in ipairs(rows) do
             local count = #row.cells
-            local stack = usable < 140 * count + 8 * (count - 1)
+            local stack = usable < 140 * count + 10 * (count - 1)
             local columns = if stack then 1 else count
-            local cellWidth = (usable + 8) / columns - 8
-            local height = if stack then count * (row.height + 8) - 8 else row.height
-            row.frame.Position = UDim2.new(0, 16, 0, y)
-            row.frame.Size = UDim2.new(1, -32, 0, height)
+            local cellWidth = (usable + 10) / columns - 10
+            local height = if stack then count * (row.height + 10) - 10 else row.height
+            row.frame.Position = UDim2.new(0, 18, 0, y)
+            row.frame.Size = UDim2.new(1, -36, 0, height)
             for index, control in ipairs(row.cells) do
                 local offset = index - 1
-                control.Position = if stack then UDim2.new(0, 0, 0, offset * (row.height + 8)) else UDim2.new(0, offset * (cellWidth + 8), 0, 0)
-                control.Size = UDim2.new(1 / columns, -8 * (columns - 1) / columns, 0, row.height)
+                control.Position = if stack then UDim2.new(0, 0, 0, offset * (row.height + 10)) else UDim2.new(0, offset * (cellWidth + 10), 0, 0)
+                control.Size = UDim2.new(1 / columns, -10 * (columns - 1) / columns, 0, row.height)
             end
-            y += height + 8
+            y += height + 10
         end
-        panel.Size = UDim2.new(0, width, 0, math.min(y + 8, math.max(48, gui.AbsoluteSize.Y - 24)))
-        panel.CanvasSize = UDim2.new(0, 0, 0, y + 8)
+        panel.Size = UDim2.new(0, width, 0, math.min(y + 12, math.max(48, gui.AbsoluteSize.Y - 24)))
+        panel.CanvasSize = UDim2.new(0, 0, 0, y + 12)
+        -- Keep HUD sleek and non-obstructive on compact Studio/mobile viewports without shrinking below crisp legibility
+        local fitX = (gui.AbsoluteSize.X * 0.40) / math.max(1, width)
+        local fitY = (gui.AbsoluteSize.Y * 0.44) / math.max(1, y + 12)
+        panelScale.Scale = if gui.AbsoluteSize.X > 0 and gui.AbsoluteSize.Y > 0 then math.clamp(math.min(1, fitX, fitY), 0.58, 1) else 1
     end
     table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout))
     layout()
@@ -634,14 +811,16 @@ def build_ui_module_source(
     btn.LayoutOrder = order
     btn.Size = size or UDim2.fromScale(0.47, 0.94)
     btn.BackgroundColor3 = THEME.card
+    btn.BorderSizePixel = 0
     btn.Font = Enum.Font.GothamBold
     btn.Text = text
     btn.TextColor3 = THEME.text
     btn.TextScaled = true
-    btn.AutoButtonColor = true
+    btn.AutoButtonColor = false
     btn.Parent = parent
     addCorner(btn, 8)
-    addStroke(btn, THEME.border, 1)
+    addStroke(btn, THEME.border, 1.2)
+    addGradient(btn, Color3.new(1, 1, 1), Color3.fromRGB(205, 205, 215), 90)
     local sc = Instance.new("UISizeConstraint")
     sc.MinSize = Vector2.new(48, 48)
     sc.Parent = btn
@@ -650,6 +829,32 @@ def build_ui_module_source(
     tc.MaxTextSize = 15
     tc.Parent = btn
     return btn
+end
+
+local function wireInteractiveFeel(btn: TextButton, baseColor: Color3, connections: {{ RBXScriptConnection }})
+    local hoverColor = baseColor:Lerp(Color3.new(1, 1, 1), 0.14)
+    local pressColor = baseColor:Lerp(Color3.new(0, 0, 0), 0.16)
+    local stroke = btn:FindFirstChildOfClass("UIStroke")
+    local baseStroke = if stroke then stroke.Color else THEME.border
+    local fastTween = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    table.insert(connections, btn.MouseEnter:Connect(function()
+        TweenService:Create(btn, fastTween, {{ BackgroundColor3 = hoverColor }}):Play()
+        if stroke then
+            TweenService:Create(stroke, fastTween, {{ Color = THEME.accent2 }}):Play()
+        end
+    end))
+    table.insert(connections, btn.MouseLeave:Connect(function()
+        TweenService:Create(btn, fastTween, {{ BackgroundColor3 = baseColor }}):Play()
+        if stroke then
+            TweenService:Create(stroke, fastTween, {{ Color = baseStroke }}):Play()
+        end
+    end))
+    table.insert(connections, btn.MouseButton1Down:Connect(function()
+        TweenService:Create(btn, fastTween, {{ BackgroundColor3 = pressColor }}):Play()
+    end))
+    table.insert(connections, btn.MouseButton1Up:Connect(function()
+        TweenService:Create(btn, fastTween, {{ BackgroundColor3 = hoverColor }}):Play()
+    end))
 end
 
 local function fireRemote(remoteName: string, payload: any)
@@ -671,6 +876,7 @@ end
     return f"""--!strict
 -- Generated by Game-Forge UI Constructor (`ForgeUI`) | Archetype: {archetype} | Style: {style}
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local THEME = {{
     bg = {_rgb(th["bg"])},
@@ -702,6 +908,13 @@ local function addStroke(parent: Instance, color: Color3, thickness: number)
     s.Color = color
     s.Thickness = thickness
     s.Parent = parent
+end
+
+local function addGradient(parent: Instance, colorTop: Color3, colorBottom: Color3, rotation: number?)
+    local g = Instance.new("UIGradient")
+    g.Color = ColorSequence.new(colorTop, colorBottom)
+    g.Rotation = rotation or 90
+    g.Parent = parent
 end
 
 local function addPadding(parent: Instance, py: number, px: number)
@@ -746,6 +959,7 @@ function {mod_name}.Create(parent: Instance?): MountedUI
     local gui = Instance.new("ScreenGui")
     gui.Name = {json.dumps(gui_name)}
     gui.ResetOnSpawn = false
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     gui.IgnoreGuiInset = {"false" if archetype == "custom" else "true"}
     if parent then
         gui.Parent = parent

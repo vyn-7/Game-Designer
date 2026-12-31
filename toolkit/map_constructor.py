@@ -43,13 +43,16 @@ MAP_SPEC_SCHEMA = {
     "type": "object",
     "description": (
         "Design a custom single-level map. Use XYZ studs, one spawn, flat room centers at floor height, "
-        "room sizes >= 8x9x8 and clear straight routes between connected centers. Props reference static "
-        "Models in ServerStorage/GameForgeAssets, positioned at bottom center and scaled to fit size_studs."
+        "room sizes >= 8x9x8 and clear straight routes between connected centers. Optional architecture "
+        "('open', 'gothic_crypt', 'stone_sanctum', 'industrial_wing') encloses rooms with carved doorways, "
+        "pilasters, vaulted ceiling ribs, sconces (capped <=4 shadow lights), and atmosphere. Props reference "
+        "static Models in ServerStorage/GameForgeAssets, positioned at bottom center and scaled to fit size_studs."
     ),
     "properties": {
         "title": {"type": "string", "pattern": r"^[^\x00-\x1f]{1,100}$"},
         "topology": _ID,
         "lighting_mood": {"type": "string", "enum": _MOODS},
+        "architecture": {"type": "string", "enum": ["open", "gothic_crypt", "stone_sanctum", "industrial_wing"]},
         "rooms": _records({
             "id": _ID, "role": _ID, "center": _POSITION, "size_studs": _SIZE,
             "material": {"type": "string", "enum": ["Slate", "WoodPlanks", "Metal", "Concrete", "Grass", "Sandstone", "Cobblestone"]},
@@ -396,11 +399,95 @@ def _emit_custom_map(spec: dict[str, Any]) -> str:
 local spec = game:GetService("HttpService"):JSONDecode({encoded})
 local Map = {{}}
 
+local ARCH_THEMES: {{ [string]: {{ wall: Color3, trim: Color3, floor: Color3, ceiling: Color3, metal: Color3, flame: Color3, wallMat: Enum.Material, trimMat: Enum.Material }} }} = {{
+    gothic_crypt = {{
+        wall = Color3.fromRGB(48, 50, 60),
+        trim = Color3.fromRGB(32, 34, 42),
+        floor = Color3.fromRGB(42, 44, 52),
+        ceiling = Color3.fromRGB(28, 30, 38),
+        metal = Color3.fromRGB(36, 38, 44),
+        flame = Color3.fromRGB(255, 168, 72),
+        wallMat = Enum.Material.Slate,
+        trimMat = Enum.Material.Basalt,
+    }},
+    stone_sanctum = {{
+        wall = Color3.fromRGB(78, 72, 64),
+        trim = Color3.fromRGB(56, 50, 44),
+        floor = Color3.fromRGB(64, 58, 52),
+        ceiling = Color3.fromRGB(46, 42, 38),
+        metal = Color3.fromRGB(118, 94, 58),
+        flame = Color3.fromRGB(255, 198, 96),
+        wallMat = Enum.Material.Limestone,
+        trimMat = Enum.Material.Cobblestone,
+    }},
+    industrial_wing = {{
+        wall = Color3.fromRGB(62, 68, 74),
+        trim = Color3.fromRGB(44, 48, 54),
+        floor = Color3.fromRGB(52, 56, 62),
+        ceiling = Color3.fromRGB(38, 42, 48),
+        metal = Color3.fromRGB(84, 90, 98),
+        flame = Color3.fromRGB(168, 220, 255),
+        wallMat = Enum.Material.Concrete,
+        trimMat = Enum.Material.Metal,
+    }},
+}}
+
 function Map.Build(parent: Instance?, assets: Instance?): Model
     local bank = assets or game:GetService("ServerStorage"):FindFirstChild("GameForgeAssets")
     local model = Instance.new("Model")
     model.Name = spec.title
     local centers: {{[string]: Vector3}} = {{}}
+    local roomMap: {{[string]: any}} = {{}}
+    local archName: string = spec.architecture or "open"
+    local theme = ARCH_THEMES[archName]
+    local shadowLightsUsed = 0
+
+    local function part(name: string, cf: CFrame, size: Vector3, mat: Enum.Material, col: Color3, canCollide: boolean?): Part
+        local p = Instance.new("Part")
+        p.Name = name
+        p.Anchored = true
+        p.TopSurface = Enum.SurfaceType.Smooth
+        p.BottomSurface = Enum.SurfaceType.Smooth
+        p.Size = size
+        p.CFrame = cf
+        p.Material = mat
+        p.Color = col
+        if canCollide ~= nil then
+            p.CanCollide = canCollide
+        end
+        p.Parent = model
+        return p
+    end
+
+    local function addSconce(name: string, wallCf: CFrame, th: any)
+        part(name .. "_Plate", wallCf * CFrame.new(0, 0, -0.2), Vector3.new(1.1, 2.2, 0.35), Enum.Material.Metal, th.metal, false)
+        part(name .. "_Bracket", wallCf * CFrame.new(0, -0.2, -0.85), Vector3.new(0.4, 0.35, 1.3), Enum.Material.Metal, th.metal, false)
+        part(name .. "_Cup", wallCf * CFrame.new(0, 0.25, -1.3), Vector3.new(0.95, 0.7, 0.95), Enum.Material.Metal, th.metal, false)
+        local flame = part(name .. "_Flame", wallCf * CFrame.new(0, 0.95, -1.3), Vector3.new(0.55, 0.85, 0.55), Enum.Material.Neon, th.flame, false)
+        local light = Instance.new("PointLight")
+        light.Color = th.flame
+        light.Brightness = 2.0
+        light.Range = 28
+        if shadowLightsUsed < 4 then
+            light.Shadows = true
+            shadowLightsUsed += 1
+        else
+            light.Shadows = false
+        end
+        light.Parent = flame
+        local pe = Instance.new("ParticleEmitter")
+        pe.Name = "FlameEmbers"
+        pe.Texture = "rbxasset://textures/particles/fire_main.dds"
+        pe.Color = ColorSequence.new(th.flame, Color3.fromRGB(160, 48, 22))
+        pe.Size = NumberSequence.new({{ NumberSequenceKeypoint.new(0, 0.32), NumberSequenceKeypoint.new(1, 0.04) }})
+        pe.Transparency = NumberSequence.new({{ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) }})
+        pe.Lifetime = NumberRange.new(0.55, 1.05)
+        pe.Rate = 10
+        pe.Speed = NumberRange.new(1.2, 2.6)
+        pe.SpreadAngle = Vector2.new(18, 18)
+        pe.LightEmission = 0.8
+        pe.Parent = flame
+    end
 
     for _, prop in spec.props do
         local template = bank and bank:FindFirstChild(prop.preset)
@@ -428,6 +515,9 @@ function Map.Build(parent: Instance?, assets: Instance?): Model
         floor.Size = size
         floor.CFrame = frame * CFrame.new(0, -size.Y/2, 0)
         floor.Material = material
+        if theme then
+            floor.Color = theme.floor
+        end
         floor.Parent = model
     end
 
@@ -435,6 +525,7 @@ function Map.Build(parent: Instance?, assets: Instance?): Model
         local c, s = room.center, room.size_studs
         local center = Vector3.new(c[1], c[2], c[3])
         centers[room.id] = center
+        roomMap[room.id] = room
         deck(room.id, CFrame.new(center), Vector3.new(s[1], 1, s[3]), (Enum.Material :: any)[room.material or "Slate"])
         if room.role == "spawn" then
             local spawn = Instance.new("SpawnLocation")
@@ -446,12 +537,166 @@ function Map.Build(parent: Instance?, assets: Instance?): Model
         end
     end
 
+    -- Collect wall openings per room side when enclosed architecture is enabled
+    local roomOpenings: {{ [string]: {{ [string]: {{ offset: number, width: number, height: number }} }} }} = {{}}
     for _, edge in spec.connections do
         local a, b = centers[edge.from], centers[edge.to]
         local mid = (a + b)/2 - Vector3.new(0, 0.05, 0)
         local width = if edge.doorway_studs then math.max(8, edge.doorway_studs[1]) else 8
-        deck(edge.from .. "_" .. edge.to, CFrame.lookAt(mid, mid + (b - a)),
-            Vector3.new(width, 1, (b - a).Magnitude), Enum.Material.Cobblestone)
+        local height = if edge.doorway_studs then math.max(9, edge.doorway_studs[2]) else 10
+        local span = (b - a).Magnitude
+        local cf = CFrame.lookAt(mid, mid + (b - a))
+        deck(edge.from .. "_" .. edge.to, cf, Vector3.new(width, 1, span), Enum.Material.Cobblestone)
+
+        if theme then
+            local ra, rb = roomMap[edge.from], roomMap[edge.to]
+            local function recordOpening(rid: string, otherPos: Vector3)
+                local r = roomMap[rid]
+                local rc = centers[rid]
+                local rw, rz = r.size_studs[1], r.size_studs[3]
+                local dir = otherPos - rc
+                roomOpenings[rid] = roomOpenings[rid] or {{}}
+                if math.abs(dir.Z) >= math.abs(dir.X) then
+                    local side = if dir.Z < 0 then "N" else "S"
+                    local t = (rz * 0.5) / math.max(0.01, math.abs(dir.Z))
+                    local hitX = math.clamp(dir.X * t, -rw * 0.42, rw * 0.42)
+                    roomOpenings[rid][side] = roomOpenings[rid][side] or {{}}
+                    table.insert(roomOpenings[rid][side], {{ offset = hitX, width = width + 1.5, height = height }})
+                else
+                    local side = if dir.X < 0 then "W" else "E"
+                    local t = (rw * 0.5) / math.max(0.01, math.abs(dir.X))
+                    local hitZ = math.clamp(dir.Z * t, -rz * 0.42, rz * 0.42)
+                    roomOpenings[rid][side] = roomOpenings[rid][side] or {{}}
+                    table.insert(roomOpenings[rid][side], {{ offset = hitZ, width = width + 1.5, height = height }})
+                end
+            end
+            recordOpening(edge.from, b)
+            recordOpening(edge.to, a)
+
+            -- Enclose exterior corridor gap between the two room perimeters with stone walls & vault ribs
+            local dirUnit = (b - a).Unit
+            local halfA = math.min(ra.size_studs[1], ra.size_studs[3]) * 0.48
+            local halfB = math.min(rb.size_studs[1], rb.size_studs[3]) * 0.48
+            local corrLen = span - halfA - halfB
+            if corrLen > 1.5 then
+                local corrMid = a + dirUnit * (halfA + corrLen * 0.5)
+                local corrCf = CFrame.lookAt(corrMid, corrMid + dirUnit)
+                local corrH = math.min(ra.size_studs[2], rb.size_studs[2], height + 3)
+                for _, sx in ipairs({{ -1, 1 }}) do
+                    part(
+                        edge.from .. "_" .. edge.to .. "_Wall" .. tostring(sx),
+                        corrCf * CFrame.new(sx * (width * 0.5 + 0.9), corrH * 0.5, 0),
+                        Vector3.new(1.8, corrH, corrLen + 2),
+                        theme.wallMat,
+                        theme.wall
+                    )
+                end
+                part(
+                    edge.from .. "_" .. edge.to .. "_Ceil",
+                    corrCf * CFrame.new(0, corrH + 0.6, 0),
+                    Vector3.new(width + 3.6, 1.4, corrLen + 2),
+                    theme.trimMat,
+                    theme.ceiling
+                )
+                local ribCount = math.max(1, math.floor(corrLen / 10))
+                for k = 1, ribCount do
+                    local zOff = -corrLen * 0.5 + (k / (ribCount + 1)) * corrLen
+                    part(
+                        edge.from .. "_" .. edge.to .. "_Rib" .. tostring(k),
+                        corrCf * CFrame.new(0, corrH - 0.5, zOff),
+                        Vector3.new(width + 1.2, 1.2, 1.4),
+                        theme.trimMat,
+                        theme.trim
+                    )
+                end
+            end
+        end
+    end
+
+    if theme then
+        for _, room in spec.rooms do
+            local c = centers[room.id]
+            local rw, rh, rd = room.size_studs[1], room.size_studs[2], room.size_studs[3]
+            local openings = roomOpenings[room.id] or {{}}
+
+            -- Enclosed vaulted ceiling slab + heavy stone cross ribs
+            part(room.id .. "_Ceiling", CFrame.new(c + Vector3.new(0, rh + 0.75, 0)), Vector3.new(rw + 3.2, 1.5, rd + 3.2), theme.trimMat, theme.ceiling)
+            local ribs = math.max(2, math.floor(rd / 14))
+            for r = 1, ribs do
+                local zPos = c.Z - rd * 0.5 + (r / (ribs + 1)) * rd
+                part(room.id .. "_VaultRib_" .. tostring(r), CFrame.new(c.X, c.Y + rh - 0.6, zPos), Vector3.new(rw + 0.6, 1.3, 1.6), theme.trimMat, theme.trim)
+            end
+
+            -- Build each of the 4 walls with automatic carved archway openings where connected
+            local sides = {{
+                {{ key = "N", cf = CFrame.new(c.X, c.Y, c.Z - rd * 0.5 - 0.8), span = rw }},
+                {{ key = "S", cf = CFrame.new(c.X, c.Y, c.Z + rd * 0.5 + 0.8) * CFrame.Angles(0, math.pi, 0), span = rw }},
+                {{ key = "W", cf = CFrame.new(c.X - rw * 0.5 - 0.8, c.Y, c.Z) * CFrame.Angles(0, math.pi * 0.5, 0), span = rd }},
+                {{ key = "E", cf = CFrame.new(c.X + rw * 0.5 + 0.8, c.Y, c.Z) * CFrame.Angles(0, -math.pi * 0.5, 0), span = rd }},
+            }}
+            for _, side in ipairs(sides) do
+                local gaps = openings[side.key]
+                local span = side.span
+                if not gaps or #gaps == 0 then
+                    part(room.id .. "_Wall_" .. side.key, side.cf * CFrame.new(0, rh * 0.5, 0), Vector3.new(span + 1.6, rh, 1.6), theme.wallMat, theme.wall)
+                    part(room.id .. "_Plinth_" .. side.key, side.cf * CFrame.new(0, 0.7, 0.9), Vector3.new(span, 1.4, 0.5), theme.trimMat, theme.trim)
+                    part(room.id .. "_Cornice_" .. side.key, side.cf * CFrame.new(0, rh - 0.55, 0.95), Vector3.new(span, 1.1, 0.7), theme.trimMat, theme.trim)
+                    addSconce(room.id .. "_Sconce_" .. side.key, side.cf * CFrame.new(0, math.min(rh - 3.5, 7.5), 1.0) * CFrame.Angles(0, math.pi, 0), theme)
+                else
+                    local gap = gaps[1]
+                    local gw = math.min(span - 4, gap.width)
+                    local gh = math.min(rh - 2.2, gap.height)
+                    local gOff = math.clamp(gap.offset, -(span * 0.5 - gw * 0.5 - 1.5), span * 0.5 - gw * 0.5 - 1.5)
+                    local leftStart = -span * 0.5
+                    local leftEnd = gOff - gw * 0.5
+                    local rightStart = gOff + gw * 0.5
+                    local rightEnd = span * 0.5
+                    if leftEnd - leftStart > 0.5 then
+                        local lw = leftEnd - leftStart
+                        part(room.id .. "_Wall_" .. side.key .. "_L", side.cf * CFrame.new((leftStart + leftEnd) * 0.5, rh * 0.5, 0), Vector3.new(lw + 0.8, rh, 1.6), theme.wallMat, theme.wall)
+                    end
+                    if rightEnd - rightStart > 0.5 then
+                        local rwSeg = rightEnd - rightStart
+                        part(room.id .. "_Wall_" .. side.key .. "_R", side.cf * CFrame.new((rightStart + rightEnd) * 0.5, rh * 0.5, 0), Vector3.new(rwSeg + 0.8, rh, 1.6), theme.wallMat, theme.wall)
+                    end
+                    local headH = math.max(1.5, rh - gh)
+                    part(room.id .. "_ArchHeader_" .. side.key, side.cf * CFrame.new(gOff, gh + headH * 0.5, 0), Vector3.new(gw + 1.4, headH, 1.8), theme.trimMat, theme.trim)
+                    part(room.id .. "_ArchPierL_" .. side.key, side.cf * CFrame.new(leftEnd - 0.55, gh * 0.5, 0.35), Vector3.new(1.2, gh + 0.6, 2.3), theme.trimMat, theme.trim)
+                    part(room.id .. "_ArchPierR_" .. side.key, side.cf * CFrame.new(rightStart + 0.55, gh * 0.5, 0.35), Vector3.new(1.2, gh + 0.6, 2.3), theme.trimMat, theme.trim)
+                    part(room.id .. "_Keystone_" .. side.key, side.cf * CFrame.new(gOff, gh + 0.45, 0.55), Vector3.new(2.0, 2.2, 2.4), theme.trimMat, theme.trim)
+                end
+            end
+
+            -- Corner gothic buttress pilasters
+            for _, sx in ipairs({{ -1, 1 }}) do
+                for _, sz in ipairs({{ -1, 1 }}) do
+                    part(
+                        room.id .. "_Pilaster_" .. tostring(sx) .. tostring(sz),
+                        CFrame.new(c.X + sx * (rw * 0.5 - 0.6), c.Y + rh * 0.5, c.Z + sz * (rd * 0.5 - 0.6)),
+                        Vector3.new(2.2, rh, 2.2),
+                        theme.trimMat,
+                        theme.trim
+                    )
+                end
+            end
+
+            -- Ambient crypt mist in encounter & objective rooms
+            if room.role == "encounter" or room.role == "objective" then
+                local mistAnchor = part(room.id .. "_AmbientMist", CFrame.new(c.X, c.Y + 0.5, c.Z), Vector3.new(rw * 0.75, 0.4, rd * 0.75), Enum.Material.Air, theme.floor, false)
+                mistAnchor.Transparency = 1
+                local mist = Instance.new("ParticleEmitter")
+                mist.Name = "CryptFloorMist"
+                mist.Texture = "rbxasset://textures/particles/smoke_main.dds"
+                mist.Color = ColorSequence.new(Color3.fromRGB(122, 134, 162))
+                mist.Size = NumberSequence.new({{ NumberSequenceKeypoint.new(0, 4.5), NumberSequenceKeypoint.new(0.5, 7.5), NumberSequenceKeypoint.new(1, 5.5) }})
+                mist.Transparency = NumberSequence.new({{ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.35, 0.86), NumberSequenceKeypoint.new(1, 1) }})
+                mist.Lifetime = NumberRange.new(5, 9)
+                mist.Rate = 6
+                mist.Speed = NumberRange.new(0.3, 0.8)
+                mist.SpreadAngle = Vector2.new(90, 90)
+                mist.Parent = mistAnchor
+            end
+        end
     end
 
     local kit = game:GetService("ReplicatedStorage"):FindFirstChild("ForgeKit")

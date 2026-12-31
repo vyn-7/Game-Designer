@@ -1128,6 +1128,470 @@ def tail(
     return objs
 
 
+def sculpt_hooded_skull(
+    name: str,
+    loc=(0.0, 0.0, 1.72),
+    radius: float = 0.22,
+    cowl_mat=None,
+    bone_mat=None,
+    eye_mat=None,
+    dark_mat=None,
+):
+    """Sculpt a dramatic dark-fantasy gothic cowl framing a hollowed anatomical skull with recessed glowing eyes."""
+    lx, ly, lz = (float(loc[0]), float(loc[1]), float(loc[2]))
+    objs = []
+    shadow_mat = dark_mat or bpy.data.materials.get("ForgeAbyssShadow") or mat(
+        "ForgeAbyssShadow", (0.025, 0.022, 0.03), roughness=0.95, bump_strength=0.0
+    )
+
+    # 1. Sculpted gothic pointed cowl with deep cathedral brow peak, draped pleats, and open face arch (-Y)
+    bm = bmesh.new()
+    u_segs, v_segs = 18, 9
+    grid = []
+    for iv in range(v_segs + 1):
+        v = iv / v_segs  # 0 = lower collar/shoulder drape, 1 = pointed peak back
+        r_ring = radius * (1.72 - 0.14 * v if v < 0.35 else 1.68 * ((1.0 - (v - 0.35) / 0.65) ** 0.72) + 0.08)
+        z = lz - radius * 1.15 + v * radius * 2.85
+        # Pointed cowl tail sweeps backward (+Y) near peak while brow overhangs forward (-Y)
+        y_sweep = ly + (v ** 1.7) * radius * 1.35 - math.sin(v * math.pi) * radius * 0.22
+        row = []
+        for iu in range(u_segs + 1):
+            # Span from -138 deg to +138 deg around +Y back, leaving dramatic pointed arched opening facing -Y
+            u = (iu / u_segs) * 2.0 - 1.0  # -1..1
+            arch_span = math.radians(136.0 + 44.0 * (v ** 0.85))
+            ang = math.pi * 0.5 + u * arch_span  # pi/2 = +Y (back), -pi/2 = -Y (front)
+            ca, sa = math.cos(ang), math.sin(ang)
+            fold = math.sin(u * math.pi * 4.0) * radius * 0.075 * (1.0 - v * 0.55)
+            # Brow lip pulls forward (-Y) over top of face opening
+            brow_pull = -radius * 0.45 * math.exp(-((v - 0.72) ** 2) / 0.045) * (abs(u) ** 1.6)
+            x = lx + ca * (r_ring + fold)
+            y = y_sweep + sa * (r_ring + fold) + brow_pull
+            row.append(bm.verts.new((x, y, z)))
+        grid.append(row)
+    for iv in range(v_segs):
+        for iu in range(u_segs):
+            bm.faces.new((grid[iv][iu], grid[iv][iu + 1], grid[iv + 1][iu + 1], grid[iv + 1][iu]))
+    cowl = from_bmesh(f"{name}_Cowl", bm, material=cowl_mat)
+    sol = cowl.modifiers.new("CowlThick", "SOLIDIFY")
+    sol.thickness = radius * 0.16
+    sol.offset = 0.0
+    smooth(cowl)
+    objs.append(cowl)
+
+    # 2. Inner recessed shadow void behind face opening
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=radius * 0.92, location=(lx, ly + radius * 0.06, lz + radius * 0.08))
+    void = bpy.context.active_object
+    void.name = f"{name}_Void"
+    void.scale = (0.86, 0.92, 1.05)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    _assign_mat(void, shadow_mat)
+    smooth(void)
+    objs.append(void)
+
+    # 3. Sculpted anatomical skull (cranium + furrowed brow ridge + cheekbones + tapered maxilla + serrated fangs + mandible)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=radius * 0.84, location=(lx, ly - radius * 0.08, lz + radius * 0.24))
+    cran = bpy.context.active_object
+    cran.name = f"{name}_Cranium"
+    cran.scale = (0.86, 1.02, 0.94)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    _assign_mat(cran, bone_mat)
+    smooth(cran)
+    objs.append(cran)
+
+    # Prominent angled supraorbital brow arch & zygomatic cheekbones
+    objs.append(
+        bevel_box(
+            f"{name}_BrowArch",
+            loc=(lx, ly - radius * 0.78, lz + radius * 0.34),
+            size=(radius * 1.24, radius * 0.42, radius * 0.24),
+            rot_deg=(14, 0, 0),
+            bevel_w=radius * 0.08,
+            material=bone_mat,
+        )
+    )
+    for sx, tag in ((-1, "L"), (1, "R")):
+        # Cheekbone arch
+        objs.append(
+            bevel_box(
+                f"{name}_Cheek_{tag}",
+                loc=(lx + sx * radius * 0.48, ly - radius * 0.64, lz - radius * 0.04),
+                size=(radius * 0.38, radius * 0.46, radius * 0.34),
+                rot_deg=(-10, sx * -18, sx * 20),
+                bevel_w=radius * 0.09,
+                material=bone_mat,
+            )
+        )
+        # Sunken hollow orbital eye socket
+        bpy.ops.mesh.primitive_ico_sphere_add(
+            subdivisions=2,
+            radius=radius * 0.24,
+            location=(lx + sx * radius * 0.30, ly - radius * 0.76, lz + radius * 0.12),
+        )
+        sock = bpy.context.active_object
+        sock.name = f"{name}_Socket_{tag}"
+        sock.scale = (1.15, 0.62, 0.92)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        _assign_mat(sock, shadow_mat)
+        objs.append(sock)
+        # Piercing glowing eye ember recessed deep inside socket
+        if eye_mat is not None:
+            bpy.ops.mesh.primitive_ico_sphere_add(
+                subdivisions=2,
+                radius=radius * 0.11,
+                location=(lx + sx * radius * 0.31, ly - radius * 0.87, lz + radius * 0.13),
+            )
+            eye = bpy.context.active_object
+            eye.name = f"{name}_Eye_{tag}"
+            eye.scale = (1.35, 0.65, 0.62)
+            eye.rotation_euler = (0.0, sx * math.radians(16), 0.0)
+            bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+            _assign_mat(eye, eye_mat)
+            objs.append(eye)
+
+    # Nasal bridge & hollow nasal cavity
+    objs.append(
+        bevel_box(
+            f"{name}_NasalBridge",
+            loc=(lx, ly - radius * 0.84, lz + radius * 0.06),
+            size=(radius * 0.18, radius * 0.26, radius * 0.34),
+            rot_deg=(18, 0, 0),
+            bevel_w=radius * 0.04,
+            material=bone_mat,
+        )
+    )
+    objs.append(
+        bevel_box(
+            f"{name}_NasalCavity",
+            loc=(lx, ly - radius * 0.86, lz - radius * 0.12),
+            size=(radius * 0.16, radius * 0.18, radius * 0.22),
+            bevel_w=radius * 0.02,
+            material=shadow_mat,
+        )
+    )
+    # Upper jaw (maxilla), teeth row & hinged angular jawbone (mandible)
+    objs.append(
+        bevel_box(
+            f"{name}_Maxilla",
+            loc=(lx, ly - radius * 0.72, lz - radius * 0.32),
+            size=(radius * 0.76, radius * 0.44, radius * 0.24),
+            bevel_w=radius * 0.06,
+            material=bone_mat,
+        )
+    )
+    objs.append(
+        bevel_box(
+            f"{name}_Mandible",
+            loc=(lx, ly - radius * 0.60, lz - radius * 0.64),
+            size=(radius * 0.68, radius * 0.56, radius * 0.22),
+            rot_deg=(-14, 0, 0),
+            bevel_w=radius * 0.06,
+            material=bone_mat,
+        )
+    )
+    for ti in (-2, -1, 0, 1, 2):
+        tx = lx + ti * radius * 0.14
+        tooth_h = radius * (0.24 if abs(ti) == 2 else 0.16)
+        objs.append(
+            crystal_spire(
+                f"{name}_Tooth_{ti + 2}",
+                loc=(tx, ly - radius * 0.89, lz - radius * 0.38),
+                rot_deg=(175, 0, 0),
+                radius=radius * 0.055,
+                height=tooth_h,
+                bevel_w=0.003,
+                material=bone_mat,
+            )
+        )
+    return objs
+
+
+def gothic_pauldron(
+    name: str,
+    loc=(0.0, 0.0, 1.48),
+    side: int = -1,
+    size: float = 0.34,
+    rot_deg=(0.0, 0.0, 0.0),
+    metal_mat=None,
+    trim_mat=None,
+):
+    """Build layered laminated curved gothic iron shoulder pauldrons with fluted central keel & dorsal flange."""
+    sx = -1 if side < 0 else 1
+    parts = []
+
+    def _curved_lame(lname: str, z_off: float, r_scale: float, arc_span: float, pitch_deg: float, mat_use):
+        bm = bmesh.new()
+        u_n, v_n = 10, 5
+        grid = []
+        for iv in range(v_n + 1):
+            v = iv / v_n  # 0 = inner neck edge, 1 = outer draped edge
+            ang_v = math.radians(-18.0 + v * 92.0)
+            row = []
+            for iu in range(u_n + 1):
+                u = (iu / u_n) * 2.0 - 1.0  # -1 front to +1 back
+                ang_u = u * math.radians(arc_span * 0.5)
+                rad = size * r_scale * (1.0 + 0.12 * math.cos(ang_u * 2.0))
+                # Raised gothic keel ridge along the centerline (u ~= 0)
+                keel = size * 0.085 * math.exp(-((u * 3.8) ** 2))
+                x = sx * (math.sin(ang_v) * rad * 0.92 + keel * 0.5)
+                y = math.sin(ang_u) * rad * (0.72 + 0.36 * v)
+                z = z_off + math.cos(ang_v) * rad * 0.62 + keel
+                row.append(bm.verts.new((x, y, z)))
+            grid.append(row)
+        for iv in range(v_n):
+            for iu in range(u_n):
+                if sx > 0:
+                    bm.faces.new((grid[iv][iu], grid[iv][iu + 1], grid[iv + 1][iu + 1], grid[iv + 1][iu]))
+                else:
+                    bm.faces.new((grid[iv][iu], grid[iv + 1][iu], grid[iv + 1][iu + 1], grid[iv][iu + 1]))
+        obj = from_bmesh(lname, bm, material=mat_use, rot_deg=(0.0, sx * pitch_deg, 0.0))
+        sol = obj.modifiers.new("PlateThick", "SOLIDIFY")
+        sol.thickness = size * 0.095
+        sol.offset = 0.0
+        bevel(obj, width=size * 0.025, segs=1)
+        smooth(obj)
+        return obj
+
+    # 3 overlapping laminated gothic armor plates + sculpted brass trim rim + flared dorsal spine fin
+    parts.append(_curved_lame(f"{name}_Crown", 0.05 * size, 1.02, 138.0, -8.0, metal_mat))
+    parts.append(_curved_lame(f"{name}_Lame1", -0.18 * size, 0.94, 128.0, 4.0, metal_mat))
+    parts.append(_curved_lame(f"{name}_Lame2", -0.38 * size, 0.84, 118.0, 14.0, trim_mat or metal_mat))
+    # Gothic pointed crest ridge crowning the shoulder
+    parts.append(
+        crystal_spire(
+            f"{name}_Spire",
+            loc=(sx * size * 0.42, 0.0, size * 0.56),
+            rot_deg=(0.0, sx * 28.0, 0.0),
+            radius=size * 0.14,
+            height=size * 0.68,
+            bevel_w=size * 0.015,
+            material=trim_mat or metal_mat,
+        )
+    )
+
+    rot_m = mathutils.Euler(tuple(math.radians(float(a)) for a in rot_deg)).to_matrix().to_4x4()
+    trans_m = mathutils.Matrix.Translation(tuple(float(v) for v in loc)) @ rot_m
+    for p in parts:
+        p.matrix_world = trans_m @ p.matrix_world
+    return parts
+
+
+def ribcage(
+    name: str,
+    loc=(0.0, 0.0, 1.18),
+    width: float = 0.48,
+    depth: float = 0.30,
+    height: float = 0.58,
+    rib_count: int = 5,
+    bone_mat=None,
+    core_mat=None,
+):
+    """Sculpt an exposed anatomical bone ribcage with dorsal spine vertebrae, curved swept ribs, and optional glowing core."""
+    lx, ly, lz = (float(loc[0]), float(loc[1]), float(loc[2]))
+    objs = []
+
+    # Curved dorsal spine column with prominent vertebrae spikes
+    spine_pts = [
+        (lx, ly + depth * 0.42, lz - height * 0.55),
+        (lx, ly + depth * 0.50, lz - height * 0.10),
+        (lx, ly + depth * 0.46, lz + height * 0.30),
+        (lx, ly + depth * 0.28, lz + height * 0.62),
+    ]
+    objs.append(tube(f"{name}_Spine", spine_pts, radius=width * 0.10, radii=[0.95, 1.0, 0.90, 0.78], bevel_res=3, material=bone_mat))
+    # Sternum breastbone plate facing -Y
+    objs.append(
+        bevel_box(
+            f"{name}_Sternum",
+            loc=(lx, ly - depth * 0.46, lz + height * 0.12),
+            size=(width * 0.22, depth * 0.18, height * 0.68),
+            rot_deg=(6, 0, 0),
+            bevel_w=0.022,
+            material=bone_mat,
+        )
+    )
+    # Paired anatomically curved ribs sweeping from dorsal spine around chest to sternum
+    for k in range(rib_count):
+        t = k / max(1, rib_count - 1)  # 0 = lower rib, 1 = upper rib
+        z_back = lz - height * 0.36 + t * height * 0.72
+        z_front = z_back - height * 0.08 * (1.0 - t * 0.5)
+        w_rib = width * (0.42 + 0.14 * math.sin(t * math.pi * 0.85))
+        d_rib = depth * (0.46 + 0.12 * math.sin(t * math.pi))
+        for sx, tag in ((-1, "L"), (1, "R")):
+            pts = [
+                (lx + sx * width * 0.06, ly + depth * 0.44, z_back),
+                (lx + sx * w_rib * 0.86, ly + d_rib * 0.36, z_back - 0.02),
+                (lx + sx * w_rib * 1.05, ly - d_rib * 0.18, (z_back + z_front) * 0.5),
+                (lx + sx * (width * 0.10 if k >= 1 else width * 0.34), ly - depth * 0.44, z_front),
+            ]
+            objs.append(
+                tube(
+                    f"{name}_Rib_{k}_{tag}",
+                    pts,
+                    radius=max(0.018, width * 0.052 * (0.85 + 0.22 * t)),
+                    radii=[0.95, 1.0, 0.85, 0.68],
+                    bevel_res=2,
+                    material=bone_mat,
+                )
+            )
+    if core_mat is not None:
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=min(width, depth) * 0.36, location=(lx, ly - depth * 0.04, lz + height * 0.08))
+        core = bpy.context.active_object
+        core.name = f"{name}_SoulCore"
+        core.scale = (0.88, 0.78, 1.25)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        _assign_mat(core, core_mat)
+        smooth(core)
+        objs.append(core)
+    return objs
+
+
+def scythe_weapon(
+    name: str,
+    loc=(0.0, 0.0, 0.0),
+    length: float = 2.45,
+    rot_deg=(0.0, 0.0, 0.0),
+    blade_mat=None,
+    shaft_mat=None,
+    trim_mat=None,
+):
+    """Build a gnarled dark-fantasy war scythe with curved tapered haft, wrought collar, and hollow-ground crescent blade."""
+    parts = []
+    # Slightly gnarled organic polearm haft extending along Z from 0..length
+    haft_pts = [
+        (0.0, 0.0, 0.0),
+        (0.02, -0.02, length * 0.28),
+        (-0.02, 0.02, length * 0.62),
+        (0.01, -0.04, length * 0.88),
+        (0.0, -0.08, length),
+    ]
+    parts.append(tube(f"{name}_Shaft", haft_pts, radius=0.036, radii=[0.78, 0.96, 1.0, 1.15, 1.25], bevel_res=3, material=shaft_mat))
+    # Bottom pommel spike & top forged collar ring
+    parts.append(crystal_spire(f"{name}_Pommel", loc=(0.0, 0.0, 0.02), rot_deg=(180, 0, 0), radius=0.042, height=0.22, bevel_w=0.005, material=trim_mat or blade_mat))
+    parts.append(
+        lathe(
+            f"{name}_Collar",
+            [(0.045, length - 0.16), (0.068, length - 0.08), (0.074, length), (0.042, length + 0.08)],
+            segs=12,
+            loc=(0.0, -0.07, 0.0),
+            material=trim_mat or blade_mat,
+        )
+    )
+    # Swept crescent scythe blade curving forward (-Y) and slightly downward from the collar
+    bm = bmesh.new()
+    segs = 14
+    rings = []
+    blade_len = length * 0.56
+    for i in range(segs + 1):
+        t = i / segs
+        y = -0.08 - t * blade_len
+        z_spine = length + math.sin(t * math.pi * 0.72) * 0.18 - (t ** 2.2) * 0.48
+        chord = 0.21 * ((1.0 - t) ** 0.78) * (0.72 + 0.42 * math.sin(t * math.pi * 0.85))
+        thick = max(0.005, 0.026 * (1.0 - t * 0.85))
+        if i == segs:
+            # Razor tip point
+            tip = bm.verts.new((0.0, y - 0.04, z_spine - 0.05))
+            rings.append([tip])
+        else:
+            # Diamond/hollow-ground cross-section: thick spine top -> bevel ridge -> razor inner cutting edge
+            rings.append([
+                bm.verts.new((0.0, y, z_spine + thick * 0.4)),
+                bm.verts.new((thick, y, z_spine - chord * 0.24)),
+                bm.verts.new((0.0, y + chord * 0.16, z_spine - chord)),
+                bm.verts.new((-thick, y, z_spine - chord * 0.24)),
+            ])
+    for i in range(segs - 1):
+        for s in range(4):
+            sn = (s + 1) % 4
+            bm.faces.new((rings[i][s], rings[i + 1][s], rings[i + 1][sn], rings[i][sn]))
+    tip_v = rings[segs][0]
+    for s in range(4):
+        sn = (s + 1) % 4
+        bm.faces.new((rings[segs - 1][s], tip_v, rings[segs - 1][sn]))
+    bm.faces.new(list(reversed(rings[0])))
+    blade = from_bmesh(f"{name}_Blade", bm, material=blade_mat)
+    smooth(blade)
+    parts.append(blade)
+    # Dorsal hook spur opposite the crescent blade for unmistakable gothic silhouette
+    parts.append(
+        crystal_spire(
+            f"{name}_DorsalSpur",
+            loc=(0.0, 0.04, length + 0.02),
+            rot_deg=(-68, 0, 0),
+            radius=0.045,
+            height=0.28,
+            bevel_w=0.005,
+            material=trim_mat or blade_mat,
+        )
+    )
+
+    rot_m = mathutils.Euler(tuple(math.radians(float(a)) for a in rot_deg)).to_matrix().to_4x4()
+    trans_m = mathutils.Matrix.Translation(tuple(float(v) for v in loc)) @ rot_m
+    for p in parts:
+        p.matrix_world = trans_m @ p.matrix_world
+    return parts
+
+
+def iron_lantern(
+    name: str,
+    loc=(0.0, 0.0, 0.0),
+    scale: float = 1.0,
+    metal_mat=None,
+    glow_mat=None,
+):
+    """Build a hexagonal wrought-iron gothic soul lantern with domed spire cap, 6 cage ribs, and glowing flame core."""
+    s = float(scale)
+    parts = []
+    # Lower tapered base & upper gothic domed hood cap via lathe
+    parts.append(
+        lathe(
+            f"{name}_Base",
+            [(0.01, -0.26 * s), (0.10 * s, -0.20 * s), (0.14 * s, -0.14 * s), (0.12 * s, -0.10 * s)],
+            segs=6,
+            material=metal_mat,
+        )
+    )
+    parts.append(
+        lathe(
+            f"{name}_Hood",
+            [(0.16 * s, 0.14 * s), (0.18 * s, 0.17 * s), (0.11 * s, 0.27 * s), (0.045 * s, 0.34 * s), (0.01, 0.40 * s)],
+            segs=6,
+            material=metal_mat,
+        )
+    )
+    # 6 slender wrought-iron cage ribs framing the glowing core
+    for k in range(6):
+        ang = k * (math.pi / 3.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        pts = [
+            (ca * 0.12 * s, sa * 0.12 * s, -0.12 * s),
+            (ca * 0.155 * s, sa * 0.155 * s, 0.02 * s),
+            (ca * 0.145 * s, sa * 0.145 * s, 0.16 * s),
+        ]
+        parts.append(tube(f"{name}_Rib_{k}", pts, radius=0.014 * s, bevel_res=2, material=metal_mat))
+    # Hanging chain ring crowning the finial
+    parts.append(
+        tube(
+            f"{name}_Ring",
+            [(0.0, -0.055 * s, 0.42 * s), (0.0, 0.0, 0.49 * s), (0.0, 0.055 * s, 0.42 * s), (0.0, 0.0, 0.36 * s), (0.0, -0.055 * s, 0.42 * s)],
+            radius=0.014 * s,
+            bevel_res=2,
+            material=metal_mat,
+        )
+    )
+    # Luminous inner flame/soul crystal core
+    parts.append(
+        lathe(
+            f"{name}_FlameCore",
+            [(0.01, -0.08 * s), (0.075 * s, -0.02 * s), (0.068 * s, 0.06 * s), (0.025 * s, 0.13 * s), (0.006, 0.16 * s)],
+            segs=10,
+            material=glow_mat or metal_mat,
+        )
+    )
+    trans_m = mathutils.Matrix.Translation(tuple(float(v) for v in loc))
+    for p in parts:
+        p.matrix_world = trans_m @ p.matrix_world
+    return parts
+
+
 def kite_shield(
     name: str,
     loc=(0.0, 0.0, 1.10),
