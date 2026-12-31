@@ -1,23 +1,14 @@
-"""Playable R15-Metric Level & Map Layout Constructor with BFS Reachability Verification.
+"""Construct agent-authored Roblox maps and four built-in blockouts.
 
-Builds navigable, avatar-scale-verified Roblox level blockouts across 4 layout topologies:
-  - `horror_hospital_wing`: Looping ward corridor with flank shortcuts, reception landmark,
-    patient rooms, power-breaker objective room, and >= 8x10-stud R15 doorways
-  - `three_lane_arena`: Symmetric 3-lane combat arena with mid focal landmark, flanking
-    catwalks, and hip/full cover Sightline anchors
-  - `boss_chamber`: Circular/octagonal boss arena with 4 destructible/cover pillars,
-    clear center arena, and dramatic entrance sightline
-  - `hub_village`: Hub-and-spoke town plaza with central fountain/shrine landmark,
-    shop/quest stalls, and wide walkable roads
-
-Verifies BFS graph reachability from Spawn to every room/objective (0 softlocks!), verifies
-every doorway >= 7x9 studs and corridor >= 8 studs, evaluates via `evaluate_map_environment`,
-and emits both `map_manifest.json` and a runnable `--!strict` Studio blockout Luau builder!
+Custom layouts use existing project models, a ForgeKit lighting mood and continuous
+single-level walkways. Static checks use the supplied model bounds and room graph.
 """
 
 from __future__ import annotations
 
 import json
+import math
+import re
 from collections import deque
 from pathlib import Path
 from typing import Any
@@ -32,6 +23,141 @@ MAP_ARCHETYPES: tuple[str, ...] = (
     "boss_chamber",
     "hub_village",
 )
+
+
+# The same field definitions constrain tool input and validate direct Python calls.
+_ID = {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"}
+_POSITION = {"type": "array", "minItems": 3, "maxItems": 3,
+             "items": {"type": "number", "minimum": -32768, "maximum": 32768}}
+_SIZE = {**_POSITION, "items": {"type": "number", "minimum": 0.05, "maximum": 1024}}
+_MOODS = sorted({m for p in STYLE_PROFILES.values() for m in (p["mood"], *p["alt_moods"])})
+
+
+def _records(fields: dict[str, Any], required: list[str], limit: int, minimum: int = 0) -> dict[str, Any]:
+    return {"type": "array", "minItems": minimum, "maxItems": limit, "items": {
+        "type": "object", "properties": fields, "required": required, "additionalProperties": False,
+    }}
+
+
+MAP_SPEC_SCHEMA = {
+    "type": "object",
+    "description": (
+        "Design a custom single-level map. Use XYZ studs, one spawn, flat room centers at floor height, "
+        "room sizes >= 8x9x8 and clear straight routes between connected centers. Props reference static "
+        "Models in ServerStorage/GameForgeAssets, positioned at bottom center and scaled to fit size_studs."
+    ),
+    "properties": {
+        "title": {"type": "string", "pattern": r"^[^\x00-\x1f]{1,100}$"},
+        "topology": _ID,
+        "lighting_mood": {"type": "string", "enum": _MOODS},
+        "rooms": _records({
+            "id": _ID, "role": _ID, "center": _POSITION, "size_studs": _SIZE,
+            "material": {"type": "string", "enum": ["Slate", "WoodPlanks", "Metal", "Concrete", "Grass", "Sandstone", "Cobblestone"]},
+        }, ["id", "role", "center", "size_studs"], 64, 1),
+        "connections": _records({
+            "from": _ID, "to": _ID, "doorway_studs": _SIZE,
+        }, ["from", "to"], 128),
+        "props": _records({
+            "preset": _ID, "pos": _POSITION, "size_studs": _SIZE,
+            "yaw_deg": {"type": "number", "minimum": -360, "maximum": 360},
+        }, ["preset", "pos", "size_studs"], 256),
+    },
+    "required": ["title", "rooms", "connections", "props"],
+    "additionalProperties": False,
+}
+
+MAP_SPEC_EXAMPLE = {
+    "title": "Tide bell crossing", "topology": "causeway", "lighting_mood": "DuskCoast",
+    "rooms": [
+        {"id": "pier", "role": "spawn", "center": [0, 0, 0], "size_studs": [20, 12, 18], "material": "WoodPlanks"},
+        {"id": "belfry", "role": "objective", "center": [24, 0, -48], "size_studs": [40, 24, 30]},
+    ],
+    "connections": [{"from": "pier", "to": "belfry", "doorway_studs": [10, 12, 2]}],
+    "props": [{"preset": "TideBell", "pos": [36, 0, -48], "size_studs": [6, 12, 6], "yaw_deg": 20}],
+}
+
+
+def _check_field(value: Any, schema: dict[str, Any], path: str) -> None:
+    kind = schema["type"]
+    if kind == "object" and isinstance(value, dict):
+        fields = schema["properties"]
+        missing = set(schema["required"]) - value.keys()
+        extra = value.keys() - fields.keys()
+        if missing or extra:
+            raise ValueError(f"{path}: missing {sorted(missing)}, unexpected {sorted(extra)}")
+        for name, item in value.items():
+            _check_field(item, fields[name], f"{path}.{name}")
+        return
+    if kind == "array" and isinstance(value, list) and schema["minItems"] <= len(value) <= schema["maxItems"]:
+        for index, item in enumerate(value):
+            _check_field(item, schema["items"], f"{path}[{index}]")
+        return
+    if kind == "string" and isinstance(value, str):
+        valid = value in schema["enum"] if "enum" in schema else re.fullmatch(schema["pattern"], value)
+        if valid:
+            return
+    if kind == "number" and type(value) in (float, int) and schema["minimum"] <= value <= schema["maximum"]:
+        return
+    raise ValueError(f"Invalid {path}, expected {kind} matching the map schema")
+
+
+def _custom_spec(data: dict[str, Any], style: str) -> dict[str, Any]:
+    _check_field(data, MAP_SPEC_SCHEMA, "map_spec")
+    rooms = {r["id"]: r for r in data["rooms"]}
+    if len(rooms) != len(data["rooms"]) or sum(r["role"] == "spawn" for r in rooms.values()) != 1:
+        raise ValueError("Use unique room IDs and exactly one spawn")
+    if not data["title"].strip():
+        raise ValueError("Map title must not be blank")
+    if len({r["center"][1] for r in rooms.values()}) != 1:
+        raise ValueError("Connected rooms must share a floor height")
+    for r in rooms.values():
+        w, h, d = r["size_studs"]
+        if min(w, d) < 8 or h < 9:
+            raise ValueError(f"Room {r['id']} must be at least 8x9x8 studs")
+
+    links = set()
+    for edge in data["connections"]:
+        a, b = edge["from"], edge["to"]
+        pair = frozenset((a, b))
+        if a == b or not pair <= rooms.keys() or pair in links:
+            raise ValueError(f"Invalid or duplicate connection {a} to {b}")
+        links.add(pair)
+        width, height, _ = edge.get("doorway_studs", [8, 9, 2])
+        for room in (rooms[a], rooms[b]):
+            w, h, d = room["size_studs"]
+            if width > min(w, d) or height > h:
+                raise ValueError(f"Opening exceeds room {room['id']} dimensions")
+        distance = math.dist(rooms[a]["center"], rooms[b]["center"])
+        if not 1 <= distance <= 2048:
+            raise ValueError(f"Connection {a} to {b} must span 1 to 2048 studs")
+
+    for prop in data["props"]:
+        x, y, z = prop["pos"]
+        w, h, d = prop["size_studs"]
+        angle = math.radians(prop.get("yaw_deg", 0))
+        c, s = abs(math.cos(angle)), abs(math.sin(angle))
+        dx, dz = (c * w + s * d) / 2, (s * w + c * d) / 2
+        if not any(y == r["center"][1] and h <= r["size_studs"][1]
+                   and abs(x - r["center"][0]) + dx <= r["size_studs"][0] / 2
+                   and abs(z - r["center"][2]) + dz <= r["size_studs"][2] / 2 for r in rooms.values()):
+            raise ValueError(f"{prop['preset']} must fit on a room floor")
+        for r in rooms.values():
+            if abs(x - r["center"][0]) < dx + 3 and abs(z - r["center"][2]) < dz + 3:
+                raise ValueError(f"{prop['preset']} blocks room center {r['id']}")
+        for edge in data["connections"]:
+            # Project the rotated prop bounds onto the route axes. A clear center strip
+            # guarantees passage even before the project's exact collision mesh is loaded.
+            ax, _, az = rooms[edge["from"]]["center"]
+            bx, _, bz = rooms[edge["to"]]["center"]
+            length = math.hypot(bx - ax, bz - az)
+            u, v = (bx - ax) / length, (bz - az) / length
+            along = (x - ax) * u + (z - az) * v
+            across = abs((x - ax) * v - (z - az) * u)
+            extent = dx * abs(u) + dz * abs(v)
+            clearance = max(8, edge.get("doorway_studs", [8])[0]) / 2
+            if -extent < along < length + extent and across < clearance + dx * abs(v) + dz * abs(u):
+                raise ValueError(f"{prop['preset']} blocks route {edge['from']} to {edge['to']}")
+    return {"topology": "custom", "lighting_mood": STYLE_PROFILES[style]["mood"], **data}
 
 
 def _layout_spec(archetype: str) -> dict[str, Any]:
@@ -262,20 +388,107 @@ return MapBlockout
 """
 
 
+def _emit_custom_map(spec: dict[str, Any]) -> str:
+    # Double-encode to keep all authored values in data, including non-ASCII titles.
+    encoded = json.dumps(json.dumps(spec, separators=(",", ":")))
+    return f"""--!strict
+-- Build from a server Script with ReplicatedStorage.ForgeKit.LightingRig and static project Models.
+local spec = game:GetService("HttpService"):JSONDecode({encoded})
+local Map = {{}}
+
+function Map.Build(parent: Instance?, assets: Instance?): Model
+    local bank = assets or game:GetService("ServerStorage"):FindFirstChild("GameForgeAssets")
+    local model = Instance.new("Model")
+    model.Name = spec.title
+    local centers: {{[string]: Vector3}} = {{}}
+
+    for _, prop in spec.props do
+        local template = bank and bank:FindFirstChild(prop.preset)
+        assert(template and template:IsA("Model"), "Missing map Model " .. prop.preset)
+        local clone = template:Clone()
+        assert(clone and clone:FindFirstChildWhichIsA("BasePart", true), "Empty map Model " .. prop.preset)
+        for _, child in clone:GetDescendants() do
+            assert(not child:IsA("LuaSourceContainer"), "Expected static model " .. prop.preset)
+            if child:IsA("BasePart") then child.Anchored = true end
+        end
+        local _, size = clone:GetBoundingBox()
+        local s = prop.size_studs
+        clone:ScaleTo(clone:GetScale() * math.min(s[1]/size.X, s[2]/size.Y, s[3]/size.Z))
+        local bounds, fitted = clone:GetBoundingBox()
+        local p = prop.pos
+        local goal = CFrame.new(p[1], p[2] + fitted.Y/2, p[3]) * CFrame.Angles(0, math.rad(prop.yaw_deg or 0), 0)
+        clone:PivotTo(goal * bounds:ToObjectSpace(clone:GetPivot()))
+        clone.Parent = model
+    end
+
+    local function deck(name: string, frame: CFrame, size: Vector3, material: Enum.Material)
+        local floor = Instance.new("Part")
+        floor.Name = name
+        floor.Anchored = true
+        floor.Size = size
+        floor.CFrame = frame * CFrame.new(0, -size.Y/2, 0)
+        floor.Material = material
+        floor.Parent = model
+    end
+
+    for _, room in spec.rooms do
+        local c, s = room.center, room.size_studs
+        local center = Vector3.new(c[1], c[2], c[3])
+        centers[room.id] = center
+        deck(room.id, CFrame.new(center), Vector3.new(s[1], 1, s[3]), (Enum.Material :: any)[room.material or "Slate"])
+        if room.role == "spawn" then
+            local spawn = Instance.new("SpawnLocation")
+            spawn.Anchored = true
+            spawn.Transparency = 1
+            spawn.Size = Vector3.new(6, 0.2, 6)
+            spawn.Position = center + Vector3.new(0, 0.1, 0)
+            spawn.Parent = model
+        end
+    end
+
+    for _, edge in spec.connections do
+        local a, b = centers[edge.from], centers[edge.to]
+        local mid = (a + b)/2 - Vector3.new(0, 0.05, 0)
+        local width = if edge.doorway_studs then math.max(8, edge.doorway_studs[1]) else 8
+        deck(edge.from .. "_" .. edge.to, CFrame.lookAt(mid, mid + (b - a)),
+            Vector3.new(width, 1, (b - a).Magnitude), Enum.Material.Cobblestone)
+    end
+
+    local kit = game:GetService("ReplicatedStorage"):FindFirstChild("ForgeKit")
+    local lighting = kit and kit:FindFirstChild("LightingRig")
+    assert(lighting and lighting:IsA("ModuleScript"), "Missing ForgeKit.LightingRig")
+    require(lighting).Apply(spec.lighting_mood)
+    model.Parent = parent or workspace
+    return model
+end
+
+return Map
+"""
+
+
 def construct_map_layout(
     archetype: str,
     out_dir: Path,
     *,
     style: str = "dark_fantasy",
+    map_spec: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build an R15-verified level blockout manifest + Studio builder Luau script and evaluate navigability."""
-    if archetype not in MAP_ARCHETYPES:
-        raise ValueError(f"Unknown map archetype '{archetype}'. Valid: {list(MAP_ARCHETYPES)}")
+    """Validate the map graph and emit its manifest and Studio builder."""
+    custom = archetype == "custom"
+    if custom != (map_spec is not None):
+        raise ValueError("Provide map_spec only with archetype='custom' and always for custom maps")
+    if not custom and archetype not in MAP_ARCHETYPES:
+        raise ValueError(f"Unknown map archetype '{archetype}'. Valid: {[*MAP_ARCHETYPES, 'custom']}")
     if style not in STYLE_PROFILES:
+        if custom:
+            raise ValueError(f"Unknown map style '{style}'")
         style = "dark_fantasy"
 
-    spec = _layout_spec(archetype)
+    spec = _custom_spec(map_spec, style) if map_spec is not None else _layout_spec(archetype)
     nav = verify_layout_navigability(spec)
+    if custom and not nav["ok"]:
+        raise ValueError(f"Invalid map routes: {nav['unreachable_rooms']} unreachable, {nav['scale_issues']}")
+    models = sorted({prop["preset"] for prop in spec["props"]}) if custom else []
     out_p = Path(out_dir)
     out_p.mkdir(parents=True, exist_ok=True)
 
@@ -290,12 +503,15 @@ def construct_map_layout(
         "rooms": spec["rooms"],
         "connections": spec["connections"],
         "placements": spec["props"],
+        "required_models": models,
     }
     man_path = out_p / f"{archetype}_manifest.json"
+    luau_path = out_p / ("custom_map.luau" if custom else f"{archetype}_blockout.luau")
+    if man_path.is_symlink() or luau_path.is_symlink():
+        raise ValueError("Map output files cannot be symlinks")
+    source = _emit_custom_map(spec) if custom else _emit_studio_blockout_luau(spec, style)
     man_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-
-    luau_path = out_p / f"{archetype}_blockout.luau"
-    luau_path.write_text(_emit_studio_blockout_luau(spec, style), encoding="utf-8")
+    luau_path.write_text(source, encoding="utf-8")
 
     ev = evaluate_map_environment(scene_manifest=man_path)
     return {
@@ -304,6 +520,7 @@ def construct_map_layout(
         "style": style,
         "manifest_path": str(man_path.resolve()),
         "luau_builder": str(luau_path.resolve()),
+        "required_models": models,
         "navigability": nav,
         "evaluation": ev,
     }

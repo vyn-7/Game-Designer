@@ -521,6 +521,15 @@ _ROUTER_TASK_TYPES = {
 _skill_catalog = cache(load_catalog)
 
 
+def read_skill(skill_id: str) -> dict[str, str]:
+    """Expose only bundled guides, never caller-supplied filesystem paths."""
+    for skill in _skill_catalog()["skills"]:
+        if skill["id"] == skill_id:
+            path = REPO_ROOT / skill["path"]
+            return {"id": skill_id, "guide": path.read_text(encoding="utf-8")}
+    raise ValueError("Unknown skill ID. Use the matched_skills from a production task.")
+
+
 def _select_repo_skills(
     query: str, *, genre: str | None = None, platform: str = "roblox", task_type: str = "roblox_visuals"
 ) -> list[dict[str, Any]]:
@@ -585,8 +594,8 @@ def get_domain_intelligence(
         prof = get_style_profile(style)
         result["style_profile"] = {
             "id": style,
-            "name": prof.get("name", style),
-            "lighting_mood": prof.get("lighting_mood"),
+            "name": prof["label"],
+            "lighting_mood": prof["mood"],
             "vfx_palette": prof.get("vfx_palette"),
             "perf_budget": prof.get("perf_budget"),
         }

@@ -18,8 +18,9 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from .production_evaluators import artifact_changed
 from .roblox_auditor import run_roblox_audit
-from .roblox_rbxlx import ROBLOX_GENRES, export_rbxlx_place
+from .roblox_rbxlx import export_rbxlx_from_project
 from .roblox_scaffold import ROBLOX_KIT_DIR
 from .studio_mcp_client import StudioMcpSession, find_studio_mcp_command
 
@@ -53,7 +54,7 @@ def _emit_contracts_luau(feature_name: str, contracts: dict[str, Any]) -> str:
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Contracts = {{
-    FolderName = {json.dumps(feature_name + "Remotes")},
+    FolderName = "GameForgeRemotes",
     Remotes = {{
 {r_lines}
     }},
@@ -106,7 +107,11 @@ def assemble_production_run(
     run = json.loads(run_p.read_text())
     tasks = run.get("tasks", {})
     non_integ = [t for t in tasks.values() if t["domain"] != "integrated_feature"]
-    unpassed = [t["id"] for t in non_integ if not (t.get("latest_evaluation") or {}).get("passed")]
+    unpassed = [
+        t["id"] for t in tasks.values()
+        if t["status"] == "revising" or artifact_changed(t)
+        or (t["domain"] != "integrated_feature" and not (t.get("latest_evaluation") or {}).get("passed"))
+    ]
     if unpassed and not allow_partial:
         raise ValueError(f"Cannot assemble run while tasks are failing/unevaluated: {unpassed} (pass allow_partial=True to override)")
 
@@ -140,6 +145,8 @@ def assemble_production_run(
     packaged_assets: list[dict[str, Any]] = []
 
     for t in non_integ:
+        if t["id"] in unpassed:
+            continue
         dom = t["domain"]
         expanded: list[Path] = []
         for ap_str in t.get("artifacts", []):
@@ -190,14 +197,22 @@ def assemble_production_run(
     }
     (dest / "default.project.json").write_text(json.dumps(rojo, indent=2), encoding="utf-8")
 
-    # 5. Optional .rbxlx place export
+    # 5. Optional .rbxlx place export built directly from the run's actual scripts, maps & remotes
     rbxlx_path: Path | None = None
+    rbxlx_verification: dict[str, Any] | None = None
     if export_rbxlx:
         ctx = run.get("context", {})
-        genre = ctx.get("genre") if ctx.get("genre") in ROBLOX_GENRES else "dungeon_rpg"
         style = ctx.get("style", "dark_fantasy")
         rbxlx_path = dest / f"{proj_name}.rbxlx"
-        export_rbxlx_place(rbxlx_path, style=style, genre=genre, name=proj_name)
+        rbxlx_res = export_rbxlx_from_project(
+            dest,
+            rbxlx_path,
+            style=style,
+            name=proj_name,
+            remotes=contracts.get("required_remotes", []),
+            verify=True,
+        )
+        rbxlx_verification = rbxlx_res.get("verification")
 
     # 6. Audit assembled Luau scripts cleanly
     audit = run_roblox_audit(project_dir=dest / "src")
@@ -217,6 +232,7 @@ def assemble_production_run(
         "scripts": mounted_scripts,
         "assets": packaged_assets,
         "rbxlx_place": str(rbxlx_path.resolve()) if rbxlx_path and rbxlx_path.is_file() else None,
+        "rbxlx_verification": rbxlx_verification,
         "static_audit": {"passed": audit_passed, "errors": len(audit.errors), "warnings": len(audit.warnings)},
     }
     manifest_path = dest / "ASSEMBLY_MANIFEST.json"
@@ -227,6 +243,7 @@ def assemble_production_run(
         "project_dir": str(dest.resolve()),
         "manifest": str(manifest_path.resolve()),
         "rbxlx_place": manifest["rbxlx_place"],
+        "rbxlx_verification": rbxlx_verification,
         "scripts": mounted_scripts,
         "assets_packaged": len(packaged_assets),
         "static_audit": manifest["static_audit"],
@@ -271,7 +288,9 @@ def sync_assembled_to_studio(
     for rel_s in manifest.get("scripts", {}).get("client", []):
         p = adir / rel_s
         if p.is_file():
-            entries.append({"target": "StarterPlayerScripts", "class": "LocalScript", "name": p.stem, "source": p.read_text(encoding="utf-8", errors="replace")})
+            src = p.read_text(encoding="utf-8", errors="replace")
+            is_ui_mod = bool(re.search(r"function\s+[A-Za-z_][A-Za-z0-9_]*\.Create\s*\(", src) and re.search(r"return\s+[A-Za-z_][A-Za-z0-9_]*\s*$", src.strip()))
+            entries.append({"target": "StarterPlayerScripts", "class": "ModuleScript" if is_ui_mod else "LocalScript", "name": p.stem, "source": src})
 
     payload_json = json.dumps({"project_name": proj_name, "tag": tag_name, "remotes": remotes, "entries": entries})
     eq = "="
@@ -300,11 +319,19 @@ local function getOrResetFolder(parent: Instance, folderName: string): Folder
     return f
 end
 
-local remFolder = getOrResetFolder(ReplicatedStorage, PROJ .. "Remotes")
+local remFolder = ReplicatedStorage:FindFirstChild("GameForgeRemotes") :: Folder?
+if not remFolder then
+    remFolder = Instance.new("Folder")
+    remFolder.Name = "GameForgeRemotes"
+    remFolder.Parent = ReplicatedStorage
+end
+assert(remFolder ~= nil)
 for _, rName in ipairs(data.remotes) do
-    local re = Instance.new("RemoteEvent")
-    re.Name = rName
-    re.Parent = remFolder
+    if not remFolder:FindFirstChild(rName) then
+        local re = Instance.new("RemoteEvent")
+        re.Name = rName
+        re.Parent = remFolder
+    end
 end
 
 local buckets: {{ [string]: Folder }} = {{

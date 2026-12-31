@@ -84,6 +84,3 @@ No. Generating `.rbxlx` places, all 1,012 3D models, 3D scenes, UI kits, and `.w
 
 **Do I need any paid API keys?**
 No. Everything runs locally for free. The Roblox Open Cloud uploader (`upload-roblox`) is optional.
-
-**Where can I preview the 3D models first?**
-Browse the live 3D catalog at [https://vyn-7.github.io/Game-Forge/](https://vyn-7.github.io/Game-Forge/) or run `game-forge gallery --export-meshes -o ./gallery` locally.

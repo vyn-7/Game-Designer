@@ -10,6 +10,7 @@ operations from `production_intelligence.prescribe_fixes`.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import io
 import json
 import math
@@ -1201,6 +1202,24 @@ def evaluate_3d_asset(
 # =====================================================================
 # 8. INTEGRATED FEATURE EVALUATOR (CROSS-DOMAIN CONTRACT & RUN GATE)
 # =====================================================================
+def artifact_digest(path: Path) -> str | None:
+    """Hash evaluated files, including the relative names and contents of directory inputs."""
+    if path.is_file():
+        with path.open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+    if path.is_dir():
+        digest = hashlib.sha256()
+        for child in sorted(p for p in path.rglob("*") if p.is_file()):
+            digest.update(child.relative_to(path).as_posix().encode() + b"\0")
+            digest.update(artifact_digest(child).encode())
+        return digest.hexdigest()
+    return None
+
+
+def artifact_changed(task: dict[str, Any]) -> bool:
+    return any(artifact_digest(Path(path)) != expected for path, expected in task.get("hashes", {}).items())
+
+
 def evaluate_integrated_feature(run_dir: Path) -> dict[str, Any]:
     """Verify all tasks in a Production Run pass AND cross-domain contracts align cleanly."""
     rdir = Path(run_dir)
@@ -1227,7 +1246,11 @@ def evaluate_integrated_feature(run_dir: Path) -> dict[str, Any]:
         if not latest:
             defects.append(_defect("SUBTASK_BLOCKED", "error", f"Task `{tid}` ({t['domain']}) has not been evaluated yet.", tid))
             continue
-        if not latest.get("passed"):
+        if artifact_changed(st):
+            defects.append(_defect("STALE_ARTIFACT", "error", f"Re-evaluate changed or missing artifacts for {tid}.", tid))
+        elif st.get("status") == "revising" and latest.get("passed"):
+            defects.append(_defect("SUBTASK_BLOCKED", "error", f"Resolve failed review or Studio checks on {tid}.", tid))
+        elif not latest.get("passed"):
             defects.append(
                 _defect(
                     "SUBTASK_BLOCKED",

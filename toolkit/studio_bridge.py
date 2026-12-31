@@ -1,13 +1,4 @@
-"""Localhost-only Game-Forge Production Bridge & Interactive ForgeUI Workbench (`127.0.0.1:43777`).
-
-Serves BOTH:
-  1. An offline-first Production Workbench (`GET /`) rendered by `toolkit/workbench_ui.py`
-     with a Studio-Craft library, MCP setup, ScreenGui mockups, project briefs, scaled SVG R15
-     floorplan viewer, Luau security/UI auditor, and vertical slice autopilot.
-  2. A clean localhost JSON API consumed directly by Roblox Studio's dockable
-     `GameForgePlugin.luau` (1-click UI/Server/Map/Vertical-Slice mounting, live script
-     security & UI auditing, and Studio-Craft 3D `.glb`/`.rbxmx` exports).
-"""
+"""Local JSON bridge for the optional Roblox Studio plugin."""
 from __future__ import annotations
 
 import json
@@ -19,28 +10,15 @@ from threading import Lock
 from typing import Any
 from urllib.parse import urlparse
 
-from tools.install_skills import agent_rules_snippet, mcp_config_snippet
-
 from .gameplay_constructor import construct_gameplay_module
 from .map_constructor import MAP_ARCHETYPES, construct_map_layout
 from .mob_forge import HERO_PROPS, MOB_PRESETS, generate_mob_asset
 from .nature_forge import NATURE_PRESETS, generate_nature_asset
 from .production_evaluators import evaluate_3d_asset, evaluate_gameplay_system, evaluate_gui_ui
-from .production_intelligence import ROBLOX_ENGINE_METRICS, list_domains
-from .production_planner import build_production_plan
-from .providers import discover_providers
 from .roblox_rbxlx import export_rbxmx_model
 from .ui_constructor import construct_ui_module
 from .vertical_slice import build_vertical_slice
-from .workbench_ui import render_workbench_html
 from .world_forge import WORLD_PRESETS, generate_world_asset
-
-
-_SHEETS = {
-    "nature": "nature_trees_showcase.png",
-    "world": "desert_buildings_showcase.png",
-    "mob": "sculpted_mobs_showcase.png",
-}
 
 
 def build_studio_catalog_payload() -> dict[str, Any]:
@@ -106,7 +84,7 @@ def _safe_slug(text: str, fallback: str = "slice") -> str:
 
 
 def make_bridge_server(out_dir: Path, host: str = "127.0.0.1", port: int = 43777) -> ThreadingHTTPServer:
-    """Create a localhost-only ThreadingHTTPServer for GameForgePlugin.luau and the ForgeUI Workbench."""
+    """Create a localhost-only ThreadingHTTPServer for GameForgePlugin.luau."""
     target_dir = Path(out_dir).resolve()
     target_dir.mkdir(parents=True, exist_ok=True)
 
@@ -118,14 +96,6 @@ def make_bridge_server(out_dir: Path, host: str = "127.0.0.1", port: int = 43777
             raw = json.dumps(payload).encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
-
-        def _send_html(self, code: int, text: str) -> None:
-            raw = text.encode("utf-8")
-            self.send_response(code)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
@@ -154,7 +124,7 @@ def make_bridge_server(out_dir: Path, host: str = "127.0.0.1", port: int = 43777
             origin = self.headers.get("Origin")
             allowed = {f"{name}:{self.server.server_port}" for name in ("localhost", "127.0.0.1")}
             if host not in allowed or (origin and origin != f"http://{host}"):
-                self._send_json(403, {"ok": False, "error": "Use the local workbench origin"})
+                self._send_json(403, {"ok": False, "error": "Invalid Studio bridge host or origin"})
                 return False
             return True
 
@@ -162,9 +132,6 @@ def make_bridge_server(out_dir: Path, host: str = "127.0.0.1", port: int = 43777
             if not self._local_request():
                 return
             path = urlparse(self.path).path
-            if path == "/" or path == "/workbench":
-                self._send_html(200, render_workbench_html())
-                return
             if path == "/health":
                 self._send_json(
                     200,
@@ -174,14 +141,9 @@ def make_bridge_server(out_dir: Path, host: str = "127.0.0.1", port: int = 43777
                         "version": "0.8.0",
                         "out_dir": str(target_dir),
                         "endpoints": [
-                            "/",
                             "/health",
                             "/catalog",
-                            "/api/setup",
                             "/export",
-                            "/api/intelligence",
-                            "/api/providers",
-                            "/api/plan",
                             "/api/construct-ui",
                             "/api/construct-gameplay",
                             "/api/construct-map",
@@ -191,37 +153,9 @@ def make_bridge_server(out_dir: Path, host: str = "127.0.0.1", port: int = 43777
                     },
                 )
                 return
-            if path == "/api/setup":
-                self._send_json(200, {"config": mcp_config_snippet(), "rules": agent_rules_snippet()})
-                return
-            if path.startswith("/art/"):
-                sheet = _SHEETS.get(path.removeprefix("/art/"))
-                if sheet:
-                    image = Path(__file__).resolve().parents[1] / "docs" / "assets" / sheet
-                    if image.is_file():
-                        raw = image.read_bytes()
-                        self.send_response(200)
-                        self.send_header("Content-Type", "image/png")
-                        self.send_header("Cache-Control", "private, max-age=3600")
-                        self.send_header("Content-Length", str(len(raw)))
-                        self.end_headers()
-                        self.wfile.write(raw)
-                        return
             if path == "/catalog":
                 self._send_json(200, build_studio_catalog_payload())
                 return
-            if path == "/api/intelligence":
-                self._send_json(200, {"ok": True, "domains": list_domains(), "roblox_engine_metrics": ROBLOX_ENGINE_METRICS})
-                return
-            if path == "/api/providers":
-                self._send_json(200, {"ok": True, "providers": discover_providers()})
-                return
-            if path.startswith("/runs/") and path.endswith(".html"):
-                rel = path[len("/runs/") :]
-                cand = (target_dir / rel).resolve()
-                if cand.is_relative_to(target_dir) and cand.is_file():
-                    self._send_html(200, cand.read_text(encoding="utf-8", errors="replace"))
-                    return
             self._send_json(404, {"ok": False, "error": "Not found"})
 
         def do_POST(self) -> None:
@@ -251,20 +185,6 @@ def make_bridge_server(out_dir: Path, host: str = "127.0.0.1", port: int = 43777
                                 Path(res["glb"]), domain="character_mob" if character else "mesh_prop"
                             )
                     self._send_json(200 if res.get("ok") else 400, res)
-                    return
-
-                if path == "/api/plan":
-                    prompt = str(req.get("request") or "").strip()
-                    if not prompt:
-                        self._send_json(400, {"ok": False, "error": "Missing 'request' field"})
-                        return
-                    plan = build_production_plan(
-                        prompt,
-                        style=req.get("style") or None,
-                        genre=req.get("genre") or None,
-                        device=str(req.get("device") or "mobile"),
-                    )
-                    self._send_json(200, {"ok": True, **plan})
                     return
 
                 if path == "/api/construct-ui":
@@ -353,7 +273,6 @@ def make_bridge_server(out_dir: Path, host: str = "127.0.0.1", port: int = 43777
                     res["remotes"] = (man.get("cross_domain_contracts") or {}).get("required_remotes", [])
                     res["server_scripts"] = srv_scripts
                     res["client_scripts"] = cli_scripts
-                    res["dashboard_url"] = f"/runs/slices/{slug}/dashboard.html"
                     self._send_json(200 if res["ok"] else 400, res)
                     return
 

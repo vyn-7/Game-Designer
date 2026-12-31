@@ -19,7 +19,6 @@ from .blender_forge import (
 )
 from .audio_forge import SFX_NAMES, generate_sfx_pack
 from .engine_scaffold import ENGINES, init_engine_project
-from .mesh_gallery import build_mesh_gallery
 from .scene_assembler import SCENE_TEMPLATES, build_scene
 from .ui_forge import generate_ui_kit, render_inventory_icon
 from .visual_qa import grade_visual_artifact
@@ -547,19 +546,6 @@ def cmd_init_engine(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_gallery(args: argparse.Namespace) -> int:
-    res = build_mesh_gallery(
-        out_dir=Path(args.out),
-        style=args.style,
-        category=args.category,
-        query=args.query,
-        export_meshes=args.export_meshes,
-        limit=args.limit,
-    )
-    _print_json(res)
-    return 0
-
-
 def cmd_build_scene(args: argparse.Namespace) -> int:
     res = build_scene(
         template=args.template,
@@ -793,11 +779,13 @@ def cmd_produce(args: argparse.Namespace) -> int:
         elif stage == "construct-gameplay":
             from .gameplay_constructor import construct_gameplay_module
 
+            spec_data = json.loads(args.spec.read_text(encoding="utf-8")) if args.spec else None
             res = construct_gameplay_module(
                 args.archetype,
                 args.out,
                 name=args.name,
                 remotes=[x.strip() for x in args.remotes.split(",") if x.strip()] if args.remotes else None,
+                gameplay_spec=spec_data,
             )
             if args.run_dir and args.task:
                 ev_rec = evaluate_task(args.run_dir, args.task, Path(res["script_path"]), notes=f"construct-gameplay:{args.archetype}")
@@ -805,9 +793,13 @@ def cmd_produce(args: argparse.Namespace) -> int:
         elif stage == "construct-map":
             from .map_constructor import construct_map_layout
 
-            res = construct_map_layout(args.archetype, args.out, style=args.style)
+            spec_data = json.loads(args.spec.read_text(encoding="utf-8")) if args.spec else None
+            res = construct_map_layout(args.archetype, args.out, style=args.style, map_spec=spec_data)
             if args.run_dir and args.task:
-                ev_rec = evaluate_task(args.run_dir, args.task, Path(res["manifest_path"]), notes=f"construct-map:{args.archetype}")
+                ev_rec = evaluate_task(
+                    args.run_dir, args.task, Path(res["manifest_path"]),
+                    secondary_path=Path(res["luau_builder"]), notes=f"construct-map:{args.archetype}",
+                )
                 res["run_revision"] = ev_rec["revision_id"]
         elif stage == "vertical-slice":
             from .vertical_slice import build_vertical_slice
@@ -819,29 +811,10 @@ def cmd_produce(args: argparse.Namespace) -> int:
                 project_name=args.name,
                 export_rbxlx=not args.no_rbxlx,
             )
-        elif stage == "dashboard":
-            from .production_dashboard import render_production_dashboard
-
-            res = render_production_dashboard(args.run_dir, args.out)
-        elif stage == "workbench":
-            srv = make_bridge_server(Path(args.out), host="127.0.0.1", port=args.port)
-            _print_json({
-                "ok": True,
-                "url": f"http://127.0.0.1:{args.port}/",
-                "bridge_api": f"http://127.0.0.1:{args.port}/health",
-                "out_dir": str(Path(args.out).resolve()),
-                "hint": "Open the URL in a browser for the ForgeUI Production Workbench, or use GameForgePlugin.luau inside Roblox Studio.",
-            })
-            try:
-                srv.serve_forever()
-            except KeyboardInterrupt:
-                pass
-            finally:
-                srv.server_close()
-            return 0
         elif stage == "construct-ui":
             from .ui_constructor import construct_ui_module
 
+            spec_data = json.loads(args.spec.read_text(encoding="utf-8")) if args.spec else None
             res = construct_ui_module(
                 args.archetype,
                 args.out,
@@ -850,6 +823,7 @@ def cmd_produce(args: argparse.Namespace) -> int:
                 style=args.style,
                 remotes=[x.strip() for x in args.remotes.split(",") if x.strip()] if args.remotes else None,
                 state_keys=[x.strip() for x in args.ui_signals.split(",") if x.strip()] if args.ui_signals else None,
+                ui_spec=spec_data,
             )
             if args.run_dir and args.task:
                 ev_rec = evaluate_task(args.run_dir, args.task, Path(res["script_path"]), notes=f"construct-ui:{args.archetype}")
@@ -1248,15 +1222,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_eng.add_argument("--no-assets", action="store_true")
     p_eng.set_defaults(func=cmd_init_engine)
 
-    p_gal = sub.add_parser("gallery", help="Export an interactive browser 3D HTML/Three.js mesh gallery with socket & collision gizmos.")
-    p_gal.add_argument("-o", "--out", required=True)
-    p_gal.add_argument("--style", choices=sorted(STYLE_PROFILES), default=None)
-    p_gal.add_argument("--category", choices=["classic", *CATEGORIES], default=None)
-    p_gal.add_argument("--query", default="")
-    p_gal.add_argument("--export-meshes", action="store_true", help="Also export matching .glb files into meshes/ for immediate live preview.")
-    p_gal.add_argument("--limit", type=int, default=None)
-    p_gal.set_defaults(func=cmd_gallery)
-
     p_scn = sub.add_parser("build-scene", help="Assemble a multi-node GPU-instanced 3D scene (.glb + SCENE_MANIFEST.json + preview) on the 4m snap grid.")
     p_scn.add_argument("template", choices=sorted(SCENE_TEMPLATES))
     p_scn.add_argument("-o", "--out", required=True)
@@ -1396,7 +1361,7 @@ def build_parser() -> argparse.ArgumentParser:
     pp_eval.add_argument("--looping", action="store_true")
     pp_eval.add_argument("--require-skinned", action="store_true")
 
-    pp_st = p_sub.add_parser("status", help="Show run dashboard, ready-next wave tasks, and open defects.")
+    pp_st = p_sub.add_parser("status", help="Show run status, ready tasks and open defects.")
     pp_st.add_argument("--run-dir", type=Path, required=True)
 
     pp_sui = p_sub.add_parser("studio-verify-ui", help="Mount a Luau ScreenGui live in Roblox Studio, measure real layout/TextFits/touch targets, capture PNG, and clean up.")
@@ -1435,38 +1400,33 @@ def build_parser() -> argparse.ArgumentParser:
     from .visual_critique import VISUAL_CRITIQUE_RUBRICS
 
     pp_cgp = p_sub.add_parser("construct-gameplay", help="Generate a server-authoritative, rate-limited `--!strict` Roblox Luau gameplay system.")
-    pp_cgp.add_argument("archetype", choices=list(GAMEPLAY_ARCHETYPES))
+    pp_cgp.add_argument("archetype", choices=["custom", *GAMEPLAY_ARCHETYPES])
     pp_cgp.add_argument("-o", "--out", type=Path, required=True)
+    pp_cgp.add_argument("--spec", type=Path, default=None, help="JSON gameplay_spec file when archetype is 'custom'.")
     pp_cgp.add_argument("--name", default=None)
     pp_cgp.add_argument("--remotes", default=None)
     pp_cgp.add_argument("--run-dir", type=Path, default=None)
     pp_cgp.add_argument("--task", default=None)
 
     pp_cmap = p_sub.add_parser("construct-map", help="Generate an R15-metric, BFS-navigable Roblox map layout manifest + Studio blockout Luau script.")
-    pp_cmap.add_argument("archetype", choices=list(MAP_ARCHETYPES))
+    pp_cmap.add_argument("archetype", choices=["custom", *MAP_ARCHETYPES])
     pp_cmap.add_argument("-o", "--out", type=Path, required=True)
+    pp_cmap.add_argument("--spec", type=Path, default=None, help="JSON map_spec file when archetype is 'custom'.")
     pp_cmap.add_argument("--style", choices=sorted(STYLE_PROFILES), default="dark_fantasy")
     pp_cmap.add_argument("--run-dir", type=Path, default=None)
     pp_cmap.add_argument("--task", default=None)
 
-    pp_vs = p_sub.add_parser("vertical-slice", help="End-to-end autopilot: plan, construct UI/Gameplay/Map/VFX/Audio, evaluate, assemble Rojo + .rbxlx, and render dashboard.html.")
+    pp_vs = p_sub.add_parser("vertical-slice", help="Build and evaluate a UI, gameplay, map, VFX and audio slice, then assemble Rojo and .rbxlx outputs.")
     pp_vs.add_argument("preset_or_request", help="Preset (horror_stalker_encounter, rpg_shop_hub, tactical_arena_slice, dungeon_boss_slice) or natural-language request.")
     pp_vs.add_argument("-o", "--out", type=Path, required=True)
     pp_vs.add_argument("--style", choices=sorted(STYLE_PROFILES), default=None)
     pp_vs.add_argument("--name", default=None)
     pp_vs.add_argument("--no-rbxlx", action="store_true")
 
-    pp_dash = p_sub.add_parser("dashboard", help="Render an offline dark-studio HTML Production Dashboard (`dashboard.html`) for a run directory.")
-    pp_dash.add_argument("--run-dir", type=Path, required=True)
-    pp_dash.add_argument("-o", "--out", type=Path, default=None)
-
-    pp_wb = p_sub.add_parser("workbench", help="Start the localhost ForgeUI Production Workbench web UI & Roblox Studio Plugin HTTP bridge (127.0.0.1:43777).")
-    pp_wb.add_argument("-o", "--out", default="./generated_assets/workbench", help="Workspace output directory for UI, server scripts, maps, vertical slices, and assets.")
-    pp_wb.add_argument("--port", type=int, default=43777, help="Localhost port (default 43777).")
-
     pp_cui = p_sub.add_parser("construct-ui", help="Generate a responsive, WCAG-compliant, server-wired `--!strict` Roblox ScreenGui module (`ForgeUI`).")
-    pp_cui.add_argument("archetype", choices=list(UI_ARCHETYPES))
+    pp_cui.add_argument("archetype", choices=["custom", *UI_ARCHETYPES])
     pp_cui.add_argument("-o", "--out", type=Path, required=True)
+    pp_cui.add_argument("--spec", type=Path, default=None, help="JSON ui_spec file when archetype is 'custom'.")
     pp_cui.add_argument("--style", choices=sorted(STYLE_PROFILES), default="dark_fantasy")
     pp_cui.add_argument("--name", default=None)
     pp_cui.add_argument("--title", default=None)

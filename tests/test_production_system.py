@@ -718,10 +718,9 @@ for raw in sys.stdin:
     assert mcp_crit["ok"] is True and crit_img is not None and crit_img.is_file()
 
 
-def test_gameplay_map_constructors_vertical_slice_and_dashboard(tmp_path: Path):
+def test_gameplay_map_constructors_vertical_slice_and_manifest(tmp_path: Path):
     from toolkit.gameplay_constructor import GAMEPLAY_ARCHETYPES, construct_gameplay_module
     from toolkit.map_constructor import MAP_ARCHETYPES, construct_map_layout, verify_layout_navigability
-    from toolkit.production_dashboard import render_production_dashboard
     from toolkit.vertical_slice import build_vertical_slice
 
     # 1. All 6 server-authoritative gameplay archetypes pass evaluate_gameplay_system cleanly
@@ -747,26 +746,52 @@ def test_gameplay_map_constructors_vertical_slice_and_dashboard(tmp_path: Path):
     })
     assert broken_nav["ok"] is False and broken_nav["unreachable_rooms"] == ["locked_vault"]
 
-    # 3. End-to-end Horror Stalker vertical slice + interactive offline dashboard.html
+    # 3. The assembly must preserve concrete contracts and all tracked outputs.
     slice_res = build_vertical_slice("horror_stalker_encounter", tmp_path / "horror_slice", export_rbxlx=True)
     assert slice_res["ok"] is True, slice_res
     assert Path(slice_res["rbxlx_place"]).is_file()
-    dash_path = Path(slice_res["dashboard_html"])
-    assert dash_path.is_file()
-    dash_html = dash_path.read_text(encoding="utf-8")
-    assert "Game-Forge Production Dashboard" in dash_html
-    assert "SprintToggle" in dash_html and "StaminaRatio" in dash_html
+    assert "dashboard_html" not in slice_res
+    assert not list((tmp_path / "horror_slice").rglob("*.html"))
+    project = Path(slice_res["assembled_project"])
+    manifest = json.loads(Path(slice_res["assembly_manifest"]).read_text())
+    run = json.loads((Path(slice_res["run_dir"]) / "run.json").read_text())
+    assert manifest["plan_id"] == run["plan_id"]
+    assert manifest["rbxlx_place"] == slice_res["rbxlx_place"]
+    contracts = manifest["cross_domain_contracts"]
+    assert contracts == run["cross_domain_contracts"]
+    assert "SprintToggle" in contracts["required_remotes"]
+    assert "StaminaRatio" in contracts["required_ui_signals"]
+    scripts = manifest["scripts"]
+    assert scripts["client"] and scripts["server"]
+    assert all((project / f).is_file() for paths in scripts.values() for f in paths)
+    assert any("MapBlockout.Build" in (project / f).read_text() for f in scripts["shared"])
+    assert {"map_environment", "audio_ambience", "vfx_particles"} <= {a["domain"] for a in manifest["assets"]}
+    assert all((project / a["file"]).is_file() for a in manifest["assets"])
 
-    # 4. MCP dispatch for construct_gameplay, construct_map, build_vertical_slice, and dashboard
+    # 4. MCP exposes constructors and machine-readable run status.
     mgp, _ = dispatch_tool("forge_production", {"action": "construct_gameplay", "archetype": "shop_economy", "out_dir": str(tmp_path / "mcp_gp")})
     assert mgp["ok"] is True
     mmap, _ = dispatch_tool("forge_production", {"action": "construct_map", "archetype": "boss_chamber", "out_dir": str(tmp_path / "mcp_map")})
     assert mmap["ok"] is True
-    mdash, _ = dispatch_tool("forge_production", {"action": "dashboard", "run_dir": slice_res["run_dir"], "out_dir": str(tmp_path / "mcp_dash.html")})
-    assert mdash["ok"] is True and Path(mdash["dashboard_html"]).is_file()
+    status, _ = dispatch_tool("forge_production", {"action": "status", "run_dir": slice_res["run_dir"]})
+    assert status["ok"] and status["plan_id"] == run["plan_id"]
+    assert not status["open_defects"]
+    assert {t["domain"]: t["score"] for t in status["tasks"]} == slice_res["scores"]
 
 
-def test_production_workbench_http_bridge_and_strict_studio_plugin(tmp_path: Path):
+def test_no_website_commands():
+    from mcp.roblox_forge_mcp import TOOLS
+
+    prod = next(t for t in TOOLS if t["name"] == "forge_production")
+    actions = prod["inputSchema"]["properties"]["action"]["enum"]
+    for command, options in (("workbench", []), ("dashboard", ["--run-dir", "."])):
+        assert command not in actions
+        with pytest.raises(SystemExit) as exc:
+            cli.build_parser().parse_args(["produce", command, *options])
+        assert exc.value.code == 2
+
+
+def test_json_bridge_and_strict_studio_plugin(tmp_path: Path):
     import threading
     import urllib.error
     import urllib.request
@@ -785,8 +810,8 @@ def test_production_workbench_http_bridge_and_strict_studio_plugin(tmp_path: Pat
     assert not rep.errors, rep.to_dict()
     assert not rep.warnings, rep.to_dict()
 
-    # 2. Spin up real localhost Production Bridge + ForgeUI Workbench on ephemeral port
-    srv = make_bridge_server(tmp_path / "wb_out", host="127.0.0.1", port=0)
+    # 2. Exercise the optional Studio plugin bridge on an ephemeral port.
+    srv = make_bridge_server(tmp_path / "bridge_out", host="127.0.0.1", port=0)
     port = srv.server_address[1]
     base = f"http://127.0.0.1:{port}"
     th = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -807,42 +832,38 @@ def test_production_workbench_http_bridge_and_strict_studio_plugin(tmp_path: Pat
             return r.status, json.loads(r.read().decode("utf-8"))
 
     try:
-        st, html_body = _get("/")
-        assert st == 200 and "Game-Forge Production" in html_body and "/api/vertical-slice" in html_body
-        assert "vp-screen" in html_body and "activeReqId" in html_body
-        assert "http://" not in html_body and "https://" not in html_body
-
-        st, setup = _get("/api/setup")
-        assert st == 200
-        config = json.loads(setup)
-        assert "game-forge" in config["config"]["mcpServers"]
-        assert "forge_production" in config["rules"]
-        for source in ("mob", "world", "nature"):
-            with urllib.request.urlopen(base + "/art/" + source, timeout=5) as r:
-                assert r.headers["Content-Type"] == "image/png"
-                assert r.read().startswith(b"\x89PNG")
+        (tmp_path / "bridge_out" / "private.html").write_text("local-only")
+        for path in ("/", "/workbench", "/api/setup", "/api/intelligence", "/api/providers",
+                     "/art/mob", "/art/world", "/art/nature", "/runs/private.html"):
+            with pytest.raises(urllib.error.HTTPError) as exc:
+                _get(path)
+            assert exc.value.code == 404
+            assert exc.value.headers["Content-Type"] == "application/json"
+            assert json.load(exc.value)["ok"] is False
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            _post("/api/plan", {"request": "Horror hospital stalker with stamina HUD"})
+        assert exc.value.code == 404
 
         with pytest.raises(urllib.error.HTTPError) as cross_origin:
             urllib.request.urlopen(urllib.request.Request(
-                base + "/api/plan", data=b"{}", headers={"Origin": "https://example.org"}
+                base + "/api/evaluate", data=b"{}", headers={"Origin": "https://example.org"}
             ), timeout=5)
         assert cross_origin.value.code == 403
 
-        sibling = tmp_path / "wb_out_other"
+        sibling = tmp_path / "bridge_out_other"
         sibling.mkdir()
         (sibling / "private.html").write_text("outside")
         with pytest.raises(urllib.error.HTTPError) as outside:
-            _get("/runs/../wb_out_other/private.html")
+            _get("/runs/../bridge_out_other/private.html")
         assert outside.value.code == 404
 
         st, health = _get("/health")
         assert st == 200 and json.loads(health)["ok"] is True
 
-        st, intel = _get("/api/intelligence")
-        assert st == 200 and len(json.loads(intel)["domains"]) == 10
-
-        st, plan = _post("/api/plan", {"request": "Horror hospital stalker with stamina HUD"})
-        assert st == 200 and plan["ok"] is True and "gui_ui" in plan["domains"]
+        assert set(json.loads(health)["endpoints"]) == {
+            "/health", "/catalog", "/export", "/api/evaluate", "/api/construct-ui",
+            "/api/construct-gameplay", "/api/construct-map", "/api/vertical-slice",
+        }
 
         st, ui = _post("/api/construct-ui", {"archetype": "horror_survival", "style": "dark_fantasy"})
         assert st == 200 and ui["ok"] is True and "--!strict" in ui["source"]
@@ -859,8 +880,9 @@ def test_production_workbench_http_bridge_and_strict_studio_plugin(tmp_path: Pat
 
         st, sl = _post("/api/vertical-slice", {"preset": "rpg_shop_hub"})
         assert st == 200 and sl["ok"] is True and sl["server_scripts"] and sl["client_scripts"]
-        st, dash_html = _get(sl["dashboard_url"])
-        assert st == 200 and "Game-Forge Production Dashboard" in dash_html
+        assert "dashboard_url" not in sl
+        manifest = json.loads(Path(sl["assembly_manifest"]).read_text())
+        assert sl["remotes"] == manifest["cross_domain_contracts"]["required_remotes"] == ["PurchaseItem"]
 
         # Path traversal guard on /runs/ must return 404
         with pytest.raises(urllib.error.HTTPError) as exc:

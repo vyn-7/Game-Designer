@@ -63,12 +63,16 @@ def test_mcp_plan_handoff_produces_tracked_ui_and_map(tmp_path: Path):
         assert build["arguments"]["style"] == options["style"]
         output, _ = dispatch_tool(build["name"], {**build["arguments"], "archetype": archetype})
         assert Path(output[field]).is_relative_to(tmp_path)
-        result, _ = dispatch_tool(check["name"], {**check["arguments"], "artifact_path": output[field]})
+        paths = {"artifact_path": output[field]}
+        if field == "manifest_path":
+            assert check["arguments"]["secondary_path"] == "<luau_builder>"
+            paths["secondary_path"] = output["luau_builder"]
+        result, _ = dispatch_tool(check["name"], {**check["arguments"], **paths})
         assert result["evaluation"]["passed"]
         assert result["revision_id"] == task["id"] + "_rev_001"
 
 
-def test_workbench_preset_choices_survive_mcp_handoff(tmp_path):
+def test_explicit_preset_choices_survive_mcp_handoff(tmp_path):
     options = {
         "request": "Build a mob preset crystal_golem_monster, mesh props preset katana_blade, "
                    "preset sakura_blossom_tree, preset cozy_wooden_cabin, preset made_up.",

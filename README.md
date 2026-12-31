@@ -11,7 +11,7 @@ Free offline agentic game-development production and quality-engineering system 
 [![Blender 4.x](https://img.shields.io/badge/Blender-4.x-EA7600?style=flat-square&labelColor=18181B)](toolkit/forge_bpy.py)
 [![MCP Server](https://img.shields.io/badge/AI%20Assistants-7%20MCP%20Tools-0D9488?style=flat-square&labelColor=18181B)](#connect-an-ai-assistant)
 
-[Production system](docs/PRODUCTION_SYSTEM.md) | [Quick start](#quick-start) | [Beginner guide](docs/GETTING_STARTED.md) | [Live 3D catalog](https://vyn-7.github.io/Game-Forge/) | [AI assistant setup](#connect-an-ai-assistant) | [Art styles](#14-art-styles)
+[Production system](docs/PRODUCTION_SYSTEM.md) | [Quick start](#quick-start) | [Beginner guide](docs/GETTING_STARTED.md) | [AI assistant setup](#connect-an-ai-assistant) | [Art styles](#14-art-styles)
 
 </div>
 
@@ -45,11 +45,11 @@ Game-Forge is an **agentic game-development production and quality-engineering s
 
 See [docs/PRODUCTION_SYSTEM.md](docs/PRODUCTION_SYSTEM.md) for the full architecture.
 
-- **Production Intelligence & Planning (`gds.py produce` / MCP `forge_production`)**: Decomposes any Roblox game or feature request (from a horror stalker encounter to a full game) into a dependency DAG with parallel execution waves across 10 specialized domains (`gui_ui`, `mesh_prop`, `character_mob`, `rig_animation`, `vfx_particles`, `material_texture`, `map_environment`, `audio_ambience`, `gameplay_system`, `integrated_feature`), linked to 17 evidence-backed game-design skills and explicit Roblox engine metrics.
-- **Deterministic Evaluators & Iterative Revision Diffs**: Automatically catches primitive or broken output before it ships: pixel-only/unwired/low-contrast HUDs, clipped VFX flipbooks and default Roblox sparkles, client-trusted `OnServerEvent` exploits and `Heartbeat` leaks, clipping or clicking `.wav` loops, floor-penetrating animation keyframes, undersized R15 doorways, and detached 3D geometry. Tracks before/after defect resolution across revisions and preserves human-approved references.
+- **Production Intelligence & Planning (`gds.py produce` / MCP `forge_production`)**: Decomposes any Roblox game or feature request into a dependency DAG with parallel execution waves across 10 specialized domains (`gui_ui`, `mesh_prop`, `character_mob`, `rig_animation`, `vfx_particles`, `material_texture`, `map_environment`, `audio_ambience`, `gameplay_system`, `integrated_feature`), linked to 17 evidence-backed game-design skills, bespoke custom schemas (`ui_spec`, `map_spec`, `gameplay_spec`), and explicit Roblox engine metrics.
+- **Bespoke Construction & Strict Verification**: Compiles agent-authored custom responsive ScreenGuis, navigable R15 maps that clone project models, and server-authoritative Luau gameplay systems with cooldowns and `UpdateAsync` persistence. Automatically catches pixel-only/low-contrast HUDs, clipped VFX flipbooks, client-trusted `OnServerEvent` exploits, clipping or clicking `.wav` loops, floor-penetrating animation keyframes, undersized R15 doorways, and detached 3D geometry. Ties visual critiques (`visual_critique` / `record_critique`) to the exact evaluated revision and exports verified `.rbxlx` places containing the run's real scripts and remotes.
 - **Live Roblox Studio Verification (Zero Cloud Uploads)**: Verifies both 3D GLBs (`craft studio-verify --playtest` with `EditableMesh` `FixedSize` freezing, `SurfaceAppearance`, and live `RenderStepped` animation) and rendered `ScreenGui` layouts (`produce studio-verify-ui` measuring real `AbsoluteSize`, `TextFits`, overlapping buttons, `<44px` touch targets, and console errors) directly inside your open Roblox Studio.
-- **Pluggable Construction Backends (Zero Lock-In)**: Routes each task to the strongest available backend (bespoke Blender 4.5 `forge_bpy`, 37 audited Studio-Craft Blender bases, Mixamo-rigged OpenGame / Quaternius / Poly Haven CC0 libraries, 11 `--!strict` Luau kits & `.rbxlx` Smooth Terrain places, padded flipbook VFX & normalized WAV synth, 1,012 fast stylized blockout presets, or optional external generative providers configured via `.game-forge/providers.json`).
-- **Built-in Assets & Starter Kits**: Includes 4 Smooth Terrain biomes (`sakura_shrine`, `alpine_trail`, `desert_oasis`, `medieval_dock`), a dockable Roblox Studio plugin (`GameForgePlugin.luau`), 37 Blender-sculpted environment/mob bases, 1,012 stylized presets with Roblox native full-color textures, 9-slice HUD kits, 13 `.wav` SFX, and starter scaffolds for Three.js, Godot 4, and Unity.
+- **Pluggable Construction Backends (Zero Lock-In)**: Routes each task to the strongest available backend (bespoke Blender 4.5 `forge_bpy`, 37 audited Studio-Craft Blender bases, Mixamo-rigged OpenGame / Quaternius / Poly Haven CC0 libraries, 11 `--!strict` Luau kits & `.rbxlx` Smooth Terrain places, padded flipbook VFX & normalized WAV synth, 1,012 stylized blockout presets, or optional external generative providers configured via `.game-forge/providers.json`).
+- **Built-in Starter Kits & Studio Plugin**: Includes 4 Smooth Terrain biomes (`sakura_shrine`, `alpine_trail`, `desert_oasis`, `medieval_dock`), an optional local JSON bridge + dockable Roblox Studio plugin (`GameForgePlugin.luau`), 9-slice HUD kits, 13 `.wav` SFX, and starter scaffolds for Three.js, Godot 4, and Unity.
 
 ## Quick start
 
@@ -91,17 +91,6 @@ Open the `MyFirstGame` folder and double-click `MyFirstGame.rbxlx`. Roblox Studi
 | `town_sim` | Town square with a pond, market stalls, forge, trees, and a parked vehicle | `mythic_eastern`, `stylized_adventure`, `desert_nomad` |
 
 To work from a local copy instead, clone the repo (`git clone https://github.com/vyn-7/Game-Forge.git && cd Game-Forge`) and replace `uvx --from ... game-forge` with `uv run python gds.py`.
-
-## Local workbench
-
-From this checkout, start the workbench with `uv run game-forge produce workbench` and open [the local site](http://127.0.0.1:43777/).
-
-1. Open **Agent setup**. Choose your client and copy its command or merge the JSON entry into your existing MCP settings. Keep the checkout in place. Restart the client and send the test request.
-2. Open **Asset library** to search 37 Studio-Craft presets. **Use in project brief** carries the preset into the plan. **Export GLB locally** runs Blender and shows the prototype path and static checks.
-3. In **Project brief**, describe your game or feature, select the style and target device, then choose **Update plan**. Expand a task to see which skills matched.
-4. Choose **Copy agent brief** and paste it into your connected assistant with the game project open. The assistant starts a tracked run and uses the returned tool calls to build and check the artifacts.
-
-The workbench and Roblox Studio share the local bridge. The MCP server runs independently. An online bridge confirms only the local HTTP connection. Live checks require an open Studio place and a working Studio MCP connection.
 
 ## Connect an AI assistant
 
@@ -186,8 +175,8 @@ The MCP server exposes 7 tools and returns rendered PNG previews inline so multi
 
 | Tool | Actions |
 | --- | --- |
-| `forge_production` | Start with `plan`, supply a fresh `run_dir` in the returned `next_call`, and follow the task `mcp_calls` in wave order. Replace placeholders, evaluate each output and check revision results. |
-| `forge_project` | Setup checks (`doctor`) and style listing. Creates Roblox projects (`init_roblox`), `.rbxlx`/`.rbxmx` exports, Open Cloud uploads (`upload_roblox`), and Three.js/Godot/Unity starters. Generates UI kits (`gen_ui_kit`), audio packs (`gen_sfx_pack`), and 3D HTML galleries (`build_gallery`). |
+| `forge_production` | Start with `init_run` (or `plan`), inspect each task with `status(run_dir, task_id)` to pull its design rules and custom `ui_spec` / `map_spec` / `gameplay_spec` schema, build bespoke outputs, evaluate, inspect renders with `visual_critique` / `record_critique`, verify in Studio, and `assemble` a verified `.rbxlx` place. |
+| `forge_project` | Setup checks (`doctor`) and style listing. Creates Roblox projects (`init_roblox`), `.rbxlx`/`.rbxmx` exports, Open Cloud uploads (`upload_roblox`), and Three.js/Godot/Unity starters. Generates UI kits (`gen_ui_kit`) and audio packs (`gen_sfx_pack`). |
 | `forge_blender` | Lists and exports all 1,012 animated 3D models. Assembles multi-prop scenes (`build_scene`), renders 2D inventory icons (`render_icon`), upgrades meshes with Cycles AO + LOD1 (`upgrade_mesh`), runs Blender `forge_bpy` scripts, and renders directional sprite sheets. |
 | `forge_cc0` | Searches and downloads free rigged characters (OpenGame 2,375 models + 168 animations), Quaternius `.glb` props (1,545 models), and Poly Haven / ambientCG PBR materials. |
 | `forge_vfx` | Generates 12 offline VFX textures or renders Blender 3D shader/pixel bloom VFX in 10 palettes. |
@@ -241,9 +230,6 @@ uv run python gds.py craft build --brief docs/sentry-brief.json -o ./out/reviews
 
 # Verify a GLB or craft revision live inside your open Roblox Studio (add --playtest for live Play Client motion & console checks)
 uv run python gds.py craft studio-verify ./out/reviews/rev-XXXX -o ./out/studio_verify --playtest
-
-# Build a local interactive 3D gallery with animation, socket, and collision toggles
-uv run python gds.py gallery --style anime_action --export-meshes -o ./out/gallery
 ```
 
 New exports start as prototypes. [Review an asset](docs/CRAFT.md) to check its shape, materials and construction before integration. The [benchmark](docs/CRAFT.md#matched-benchmark) includes the original and revised turret renders, and `craft studio-verify` inspects any GLB live inside Roblox Studio with zero cloud uploads:
@@ -352,7 +338,7 @@ uv run python gds.py blender-vfx anime_slash -o ./assets/vfx --palette sakura
 - `kits/roblox/`: 11 strict Luau game modules (including `TerrainRig`) plus `StudioInspect.luau`, `StudioPreview.luau`, and the `GameForgePlugin.luau` Studio toolbar plugin.
 - `mcp/roblox_forge_mcp.py`: 7-tool multimodal MCP server (`game-forge-mcp`).
 - `skills/` and `router/`: 17 agent skills plus the skill router and root `AGENTS.md` / `CLAUDE.md` rules.
-- `tools/`: Skill installer, strict validator, benchmark audit, and GitHub Pages gallery builder.
+- `tools/`: Skill installer, strict validator, production benchmark, and audit scripts.
 - `docs/`: [GETTING_STARTED.md](docs/GETTING_STARTED.md), [DECISIONS.md](docs/DECISIONS.md), [LIMITATIONS.md](docs/LIMITATIONS.md), [RESULTS.md](docs/RESULTS.md).
 
 Run the checks locally:

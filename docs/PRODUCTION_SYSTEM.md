@@ -33,17 +33,16 @@ uv run python gds.py produce plan "Stalker horror monster for an abandoned hospi
 # 2. Initialize a tracked Production Run workspace
 uv run python gds.py produce init "Horror stalker encounter with heartbeat HUD and stamina system" -o ./out/stalker_run
 
-# 3. Construct responsive UI (`ForgeUI`), server gameplay, R15 maps, refine VFX/Audio/3D, and auto-rig characters
-uv run python gds.py produce construct-ui horror_survival -o ./ui/HorrorHud.luau --style dark_fantasy --remotes "SprintToggle,FlashlightToggle" --ui-signals "StaminaRatio,BatteryRatio"
-uv run python gds.py produce construct-gameplay sprint_stamina_flashlight -o ./server/SprintServer.luau --remotes "SprintToggle,FlashlightToggle"
-uv run python gds.py produce construct-map horror_hospital_wing -o ./map --style dark_fantasy
+# 3. Construct bespoke custom UI, gameplay, and maps (or start from presets), refine VFX/Audio/3D, and auto-rig characters
+uv run python gds.py produce construct-ui custom --spec ./specs/hud.json -o ./ui/CustomHud.luau --style dark_fantasy --remotes "SprintToggle,FlashlightToggle" --ui-signals "StaminaRatio,BatteryRatio"
+uv run python gds.py produce construct-gameplay custom --spec ./specs/gameplay.json -o ./server/CustomServer.luau --remotes "SprintToggle,FlashlightToggle"
+uv run python gds.py produce construct-map custom --spec ./specs/map.json -o ./map --style dark_fantasy
 uv run python gds.py produce refine-vfx ./vfx/impact_2x2.png -o ./vfx/impact_padded_2x2.png --emit-luau ./vfx/ImpactVfx.luau
 uv run python gds.py produce refine-audio ./audio/ambience_raw.wav -o ./audio/ambience_clean.wav --looping
 uv run python gds.py produce auto-rig ./out/monster.glb -o ./out/monster_rigged.glb --clips "Idle,Walk,Chase,Attack"
 
-# Or run a full multi-domain vertical slice end-to-end (plan -> construct -> evaluate -> assemble Rojo + .rbxlx -> dashboard.html)
+# Or run a full multi-domain vertical slice end-to-end (plan -> construct -> evaluate -> assemble Rojo + verified .rbxlx)
 uv run python gds.py produce vertical-slice horror_stalker_encounter -o ./out/horror_slice
-uv run python gds.py produce dashboard --run-dir ./out/horror_slice/production_run
 
 # 4. Declare cross-domain contracts & evaluate artifacts
 uv run python gds.py produce set-contracts --run-dir ./out/stalker_run --remotes "SprintToggle,FlashlightToggle" --ui-signals "StaminaRatio,BatteryRatio"
@@ -60,13 +59,13 @@ uv run python gds.py produce studio-verify-feature -o ./out/stalker_run/studio_f
 # 7. Surgically refine any 3D GLB in Blender (normals, welding, UV re-projection, floor-clip lift, decimation, LOD1, collision hull)
 uv run python gds.py produce refine-3d ./out/monster.glb -o ./out/monster_refined.glb --domain character_mob --target-tris 4500 --lod1 --run-dir ./out/stalker_run --task T02_character_mob
 
-# 8. Compare revisions, assemble into a Rojo project + .rbxlx place, and permanently sync into open Roblox Studio
+# 8. Compare revisions, assemble into a Rojo project + verified real .rbxlx place, and permanently sync into open Roblox Studio
 uv run python gds.py produce compare --run-dir ./out/stalker_run --task T05_gui_ui
 uv run python gds.py produce assemble --run-dir ./out/stalker_run -o ./out/StalkerPlace --name StalkerEncounter
 uv run python gds.py produce studio-sync ./out/StalkerPlace
 
-# 9. Launch the interactive local ForgeUI Production Workbench & Roblox Studio Plugin Bridge (http://127.0.0.1:43777)
-uv run python gds.py produce workbench -o ./out/workbench
+# 9. Optional JSON bridge for Roblox Studio's GameForgePlugin.luau (127.0.0.1:43777)
+uv run python gds.py studio-bridge -o ./out/bridge
 
 # 10. Run the end-to-end Production Quality-Engineering Benchmark
 uv run python tools/production_bench.py

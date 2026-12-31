@@ -34,11 +34,11 @@ Use whenever creating or upgrading Roblox Studio environments, rigged NPCs, mons
 
 ## Workflow
 
-Prefer the 6 consolidated `game-forge` MCP tools (`forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`); otherwise run `uv run python <repo>/gds.py ...` (resolve `gds.py` at `../../gds.py`).
+Prefer the 7 consolidated `game-forge` MCP tools (`forge_production`, `forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`); otherwise run `uv run python <repo>/gds.py ...` (resolve `gds.py` at `../../gds.py`).
 
-1. **Check local capabilities and scaffold the Rojo 7.7.1+ kit.**
-   - Call `forge_project(action="doctor")` and `list_styles` to inspect all 14 styles, OpenGame/Quaternius/Poly Haven libraries, and perf budgets.
-   - Scaffold via `forge_project(action="init_roblox", style=..., genre="arena_shooter|dungeon_rpg|survival_horror|town_sim", source="cc0")` to install 10 `--!strict` ForgeKit modules (`LightingRig`, `VfxKit`, `StyleKit`, `PbrBinder`, `CameraFeel`, `AudioKit`, `HudKit`, `CombatKit`, `InteractKit`, `DataKit`), `GameForgePlugin.luau`, `StudioInspect.luau`, `rokit.toml`, UI/SFX packs, and a double-click `.rbxlx` place (or export standalone `.rbxlx`/`.rbxmx` via `export_rbxlx`/`export_rbxmx` and batch-upload via `upload_roblox`).
+1. **Initialize a tracked production run and pull bespoke schemas.**
+   - Start with `forge_production(action="init_run", request=..., run_dir=...)` (or `plan`), inspect each task with `status(run_dir, task_id)` to pull its design constraints and custom `ui_spec`, `map_spec`, and `gameplay_spec` schemas, and declare shared `set_contracts`.
+   - Call `forge_project(action="doctor")` and `list_styles` when checking local capabilities. Use `construct_ui`, `construct_map`, and `construct_gameplay` with `archetype="custom"` tailored to the brief (use presets as starting points only).
 2. **Acquire rigged characters & CC0 kits, author bespoke PBR/AO assets, and render Blender VFX.**
    - Pull real rigged NPCs/monsters via `forge_cc0(action="search_characters"|"fetch_character")` and CC0 maps/props/PBR via `forge_cc0`.
    - For bespoke meshes, run `forge_blender(action="run_script", role=..., export_lod=True)` using `forge.pbr_mat(...)`, `forge.weld_organic(...)`, and `forge.bake_ao_vertex_dirt()`. Render optical-bloom/pixel VFX via `forge_vfx(action="render_blender_vfx")`.

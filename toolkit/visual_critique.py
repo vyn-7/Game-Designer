@@ -16,6 +16,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageOps
 
+from .production_evaluators import artifact_changed
 from .production_orchestrator import _load_run, _save_run
 
 VISUAL_CRITIQUE_RUBRICS: dict[str, list[dict[str, str]]] = {
@@ -25,6 +26,11 @@ VISUAL_CRITIQUE_RUBRICS: dict[str, list[dict[str, str]]] = {
         {"criterion": "value_hierarchy", "question": "In the grayscale value plate, do focal areas (face/head, weapon, emblem, interactive points) clearly separate from background/base surfaces?"},
         {"criterion": "material_response", "question": "Do wood, metal, stone, cloth, skin, and emissive elements read as distinct materials rather than uniform plastic?"},
         {"criterion": "seams_and_contacts", "question": "Are all joints, straps, grips, and ground contacts visually connected without awkward intersections or floating gaps?"},
+    ],
+    "vfx_particles": [
+        {"criterion": "timing", "question": "Does the sequence show anticipation, a distinct impact and a readable decay?"},
+        {"criterion": "occlusion", "question": "Can the player still identify targets and threats at the brightest frame?"},
+        {"criterion": "edge_continuity", "question": "Do alpha edges and frame transitions stay clean on light and dark surfaces?"},
     ],
     "gui_ui": [
         {"criterion": "visual_hierarchy", "question": "Can a player identify the primary metric/action in <1 second without scanning clutter?"},
@@ -38,6 +44,12 @@ VISUAL_CRITIQUE_RUBRICS: dict[str, list[dict[str, str]]] = {
         {"criterion": "lighting_and_depth", "question": "Do atmospheric fog, shadows, and focal lights separate foreground, midground, and background planes?"},
     ],
 }
+
+
+def visual_rubric(domain: str) -> str | None:
+    if domain in {"mesh_prop", "character_mob", "material_texture", "rig_animation"}:
+        return "3d_asset"
+    return domain if domain in VISUAL_CRITIQUE_RUBRICS else None
 
 
 def _compute_silhouette_and_value(im: Image.Image) -> tuple[Image.Image, Image.Image, dict[str, float]]:
@@ -191,18 +203,46 @@ def record_visual_critique(
     if task_id not in run["tasks"]:
         raise ValueError(f"Unknown task_id `{task_id}`")
 
-    failed = [c for c in checks if c.get("passed") is False]
+    task = run["tasks"][task_id]
+    if not task["revisions"] or artifact_changed(task):
+        raise ValueError("Evaluate the current artifact before reviewing it")
+    rubric = visual_rubric(task["domain"])
+    if not rubric:
+        raise ValueError("This task has no visual rubric")
+    expected = {item["criterion"] for item in VISUAL_CRITIQUE_RUBRICS[rubric]}
+    seen = set()
+    for check in checks:
+        if (not isinstance(check, dict) or check.get("criterion") not in expected
+                or check["criterion"] in seen or not isinstance(check.get("passed"), bool)
+                or not isinstance(check.get("observation"), str) or not check["observation"].strip()):
+            raise ValueError("Each check needs a unique rubric criterion, boolean verdict and concrete observation")
+        seen.add(check["criterion"])
+    if not critique_sheet or not Path(critique_sheet).is_file():
+        raise ValueError("Supply a rendered critique sheet as artifact_path")
+    revision = task["revisions"][-1]["revision_id"]
+    snapshot = Path(run_dir) / "revisions" / f"{revision}_review_{len(task.get('visual_critiques', [])) + 1}.png"
+    with Image.open(critique_sheet) as image:
+        image.save(snapshot, format="PNG")
+    failed = [c for c in checks if not c["passed"]]
     entry = {
         "recorded_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "critic": critic.strip(),
-        "critique_sheet": str(Path(critique_sheet).resolve()) if critique_sheet else None,
-        "passed": len(failed) == 0,
+        "critique_sheet": str(snapshot.resolve()),
+        "revision_id": revision,
+        "missing_criteria": sorted(expected - seen),
+        "passed": not failed and seen == expected,
         "failed_criteria": [c.get("criterion") for c in failed],
         "checks": checks,
     }
-    task = run["tasks"][task_id]
     task.setdefault("visual_critiques", []).append(entry)
+    task["visual_review"] = "failed" if failed else "passed" if entry["passed"] else "partial"
     if failed:
+        task["review_blockers"] = failed
+        task["approval"] = None
         task["status"] = "revising"
+    elif entry["passed"] and task.pop("review_blockers", None):
+        studio = task.get("studio_verification")
+        if task["latest_evaluation"]["passed"] and (not studio or studio["ok"]):
+            task["status"] = "studio_verified" if studio else "evaluated"
     _save_run(run_dir, run)
     return {"ok": True, "task_id": task_id, "visual_critique": entry, "task_status": task["status"]}

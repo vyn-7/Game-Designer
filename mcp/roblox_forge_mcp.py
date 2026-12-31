@@ -48,7 +48,6 @@ from toolkit.blender_forge import (
 )
 from toolkit.audio_forge import SFX_NAMES, generate_sfx_pack
 from toolkit.engine_scaffold import ENGINES, init_engine_project
-from toolkit.mesh_gallery import build_mesh_gallery
 from toolkit.scene_assembler import SCENE_TEMPLATES, build_scene
 from toolkit.ui_forge import generate_ui_kit, render_inventory_icon
 from toolkit.visual_qa import grade_visual_artifact
@@ -82,16 +81,21 @@ from toolkit.nature_forge import (
     list_nature_presets,
 )
 from toolkit.domain_refiners import refine_audio_wav, refine_vfx_flipbook
-from toolkit.gameplay_constructor import GAMEPLAY_ARCHETYPES, construct_gameplay_module
-from toolkit.map_constructor import MAP_ARCHETYPES, construct_map_layout
+from toolkit.gameplay_constructor import (
+    GAMEPLAY_ARCHETYPES,
+    GAMEPLAY_SPEC_EXAMPLE,
+    GAMEPLAY_SPEC_SCHEMA,
+    construct_gameplay_module,
+)
+from toolkit.map_constructor import MAP_ARCHETYPES, MAP_SPEC_EXAMPLE, MAP_SPEC_SCHEMA, construct_map_layout
 from toolkit.production_assembler import assemble_production_run, sync_assembled_to_studio
-from toolkit.production_dashboard import render_production_dashboard
 from toolkit.production_intelligence import PRODUCTION_DOMAINS, ROBLOX_ENGINE_METRICS, get_domain_intelligence, list_domains
 from toolkit.production_orchestrator import (
     approve_task,
     compare_revisions,
     evaluate_task,
     get_run_status,
+    get_task_context,
     init_production_run,
     record_studio_verification,
     search_project_references,
@@ -101,9 +105,9 @@ from toolkit.production_planner import build_production_plan
 from toolkit.production_refiner import REFINER_OPERATIONS, refine_3d_asset
 from toolkit.providers import discover_providers, invoke_custom_provider, select_provider
 from toolkit.rig_forge import RIG_CLIPS, auto_rig_character_glb
-from toolkit.ui_constructor import UI_ARCHETYPES, construct_ui_module
+from toolkit.ui_constructor import UI_ARCHETYPES, UI_SPEC_EXAMPLE, UI_SPEC_SCHEMA, construct_ui_module
 from toolkit.vertical_slice import VERTICAL_SLICE_PRESETS, build_vertical_slice
-from toolkit.visual_critique import VISUAL_CRITIQUE_RUBRICS, build_visual_critique_sheet, record_visual_critique
+from toolkit.visual_critique import VISUAL_CRITIQUE_RUBRICS, build_visual_critique_sheet, record_visual_critique, visual_rubric
 from toolkit.recipes import get_recipe, list_recipes
 from toolkit.roblox_auditor import run_roblox_audit
 from toolkit.roblox_cloud import upload_roblox_assets
@@ -118,12 +122,16 @@ SERVER_INFO = {"name": "game-forge", "version": "0.8.0"}
 PROTOCOL_VERSION = "2024-11-05"
 
 SERVER_INSTRUCTIONS = (
-    "GAME-FORGE PRODUCTION SYSTEM FIRST RULE: Game-Forge is an agentic game-development production and quality-engineering system for Roblox (not just an asset catalog).\n"
-    "Whenever the user asks to design, build, fix, or verify a Roblox game, feature, monster/NPC, UI/HUD, VFX, map, audio, or gameplay system, follow this production loop:\n"
-    "1. PLAN & SPECIFY FIRST: Call `forge_production(action='plan', request=...)` (or `init_run` for tracked multi-step work) to decompose the request into a dependency DAG across the 10 production domains (`gui_ui`, `mesh_prop`, `character_mob`, `rig_animation`, `vfx_particles`, `material_texture`, `map_environment`, `audio_ambience`, `gameplay_system`, `integrated_feature`), pull actionable Roblox constraints (`intelligence`), select optimal providers (`providers`/`select_provider`), and check approved project references.\n"
-    "2. CONSTRUCT WITH THE RIGHT BACKEND: Use bespoke Blender `forge_blender(action='run_script')` / Studio-Craft bases / rigged `forge_cc0` characters / strict `--!strict` Luau kits (`forge_project`) / `forge_vfx` as selected by the plan instead of hand-coding primitive Part stacks or disconnected boilerplate.\n"
-    "3. EVALUATE, DIAGNOSE & ITERATE: Run `forge_production(action='evaluate', run_dir=..., task_id=..., artifact_path=...)` for EVERY produced artifact (UI scripts, VFX textures/scripts, Luau gameplay security/contracts, WAV audio DSP, glTF animation floor/anchor checks, maps, 3D GLBs, and cross-domain integration). Read the returned `defects` and `corrective_actions`, repair root causes, and re-evaluate to confirm defect resolution.\n"
-    "4. VERIFY LIVE IN ROBLOX STUDIO (ZERO CLOUD UPLOADS): Use `forge_audit(action='craft_studio_verify', playtest=True)` for 3D GLBs and `forge_production(action='studio_verify_ui', artifact_path=..., out_dir=...)` for live ScreenGui layout/touch-target/TextFits/console checks. Never fabricate human approvals or claim Studio verification without real evidence.\n"
+    "For Roblox requests start with forge_production(action='init_run', request=..., run_dir=<new project path>) "
+    "or plan for read-only work. Inspect existing project assets and scripts first. Carry the project's art direction, "
+    "materials, scale and player decisions across domains. Follow execution_waves and set_contracts before building. "
+    "Use status with run_dir and task_id for the current brief, dependencies, matched skills and construction schema. "
+    "Author custom UI, map and gameplay specs for the brief. Use presets as starting points only. "
+    "Use forge_blender for bespoke meshes, forge_cc0 for sourced assets and forge_vfx for effects. "
+    "Evaluate every artifact. Repair defects and re-evaluate. Inspect actual renders with visual_critique, "
+    "record_critique with observations, and compare_revisions after changes. Static checks alone cannot establish appearance. "
+    "Verify UI via studio_verify_ui and meshes via craft_studio_verify with playtest. "
+    "Report missing evidence. Never invent human approval or publish automatically.\n"
     + craft_workflow.START
 )
 
@@ -159,7 +167,7 @@ Available inside `forge_blender(action="run_script", code=...)` alongside `bpy`,
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "forge_production",
-        "description": "Start Roblox work here. Use plan for a dependency graph and next_call, or init_run with a new run_dir to start tracking revisions. Both return per-task mcp_calls templates for construction and evaluation. Follow execution_waves, set_contracts for shared names, fix defects and evaluate again. Use intelligence for domain constraints, select_provider for backend ranking, and studio_verify_ui or studio_verify_feature for live checks.",
+        "description": "Start Roblox work here. Use plan for a dependency graph and next_call, or init_run with a new run_dir to start tracking revisions. Both return per-task mcp_calls templates for construction and evaluation. Use status with run_dir and task_id for one task, its design constraints, custom specs and outstanding reviews. Set shared names with set_contracts, fix defects and evaluate again. Use intelligence for domain constraints, select_provider for backend ranking, and studio_verify_ui or studio_verify_feature for live checks.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -186,7 +194,6 @@ TOOLS: list[dict[str, Any]] = [
                         "record_critique",
                         "compare_revisions",
                         "assemble",
-                        "dashboard",
                         "studio_sync",
                         "status",
                         "studio_verify_ui",
@@ -197,6 +204,7 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "request": {"type": "string", "description": "Natural-language game or feature request for `plan` or `init_run`."},
                 "domain": {"type": "string", "enum": list(PRODUCTION_DOMAINS), "description": "Target production domain for `intelligence`, `select_provider`, or `search_references`."},
+                "skill_id": {"type": "string", "description": "Pass a matched skill ID to intelligence to read its packaged guide directly."},
                 "domains": {"type": "array", "items": {"type": "string", "enum": list(PRODUCTION_DOMAINS)}, "description": "Optional explicit domain subset for `plan`/`init_run`."},
                 "style": {"type": "string", "enum": sorted(STYLE_PROFILES)},
                 "genre": {"type": "string"},
@@ -226,13 +234,18 @@ TOOLS: list[dict[str, Any]] = [
                 "bundle_name": {"type": "string", "default": "GameForgeFeatureVerify"},
                 "provider_id": {"type": "string", "description": "Custom provider ID from `.game-forge/providers.json` for `invoke_provider`."},
                 "asset_name": {"type": "string", "default": "generated_asset"},
-                "archetype": {"type": "string", "enum": sorted(set(UI_ARCHETYPES) | set(GAMEPLAY_ARCHETYPES) | set(MAP_ARCHETYPES)), "description": "Archetype for `construct_ui`, `construct_gameplay`, or `construct_map`."},
+                "archetype": {"type": "string", "enum": sorted(set(UI_ARCHETYPES) | set(GAMEPLAY_ARCHETYPES) | set(MAP_ARCHETYPES) | {"custom"}), "description": "Archetype for `construct_ui`, `construct_gameplay`, or `construct_map`."},
+                "ui_spec": {"type": "object", "description": "Agent-authored responsive UI for construct_ui, archetype custom. Get the schema and example via intelligence(domain=gui_ui) or task status."},
+                "map_spec": {"type": "object", "description": "Agent-authored layout and model placements for construct_map, archetype custom. See intelligence(domain=map_environment) or task status."},
+                "gameplay_spec": {"type": "object", "description": "Agent-authored server-authoritative state, remotes, tick rules and DataStore persistence for construct_gameplay, archetype custom. See intelligence(domain=gameplay_system) or task status."},
                 "slice_preset": {"type": "string", "description": f"Named vertical slice preset ({', '.join(VERTICAL_SLICE_PRESETS)}) or free-text request for `build_vertical_slice`."},
                 "title": {"type": "string", "description": "Title heading for `construct_ui` or `visual_critique`."},
                 "clips": {"type": "array", "items": {"type": "string", "enum": list(RIG_CLIPS)}, "description": "Animation clips to bake in `auto_rig`."},
                 "rubric_kind": {"type": "string", "enum": list(VISUAL_CRITIQUE_RUBRICS), "default": "3d_asset"},
                 "clay_path": {"type": "string", "description": "Optional neutral clay PNG for `visual_critique`."},
-                "checks": {"type": "array", "items": {"type": "object"}, "description": "Structured critique checks for `record_critique`."},
+                "checks": {"type": "array", "items": {"type": "object", "required": ["criterion", "passed", "observation"], "properties": {
+                    "criterion": {"type": "string"}, "passed": {"type": "boolean"}, "observation": {"type": "string"},
+                }}, "description": "Observed criteria from visual_critique. Supply the sheet as artifact_path with record_critique."},
                 "project_name": {"type": "string"},
                 "allow_partial": {"type": "boolean", "default": False},
                 "export_rbxlx": {"type": "boolean", "default": True},
@@ -341,11 +354,11 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "forge_project",
-        "description": "Inspect capabilities (`doctor`), list 14 styles (`list_styles`), scaffold a Rojo Roblox project + playable genre starter (`init_roblox`), export double-click Roblox Studio `.rbxlx` places (`export_rbxlx`) or `.rbxmx` models (`export_rbxmx`), batch-upload via Roblox Open Cloud (`upload_roblox`), scaffold Three.js/Godot/Unity starters (`init_engine`), generate 9-slice 2D UI kits (`gen_ui_kit`), synthesize procedural `.wav` SFX packs (`gen_sfx_pack`), export an interactive 3D gallery (`build_gallery`), or return `StudioInspect.luau` (`get_studio_inspect`).",
+        "description": "Inspect capabilities (`doctor`), list 14 styles (`list_styles`), scaffold a Rojo Roblox project + playable genre starter (`init_roblox`), export double-click Roblox Studio `.rbxlx` places (`export_rbxlx`) or `.rbxmx` models (`export_rbxmx`), batch-upload via Roblox Open Cloud (`upload_roblox`), scaffold Three.js/Godot/Unity starters (`init_engine`), generate 9-slice 2D UI kits (`gen_ui_kit`), synthesize procedural `.wav` SFX packs (`gen_sfx_pack`), or return `StudioInspect.luau` (`get_studio_inspect`).",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["doctor", "list_styles", "init_roblox", "export_rbxlx", "export_rbxmx", "upload_roblox", "init_engine", "gen_ui_kit", "gen_sfx_pack", "build_gallery", "get_studio_inspect"]},
+                "action": {"type": "string", "enum": ["doctor", "list_styles", "init_roblox", "export_rbxlx", "export_rbxmx", "upload_roblox", "init_engine", "gen_ui_kit", "gen_sfx_pack", "get_studio_inspect"]},
                 "engine": {"type": "string", "enum": list(ENGINES), "description": "For action='init_engine': threejs, godot, or unity."},
                 "genre": {"type": "string", "enum": sorted(ROBLOX_GENRES), "description": "Optional playable Roblox genre starter (arena_shooter, dungeon_rpg, survival_horror, town_sim)."},
                 "biome": {"type": "string", "enum": sorted(ROBLOX_BIOMES), "description": "Optional Smooth Terrain biome (sakura_shrine, alpine_trail, desert_oasis, medieval_dock)."},
@@ -356,8 +369,6 @@ TOOLS: list[dict[str, Any]] = [
                 "out_dir": {"type": "string", "description": "Output directory (or .rbxlx/.rbxmx file path) for scaffold/export actions."},
                 "name": {"type": "string", "default": "RobloxForgeGame"},
                 "style": {"type": "string", "enum": sorted(STYLE_PROFILES), "default": "dark_fantasy"},
-                "category": {"type": "string", "enum": ["classic", *CATEGORIES], "description": "Optional category filter for build_gallery."},
-                "export_meshes": {"type": "boolean", "default": False, "description": "For build_gallery: export matching GLB files into meshes/."},
                 "max_meshes": {"type": "integer", "default": 12, "description": "For init_engine: number of starter meshes to export."},
                 "source": {"type": "string", "enum": ["auto", "cc0", "blender", "offline"], "default": "auto"},
                 "mood": {"type": "string", "enum": list(LIGHTING_MOODS)},
@@ -519,7 +530,7 @@ def _production_handoff(result: dict[str, Any], args: dict[str, Any]) -> dict[st
         options = {key: args[key] for key in fields if key in args}
         result["next_call"] = call("forge_production", "init_run", run_dir=run_dir, **options)
     else:
-        result["next_actions"][0] = "Read plan.json in run_dir for each task's specifications and quality checks."
+        result["next_actions"][0] = "Call status with run_dir and task_id for the task brief, project inputs, construction schema and evidence checklist."
         if len(result["tasks"]) > 1:
             result["next_actions"].insert(1, "Declare shared names with forge_production(action='set_contracts', run_dir=..., required_remotes=..., required_ui_signals=..., required_assets=...) before building.")
 
@@ -529,21 +540,24 @@ def _production_handoff(result: dict[str, Any], args: dict[str, Any]) -> dict[st
         "gameplay_system": ("construct_gameplay", GAMEPLAY_ARCHETYPES, "<script_path>"),
         "map_environment": ("construct_map", MAP_ARCHETYPES, "<manifest_path>"),
     }
-    # Workbench briefs name exact Studio-Craft presets. Keep that choice
-    # ahead of generic provider suggestions, using only known catalog IDs.
+    # Preserve explicit preset choices when ranking suggests a different backend.
     requested = set(re.findall(r"\bpreset\s+([a-z0-9_]+)", args["request"].lower()))
     presets = {"generate_nature": NATURE_PRESETS, "generate_world": WORLD_PRESETS, "generate_mob": MOB_PRESETS}
     for task in result["tasks"]:
         domain = task["domain"]
+        if "run_dir" in result:
+            task["details"] = call("forge_production", "status", run_dir=run_dir, task_id=task["id"])
         provider = task.get("provider") or (task.get("selected_provider") or {}).get("id")
         out_dir = str(Path(run_dir) / "artifacts" / task["id"])
         calls = task["mcp_calls"] = []
         artifact = "<asset.glb>"
         if domain in constructors:
             action, choices, artifact = constructors[domain]
-            task["archetype_options"] = list(choices)
-            options = {} if domain == "gameplay_system" else {"style": style}
-            calls.append(call("forge_production", action, archetype="<choose from archetype_options>", out_dir=out_dir, **options))
+            task["archetype_options"] = ["custom", *choices]
+            spec_key = {"gui_ui": "ui_spec", "map_environment": "map_spec", "gameplay_system": "gameplay_spec"}[domain]
+            options: dict[str, Any] = {spec_key: {}} if domain == "gameplay_system" else {"style": style, spec_key: {}}
+            task["design_input"] = f"Author {spec_key} for this request. Read its schema via intelligence or task status."
+            calls.append(call("forge_production", action, archetype="custom", out_dir=out_dir, **options))
         elif domain == "vfx_particles":
             calls.append(call("forge_vfx", "gen_flipbook_pack", style=style, out_dir=out_dir))
             artifact = "<flipbook.png>"
@@ -583,10 +597,42 @@ def _production_handoff(result: dict[str, Any], args: dict[str, Any]) -> dict[st
                 calls.append(call("forge_blender", "list_meshes", query="<prop>"))
                 calls.append(call("forge_blender", "generate_mesh", preset="<preset id>", out_dir=out_dir))
         paths = {"artifact_path": artifact} if artifact else {}
+        if domain == "map_environment":
+            paths["secondary_path"] = "<luau_builder>"
         calls.append(call("forge_production", "evaluate", run_dir=run_dir, task_id=task["id"], **paths))
+    if "run_dir" in result and result["tasks"]:
+        result["next_call"] = min(result["tasks"], key=lambda t: t["wave"])["details"]
     # Keep the handoff visible even if a client truncates a long multi-domain plan.
     handoff = {key: result[key] for key in ("next_call", "next_actions") if key in result}
     return {**handoff, **result}
+
+
+def _design_inputs(domain: str) -> dict[str, Any]:
+    """Keep large schemas and examples out of tools/list and multi-task responses."""
+    inputs = {}
+    if domain == "gui_ui":
+        inputs["ui_spec"] = {"schema": UI_SPEC_SCHEMA, "example": UI_SPEC_EXAMPLE}
+    elif domain == "map_environment":
+        inputs["map_spec"] = {"schema": MAP_SPEC_SCHEMA, "example": MAP_SPEC_EXAMPLE}
+    elif domain == "gameplay_system":
+        inputs["gameplay_spec"] = {"schema": GAMEPLAY_SPEC_SCHEMA, "example": GAMEPLAY_SPEC_EXAMPLE}
+    rubric = visual_rubric(domain)
+    if rubric:
+        inputs["visual_checks"] = VISUAL_CRITIQUE_RUBRICS[rubric]
+    return inputs
+
+
+def _task_handoff(run_dir: Path, task_id: str) -> dict[str, Any]:
+    detail = get_task_context(run_dir, task_id)
+    task = detail["task"]
+    domain = task["domain"]
+    detail.update(_design_inputs(domain))
+    if task["status"] in ("planned", "revising") and not detail["blocked_by"]:
+        _production_handoff(
+            {**detail, "tasks": [task], "next_actions": [""]},
+            {"action": "status", "request": detail["request"]},
+        )
+    return detail
 
 
 def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
@@ -606,14 +652,18 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
             )
             return _production_handoff(plan, args), None
         if act == "intelligence":
+            if args.get("skill_id"):
+                from toolkit.production_intelligence import read_skill
+                return read_skill(args["skill_id"]), None
             if not args.get("domain"):
                 return {"domains": list_domains(), "roblox_engine_metrics": ROBLOX_ENGINE_METRICS}, None
-            return get_domain_intelligence(
+            intel = get_domain_intelligence(
                 args["domain"],
                 style=args.get("style"),
                 genre=args.get("genre"),
                 query=args.get("request"),
-            ), None
+            )
+            return {**intel, **_design_inputs(args["domain"])}, None
         if act == "providers":
             return {"providers": discover_providers()}, None
         if act == "select_provider":
@@ -719,6 +769,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 style=str(args.get("style") or "dark_fantasy"),
                 remotes=args.get("required_remotes"),
                 state_keys=args.get("required_ui_signals"),
+                ui_spec=args.get("ui_spec") or None,
             )
             if args.get("run_dir") and args.get("task_id"):
                 ev_rec = evaluate_task(Path(args["run_dir"]), args["task_id"], Path(res["script_path"]), notes=f"construct_ui:{args['archetype']}")
@@ -732,6 +783,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 Path(args["out_dir"]),
                 name=args.get("asset_name"),
                 remotes=args.get("required_remotes"),
+                gameplay_spec=args.get("gameplay_spec") or None,
             )
             if args.get("run_dir") and args.get("task_id"):
                 ev_rec = evaluate_task(Path(args["run_dir"]), args["task_id"], Path(res["script_path"]), notes=f"construct_gameplay:{args['archetype']}")
@@ -744,9 +796,10 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 args["archetype"],
                 Path(args["out_dir"]),
                 style=str(args.get("style") or "dark_fantasy"),
+                map_spec=args.get("map_spec") or None,
             )
             if args.get("run_dir") and args.get("task_id"):
-                ev_rec = evaluate_task(Path(args["run_dir"]), args["task_id"], Path(res["manifest_path"]), notes=f"construct_map:{args['archetype']}")
+                ev_rec = evaluate_task(Path(args["run_dir"]), args["task_id"], Path(res["manifest_path"]), secondary_path=Path(res["luau_builder"]), notes=f"construct_map:{args['archetype']}")
                 res["run_revision"] = ev_rec["revision_id"]
             return res, None
         if act == "build_vertical_slice":
@@ -760,13 +813,6 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 project_name=args.get("project_name"),
                 export_rbxlx=bool(args.get("export_rbxlx", True)),
             ), None
-        if act == "dashboard":
-            if not args.get("run_dir"):
-                raise ValueError("Provide run_dir for dashboard")
-            out_h = Path(args["out_dir"]) if args.get("out_dir") else None
-            if out_h is not None and out_h.suffix.lower() != ".html":
-                out_h = out_h / "dashboard.html"
-            return render_production_dashboard(Path(args["run_dir"]), out_h), None
         if act == "refine_audio":
             if not args.get("artifact_path"):
                 raise ValueError("Provide artifact_path (.wav) for refine_audio")
@@ -814,6 +860,13 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 title=str(args.get("title") or in_img.stem),
                 clay_path=Path(args["clay_path"]) if args.get("clay_path") else None,
             )
+            if args.get("run_dir") and args.get("task_id"):
+                res["next_call"] = {"name": "forge_production", "arguments": {
+                    "action": "record_critique", "run_dir": args["run_dir"], "task_id": args["task_id"],
+                    "artifact_path": res["preview"], "checks": [
+                        {"criterion": c["criterion"], "passed": None, "observation": ""} for c in res["rubric"]
+                    ],
+                }}
             return res, Path(res["preview"])
         if act == "record_critique":
             if not args.get("run_dir") or not args.get("task_id") or not args.get("checks"):
@@ -843,7 +896,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
         if act == "evaluate":
             if not args.get("run_dir") or not args.get("task_id"):
                 raise ValueError("Provide run_dir and task_id for evaluate")
-            return evaluate_task(
+            result = evaluate_task(
                 Path(args["run_dir"]),
                 args["task_id"],
                 Path(args["artifact_path"]) if args.get("artifact_path") else None,
@@ -853,11 +906,23 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 require_skinned=bool(args.get("require_skinned", False)),
                 expected_signals=args.get("required_ui_signals"),
                 expected_remotes=args.get("required_remotes"),
-            ), None
+            )
+            result["next_call"] = {"name": "forge_production", "arguments": {
+                "action": "status", "run_dir": result["run_dir"], "task_id": result["task_id"],
+            }}
+            return result, None
         if act == "status":
             if not args.get("run_dir"):
                 raise ValueError("Provide run_dir for status")
-            return get_run_status(Path(args["run_dir"])), None
+            root = Path(args["run_dir"])
+            if args.get("task_id"):
+                return _task_handoff(root, args["task_id"]), None
+            status = get_run_status(root)
+            status["next_calls"] = [
+                {"name": "forge_production", "arguments": {"action": "status", "run_dir": str(root), "task_id": tid}}
+                for tid in dict.fromkeys([*status["ready_next_tasks"], *status["pending_visual_reviews"]])
+            ]
+            return status, None
         if act == "studio_verify_ui":
             from toolkit.studio_ui_verify import verify_ui_in_studio
 
@@ -1287,13 +1352,6 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 style=args.get("style", "dark_fantasy"),
             )
             return r, _find_preview_path(r)
-        if act == "build_gallery":
-            return build_mesh_gallery(
-                out_dir=Path(args["out_dir"]),
-                style=args.get("style"),
-                category=args.get("category"),
-                export_meshes=bool(args.get("export_meshes", False)),
-            ), None
         if act == "get_studio_inspect":
             return {"luau": (ROBLOX_KIT_DIR / "StudioInspect.luau").read_text()}, None
         raise ValueError(f"Unknown forge_project action: {act}")

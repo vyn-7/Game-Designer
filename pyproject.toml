@@ -27,15 +27,13 @@ gds = "toolkit.cli:main"
 game-forge-mcp = "mcp.roblox_forge_mcp:main"
 
 [tool.setuptools]
-packages = ["toolkit", "mcp", "tools", "kits.roblox", "router", "skills", "docs.assets"]
+packages = ["toolkit", "mcp", "tools", "kits.roblox", "router", "skills"]
 include-package-data = true
 
 [tool.setuptools.package-data]
 "kits.roblox" = ["*.luau", "*.json", "*.toml"]
 "router" = ["catalog.yaml"]
 "skills" = ["*/SKILL.md", "*/references/*.md"]
-"toolkit" = ["workbench/*.html", "workbench/*.css", "workbench/*.js"]
-"docs.assets" = ["sculpted_mobs_showcase.png", "nature_trees_showcase.png", "desert_buildings_showcase.png"]
 
 [tool.uv]
 package = true

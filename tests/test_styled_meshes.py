@@ -205,9 +205,8 @@ def test_emissive_sockets_slim_doctor_and_batch_export(tmp_path):
     assert (tmp_path / "cyber_pack" / "cyberpunk_neon_defense_turret.glb").is_file()
 
 
-def test_levelkit_collision_engine_scaffolds_and_gallery(tmp_path):
+def test_levelkit_collision_and_engine_scaffolds(tmp_path):
     from toolkit.engine_scaffold import init_engine_project
-    from toolkit.mesh_gallery import build_mesh_gallery
 
     # Walkable levelkit doorway must decompose into 3 pass-through boxes (pier_left, pier_right, lintel).
     door = build_mesh("dark_fantasy_doorway_wall")
@@ -244,14 +243,6 @@ def test_levelkit_collision_engine_scaffolds_and_gallery(tmp_path):
         assert manifest["engine"] == eng and len(manifest["assets"]) == 4
         first = next(iter(manifest["assets"].values()))
         assert first["collision"] and first["sockets"]
-
-    # Interactive 3D HTML gallery with exported sample GLBs.
-    gal = build_mesh_gallery(
-        tmp_path / "gallery", style="anime_action", category="vehicles", export_meshes=True,
-    )
-    assert gal["ok"] is True and gal["entries"] == 1 and gal["meshes_exported"] == 1
-    assert (tmp_path / "gallery" / "index.html").is_file()
-    assert (tmp_path / "gallery" / "meshes" / "anime_action_sky_skiff.glb").is_file()
 
 
 def test_gltf_animations_foliage_and_scene_assembler(tmp_path):

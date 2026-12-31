@@ -1,11 +1,11 @@
 """Spec-driven Roblox ScreenGui Luau constructor (`ForgeUI`).
 
-Compiles declarative UI specifications (HUD status bars, horror survival overlay, hotbar,
+Compiles agent-authored rows and cells or preset interfaces (HUD status bars, horror survival overlay, hotbar,
 inventory grid, shop modal, dialogue panel) directly into clean `--!strict` Luau ScreenGui
 modules tuned to Game-Forge's 14 style profiles:
   - Responsive Scale layouts (`UDim2.fromScale`, `UIListLayout`/`UIGridLayout`, `UIPadding`)
   - Mobile-safe touch targets (`UISizeConstraint.MinSize >= Vector2.new(48, 48)`)
-  - WCAG >= 7:1 text/background contrast + `UITextSizeConstraint` + `UIStroke`
+  - WCAG >= 4.5:1 text/background contrast + `UITextSizeConstraint` + `UIStroke`
   - Cross-platform `.Activated` handlers wired to server-authoritative RemoteEvents (never
     mutating leaderstats/Health directly on client)
   - Clean `{ ScreenGui, SetState, Destroy }` API + standalone mounting for `studio_verify_ui`
@@ -18,7 +18,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .production_evaluators import evaluate_gui_ui
+from .production_evaluators import _contrast_ratio, evaluate_gui_ui
 from .style_profiles import STYLE_PROFILES
 
 UI_ARCHETYPES: tuple[str, ...] = (
@@ -49,6 +49,228 @@ _STYLE_UI_THEMES: dict[str, dict[str, tuple[int, int, int]]] = {
 }
 
 
+_ANCHORS = {"top_left": (0, 0), "top_center": (0.5, 0), "top_right": (1, 0), "center": (0.5, 0.5)}
+_NAME = {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"}
+_TEXT = {"type": "string", "minLength": 1, "maxLength": 200}
+_CELL = {
+    "type": "object", "required": ["id", "kind"], "additionalProperties": False,
+    "description": (
+        "Headings and labels display text and optionally bind a string state. Meters bind a numeric "
+        "0–1 state. Buttons send a literal payload (default true) to a server-validated remote."
+    ),
+    "properties": {
+        "id": _NAME, "kind": {"enum": ["heading", "text", "meter", "button"]},
+        "text": _TEXT, "state": _NAME, "remote": _NAME,
+        "payload": {"oneOf": [_TEXT, {"type": "boolean"}, {"type": "integer", "minimum": -(2**53 - 1), "maximum": 2**53 - 1}]},
+        "primary": {"type": "boolean", "description": "Use the accent2 background for a primary button."},
+    },
+    "oneOf": [
+        {"properties": {"kind": {"enum": ["heading", "text"]}, "remote": False, "payload": False, "primary": False}, "required": ["text"]},
+        {"properties": {"kind": {"const": "meter"}, "text": False, "remote": False, "payload": False, "primary": False}, "required": ["state"]},
+        {"properties": {"kind": {"const": "button"}, "state": False}, "required": ["text", "remote"]},
+    ],
+}
+UI_SPEC_SCHEMA = {
+    "type": "object", "required": ["rows"], "additionalProperties": False,
+    "description": "A named panel of ordered rows. Cells share width and stack below 140px each. IDs must be unique. Palette overrides style colors.",
+    "properties": {
+        "anchor": {"enum": list(_ANCHORS)},
+        "width": {"type": "integer", "minimum": 280, "maximum": 900},
+        "palette": {
+            "type": "object", "additionalProperties": False,
+            "properties": {key: {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}
+                           for key in ("bg", "text", "card", "accent", "accent2", "border")},
+        },
+        "rows": {
+            "type": "array", "minItems": 1, "maxItems": 12,
+            "items": {
+                "type": "object", "required": ["id", "cells"], "additionalProperties": False,
+                "properties": {
+                    "id": _NAME,
+                    "cells": {"type": "array", "minItems": 1, "maxItems": 4, "items": _CELL},
+                },
+            },
+        },
+    },
+}
+UI_SPEC_EXAMPLE = {
+    "anchor": "top_right", "width": 420,
+    "palette": {"bg": "#101C29", "text": "#EBF6FF", "card": "#22354C", "accent": "#5AD5CB", "accent2": "#F8D78B"},
+    "rows": [
+        {"id": "Location", "cells": [{"kind": "heading", "id": "Sector", "text": "Flooded archive"}]},
+        {"id": "Dive", "cells": [
+            {"kind": "text", "id": "Air", "text": "Oxygen", "state": "OxygenText"},
+            {"kind": "meter", "id": "Tank", "state": "OxygenRatio"},
+        ]},
+        {"id": "Commands", "cells": [
+            {"kind": "button", "id": "Surface", "text": "Return to buoy", "remote": "RequestSurface", "primary": True},
+            {"kind": "button", "id": "Ping", "text": "Signal team", "remote": "SignalCrew", "payload": "ping"},
+        ]},
+    ],
+}
+
+
+def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]) -> str:
+    """Compile validated data into named controls. Never use authored IDs as Luau identifiers."""
+    ids: set[str] = set()
+    used_remotes: list[str] = []
+    used_signals: dict[str, str] = {}
+
+    def fields(value: Any, allowed) -> None:
+        if not isinstance(value, dict) or value.keys() - set(allowed):
+            raise ValueError(f"Expected an object with only these fields: {', '.join(allowed)}")
+
+    def key(value: Any, *, unique: bool = False) -> str:
+        if not isinstance(value, str) or not re.fullmatch(_NAME["pattern"], value):
+            raise ValueError("UI ids, state and remote names must be identifiers up to 64 characters")
+        if unique:
+            if value in ids:
+                raise ValueError(f"Duplicate UI id: {value}")
+            ids.add(value)
+        return value
+
+    def literal(value: Any) -> str:
+        if isinstance(value, str):
+            if not value.strip() or len(value) > 200 or re.search(r"[\x00-\x1f\ud800-\udfff]", value):
+                raise ValueError("UI text must contain 1–200 printable characters")
+        elif not isinstance(value, int) or abs(value) > 2**53 - 1:
+            raise ValueError("Expected a string, boolean or safe integer payload")
+        return json.dumps(value, ensure_ascii=False)
+
+    fields(spec, UI_SPEC_SCHEMA["properties"])
+    width, anchor = spec.get("width", 420), spec.get("anchor", "center")
+    if type(width) is not int or not 280 <= width <= 900 or not isinstance(anchor, str) or anchor not in _ANCHORS:
+        raise ValueError("Invalid UI anchor or width (280–900)")
+    ax, ay = _ANCHORS[anchor]
+    palette = spec.get("palette", {})
+    fields(palette, UI_SPEC_SCHEMA["properties"]["palette"]["properties"])
+    for role, color in palette.items():
+        if not isinstance(color, str) or not re.fullmatch("#[0-9a-fA-F]{6}", color):
+            raise ValueError(f"Expected #RRGGBB for {role}")
+        theme[role] = tuple(bytes.fromhex(color[1:]))
+    primary_ink = max(((255, 255, 255), (0, 0, 0)), key=lambda c: _contrast_ratio(c, theme["accent2"]))
+
+    rows = spec.get("rows")
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 12:
+        raise ValueError("Provide 1–12 UI rows")
+    code, bindings = [], []
+    for i, row in enumerate(rows, 1):
+        fields(row, ("id", "cells"))
+        rid = key(row.get("id"), unique=True)
+        cells = row.get("cells")
+        if not isinstance(cells, list) or not 1 <= len(cells) <= 4:
+            raise ValueError(f"Provide 1–4 cells for {rid}")
+        code.append(f'    local row{i} = Instance.new("Frame")\n    row{i}.Name = "{rid}"\n    row{i}.BackgroundTransparency = 1\n    row{i}.Parent = panel')
+        names = []
+        height = 0
+        for j, cell in enumerate(cells, 1):
+            fields(cell, _CELL["properties"])
+            cid = key(cell.get("id"), unique=True)
+            kind = cell.get("kind")
+            if kind not in _CELL["properties"]["kind"]["enum"]:
+                raise ValueError(f"Invalid cell kind for {cid}")
+            name = f"cell{i}_{j}"
+            names.append(name)
+            if kind == "button":
+                fields(cell, ("id", "kind", "text", "remote", "payload", "primary"))
+                remote = key(cell.get("remote"))
+                used_remotes.append(remote)
+                primary = cell.get("primary", False)
+                if not isinstance(primary, bool):
+                    raise ValueError("primary must be a boolean")
+                if not primary and _contrast_ratio(theme["text"], theme["card"]) < 4.5:
+                    raise ValueError(f"{cid} requires 4.5:1 contrast between text and card")
+                height = max(height, 48)
+                code.append(f'    local {name} = makeButton("{cid}", {literal(cell.get("text"))}, row{i}, {j})')
+                if primary:
+                    code.append(f"    {name}.BackgroundColor3 = THEME.accent2\n    {name}.TextColor3 = {_rgb(primary_ink)}")
+                code.append(f'''    {name}.Selectable = true
+    table.insert(connections, {name}.Activated:Connect(function()
+        fireRemote("{remote}", {literal(cell.get("payload", True))})
+    end))''')
+                continue
+            if kind == "meter":
+                if _contrast_ratio(theme["accent"], theme["card"]) < 3:
+                    raise ValueError(f"{cid} requires 3:1 contrast between meter accent and card")
+                fields(cell, ("id", "kind", "state"))
+                state = key(cell.get("state"))
+                height = max(height, 12)
+                code.append(f'''    local {name} = Instance.new("Frame")
+    {name}.Name = "{cid}"
+    {name}.BackgroundColor3 = THEME.card
+    {name}.BorderSizePixel = 0
+    {name}.Parent = row{i}
+    local {name}Fill = Instance.new("Frame")
+    {name}Fill.Name = "Fill"
+    {name}Fill.BackgroundColor3 = THEME.accent
+    {name}Fill.BorderSizePixel = 0
+    {name}Fill.Size = UDim2.fromScale(0, 1)
+    {name}Fill.Parent = {name}''')
+                bindings.append(f'        if typeof(state["{state}"]) == "number" then {name}Fill.Size = UDim2.fromScale(math.clamp(state["{state}"], 0, 1), 1) end')
+            else:
+                fields(cell, ("id", "kind", "text", "state"))
+                if _contrast_ratio(theme["text"], theme["bg"]) < 4.5:
+                    raise ValueError(f"{cid} requires 4.5:1 contrast between text and bg")
+                font_size = 25 if kind == "heading" else 16
+                height = max(height, font_size + 10)
+                code.append(f'    local {name} = makeLabel("{cid}", {literal(cell.get("text"))}, row{i}, {j}, 1, THEME.text, {font_size})')
+                if kind == "text":
+                    code.append(f"    {name}.Font = Enum.Font.Gotham")
+                if "state" not in cell:
+                    continue
+                state = key(cell["state"])
+                bindings.append(f'        if typeof(state["{state}"]) == "string" then {name}.Text = state["{state}"] end')
+            state_type = "number" if kind == "meter" else "string"
+            if used_signals.setdefault(state, state_type) != state_type:
+                raise ValueError(f"Cannot bind {state} as both text and a meter")
+        code.append(f"    table.insert(rows, {{frame = row{i}, cells = {{{', '.join(names)}}}, height = {height}}})")
+
+    for required, used in ((remotes, used_remotes), (signals, list(used_signals))):
+        missing = {key(name) for name in required} - set(used)
+        if missing:
+            raise ValueError(f"Missing UI bindings for {sorted(missing)}")
+        required[:] = list(dict.fromkeys(used))
+
+    return f'''    local panel = Instance.new("ScrollingFrame")
+    panel.Name = "Content"
+    panel.AnchorPoint = Vector2.new({ax}, {ay})
+    panel.Position = UDim2.new({ax}, {int(12 - 24 * ax)}, {ay}, {int(12 - 24 * ay)})
+    panel.BackgroundColor3 = THEME.bg
+    panel.BorderSizePixel = 0
+    panel.ScrollBarThickness = 4
+    panel.Parent = gui
+    local rows: {{ {{frame: Frame, cells: {{GuiObject}}, height: number}} }} = {{}}
+{chr(10).join(code)}
+
+    local function layout()
+        local width = math.min({width}, math.max(80, gui.AbsoluteSize.X - 24))
+        local usable, y = width - 32, 16
+        for _, row in ipairs(rows) do
+            local count = #row.cells
+            local stack = usable < 140 * count + 8 * (count - 1)
+            local columns = if stack then 1 else count
+            local cellWidth = (usable + 8) / columns - 8
+            local height = if stack then count * (row.height + 8) - 8 else row.height
+            row.frame.Position = UDim2.new(0, 16, 0, y)
+            row.frame.Size = UDim2.new(1, -32, 0, height)
+            for index, control in ipairs(row.cells) do
+                local offset = index - 1
+                control.Position = if stack then UDim2.new(0, 0, 0, offset * (row.height + 8)) else UDim2.new(0, offset * (cellWidth + 8), 0, 0)
+                control.Size = UDim2.new(1 / columns, -8 * (columns - 1) / columns, 0, row.height)
+            end
+            y += height + 8
+        end
+        panel.Size = UDim2.new(0, width, 0, math.min(y + 8, math.max(48, gui.AbsoluteSize.Y - 24)))
+        panel.CanvasSize = UDim2.new(0, 0, 0, y + 8)
+    end
+    table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout))
+    layout()
+
+    local function applyState(state: {{ [string]: any }})
+{chr(10).join(bindings)}
+    end'''
+
+
 def _rgb(t: tuple[int, int, int]) -> str:
     return f"Color3.fromRGB({t[0]}, {t[1]}, {t[2]})"
 
@@ -75,21 +297,32 @@ def build_ui_module_source(
     actions: list[dict[str, str]] | None = None,
     items: list[dict[str, Any]] | None = None,
     remote_folder: str = "GameForgeRemotes",
+    ui_spec: dict[str, Any] | None = None,
 ) -> str:
     """Generate a clean, responsive, WCAG-compliant `--!strict` Roblox Luau ScreenGui module."""
-    if archetype not in UI_ARCHETYPES:
+    if (archetype == "custom") != (ui_spec is not None):
+        raise ValueError("Custom UI requires ui_spec. Preset interfaces do not accept ui_spec.")
+    if archetype != "custom" and archetype not in UI_ARCHETYPES:
         raise ValueError(f"Unknown UI archetype '{archetype}'. Valid: {list(UI_ARCHETYPES)}")
     if style not in STYLE_PROFILES:
         style = "dark_fantasy"
 
-    th = _theme_for(style)
+    th = _theme_for(style).copy()
     mod_name = _ident(name or f"{archetype.title().replace('_', '')}Gui")
     heading = title or archetype.replace("_", " ").upper()
     rem_list = list(remotes or ())
     sig_list = list(state_keys or ())
 
     # Default archetype actions & state keys if caller omitted them
-    if archetype == "horror_survival":
+    if archetype == "custom":
+        if any(v is not None for v in (actions, items, title)):
+            raise ValueError("Provide custom content inside ui_spec.rows")
+        if not isinstance(remote_folder, str) or not re.fullmatch(_NAME["pattern"], remote_folder):
+            raise ValueError("Invalid remote folder")
+        if not isinstance(ui_spec, dict):
+            raise ValueError("ui_spec must be an object")
+        body_code = _custom_body(ui_spec, th, rem_list, sig_list)
+    elif archetype == "horror_survival":
         rem_list = rem_list or ["SprintToggle", "FlashlightToggle"]
         sig_list = sig_list or ["StaminaRatio", "BatteryRatio", "HeartbeatIntensity"]
         actions = actions or [
@@ -133,8 +366,8 @@ def build_ui_module_source(
         ]
 
     # Build clean Luau contract comments & lookup helpers
-    rem_const_lines = "\n".join(f'    { _ident(r) } = {json.dumps(r)},' for r in rem_list)
-    sig_const_lines = "\n".join(f'    { _ident(s) } = {json.dumps(s)},' for s in sig_list)
+    rem_const_lines = "\n".join(f'        [{json.dumps(_ident(r))}] = {json.dumps(r)},' for r in rem_list)
+    sig_const_lines = "\n".join(f'        [{json.dumps(_ident(s))}] = {json.dumps(s)},' for s in sig_list)
 
     # Archetype-specific responsive body
     if archetype in ("horror_survival", "hud_status"):
@@ -333,7 +566,7 @@ def build_ui_module_source(
         end
     end"""
 
-    else:  # dialogue_panel
+    elif archetype == "dialogue_panel":
         choice_blocks = []
         for idx, act in enumerate(actions or []):
             bid = _ident(act.get("id", f"Choice{idx + 1}"))
@@ -394,6 +627,46 @@ def build_ui_module_source(
             bodyLbl.Text = state["DialogueBody"]
         end
     end"""
+
+    button_helper = f"""local function makeButton(name: string, text: string, parent: Instance, order: number, size: UDim2?): TextButton
+    local btn = Instance.new("TextButton")
+    btn.Name = name
+    btn.LayoutOrder = order
+    btn.Size = size or UDim2.fromScale(0.47, 0.94)
+    btn.BackgroundColor3 = THEME.card
+    btn.Font = Enum.Font.GothamBold
+    btn.Text = text
+    btn.TextColor3 = THEME.text
+    btn.TextScaled = true
+    btn.AutoButtonColor = true
+    btn.Parent = parent
+    addCorner(btn, 8)
+    addStroke(btn, THEME.border, 1)
+    local sc = Instance.new("UISizeConstraint")
+    sc.MinSize = Vector2.new(48, 48)
+    sc.Parent = btn
+    local tc = Instance.new("UITextSizeConstraint")
+    tc.MinTextSize = 11
+    tc.MaxTextSize = 15
+    tc.Parent = btn
+    return btn
+end
+
+local function fireRemote(remoteName: string, payload: any)
+    local folder = ReplicatedStorage:FindFirstChild({json.dumps(remote_folder)})
+    if not folder then
+        return
+    end
+    local remote = folder:FindFirstChild(remoteName)
+    if remote and remote:IsA("RemoteEvent") then
+        remote:FireServer(payload)
+    end
+end
+
+""" if rem_list else ""
+    gui_name = mod_name
+    if archetype == "custom":
+        mod_name = "CustomUI"  # The display name may be a Luau keyword.
 
     return f"""--!strict
 -- Generated by Game-Forge UI Constructor (`ForgeUI`) | Archetype: {archetype} | Style: {style}
@@ -459,42 +732,7 @@ local function makeLabel(name: string, text: string, parent: Instance, order: nu
     return lbl
 end
 
-local function makeButton(name: string, text: string, parent: Instance, order: number, size: UDim2?): TextButton
-    local btn = Instance.new("TextButton")
-    btn.Name = name
-    btn.LayoutOrder = order
-    btn.Size = size or UDim2.fromScale(0.47, 0.94)
-    btn.BackgroundColor3 = THEME.card
-    btn.Font = Enum.Font.GothamBold
-    btn.Text = text
-    btn.TextColor3 = THEME.text
-    btn.TextScaled = true
-    btn.AutoButtonColor = true
-    btn.Parent = parent
-    addCorner(btn, 8)
-    addStroke(btn, THEME.border, 1)
-    local sc = Instance.new("UISizeConstraint")
-    sc.MinSize = Vector2.new(48, 48)
-    sc.Parent = btn
-    local tc = Instance.new("UITextSizeConstraint")
-    tc.MinTextSize = 11
-    tc.MaxTextSize = 15
-    tc.Parent = btn
-    return btn
-end
-
-local function fireRemote(remoteName: string, payload: any)
-    local folder = ReplicatedStorage:FindFirstChild({json.dumps(remote_folder)})
-    if not folder then
-        return
-    end
-    local remote = folder:FindFirstChild(remoteName)
-    if remote and remote:IsA("RemoteEvent") then
-        remote:FireServer(payload)
-    end
-end
-
-local {mod_name} = {{}}
+{button_helper}local {mod_name} = {{}}
 {mod_name}.Contracts = CONTRACTS
 
 export type MountedUI = {{
@@ -506,9 +744,9 @@ export type MountedUI = {{
 function {mod_name}.Create(parent: Instance?): MountedUI
     local connections: {{ RBXScriptConnection }} = {{}}
     local gui = Instance.new("ScreenGui")
-    gui.Name = {json.dumps(mod_name)}
+    gui.Name = {json.dumps(gui_name)}
     gui.ResetOnSpawn = false
-    gui.IgnoreGuiInset = true
+    gui.IgnoreGuiInset = {"false" if archetype == "custom" else "true"}
     if parent then
         gui.Parent = parent
     end
@@ -556,6 +794,7 @@ def construct_ui_module(
     actions: list[dict[str, str]] | None = None,
     items: list[dict[str, Any]] | None = None,
     remote_folder: str = "GameForgeRemotes",
+    ui_spec: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Write a spec-driven Roblox ScreenGui Luau module and verify it immediately with `evaluate_gui_ui`."""
     dest = Path(out_path)
@@ -576,6 +815,7 @@ def construct_ui_module(
         actions=actions,
         items=items,
         remote_folder=remote_folder,
+        ui_spec=ui_spec,
     )
     dest.write_text(src, encoding="utf-8")
     ev = evaluate_gui_ui(dest, expected_signals=state_keys)

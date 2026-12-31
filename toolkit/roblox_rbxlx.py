@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
@@ -788,4 +789,277 @@ def export_rbxlx_place(
         "collision_parts": total_parts,
         "attachment_sockets": total_sockets,
         "kit_modules": list(kit_modules),
+    }
+
+
+_LUAU_UI_MODULE_RE = re.compile(r"function\s+[A-Za-z_][A-Za-z0-9_]*\.Create\s*\(")
+_LUAU_MAP_MODULE_RE = re.compile(r"function\s+[A-Za-z_][A-Za-z0-9_]*\.Build\s*\(")
+_LUAU_RETURN_TAIL_RE = re.compile(r"return\s+[A-Za-z_][A-Za-z0-9_]*\s*$")
+_LUAU_FOLDER_CONST_RE = re.compile(r"""(?:FOLDER_NAME|FolderName)\s*=\s*["']([A-Za-z_][A-Za-z0-9_]*)["']""")
+
+
+def _detect_project_lighting_mood(project_dir: Path, style: str, explicit_mood: str | None) -> str:
+    if explicit_mood:
+        return explicit_mood
+    assets_dir = project_dir / "assets"
+    if assets_dir.is_dir():
+        for mf in sorted(assets_dir.glob("*manifest*.json")):
+            try:
+                data = json.loads(mf.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            lm = data.get("lighting_mood")
+            if isinstance(lm, str) and lm.strip():
+                return lm.strip()
+    return get_style_profile(style)["mood"]
+
+
+def _verify_project_rbxlx(
+    out_path: Path,
+    expected_sources: list[tuple[str, str, str]],
+    expected_remotes: list[str],
+) -> dict[str, Any]:
+    """Re-parse the written .rbxlx XML and verify every project script and RemoteEvent verbatim."""
+    tree = ET.parse(out_path)
+    root = tree.getroot()
+    found_scripts: list[tuple[str, str, str]] = []
+    found_remotes: set[str] = set()
+    for item in root.iter("Item"):
+        cls = item.attrib.get("class", "")
+        props = item.find("Properties")
+        if props is None:
+            continue
+        name_el = props.find("string[@name='Name']")
+        iname = name_el.text if name_el is not None and name_el.text else ""
+        if cls in ("Script", "LocalScript", "ModuleScript"):
+            src_el = props.find("ProtectedString[@name='Source']")
+            src = src_el.text if src_el is not None and src_el.text is not None else ""
+            found_scripts.append((cls, iname, src))
+        elif cls == "RemoteEvent" and iname:
+            found_remotes.add(iname)
+
+    missing_scripts: list[str] = []
+    mismatched_scripts: list[str] = []
+    for cls, iname, src in expected_sources:
+        matches = [s for c, n, s in found_scripts if c == cls and n == iname]
+        if not matches:
+            missing_scripts.append(f"{cls}:{iname}")
+        elif src not in matches:
+            mismatched_scripts.append(f"{cls}:{iname}")
+
+    missing_remotes = [r for r in expected_remotes if r not in found_remotes]
+    ok = not missing_scripts and not mismatched_scripts and not missing_remotes
+    if not ok:
+        raise RuntimeError(
+            f"Exported .rbxlx verification failed: missing_scripts={missing_scripts}, "
+            f"mismatched_scripts={mismatched_scripts}, missing_remotes={missing_remotes}"
+        )
+    return {
+        "ok": True,
+        "scripts_verified": len(expected_sources),
+        "remotes_verified": sorted(set(expected_remotes)),
+        "missing_scripts": [],
+        "mismatched_scripts": [],
+        "missing_remotes": [],
+    }
+
+
+def export_rbxlx_from_project(
+    project_dir: Path,
+    out_path: Path,
+    *,
+    style: str = "dark_fantasy",
+    mood: str | None = None,
+    name: str = "GameForgePlace",
+    remotes: list[str] | None = None,
+    remote_folders: list[str] | None = None,
+    verify: bool = True,
+) -> dict[str, Any]:
+    """Export an assembled Game-Forge Rojo project directly into a verifiable `.rbxlx` place.
+
+    Packages the run's actual Server/Client/Shared `.luau` scripts, `ReplicatedStorage` modules,
+    declared `RemoteEvent` folders, calibrated `Lighting`, and minimal auto-bootstrappers for
+    custom UI (`ModuleScript.Create`) and Map (`ModuleScript.Build`) modules — never falling
+    back to stock genre starter templates.
+    """
+    pdir = Path(project_dir)
+    src_root = pdir / "src"
+    if not src_root.is_dir():
+        raise ValueError(f"Expected Rojo src/ directory inside {pdir}")
+
+    style_key = style if style in FINISHES else "dark_fantasy"
+    resolved_mood = _detect_project_lighting_mood(pdir, style_key, mood)
+    swatches = [_hex_to_floats(h) for h in FINISHES[style_key][1].split()]
+
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    root = ET.Element("roblox", {
+        "xmlns:xmime": "http://www.w3.org/2005/05/xmlmime",
+        "xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+        "xsi:noNamespaceSchemaLocation": "http://www.roblox.com/roblox.xsd",
+        "version": "4",
+    })
+    refs = _RefGen()
+    expected_sources: list[tuple[str, str, str]] = []
+    discovered_folders: list[str] = list(remote_folders or [])
+    all_luau_texts: list[str] = []
+
+    for lf in sorted(src_root.rglob("*.luau")):
+        txt = lf.read_text(encoding="utf-8", errors="replace")
+        all_luau_texts.append(txt)
+        for m in _LUAU_FOLDER_CONST_RE.finditer(txt):
+            if m.group(1) not in discovered_folders:
+                discovered_folders.append(m.group(1))
+    if not discovered_folders:
+        discovered_folders.append("GameForgeRemotes")
+
+    # 1. Workspace (StreamingEnabled + grounded SpawnLocation fallback if map builder doesn't spawn one)
+    ws, ws_props = _item(root, "Workspace", "Workspace", refs)
+    _p_bool(ws_props, "StreamingEnabled", True)
+    has_map_spawn = any("SpawnLocation" in txt for txt in all_luau_texts)
+    if not has_map_spawn:
+        _, sp_props = _item(ws, "SpawnLocation", "ForgeSpawn", refs)
+        _p_vec3(sp_props, "size", 6.0, 1.0, 6.0)
+        _p_cframe(sp_props, "CFrame", 0.0, 0.5, 0.0, 0.0)
+        _p_bool(sp_props, "Anchored", True)
+        _p_bool(sp_props, "CanCollide", True)
+        _p_token(sp_props, "Material", 800)
+
+    # 2. Calibrated Lighting + Atmosphere + Post-Processing
+    clock_t, bright = _MOOD_CLOCK.get(resolved_mood, (17.5, 2.4))
+    lt, lt_props = _item(root, "Lighting", "Lighting", refs)
+    _p_bool(lt_props, "GlobalShadows", True)
+    _p_float(lt_props, "ClockTime", clock_t)
+    _p_float(lt_props, "Brightness", bright)
+    _p_float(lt_props, "EnvironmentDiffuseScale", 0.80)
+    _p_float(lt_props, "EnvironmentSpecularScale", 0.90)
+    _p_color3(lt_props, "Ambient", *swatches[0])
+    _p_color3(lt_props, "OutdoorAmbient", *swatches[1])
+
+    _, at_props = _item(lt, "Atmosphere", "ForgeAtmosphere", refs)
+    _p_float(at_props, "Density", 0.34)
+    _p_float(at_props, "Offset", 0.20)
+    _p_color3(at_props, "Color", *swatches[2])
+    _p_color3(at_props, "Decay", *swatches[0])
+    _p_float(at_props, "Haze", 1.5)
+
+    _, bl_props = _item(lt, "BloomEffect", "ForgeBloom", refs)
+    _p_float(bl_props, "Intensity", 0.42)
+    _p_float(bl_props, "Size", 22.0)
+    _p_float(bl_props, "Threshold", 1.10)
+
+    _, cc_props = _item(lt, "ColorCorrectionEffect", "ForgeColorCorrection", refs)
+    _p_float(cc_props, "Contrast", 0.12)
+    _p_float(cc_props, "Saturation", 0.10)
+
+    # 3. ReplicatedStorage: mirror every folder & ModuleScript from src/ReplicatedStorage + declared RemoteEvents
+    rs, _ = _item(root, "ReplicatedStorage", "ReplicatedStorage", refs)
+    src_rs = src_root / "ReplicatedStorage"
+    map_modules: list[tuple[list[str], str]] = []
+    contracts_rel: list[str] | None = None
+
+    def _mirror_rs(dir_path: Path, parent_el: ET.Element, rel_parts: list[str]) -> None:
+        nonlocal contracts_rel
+        for entry in sorted(dir_path.iterdir()):
+            if entry.is_dir():
+                f_el, _ = _item(parent_el, "Folder", entry.name, refs)
+                _mirror_rs(entry, f_el, [*rel_parts, entry.name])
+            elif entry.is_file() and entry.suffix.lower() == ".luau":
+                src = entry.read_text(encoding="utf-8", errors="replace")
+                _, mprops = _item(parent_el, "ModuleScript", entry.stem, refs)
+                _p_source(mprops, src)
+                expected_sources.append(("ModuleScript", entry.stem, src))
+                if entry.stem == "Contracts":
+                    contracts_rel = [*rel_parts, entry.stem]
+                elif _LUAU_MAP_MODULE_RE.search(src):
+                    map_modules.append((rel_parts, entry.stem))
+
+    if src_rs.is_dir():
+        _mirror_rs(src_rs, rs, [])
+
+    rem_list = list(dict.fromkeys(r for r in (remotes or []) if isinstance(r, str) and r.strip()))
+    if rem_list:
+        for fname in discovered_folders:
+            rf, _ = _item(rs, "Folder", fname, refs)
+            for rname in rem_list:
+                _item(rf, "RemoteEvent", rname, refs)
+
+    # 4. ServerScriptService: emit every actual server script + minimal bootstrapper for custom Map modules
+    sss, _ = _item(root, "ServerScriptService", "ServerScriptService", refs)
+    src_srv = src_root / "ServerScriptService"
+    server_texts: list[str] = []
+    if src_srv.is_dir():
+        for sf in sorted(src_srv.rglob("*.luau")):
+            src = sf.read_text(encoding="utf-8", errors="replace")
+            server_texts.append(src)
+            _, sprops = _item(sss, "Script", sf.stem, refs)
+            _p_source(sprops, src)
+            expected_sources.append(("Script", sf.stem, src))
+
+    unbootstrapped_maps = [
+        (parts, mname)
+        for parts, mname in map_modules
+        if not any(f"{mname}" in txt and ".Build(" in txt for txt in server_texts)
+    ]
+    if unbootstrapped_maps or (contracts_rel and not any("EnsureRemotes" in txt for txt in server_texts)):
+        boot_lines = ["--!strict", 'local ReplicatedStorage = game:GetService("ReplicatedStorage")']
+        if contracts_rel:
+            chain = "".join(f":WaitForChild({json.dumps(p)})" for p in contracts_rel)
+            boot_lines.append(f"local Contracts = require(ReplicatedStorage{chain} :: ModuleScript)")
+            boot_lines.append("Contracts.EnsureRemotes()")
+        for idx, (parts, mname) in enumerate(unbootstrapped_maps, 1):
+            chain = "".join(f":WaitForChild({json.dumps(p)})" for p in [*parts, mname])
+            boot_lines.append(f"local MapMod{idx} = require(ReplicatedStorage{chain} :: ModuleScript)")
+            boot_lines.append(f"MapMod{idx}.Build(workspace)")
+        boot_src = "\n".join(boot_lines) + "\n"
+        _, bprops = _item(sss, "Script", "GameForgeBootstrap", refs)
+        _p_source(bprops, boot_src)
+
+    # 5. StarterPlayer/StarterPlayerScripts: emit every client script (auto-mounting UI ModuleScripts via .Create)
+    sp, _ = _item(root, "StarterPlayer", "StarterPlayer", refs)
+    sps, _ = _item(sp, "StarterPlayerScripts", "StarterPlayerScripts", refs)
+    src_cli = src_root / "StarterPlayer" / "StarterPlayerScripts"
+    ui_modules: list[str] = []
+    client_texts: list[str] = []
+    if src_cli.is_dir():
+        for cf in sorted(src_cli.rglob("*.luau")):
+            src = cf.read_text(encoding="utf-8", errors="replace")
+            client_texts.append(src)
+            is_ui_mod = bool(_LUAU_UI_MODULE_RE.search(src) and _LUAU_RETURN_TAIL_RE.search(src.strip()))
+            cls = "ModuleScript" if is_ui_mod else "LocalScript"
+            _, cprops = _item(sps, cls, cf.stem, refs)
+            _p_source(cprops, src)
+            expected_sources.append((cls, cf.stem, src))
+            if is_ui_mod:
+                ui_modules.append(cf.stem)
+
+    if ui_modules and not any(".Create(" in txt and "PlayerGui" in txt for txt in client_texts):
+        ui_lines = [
+            "--!strict",
+            'local Players = game:GetService("Players")',
+            "local player = Players.LocalPlayer",
+            'local playerGui = player:WaitForChild("PlayerGui")',
+        ]
+        for idx, mname in enumerate(ui_modules, 1):
+            ui_lines.append(f"local Ui{idx} = require(script.Parent:WaitForChild({json.dumps(mname)}) :: ModuleScript)")
+            ui_lines.append(f"Ui{idx}.Create(playerGui)")
+        ui_boot_src = "\n".join(ui_lines) + "\n"
+        _, ubprops = _item(sps, "LocalScript", "GameForgeUiMount", refs)
+        _p_source(ubprops, ui_boot_src)
+
+    ET.indent(root, space="  ")
+    out.write_text('<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(root, encoding="unicode") + "\n", encoding="utf-8")
+
+    verification = _verify_project_rbxlx(out, expected_sources, rem_list) if verify else None
+    return {
+        "ok": True,
+        "name": name,
+        "file": str(out.resolve()),
+        "style": style_key,
+        "mood": resolved_mood,
+        "scripts_exported": len(expected_sources),
+        "remotes_exported": rem_list,
+        "remote_folders": discovered_folders,
+        "verification": verification,
     }

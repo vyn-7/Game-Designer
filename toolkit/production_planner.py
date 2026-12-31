@@ -321,7 +321,7 @@ def build_production_plan(
         }
         if dom in ("mesh_prop", "character_mob"):
             spec_contract["max_triangles"] = min(9500, tri_budget)
-            spec_contract["lighting_mood"] = prof.get("lighting_mood")
+            spec_contract["lighting_mood"] = prof["mood"]
         if dom == "vfx_particles":
             spec_contract["vfx_palette"] = prof.get("vfx_palette")
             spec_contract["max_live_particles"] = 60 if device == "mobile" else 120
@@ -329,14 +329,14 @@ def build_production_plan(
             spec_contract["min_touch_target_px"] = ROBLOX_ENGINE_METRICS["min_touch_target_px"]
             spec_contract["min_contrast_ratio"] = ROBLOX_ENGINE_METRICS["min_contrast_ratio_normal"]
         if dom == "map_environment":
-            spec_contract["lighting_mood"] = prof.get("lighting_mood")
+            spec_contract["lighting_mood"] = prof["mood"]
             spec_contract["min_doorway_studs"] = [
                 ROBLOX_ENGINE_METRICS["min_doorway_width_studs"],
                 ROBLOX_ENGINE_METRICS["min_doorway_height_studs"],
             ]
             spec_contract["max_jump_studs"] = ROBLOX_ENGINE_METRICS["r15_jump_height_studs"]
 
-        eval_cmd = f"uv run python gds.py produce evaluate --run <run_dir> --task {tid} --artifact <path>"
+        eval_cmd = f"uv run python gds.py produce evaluate --run-dir <run_dir> --task {tid} --artifact <path>"
         studio_hint = intel["studio_verification"]
         tasks.append(
             {
@@ -376,8 +376,11 @@ def build_production_plan(
             "platform": "roblox",
             "genre": resolved_genre,
             "style": resolved_style,
-            "style_name": prof.get("name", resolved_style),
-            "lighting_mood": prof.get("lighting_mood"),
+            "style_name": prof["label"],
+            "art_direction": {key: prof[key] for key in (
+                "description", "proportion_guide", "map_kit_guide", "pbr_presets", "ambient_weather", "geometry_style"
+            )},
+            "lighting_mood": prof["mood"],
             "vfx_palette": prof.get("vfx_palette"),
             "device": device,
             "camera_m": resolved_camera,

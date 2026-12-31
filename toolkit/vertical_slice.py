@@ -13,7 +13,6 @@ Demonstrates and executes Game-Forge's full governed production loop across all 
   4. Evaluate EVERY task through its specialized evaluator (`evaluate_task`)
   5. Verify cross-domain integration (`evaluate_integrated_feature`)
   6. Assemble a runnable Rojo 7.7.1+ project + `.rbxlx` place (`assemble_production_run`)
-  7. Render the interactive `dashboard.html` inspector (`render_production_dashboard`)
 """
 
 from __future__ import annotations
@@ -26,7 +25,6 @@ from .domain_refiners import refine_audio_wav, refine_vfx_flipbook
 from .gameplay_constructor import construct_gameplay_module
 from .map_constructor import construct_map_layout
 from .production_assembler import assemble_production_run
-from .production_dashboard import render_production_dashboard
 from .production_orchestrator import evaluate_task, init_production_run, set_cross_domain_contracts
 from .ui_constructor import construct_ui_module
 from .vfx_generator import generate_vfx_pack
@@ -92,7 +90,7 @@ def build_vertical_slice(
     project_name: str | None = None,
     export_rbxlx: bool = True,
 ) -> dict[str, Any]:
-    """Execute a complete multi-domain Roblox vertical slice end-to-end with verified assembly and dashboard."""
+    """Execute a complete multi-domain Roblox vertical slice end-to-end with a machine-readable assembly manifest."""
     if preset_or_request in VERTICAL_SLICE_PRESETS:
         spec = dict(VERTICAL_SLICE_PRESETS[preset_or_request])
         proj_label = project_name or preset_or_request
@@ -138,7 +136,13 @@ def build_vertical_slice(
 
     # 1. Construct & evaluate Map Layout
     map_res = construct_map_layout(spec["map_archetype"], work_dir / "map", style=chosen_style)
-    ev_map = evaluate_task(run_dir, dom_to_tid["map_environment"], Path(map_res["manifest_path"]), notes="map_constructor")
+    ev_map = evaluate_task(
+        run_dir,
+        dom_to_tid["map_environment"],
+        Path(map_res["manifest_path"]),
+        secondary_path=Path(map_res["luau_builder"]),
+        notes="map_constructor",
+    )
 
     # 2. Construct, refine & evaluate VFX Flipbook + bounded Luau emitter
     vfx_raw_dir = work_dir / "vfx_raw"
@@ -214,9 +218,6 @@ def build_vertical_slice(
             if not (srv_dest / sf.name).exists():
                 (srv_dest / sf.name).write_text(sf.read_text(encoding="utf-8"), encoding="utf-8")
 
-    # 8. Render interactive offline HTML dashboard
-    dash = render_production_dashboard(run_dir, root / "dashboard.html")
-
     all_passed = all(
         ev["evaluation"]["passed"] for ev in (ev_map, ev_vfx, ev_aud, ev_ui, ev_gp, ev_int)
     )
@@ -225,7 +226,7 @@ def build_vertical_slice(
         "run_dir": str(run_dir.resolve()),
         "assembled_project": assembled["project_dir"],
         "rbxlx_place": assembled["rbxlx_place"],
-        "dashboard_html": dash["dashboard_html"],
+        "assembly_manifest": assembled["manifest"],
         "scores": {
             "map_environment": ev_map["evaluation"]["score"],
             "vfx_particles": ev_vfx["evaluation"]["score"],

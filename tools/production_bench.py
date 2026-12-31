@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """End-to-end Production Quality-Engineering Benchmark for Game-Forge.
 
-Measures concrete before-vs-after defect elimination across 6 real multi-domain Roblox
+Measures concrete before-vs-after defect elimination across 7 multi-domain Roblox
 game-development tasks (comparing broken first-pass AI drafts against Game-Forge's
 constructors, surgical refiners, auto-rigger, visual critique, and run assembler):
   1. Horror Survival HUD (`ui_constructor` vs broken raw pixel/dead-button UI draft)
   2. Server-Authoritative Sprint & Shop Economy (`evaluate_gameplay_system`)
   3. VFX Flipbook Padding & Bounded Emitter (`refine_vfx_flipbook`)
   4. Seamless Looping Horror Ambience DSP (`refine_audio_wav`)
-  5. 3D Asset Surgical Refinement + LOD1 + Collision Hull (`refine_3d_asset`)
-  6. Skinned R15 Character Auto-Rigging + StudioPreview LBS + Run Assembly (`rig_forge` + `production_assembler`)
+  5. Visual critique and run assembly
+  6. 3D asset refinement, skinned R15 auto-rigging and StudioPreview LBS
+  7. Horror vertical slice with checked assembly manifest
 
 Usage:
     uv run python tools/production_bench.py [--json] [--skip-blender]
@@ -205,11 +206,24 @@ def run_benchmark(*, skip_blender: bool = False) -> dict[str, Any]:
                 "skipped": "Blender unavailable or --skip-blender specified",
             })
 
-        # Case 7: Full End-to-End Horror Stalker Vertical Slice + Dashboard
+        # Case 7: Check the packaged slice against the tracked run.
         vslice = build_vertical_slice("horror_stalker_encounter", root / "horror_slice", export_rbxlx=True)
+        manifest = json.loads(Path(vslice["assembly_manifest"]).read_text())
+        run = json.loads((Path(vslice["run_dir"]) / "run.json").read_text())
+        project = Path(vslice["assembled_project"])
+        scripts = manifest["scripts"]
         results.append({
-            "case": "07_end_to_end_vertical_slice_and_dashboard",
-            "forge_passed": bool(vslice["ok"] and Path(vslice["dashboard_html"]).is_file() and Path(vslice["rbxlx_place"]).is_file()),
+            "case": "07_end_to_end_vertical_slice_and_assembly",
+            "forge_passed": bool(
+                vslice["ok"]
+                and manifest["plan_id"] == run["plan_id"]
+                and manifest["cross_domain_contracts"] == run["cross_domain_contracts"]
+                and manifest["rbxlx_place"] == vslice["rbxlx_place"]
+                and Path(vslice["rbxlx_place"]).is_file()
+                and all(scripts[k] for k in ("server", "client", "shared"))
+                and all((project / path).is_file() for files in scripts.values() for path in files)
+                and all((project / asset["file"]).is_file() for asset in manifest["assets"])
+            ),
             "scores": vslice["scores"],
             "navigability_ok": vslice["navigability"]["ok"],
             "static_audit_errors": vslice["static_audit"]["errors"],

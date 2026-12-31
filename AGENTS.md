@@ -5,20 +5,20 @@ Game-Forge is an **agentic game-development production and quality-engineering s
 Whenever the user asks to design, build, fix, or improve **anything for Roblox or Roblox Studio** (a full game, horror encounter, monster/NPC, UI/HUD, VFX, map, weapon, audio, or gameplay mechanic):
 
 1. **Start with the Production System (`forge_production` / `gds.py produce`), not ad-hoc generation:**
-   - Call `forge_production(action="plan", request=...)` or `forge_production(action="init_run", request=..., run_dir=...)` first.
-   - Use the returned dependency DAG (`execution_waves`), domain constraints (`intelligence`), provider rankings (`select_provider`), matched skills, and approved references to plan what to build, in what order, and which backend fits best.
+   - Call `forge_production(action="init_run", request=..., run_dir=...)` (or `plan` for read-only work) first, then call `forge_production(action="status", run_dir=..., task_id=...)` to fetch the task brief, matched skills, domain constraints, and custom construction schemas (`ui_spec`, `map_spec`, `gameplay_spec`).
    - Declare shared RemoteEvents, UI state keys, and asset names via `set_contracts` so cross-domain wiring is verified automatically.
-2. **Choose the right construction backend for each domain:**
-   - **Custom 3D props, monsters, and environments:** Prefer bespoke Blender `forge_blender(action="run_script")` (`forge_bpy` Metaballs/Voxel-Remesh/bevels/Cycles AO), audited Studio-Craft bases (`generate_mob`, `generate_nature`, `generate_world`), or Mixamo-rigged OpenGame / Poly Haven / Quaternius CC0 (`forge_cc0`) rather than stacking raw `Instance.new("Part")` boxes or unrefined low-detail shapes.
-   - **GUI / HUD:** Build responsive `--!strict` Luau ScreenGuis using Scale sizing, layout constraints, `>= 44px` touch targets, `>= 4.5:1` contrast, `.Activated` handlers, and server-authoritative bindings.
-   - **VFX, Audio & Gameplay Systems:** Use padded non-clipping flipbooks (`forge_vfx`), normalized non-clipping WAVs + `SoundGroup`s (`gen_sfx_pack`), and strict server-validated Luau kits (`forge_project` / `kits/roblox/`).
-3. **Evaluate EVERY deliverable, fix root causes, and track revisions:**
-   - Run `forge_production(action="evaluate", run_dir=..., task_id=..., artifact_path=...)` across all 10 domains (`gui_ui`, `mesh_prop`, `character_mob`, `rig_animation`, `vfx_particles`, `material_texture`, `map_environment`, `audio_ambience`, `gameplay_system`, `integrated_feature`).
-   - Read every returned defect and `corrective_actions` entry, fix the actual geometry/UV/UI/audio/script root cause, and re-evaluate to confirm `delta.resolved_defects` and `delta.new_defects == []`.
+2. **Author bespoke deliverables for the brief (use presets as starting points only):**
+   - **Custom 3D props, monsters, and environments:** Prefer bespoke Blender `forge_blender(action="run_script")` (`forge_bpy` Metaballs/Voxel-Remesh/bevels/Cycles AO), Mixamo-rigged OpenGame / Poly Haven / Quaternius CC0 (`forge_cc0`), or audited Studio-Craft bases rather than stacking raw `Instance.new("Part")` boxes or unrefined low-detail shapes.
+   - **GUI / HUD, Maps, and Gameplay Systems:** Author custom `ui_spec` (`construct_ui`, archetype `custom`), custom `map_spec` (`construct_map`, archetype `custom`), and custom `gameplay_spec` (`construct_gameplay`, archetype `custom`) tailored to the game's art direction, scale, and server-authoritative contracts.
+   - **VFX & Audio:** Use padded non-clipping flipbooks (`forge_vfx` + `refine_vfx`) and normalized non-clipping WAVs + `SoundGroup`s (`gen_sfx_pack` + `refine_audio`).
+3. **Evaluate EVERY deliverable, inspect actual visuals, and track revisions:**
+   - Run `forge_production(action="evaluate", run_dir=..., task_id=..., artifact_path=...)` across all 10 domains. Read every defect and `corrective_actions` entry, fix the root cause, and re-evaluate to confirm resolution.
+   - Static checks alone cannot prove appearance: inspect actual renders via `visual_critique` and record observations via `record_critique` (a failed visual critique blocks assembly until revised and re-verified), and compare revisions with `compare_revisions`.
    - For 3D meshes, also run `forge_audit(action="craft_inspect", ...)` and inspect all 7 Blender views (`front`, `side`, `rear`, `three_quarter`, `detail`, `clay`, `wire`) with `craft_view`.
-4. **Verify live in Roblox Studio (published or unpublished places, zero cloud uploads):**
-   - **3D assets & animation:** Run `forge_audit(action="craft_studio_verify", revision=..., out_path=..., playtest=True)` to spawn the exact SHA-256-verified GLB via `EditableMesh` (with `FixedSize = true` freeze and baked palette `ColorMap`) + `SurfaceAppearance`, verify live `RenderStepped` motion, capture multi-angle PNGs + `StudioInspect.luau` telemetry, and clean up automatically.
-   - **Live UI / HUD:** Run `forge_production(action="studio_verify_ui", artifact_path=..., out_dir=...)` to mount the `ScreenGui` live inside Roblox Studio, measure real `AbsoluteSize`, `TextFits`, overlapping buttons, `<44px` touch targets, capture a real viewport PNG, check console output, and clean up.
+4. **Verify live in Roblox Studio & assemble verified `.rbxlx` places (zero cloud uploads):**
+   - **3D assets & animation:** Run `forge_audit(action="craft_studio_verify", revision=..., out_path=..., playtest=True)`.
+   - **Live UI / HUD & Features:** Run `forge_production(action="studio_verify_ui", ...)` and `studio_verify_feature`.
+   - **Assembly:** Run `forge_production(action="assemble", ...)` to package the run's real Server/Client/Shared scripts, custom maps, and RemoteEvents into a Rojo project and XML-verified `.rbxlx` place (and optionally `studio_sync` into open Studio).
    - If Roblox Studio is not open or Studio MCP is unavailable, report that plainly and do not claim live Studio verification.
 5. **Honest quality gates and plain communication:**
    - Never fabricate human approvals (`approve_task` / `craft review` / `craft integrate --approve` require a real human reviewer). Automated passes leave work as `evaluated` / `studio_verified` / `prototype`.

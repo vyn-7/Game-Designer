@@ -1,7 +1,7 @@
 --!strict
 -- Game-Forge Dockable Studio Production Plugin (Toolbar + ForgeUI / Systems / Audit Panel).
--- Drop into your Roblox Studio Plugins folder and run `uv run python gds.py produce workbench`
--- (or `gds.py studio-bridge`) for 1-click vertical slices, ForgeUI ScreenGuis, server-authoritative
+-- Place in your Roblox Studio Plugins folder and run `uv run python gds.py studio-bridge`
+-- for vertical slices, ForgeUI ScreenGuis, server-authoritative
 -- Luau systems, R15 navigable map blockouts, live script quality audits, biomes, lighting & 3D assets.
 
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
@@ -254,7 +254,7 @@ statusLabel.TextColor3 = Color3.fromRGB(232, 240, 252)
 statusLabel.Font = Enum.Font.GothamMedium
 statusLabel.TextSize = 12
 statusLabel.TextWrapped = true
-statusLabel.Text = "Ready. Start local workbench (`gds.py produce workbench`) for 1-click UI, Server Systems, Maps & Live QA."
+statusLabel.Text = "Run uv run python gds.py studio-bridge to connect Game-Forge."
 local stCorner = Instance.new("UICorner")
 stCorner.CornerRadius = UDim.new(0, 6)
 stCorner.Parent = statusLabel
@@ -316,9 +316,9 @@ for _, sl in VERTICAL_SLICES do
 				end
 			end
 			ChangeHistoryService:SetWaypoint(`Game-Forge Vertical Slice {sl.id}`)
-			statusLabel.Text = `Installed {sl.label}! Press Play or open {BRIDGE_URL}{res.dashboard_url}`
+			statusLabel.Text = `Installed scripts for {sl.label}. Press Play to test.`
 		else
-			statusLabel.Text = "Start local workbench first: uv run python gds.py produce workbench"
+			statusLabel.Text = "Check the Studio bridge and Output for errors."
 			warn("[Game-Forge Bridge]", res)
 		end
 	end)
@@ -336,7 +336,7 @@ for _, arch in UI_ARCHETYPES do
 			ChangeHistoryService:SetWaypoint(`Game-Forge UI {arch}`)
 			statusLabel.Text = `Mounted ForgeUI/{res.module_name} (score {res.evaluation.score}/100)`
 		else
-			statusLabel.Text = "Start local workbench first: uv run python gds.py produce workbench"
+			statusLabel.Text = "Check the Studio bridge and Output for errors."
 			warn("[Game-Forge Bridge]", res)
 		end
 	end)
@@ -356,7 +356,7 @@ for _, arch in GAMEPLAY_ARCHETYPES do
 			ChangeHistoryService:SetWaypoint(`Game-Forge Server {arch}`)
 			statusLabel.Text = `Mounted Server/{res.script_name} (score {res.evaluation.score}/100)`
 		else
-			statusLabel.Text = "Start local workbench first: uv run python gds.py produce workbench"
+			statusLabel.Text = "Check the Studio bridge and Output for errors."
 			warn("[Game-Forge Bridge]", res)
 		end
 	end)
@@ -373,7 +373,7 @@ for _, arch in MAP_ARCHETYPES do
 			ChangeHistoryService:SetWaypoint(`Game-Forge Map {arch}`)
 			statusLabel.Text = `Mounted ForgeMaps/{res.module_name} (reachable {res.navigability.rooms_reachable}/{res.navigability.rooms_total})`
 		else
-			statusLabel.Text = "Start local workbench first: uv run python gds.py produce workbench"
+			statusLabel.Text = "Check the Studio bridge and Output for errors."
 			warn("[Game-Forge Bridge]", res)
 		end
 	end)
@@ -401,7 +401,7 @@ for _, pid in FEATURED_ASSETS do
 		if ok and typeof(res) == "table" and res.ok then
 			statusLabel.Text = `Exported {pid}! Import .glb via Avatar -> Import 3D.`
 		else
-			statusLabel.Text = "Start local workbench first: uv run python gds.py produce workbench"
+			statusLabel.Text = "Check the Studio bridge and Output for errors."
 			warn("[Game-Forge Bridge]", res)
 		end
 	end)

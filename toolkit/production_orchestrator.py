@@ -8,13 +8,14 @@ project reference library preservation). Never fabricates human approval.
 from __future__ import annotations
 
 import datetime as dt
-import hashlib
 import json
 import shutil
 from pathlib import Path
 from typing import Any
 
 from .production_evaluators import (
+    artifact_changed,
+    artifact_digest,
     evaluate_3d_asset,
     evaluate_audio_ambience,
     evaluate_gameplay_system,
@@ -40,16 +41,6 @@ TASK_STATES: tuple[str, ...] = (
 
 def _now_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-
-
-def _file_sha256(path: Path) -> str | None:
-    if not path.is_file():
-        return None
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def _load_run(run_dir: Path) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -277,7 +268,7 @@ def evaluate_task(
     rev_num = int(task["revision_count"]) + 1
     rev_id = f"{task_id}_rev_{rev_num:03d}"
     artifacts = [str(Path(p).resolve()) for p in (artifact_path, secondary_path) if p is not None]
-    hashes = {ap: _file_sha256(Path(ap)) for ap in artifacts}
+    hashes = {ap: artifact_digest(Path(ap)) for ap in artifacts}
 
     rev_record = {
         "revision_id": rev_id,
@@ -291,12 +282,24 @@ def evaluate_task(
         "evaluation": ev,
         "delta": delta,
     }
+    preview = _find_revision_preview(rev_record)
+    if preview:
+        snapshot = rdir / "revisions" / f"{rev_id}{preview.suffix}"
+        shutil.copyfile(preview, snapshot)
+        rev_record["preview"] = str(snapshot.resolve())
     rev_file = rdir / "revisions" / f"{rev_id}.json"
     rev_file.write_text(json.dumps(rev_record, indent=2), encoding="utf-8")
 
     task["revision_count"] = rev_num
-    if artifacts:
-        task["artifacts"] = artifacts
+    task["artifacts"] = artifacts
+    task["hashes"] = hashes
+    task["studio_verification"] = None
+    task["approval"] = None
+    task["visual_review"] = "pending" if task.get("visual_review") else None
+    # An older integrated result cannot attest to newly evaluated inputs.
+    for dependent in run["tasks"].values():
+        if dependent["domain"] == "integrated_feature" and task_id in dependent["depends_on"]:
+            dependent.update(status="planned", latest_evaluation=None, approval=None, studio_verification=None)
     task["latest_evaluation"] = ev
     task["revisions"].append(
         {
@@ -309,7 +312,7 @@ def evaluate_task(
             "recorded_at": rev_record["recorded_at"],
         }
     )
-    task["status"] = "evaluated" if ev["passed"] else "revising"
+    task["status"] = "evaluated" if ev["passed"] and not task.get("review_blockers") else "revising"
     _save_run(rdir, run)
 
     return {
@@ -335,7 +338,10 @@ def record_studio_verification(
     if task_id not in run["tasks"]:
         raise ValueError(f"Unknown task_id `{task_id}`")
     task = run["tasks"][task_id]
+    if artifact_changed(task):
+        raise ValueError("Re-evaluate modified artifacts before attaching Studio evidence")
     task["studio_verification"] = {
+        "revision_id": task["revisions"][-1]["revision_id"] if task["revisions"] else None,
         "recorded_at": _now_iso(),
         "ok": bool(studio_result.get("ok")),
         "mode": studio_result.get("mode"),
@@ -347,7 +353,10 @@ def record_studio_verification(
             if k in studio_result
         },
     }
-    if studio_result.get("ok") and task.get("latest_evaluation", {}).get("passed"):
+    if not studio_result.get("ok"):
+        task["status"] = "revising"
+        task["approval"] = None
+    elif (task.get("latest_evaluation") or {}).get("passed") and not task.get("review_blockers"):
         task["status"] = "studio_verified"
     _save_run(rdir, run)
     return {"ok": True, "task_id": task_id, "status": task["status"], "studio_verification": task["studio_verification"]}
@@ -371,6 +380,8 @@ def approve_task(
         raise ValueError(f"Unknown task_id `{task_id}`")
     task = run["tasks"][task_id]
     latest = task.get("latest_evaluation")
+    if task["status"] == "revising" or artifact_changed(task):
+        raise ValueError("Resolve outstanding reviews and re-evaluate changed artifacts before approval")
     if not latest or not latest.get("passed"):
         raise ValueError(f"Cannot approve `{task_id}`: latest evaluation has not passed.")
 
@@ -439,21 +450,79 @@ def search_project_references(
     return out
 
 
+def get_task_context(run_dir: Path, task_id: str) -> dict[str, Any]:
+    """Return one task's design decisions, actual inputs and next verification step."""
+    from .visual_critique import visual_rubric
+
+    plan, run = _load_run(run_dir)
+    tasks = run["tasks"]
+    if task_id not in tasks:
+        raise ValueError(f"Unknown task_id {task_id}")
+    spec = next(t for t in plan["tasks"] if t["id"] == task_id)
+    task = tasks[task_id]
+    stale = artifact_changed(task)
+    blocked = [d for d in task["depends_on"] if tasks[d]["status"] not in
+               ("evaluated", "accepted", "studio_verified") or artifact_changed(tasks[d])]
+    detail = {
+        "run_dir": run["run_dir"], "request": run["request"], "context": run["context"],
+        "contracts": run["cross_domain_contracts"], "blocked_by": blocked,
+        "inputs": {d: tasks[d]["artifacts"] for d in task["depends_on"] if d not in blocked},
+        "task": {**spec, "status": "revising" if stale else task["status"]},
+        "artifacts": task["artifacts"], "artifact_changed": stale,
+        "revision_count": task["revision_count"], "visual_findings": task.get("review_blockers", []),
+        "visual_review": "stale" if stale else task.get("visual_review"),
+        "studio_verified": not stale and bool((task.get("studio_verification") or {}).get("ok")),
+    }
+    if task["latest_evaluation"]:
+        detail["corrections"] = task["latest_evaluation"]["corrective_actions"]
+    rubric = visual_rubric(task["domain"])
+    if not stale and rubric and task["artifacts"] and task.get("visual_review") != "passed":
+        args = {"run_dir": run["run_dir"], "task_id": task_id}
+        out = Path(run["run_dir"]) / "reviews" / task["revisions"][-1]["revision_id"]
+        artifact = task["artifacts"][0]
+        preview = (task.get("studio_verification") or {}).get("preview")
+        if rubric == "gui_ui" and not preview:
+            detail["studio_call"] = {"name": "forge_production", "arguments": {
+                **args, "action": "studio_verify_ui", "artifact_path": artifact, "out_dir": str(out),
+            }}
+        if rubric == "3d_asset" and artifact.lower().endswith(".glb"):
+            detail["inspect_call"] = {"name": "forge_audit", "arguments": {
+                "action": "craft_inspect", "glb_path": artifact, "review_dir": str(out),
+                "craft_brief": "<complete from craft_guide using the task spec_contract>",
+            }}
+        if rubric == "vfx_particles":
+            preview = next((a for a in task["artifacts"] if Path(a).suffix.lower() in (".png", ".webp")), None)
+        detail["review_call"] = {"name": "forge_production", "arguments": {
+            **args, "action": "visual_critique", "rubric_kind": rubric, "out_dir": str(out),
+            "artifact_path": preview or "<actual render or Studio capture for this revision>",
+        }}
+    return detail
+
+
 def get_run_status(run_dir: Path) -> dict[str, Any]:
-    """Return a concise production status dashboard with ready-to-execute tasks and open defects."""
+    """Report readiness, evidence and unresolved findings for the current revisions."""
+    from .visual_critique import visual_rubric
+
     plan, run = _load_run(run_dir)
     tasks = run["tasks"]
     counts = {st: 0 for st in TASK_STATES}
     ready_next: list[str] = []
     open_defects: list[dict[str, Any]] = []
 
+    changed = {tid for tid, t in tasks.items() if artifact_changed(t)}
     for tid, t in tasks.items():
-        st = t["status"]
+        st = "revising" if tid in changed else t["status"]
         counts[st] = counts.get(st, 0) + 1
-        deps_ok = all(tasks[d]["status"] in ("evaluated", "studio_verified", "accepted") for d in t["depends_on"])
+        deps_ok = all(d not in changed and tasks[d]["status"] in ("evaluated", "studio_verified", "accepted") for d in t["depends_on"])
         if st in ("planned", "revising") and deps_ok:
             ready_next.append(tid)
         latest = t.get("latest_evaluation")
+        if tid in changed:
+            open_defects.append({"task_id": tid, "domain": t["domain"], "reason": "Re-evaluate changed or missing artifacts"})
+        if t.get("review_blockers"):
+            open_defects.append({"task_id": tid, "domain": t["domain"], "visual_findings": t["review_blockers"]})
+        if t.get("studio_verification") and not t["studio_verification"]["ok"]:
+            open_defects.append({"task_id": tid, "domain": t["domain"], "studio_failure": t["studio_verification"]})
         if latest and not latest.get("passed"):
             open_defects.append({
                 "task_id": tid,
@@ -472,16 +541,21 @@ def get_run_status(run_dir: Path) -> dict[str, Any]:
         "status_counts": counts,
         "ready_next_tasks": ready_next,
         "open_defects": open_defects,
+        "pending_visual_reviews": [
+            tid for tid, task in tasks.items() if visual_rubric(task["domain"])
+            and task["artifacts"] and tid not in changed and task.get("visual_review") != "passed"
+        ],
         "execution_waves": plan["execution_waves"],
         "tasks": [
             {
                 "id": tid,
                 "domain": t["domain"],
                 "wave": t["wave"],
-                "status": t["status"],
+                "status": "revising" if tid in changed else t["status"],
+                "visual_review": "stale" if tid in changed else t.get("visual_review"),
                 "revisions": t["revision_count"],
                 "score": (t.get("latest_evaluation") or {}).get("score"),
-                "studio_verified": bool((t.get("studio_verification") or {}).get("ok")),
+                "studio_verified": tid not in changed and bool((t.get("studio_verification") or {}).get("ok")),
             }
             for tid, t in tasks.items()
         ],
@@ -489,6 +563,9 @@ def get_run_status(run_dir: Path) -> dict[str, Any]:
 
 
 def _find_revision_preview(rev_record: dict[str, Any]) -> Path | None:
+    if rev_record.get("preview"):
+        path = Path(rev_record["preview"])
+        return path if path.is_file() else None
     for ap in rev_record.get("artifacts", []):
         p = Path(ap)
         if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
@@ -518,6 +595,8 @@ def compare_revisions(
 
     id_a = rev_a or revs[-2]["revision_id"]
     id_b = rev_b or revs[-1]["revision_id"]
+    if not {id_a, id_b} <= {rev["revision_id"] for rev in revs}:
+        raise ValueError("Both revision IDs must belong to the requested task")
     path_a = rdir / "revisions" / f"{id_a}.json"
     path_b = rdir / "revisions" / f"{id_b}.json"
     if not path_a.is_file() or not path_b.is_file():
