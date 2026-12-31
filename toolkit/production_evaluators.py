@@ -155,8 +155,8 @@ def evaluate_gui_ui(
             rep = run_roblox_audit(project_dir=f.parent) if target.is_dir() else None
             if rep is not None and f == files[0]:
                 for item in rep.errors:
-                    if item.rule != "MISSING_LIGHTING_RIG":
-                        defects.append(_defect("LUAU_AUDIT_ERROR", "error", f"{item.rule}: {item.message}", item.file))
+                    if item.code not in ("MISSING_LIGHTING_RIG", "NO_ATMOSPHERE_OR_LIGHTING_RIG"):
+                        defects.append(_defect("LUAU_AUDIT_ERROR", "error", f"{item.code}: {item.message}", item.location))
 
         elems = _UI_ELEM_RE.findall(src)
         btns = _UI_BUTTON_RE.findall(src)
@@ -550,11 +550,11 @@ def evaluate_gameplay_system(
     if target.is_dir():
         rep = run_roblox_audit(project_dir=target)
         for item in rep.errors:
-            if item.rule != "MISSING_LIGHTING_RIG":
-                defects.append(_defect("LEGACY_LUAU_API" if "LEGACY" in item.rule else item.rule, "error", item.message, item.file))
+            if item.code not in ("MISSING_LIGHTING_RIG", "NO_ATMOSPHERE_OR_LIGHTING_RIG"):
+                defects.append(_defect("LEGACY_LUAU_API" if "LEGACY" in item.code else item.code, "error", item.message, item.location))
         for item in rep.warnings:
-            if item.rule != "MISSING_LIGHTING_RIG":
-                defects.append(_defect(item.rule, "warning", item.message, item.file))
+            if item.code not in ("MISSING_LIGHTING_RIG", "NO_ATMOSPHERE_OR_LIGHTING_RIG"):
+                defects.append(_defect(item.code, "warning", item.message, item.location))
 
     for f in files:
         src = f.read_text(encoding="utf-8", errors="replace")
@@ -564,7 +564,7 @@ def evaluate_gameplay_system(
         if not target.is_dir():
             if not src.lstrip().startswith("--!strict"):
                 defects.append(_defect("LEGACY_LUAU_API", "warning", "Missing `--!strict` directive.", loc))
-            if re.search(r"\b(?:wait|spawn|delay)\s*\(", src):
+            if re.search(r"(?<![.:A-Za-z0-9_])(?:wait|spawn|delay)\s*\(", src):
                 defects.append(_defect("LEGACY_LUAU_API", "error", "Uses legacy `wait`/`spawn`/`delay` instead of `task.*`.", loc))
 
         # Inspect OnServerEvent handlers for client-trusted mutations & missing validation
@@ -1244,7 +1244,13 @@ def evaluate_integrated_feature(run_dir: Path) -> dict[str, Any]:
             p = Path(ap)
             artifact_names.add(p.name)
             artifact_names.add(p.stem)
-            if p.is_file() and p.suffix.lower() in (".luau", ".lua", ".json", ".rbxmx", ".rbxlx"):
+            if p.is_dir():
+                for child in sorted(p.rglob("*")):
+                    if child.is_file() and child.suffix.lower() in (".luau", ".lua", ".json", ".rbxmx", ".rbxlx"):
+                        artifact_names.add(child.name)
+                        artifact_names.add(child.stem)
+                        artifact_texts.append(child.read_text(encoding="utf-8", errors="replace"))
+            elif p.is_file() and p.suffix.lower() in (".luau", ".lua", ".json", ".rbxmx", ".rbxlx"):
                 artifact_texts.append(p.read_text(encoding="utf-8", errors="replace"))
 
     combined_text = "\n".join(artifact_texts)

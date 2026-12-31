@@ -141,10 +141,14 @@ def assemble_production_run(
 
     for t in non_integ:
         dom = t["domain"]
+        expanded: list[Path] = []
         for ap_str in t.get("artifacts", []):
             ap = Path(ap_str)
-            if not ap.is_file():
-                continue
+            if ap.is_dir():
+                expanded.extend(sorted(c for c in ap.rglob("*") if c.is_file()))
+            elif ap.is_file():
+                expanded.append(ap)
+        for ap in expanded:
             ext = ap.suffix.lower()
             if ext == ".luau":
                 if dom == "gui_ui":

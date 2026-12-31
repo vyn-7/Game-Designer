@@ -790,6 +790,39 @@ def cmd_produce(args: argparse.Namespace) -> int:
                 res["run_delta"] = ev_rec["delta"]
             _print_json(res)
             return 0 if res.get("passed") else 1
+        elif stage == "construct-gameplay":
+            from .gameplay_constructor import construct_gameplay_module
+
+            res = construct_gameplay_module(
+                args.archetype,
+                args.out,
+                name=args.name,
+                remotes=[x.strip() for x in args.remotes.split(",") if x.strip()] if args.remotes else None,
+            )
+            if args.run_dir and args.task:
+                ev_rec = evaluate_task(args.run_dir, args.task, Path(res["script_path"]), notes=f"construct-gameplay:{args.archetype}")
+                res["run_revision"] = ev_rec["revision_id"]
+        elif stage == "construct-map":
+            from .map_constructor import construct_map_layout
+
+            res = construct_map_layout(args.archetype, args.out, style=args.style)
+            if args.run_dir and args.task:
+                ev_rec = evaluate_task(args.run_dir, args.task, Path(res["manifest_path"]), notes=f"construct-map:{args.archetype}")
+                res["run_revision"] = ev_rec["revision_id"]
+        elif stage == "vertical-slice":
+            from .vertical_slice import build_vertical_slice
+
+            res = build_vertical_slice(
+                args.preset_or_request,
+                args.out,
+                style=args.style,
+                project_name=args.name,
+                export_rbxlx=not args.no_rbxlx,
+            )
+        elif stage == "dashboard":
+            from .production_dashboard import render_production_dashboard
+
+            res = render_production_dashboard(args.run_dir, args.out)
         elif stage == "construct-ui":
             from .ui_constructor import construct_ui_module
 
@@ -1380,8 +1413,36 @@ def build_parser() -> argparse.ArgumentParser:
     pp_ref3d.add_argument("--run-dir", type=Path, default=None)
     pp_ref3d.add_argument("--task", default=None)
 
+    from .gameplay_constructor import GAMEPLAY_ARCHETYPES
+    from .map_constructor import MAP_ARCHETYPES
     from .ui_constructor import UI_ARCHETYPES
     from .visual_critique import VISUAL_CRITIQUE_RUBRICS
+
+    pp_cgp = p_sub.add_parser("construct-gameplay", help="Generate a server-authoritative, rate-limited `--!strict` Roblox Luau gameplay system.")
+    pp_cgp.add_argument("archetype", choices=list(GAMEPLAY_ARCHETYPES))
+    pp_cgp.add_argument("-o", "--out", type=Path, required=True)
+    pp_cgp.add_argument("--name", default=None)
+    pp_cgp.add_argument("--remotes", default=None)
+    pp_cgp.add_argument("--run-dir", type=Path, default=None)
+    pp_cgp.add_argument("--task", default=None)
+
+    pp_cmap = p_sub.add_parser("construct-map", help="Generate an R15-metric, BFS-navigable Roblox map layout manifest + Studio blockout Luau script.")
+    pp_cmap.add_argument("archetype", choices=list(MAP_ARCHETYPES))
+    pp_cmap.add_argument("-o", "--out", type=Path, required=True)
+    pp_cmap.add_argument("--style", choices=sorted(STYLE_PROFILES), default="dark_fantasy")
+    pp_cmap.add_argument("--run-dir", type=Path, default=None)
+    pp_cmap.add_argument("--task", default=None)
+
+    pp_vs = p_sub.add_parser("vertical-slice", help="End-to-end autopilot: plan, construct UI/Gameplay/Map/VFX/Audio, evaluate, assemble Rojo + .rbxlx, and render dashboard.html.")
+    pp_vs.add_argument("preset_or_request", help="Preset (horror_stalker_encounter, rpg_shop_hub, tactical_arena_slice, dungeon_boss_slice) or natural-language request.")
+    pp_vs.add_argument("-o", "--out", type=Path, required=True)
+    pp_vs.add_argument("--style", choices=sorted(STYLE_PROFILES), default=None)
+    pp_vs.add_argument("--name", default=None)
+    pp_vs.add_argument("--no-rbxlx", action="store_true")
+
+    pp_dash = p_sub.add_parser("dashboard", help="Render an offline dark-studio HTML Production Dashboard (`dashboard.html`) for a run directory.")
+    pp_dash.add_argument("--run-dir", type=Path, required=True)
+    pp_dash.add_argument("-o", "--out", type=Path, default=None)
 
     pp_cui = p_sub.add_parser("construct-ui", help="Generate a responsive, WCAG-compliant, server-wired `--!strict` Roblox ScreenGui module (`ForgeUI`).")
     pp_cui.add_argument("archetype", choices=list(UI_ARCHETYPES))

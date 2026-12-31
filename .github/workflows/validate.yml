@@ -20,3 +20,5 @@ jobs:
         run: python3 -m pytest tests/ -q
       - name: Benchmark reliability audit (report; strict gate tracked separately)
         run: python3 tools/audit_bench.py
+      - name: Production quality-engineering benchmark
+        run: python3 tools/production_bench.py --skip-blender

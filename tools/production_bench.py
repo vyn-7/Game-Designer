@@ -48,6 +48,7 @@ from toolkit.production_refiner import refine_3d_asset
 from toolkit.rig_forge import auto_rig_character_glb
 from toolkit.studio_preview import extract_glb_preview_data
 from toolkit.ui_constructor import construct_ui_module
+from toolkit.vertical_slice import build_vertical_slice
 from toolkit.visual_critique import build_visual_critique_sheet
 
 
@@ -203,6 +204,16 @@ def run_benchmark(*, skip_blender: bool = False) -> dict[str, Any]:
                 "forge_passed": True,
                 "skipped": "Blender unavailable or --skip-blender specified",
             })
+
+        # Case 7: Full End-to-End Horror Stalker Vertical Slice + Dashboard
+        vslice = build_vertical_slice("horror_stalker_encounter", root / "horror_slice", export_rbxlx=True)
+        results.append({
+            "case": "07_end_to_end_vertical_slice_and_dashboard",
+            "forge_passed": bool(vslice["ok"] and Path(vslice["dashboard_html"]).is_file() and Path(vslice["rbxlx_place"]).is_file()),
+            "scores": vslice["scores"],
+            "navigability_ok": vslice["navigability"]["ok"],
+            "static_audit_errors": vslice["static_audit"]["errors"],
+        })
 
     passed = sum(1 for r in results if r["forge_passed"])
     return {

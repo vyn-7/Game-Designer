@@ -33,11 +33,17 @@ uv run python gds.py produce plan "Stalker horror monster for an abandoned hospi
 # 2. Initialize a tracked Production Run workspace
 uv run python gds.py produce init "Horror stalker encounter with heartbeat HUD and stamina system" -o ./out/stalker_run
 
-# 3. Construct responsive UI (`ForgeUI`), refine VFX/Audio/3D, and auto-rig skinned characters
+# 3. Construct responsive UI (`ForgeUI`), server gameplay, R15 maps, refine VFX/Audio/3D, and auto-rig characters
 uv run python gds.py produce construct-ui horror_survival -o ./ui/HorrorHud.luau --style dark_fantasy --remotes "SprintToggle,FlashlightToggle" --ui-signals "StaminaRatio,BatteryRatio"
+uv run python gds.py produce construct-gameplay sprint_stamina_flashlight -o ./server/SprintServer.luau --remotes "SprintToggle,FlashlightToggle"
+uv run python gds.py produce construct-map horror_hospital_wing -o ./map --style dark_fantasy
 uv run python gds.py produce refine-vfx ./vfx/impact_2x2.png -o ./vfx/impact_padded_2x2.png --emit-luau ./vfx/ImpactVfx.luau
 uv run python gds.py produce refine-audio ./audio/ambience_raw.wav -o ./audio/ambience_clean.wav --looping
 uv run python gds.py produce auto-rig ./out/monster.glb -o ./out/monster_rigged.glb --clips "Idle,Walk,Chase,Attack"
+
+# Or run a full multi-domain vertical slice end-to-end (plan -> construct -> evaluate -> assemble Rojo + .rbxlx -> dashboard.html)
+uv run python gds.py produce vertical-slice horror_stalker_encounter -o ./out/horror_slice
+uv run python gds.py produce dashboard --run-dir ./out/horror_slice/production_run
 
 # 4. Declare cross-domain contracts & evaluate artifacts
 uv run python gds.py produce set-contracts --run-dir ./out/stalker_run --remotes "SprintToggle,FlashlightToggle" --ui-signals "StaminaRatio,BatteryRatio"

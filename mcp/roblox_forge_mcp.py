@@ -80,7 +80,10 @@ from toolkit.nature_forge import (
     list_nature_presets,
 )
 from toolkit.domain_refiners import refine_audio_wav, refine_vfx_flipbook
+from toolkit.gameplay_constructor import GAMEPLAY_ARCHETYPES, construct_gameplay_module
+from toolkit.map_constructor import MAP_ARCHETYPES, construct_map_layout
 from toolkit.production_assembler import assemble_production_run, sync_assembled_to_studio
+from toolkit.production_dashboard import render_production_dashboard
 from toolkit.production_intelligence import PRODUCTION_DOMAINS, ROBLOX_ENGINE_METRICS, get_domain_intelligence, list_domains
 from toolkit.production_orchestrator import (
     approve_task,
@@ -97,6 +100,7 @@ from toolkit.production_refiner import REFINER_OPERATIONS, refine_3d_asset
 from toolkit.providers import discover_providers, invoke_custom_provider, select_provider
 from toolkit.rig_forge import RIG_CLIPS, auto_rig_character_glb
 from toolkit.ui_constructor import UI_ARCHETYPES, construct_ui_module
+from toolkit.vertical_slice import VERTICAL_SLICE_PRESETS, build_vertical_slice
 from toolkit.visual_critique import VISUAL_CRITIQUE_RUBRICS, build_visual_critique_sheet, record_visual_critique
 from toolkit.recipes import get_recipe, list_recipes
 from toolkit.roblox_auditor import run_roblox_audit
@@ -168,6 +172,9 @@ TOOLS: list[dict[str, Any]] = [
                         "init_run",
                         "set_contracts",
                         "construct_ui",
+                        "construct_gameplay",
+                        "construct_map",
+                        "build_vertical_slice",
                         "evaluate",
                         "refine_3d",
                         "refine_audio",
@@ -177,6 +184,7 @@ TOOLS: list[dict[str, Any]] = [
                         "record_critique",
                         "compare_revisions",
                         "assemble",
+                        "dashboard",
                         "studio_sync",
                         "status",
                         "studio_verify_ui",
@@ -216,7 +224,8 @@ TOOLS: list[dict[str, Any]] = [
                 "bundle_name": {"type": "string", "default": "GameForgeFeatureVerify"},
                 "provider_id": {"type": "string", "description": "Custom provider ID from `.game-forge/providers.json` for `invoke_provider`."},
                 "asset_name": {"type": "string", "default": "generated_asset"},
-                "archetype": {"type": "string", "enum": list(UI_ARCHETYPES), "description": "ScreenGui archetype for `construct_ui`."},
+                "archetype": {"type": "string", "enum": sorted(set(UI_ARCHETYPES) | set(GAMEPLAY_ARCHETYPES) | set(MAP_ARCHETYPES)), "description": "Archetype for `construct_ui`, `construct_gameplay`, or `construct_map`."},
+                "slice_preset": {"type": "string", "description": f"Named vertical slice preset ({', '.join(VERTICAL_SLICE_PRESETS)}) or free-text request for `build_vertical_slice`."},
                 "title": {"type": "string", "description": "Title heading for `construct_ui` or `visual_critique`."},
                 "clips": {"type": "array", "items": {"type": "string", "enum": list(RIG_CLIPS)}, "description": "Animation clips to bake in `auto_rig`."},
                 "rubric_kind": {"type": "string", "enum": list(VISUAL_CRITIQUE_RUBRICS), "default": "3d_asset"},
@@ -629,6 +638,49 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 ev_rec = evaluate_task(Path(args["run_dir"]), args["task_id"], Path(res["script_path"]), notes=f"construct_ui:{args['archetype']}")
                 res["run_revision"] = ev_rec["revision_id"]
             return res, None
+        if act == "construct_gameplay":
+            if not args.get("archetype") or not args.get("out_dir"):
+                raise ValueError("Provide archetype and out_dir for construct_gameplay")
+            res = construct_gameplay_module(
+                args["archetype"],
+                Path(args["out_dir"]),
+                name=args.get("asset_name"),
+                remotes=args.get("required_remotes"),
+            )
+            if args.get("run_dir") and args.get("task_id"):
+                ev_rec = evaluate_task(Path(args["run_dir"]), args["task_id"], Path(res["script_path"]), notes=f"construct_gameplay:{args['archetype']}")
+                res["run_revision"] = ev_rec["revision_id"]
+            return res, None
+        if act == "construct_map":
+            if not args.get("archetype") or not args.get("out_dir"):
+                raise ValueError("Provide archetype and out_dir for construct_map")
+            res = construct_map_layout(
+                args["archetype"],
+                Path(args["out_dir"]),
+                style=str(args.get("style") or "dark_fantasy"),
+            )
+            if args.get("run_dir") and args.get("task_id"):
+                ev_rec = evaluate_task(Path(args["run_dir"]), args["task_id"], Path(res["manifest_path"]), notes=f"construct_map:{args['archetype']}")
+                res["run_revision"] = ev_rec["revision_id"]
+            return res, None
+        if act == "build_vertical_slice":
+            req = args.get("slice_preset") or args.get("request")
+            if not req or not args.get("out_dir"):
+                raise ValueError("Provide slice_preset (or request) and out_dir for build_vertical_slice")
+            return build_vertical_slice(
+                req,
+                Path(args["out_dir"]),
+                style=args.get("style"),
+                project_name=args.get("project_name"),
+                export_rbxlx=bool(args.get("export_rbxlx", True)),
+            ), None
+        if act == "dashboard":
+            if not args.get("run_dir"):
+                raise ValueError("Provide run_dir for dashboard")
+            out_h = Path(args["out_dir"]) if args.get("out_dir") else None
+            if out_h is not None and out_h.suffix.lower() != ".html":
+                out_h = out_h / "dashboard.html"
+            return render_production_dashboard(Path(args["run_dir"]), out_h), None
         if act == "refine_audio":
             if not args.get("artifact_path"):
                 raise ValueError("Provide artifact_path (.wav) for refine_audio")

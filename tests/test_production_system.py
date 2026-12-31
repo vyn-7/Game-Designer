@@ -716,3 +716,51 @@ for raw in sys.stdin:
     assert mcp_ui["ok"] is True
     mcp_crit, crit_img = dispatch_tool("forge_production", {"action": "visual_critique", "artifact_path": str(sample_png), "out_dir": str(tmp_path / "mcp_crit")})
     assert mcp_crit["ok"] is True and crit_img is not None and crit_img.is_file()
+
+
+def test_gameplay_map_constructors_vertical_slice_and_dashboard(tmp_path: Path):
+    from toolkit.gameplay_constructor import GAMEPLAY_ARCHETYPES, construct_gameplay_module
+    from toolkit.map_constructor import MAP_ARCHETYPES, construct_map_layout, verify_layout_navigability
+    from toolkit.production_dashboard import render_production_dashboard
+    from toolkit.vertical_slice import build_vertical_slice
+
+    # 1. All 6 server-authoritative gameplay archetypes pass evaluate_gameplay_system cleanly
+    gp_dir = tmp_path / "gp_archetypes"
+    for arch in GAMEPLAY_ARCHETYPES:
+        res = construct_gameplay_module(arch, gp_dir / f"{arch}.luau")
+        assert res["ok"] is True, f"{arch} failed: {res['evaluation']}"
+        assert res["evaluation"]["error_count"] == 0
+
+    # 2. All 4 R15 map archetypes pass BFS navigability & map evaluation, and broken graph is caught
+    map_dir = tmp_path / "map_archetypes"
+    for arch in MAP_ARCHETYPES:
+        res = construct_map_layout(arch, map_dir / arch)
+        assert res["ok"] is True and res["navigability"]["ok"] is True, res
+        assert Path(res["luau_builder"]).is_file()
+
+    broken_nav = verify_layout_navigability({
+        "rooms": [
+            {"id": "spawn", "role": "spawn", "size_studs": [20, 12, 20]},
+            {"id": "locked_vault", "role": "objective", "size_studs": [16, 12, 16]},
+        ],
+        "connections": [],
+    })
+    assert broken_nav["ok"] is False and broken_nav["unreachable_rooms"] == ["locked_vault"]
+
+    # 3. End-to-end Horror Stalker vertical slice + interactive offline dashboard.html
+    slice_res = build_vertical_slice("horror_stalker_encounter", tmp_path / "horror_slice", export_rbxlx=True)
+    assert slice_res["ok"] is True, slice_res
+    assert Path(slice_res["rbxlx_place"]).is_file()
+    dash_path = Path(slice_res["dashboard_html"])
+    assert dash_path.is_file()
+    dash_html = dash_path.read_text(encoding="utf-8")
+    assert "Game-Forge Production Dashboard" in dash_html
+    assert "SprintToggle" in dash_html and "StaminaRatio" in dash_html
+
+    # 4. MCP dispatch for construct_gameplay, construct_map, build_vertical_slice, and dashboard
+    mgp, _ = dispatch_tool("forge_production", {"action": "construct_gameplay", "archetype": "shop_economy", "out_dir": str(tmp_path / "mcp_gp")})
+    assert mgp["ok"] is True
+    mmap, _ = dispatch_tool("forge_production", {"action": "construct_map", "archetype": "boss_chamber", "out_dir": str(tmp_path / "mcp_map")})
+    assert mmap["ok"] is True
+    mdash, _ = dispatch_tool("forge_production", {"action": "dashboard", "run_dir": slice_res["run_dir"], "out_dir": str(tmp_path / "mcp_dash.html")})
+    assert mdash["ok"] is True and Path(mdash["dashboard_html"]).is_file()
