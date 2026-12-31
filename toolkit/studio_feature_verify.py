@@ -177,15 +177,18 @@ def verify_feature_in_studio(
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local folder = ReplicatedStorage:WaitForChild({json.dumps(bundle_name)}, 5)
+local gfFolder = ReplicatedStorage:FindFirstChild("GameForgeRemotes")
 local foundRemotes = 0
 local probed = {{}}
-if folder then
-    for _, c in ipairs(folder:GetChildren()) do
-        if c:IsA("RemoteEvent") then
-            foundRemotes += 1
-            -- Fuzz with invalid type + NaN to verify server rejects exploits without erroring
-            pcall(function() c:FireServer(0/0, "__gf_fuzz_invalid__") end)
-            table.insert(probed, c.Name)
+for _, f in ipairs({{ folder, gfFolder }}) do
+    if f then
+        for _, c in ipairs(f:GetChildren()) do
+            if c:IsA("RemoteEvent") then
+                foundRemotes += 1
+                -- Fuzz with invalid type + NaN to verify server rejects exploits without erroring
+                pcall(function() c:FireServer(0/0, "__gf_fuzz_invalid__") end)
+                table.insert(probed, f.Name .. "/" .. c.Name)
+            end
         end
     end
 end
@@ -230,7 +233,11 @@ return HttpService:JSONEncode({{ ok = (folder ~= nil), server_script_mounted = (
                     server_check = {"ok": True, "raw": txt}
 
             # 5. Capture live Play screenshot & collect console output
-            cap = session.call_tool("screen_capture", {"studio_id": sid}, timeout=45.0)
+            cap = session.call_tool(
+                "screen_capture",
+                {"studio_id": sid, "datamodel_type": "Client", "capture_id": f"{bundle_name}_play"},
+                timeout=45.0,
+            )
             _save_capture_png(cap, capture_png)
             con = session.call_tool("get_console_output", {"studio_id": sid}, timeout=20.0)
             if not con.get("isError"):

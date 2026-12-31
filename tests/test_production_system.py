@@ -394,13 +394,18 @@ for raw in sys.stdin:
             resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": "OK"}}], "isError": False}}}}
         elif name == "execute_luau":
             code = args.get("code", "")
-            if "GameForgeUIPreviewTag" in code and "clipped_texts" in code:
+            if "loadstring(" in code:
+                resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": "loadstring() is not available"}}], "isError": True}}}}
+            elif "GameForgeUIPreviewTag" in code and "clipped_texts" in code:
                 txt = json.dumps({{"ok": True, "viewport": [1280, 720], "visible_elements": 6, "interactive_controls": 2, "clipped_texts": [], "small_touch_targets": [], "overlapping_buttons": [], "offscreen_controls": [], "runtime_errors": []}})
+                resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": txt}}], "isError": False}}}}
             else:
-                txt = "true"
-            resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": txt}}], "isError": False}}}}
+                resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": "true"}}], "isError": False}}}}
         elif name == "screen_capture":
-            resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": "Captured"}}, {{"type": "image", "data": JPEG_B64, "mimeType": "image/jpeg"}}], "isError": False}}}}
+            if not args.get("datamodel_type"):
+                resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": "datamodel_type is required"}}], "isError": True}}}}
+            else:
+                resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": "Captured"}}, {{"type": "image", "data": JPEG_B64, "mimeType": "image/jpeg"}}], "isError": False}}}}
         elif name == "get_console_output":
             resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": ""}}], "isError": False}}}}
         else:

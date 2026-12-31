@@ -24,27 +24,45 @@ DEFAULT_TEST_VIEWPORTS: tuple[tuple[str, int, int], ...] = (
 )
 
 
+def _build_ui_stage_luau(script_source: str, mod_name: str, gui_tag: str) -> str:
+    """Stage the UI ModuleScript into ReplicatedStorage during Edit mode (no loadstring needed on Client)."""
+    eq = "="
+    while f"]{eq}]" in script_source or f"[{eq}[" in script_source:
+        eq += "="
+    open_b, close_b = f"[{eq}[", f"]{eq}]"
+    return f"""--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local old = ReplicatedStorage:FindFirstChild({json.dumps(mod_name)})
+if old then old:Destroy() end
+local mod = Instance.new("ModuleScript")
+mod.Name = {json.dumps(mod_name)}
+mod:SetAttribute("GameForgeUIPreviewTag", {json.dumps(gui_tag)})
+mod.Source = {open_b}
+{script_source}
+{close_b}
+mod.Parent = ReplicatedStorage
+return true
+"""
+
+
 def _build_ui_harness_luau(
     script_source: str,
     gui_tag: str,
     *,
     playtest: bool,
+    mod_name: str = "GameForgeUIPreview_Mod",
     test_viewports: tuple[tuple[str, int, int], ...] = DEFAULT_TEST_VIEWPORTS,
 ) -> str:
-    """Wrap arbitrary Luau ScreenGui source in a safe sandboxed Studio measurement harness."""
-    # Escape Lua long-bracket safely by picking a bracket level not present in source.
-    eq = "="
-    while f"]{eq}]" in script_source or f"[{eq}[" in script_source:
-        eq += "="
-    open_b, close_b = f"[{eq}[", f"]{eq}]"
-
+    """Require the staged UI ModuleScript cleanly in Studio (zero loadstring) and measure real layout bounds."""
     return f"""--!strict
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local RunService = game:GetService("RunService")
 
 local TAG = {json.dumps(gui_tag)}
+local MOD_NAME = {json.dumps(mod_name)}
 local IS_PLAY = {"true" if playtest else "false"}
 local hostParent: Instance = StarterGui
 if IS_PLAY then
@@ -66,10 +84,6 @@ for _, child in ipairs(hostParent:GetChildren()) do
     before[child] = true
 end
 
-local src = {open_b}
-{script_source}
-{close_b}
-
 local container = Instance.new("ScreenGui")
 container.Name = TAG
 container.ResetOnSpawn = false
@@ -78,11 +92,11 @@ container:SetAttribute("GameForgeUIPreviewTag", TAG)
 container.Parent = hostParent
 
 local runtimeErrors: {{ string }} = {{}}
-local loader, compileErr = loadstring(src)
-if not loader then
-    table.insert(runtimeErrors, "Compile error: " .. tostring(compileErr))
+local stagedMod = ReplicatedStorage:WaitForChild(MOD_NAME, 5)
+if not stagedMod or not stagedMod:IsA("ModuleScript") then
+    table.insert(runtimeErrors, "Staged UI ModuleScript not found: " .. MOD_NAME)
 else
-    local okExec, ret = pcall(loader)
+    local okExec, ret = pcall(require, stagedMod)
     if not okExec then
         table.insert(runtimeErrors, "Execution error: " .. tostring(ret))
     elseif typeof(ret) == "Instance" then
@@ -96,7 +110,7 @@ else
             ret.Parent = container
         end
     elseif typeof(ret) == "function" then
-        local okFn, res = pcall(ret, container)
+        local okFn, res = pcall(ret, hostParent)
         if not okFn then
             table.insert(runtimeErrors, "Factory function error: " .. tostring(res))
         elseif typeof(res) == "Instance" and res:IsA("ScreenGui") then
@@ -105,13 +119,14 @@ else
             container.Name = TAG
             container:SetAttribute("GameForgeUIPreviewTag", TAG)
             container.Parent = hostParent
+        elseif typeof(res) == "Instance" then
+            res.Parent = container
         end
     elseif typeof(ret) == "table" then
-        local mounted = false
         for _, fnName in ipairs({{"Create", "Mount", "Build", "BuildHud", "Init", "new"}}) do
             local fn = (ret :: any)[fnName]
             if typeof(fn) == "function" then
-                local okCall, res = pcall(fn, container)
+                local okCall, res = pcall(fn, hostParent)
                 if not okCall then
                     table.insert(runtimeErrors, fnName .. " error: " .. tostring(res))
                 elseif typeof(res) == "Instance" then
@@ -124,13 +139,16 @@ else
                     elseif res.Parent == nil then
                         res.Parent = container
                     end
+                elseif typeof(res) == "table" and typeof((res :: any).ScreenGui) == "Instance" and (res :: any).ScreenGui:IsA("ScreenGui") then
+                    container:Destroy()
+                    container = (res :: any).ScreenGui
+                    container:SetAttribute("GameForgeUIPreviewTag", TAG)
+                    if container.Parent == nil then
+                        container.Parent = hostParent
+                    end
                 end
-                mounted = true
                 break
             end
-        end
-        if not mounted then
-            -- Module might have side-effected StarterGui/PlayerGui directly
         end
     end
 end
@@ -309,7 +327,10 @@ def verify_ui_in_studio(
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
     gui_tag = "GameForgeUIPreview"
-    harness = _build_ui_harness_luau(sp.read_text(encoding="utf-8", errors="replace"), gui_tag, playtest=playtest)
+    mod_name = f"{gui_tag}_Mod"
+    src_text = sp.read_text(encoding="utf-8", errors="replace")
+    stage_luau = _build_ui_stage_luau(src_text, mod_name, gui_tag)
+    harness = _build_ui_harness_luau(src_text, gui_tag, playtest=playtest, mod_name=mod_name)
     harness_path = out_path / "ui_verify_harness.luau"
     harness_path.write_text(harness, encoding="utf-8")
 
@@ -327,6 +348,16 @@ def verify_ui_in_studio(
         sid = chosen["id"]
 
         try:
+            # Stage UI source as a real ModuleScript in ReplicatedStorage during Edit mode
+            # (Play Client disables loadstring(), while require() works everywhere!).
+            st_res = session.call_tool(
+                "execute_luau",
+                {"studio_id": sid, "code": stage_luau, "datamodel_type": "Edit"},
+                timeout=45.0,
+            )
+            if st_res.get("isError"):
+                raise RuntimeError(f"Failed to stage UI ModuleScript in Edit mode: {st_res}")
+
             if playtest and chosen.get("mode") != "Play":
                 res = session.call_tool("start_stop_play", {"studio_id": sid, "is_start": True}, timeout=60.0)
                 if res.get("isError"):
@@ -344,7 +375,11 @@ def verify_ui_in_studio(
             raw_txt = exec_res["content"][0]["text"]
             studio_report = json.loads(raw_txt)
 
-            cap_res = session.call_tool("screen_capture", {"studio_id": sid}, timeout=45.0)
+            cap_res = session.call_tool(
+                "screen_capture",
+                {"studio_id": sid, "datamodel_type": dm_type, "capture_id": f"{gui_tag}_{dm_type}"},
+                timeout=45.0,
+            )
             _save_capture_png(cap_res, capture_png)
 
             if playtest:
@@ -372,6 +407,16 @@ def verify_ui_in_studio(
                 try:
                     session.call_tool("start_stop_play", {"studio_id": sid, "is_start": False}, timeout=45.0)
                     time.sleep(1.2)
+                except Exception:
+                    pass
+            if not keep_in_studio:
+                unstage_code = (
+                    f'local m = game:GetService("ReplicatedStorage"):FindFirstChild({json.dumps(mod_name)})\n'
+                    'if m then m:Destroy() end\n'
+                    'return true'
+                )
+                try:
+                    session.call_tool("execute_luau", {"studio_id": sid, "code": unstage_code, "datamodel_type": "Edit"}, timeout=20.0)
                 except Exception:
                     pass
 
