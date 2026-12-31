@@ -764,3 +764,82 @@ def test_gameplay_map_constructors_vertical_slice_and_dashboard(tmp_path: Path):
     assert mmap["ok"] is True
     mdash, _ = dispatch_tool("forge_production", {"action": "dashboard", "run_dir": slice_res["run_dir"], "out_dir": str(tmp_path / "mcp_dash.html")})
     assert mdash["ok"] is True and Path(mdash["dashboard_html"]).is_file()
+
+
+def test_production_workbench_http_bridge_and_strict_studio_plugin(tmp_path: Path):
+    import threading
+    import urllib.error
+    import urllib.request
+
+    from toolkit.roblox_auditor import run_roblox_audit
+    from toolkit.roblox_scaffold import ROBLOX_KIT_DIR
+    from toolkit.studio_bridge import make_bridge_server
+
+    # 1. Verify upgraded GameForgePlugin.luau passes strict Luau audit with 0 errors and 0 warnings
+    plug_dir = tmp_path / "plug_audit"
+    plug_dir.mkdir()
+    (plug_dir / "LightingRig.luau").write_text((ROBLOX_KIT_DIR / "LightingRig.luau").read_text())
+    (plug_dir / "PbrBinder.luau").write_text((ROBLOX_KIT_DIR / "PbrBinder.luau").read_text())
+    (plug_dir / "GameForgePlugin.luau").write_text((ROBLOX_KIT_DIR / "GameForgePlugin.luau").read_text())
+    rep = run_roblox_audit(project_dir=plug_dir)
+    assert not rep.errors, rep.to_dict()
+    assert not rep.warnings, rep.to_dict()
+
+    # 2. Spin up real localhost Production Bridge + ForgeUI Workbench on ephemeral port
+    srv = make_bridge_server(tmp_path / "wb_out", host="127.0.0.1", port=0)
+    port = srv.server_address[1]
+    base = f"http://127.0.0.1:{port}"
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+
+    def _get(path: str) -> tuple[int, str]:
+        with urllib.request.urlopen(base + path, timeout=15) as r:
+            return r.status, r.read().decode("utf-8")
+
+    def _post(path: str, body: dict) -> tuple[int, dict]:
+        req = urllib.request.Request(
+            base + path,
+            data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status, json.loads(r.read().decode("utf-8"))
+
+    try:
+        st, html_body = _get("/")
+        assert st == 200 and "Game-Forge Production" in html_body and "/api/vertical-slice" in html_body
+
+        st, health = _get("/health")
+        assert st == 200 and json.loads(health)["ok"] is True
+
+        st, intel = _get("/api/intelligence")
+        assert st == 200 and len(json.loads(intel)["domains"]) == 10
+
+        st, plan = _post("/api/plan", {"request": "Horror hospital stalker with stamina HUD"})
+        assert st == 200 and plan["ok"] is True and "gui_ui" in plan["domains"]
+
+        st, ui = _post("/api/construct-ui", {"archetype": "horror_survival", "style": "dark_fantasy"})
+        assert st == 200 and ui["ok"] is True and "--!strict" in ui["source"]
+
+        st, gp = _post("/api/construct-gameplay", {"archetype": "shop_economy"})
+        assert st == 200 and gp["ok"] is True and "PurchaseItem" in gp["bound_remotes"]
+
+        st, mp = _post("/api/construct-map", {"archetype": "boss_chamber"})
+        assert st == 200 and mp["ok"] is True and mp["navigability"]["ok"] is True
+
+        st, bad_ev = _post("/api/evaluate", {"domain": "gameplay_system", "source": "R.OnServerEvent:Connect(function(p,t,d) t.Humanoid:TakeDamage(d) end)"})
+        assert st == 200 and bad_ev["passed"] is False and any(d["code"] == "UNVALIDATED_REMOTE_SERVER" for d in bad_ev["defects"])
+
+        st, sl = _post("/api/vertical-slice", {"preset": "rpg_shop_hub"})
+        assert st == 200 and sl["ok"] is True and sl["server_scripts"] and sl["client_scripts"]
+        st, dash_html = _get(sl["dashboard_url"])
+        assert st == 200 and "Game-Forge Production Dashboard" in dash_html
+
+        # Path traversal guard on /runs/ must return 404
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            _get("/runs/../../README.md")
+        assert exc.value.code == 404
+    finally:
+        srv.shutdown()
+        srv.server_close()

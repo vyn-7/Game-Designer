@@ -823,6 +823,22 @@ def cmd_produce(args: argparse.Namespace) -> int:
             from .production_dashboard import render_production_dashboard
 
             res = render_production_dashboard(args.run_dir, args.out)
+        elif stage == "workbench":
+            srv = make_bridge_server(Path(args.out), host="127.0.0.1", port=args.port)
+            _print_json({
+                "ok": True,
+                "url": f"http://127.0.0.1:{args.port}/",
+                "bridge_api": f"http://127.0.0.1:{args.port}/health",
+                "out_dir": str(Path(args.out).resolve()),
+                "hint": "Open the URL in a browser for the ForgeUI Production Workbench, or use GameForgePlugin.luau inside Roblox Studio.",
+            })
+            try:
+                srv.serve_forever()
+            except KeyboardInterrupt:
+                pass
+            finally:
+                srv.server_close()
+            return 0
         elif stage == "construct-ui":
             from .ui_constructor import construct_ui_module
 
@@ -1443,6 +1459,10 @@ def build_parser() -> argparse.ArgumentParser:
     pp_dash = p_sub.add_parser("dashboard", help="Render an offline dark-studio HTML Production Dashboard (`dashboard.html`) for a run directory.")
     pp_dash.add_argument("--run-dir", type=Path, required=True)
     pp_dash.add_argument("-o", "--out", type=Path, default=None)
+
+    pp_wb = p_sub.add_parser("workbench", help="Start the localhost ForgeUI Production Workbench web UI & Roblox Studio Plugin HTTP bridge (127.0.0.1:43777).")
+    pp_wb.add_argument("-o", "--out", default="./generated_assets/workbench", help="Workspace output directory for UI, server scripts, maps, vertical slices, and assets.")
+    pp_wb.add_argument("--port", type=int, default=43777, help="Localhost port (default 43777).")
 
     pp_cui = p_sub.add_parser("construct-ui", help="Generate a responsive, WCAG-compliant, server-wired `--!strict` Roblox ScreenGui module (`ForgeUI`).")
     pp_cui.add_argument("archetype", choices=list(UI_ARCHETYPES))

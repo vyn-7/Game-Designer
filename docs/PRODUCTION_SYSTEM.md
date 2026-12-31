@@ -65,7 +65,10 @@ uv run python gds.py produce compare --run-dir ./out/stalker_run --task T05_gui_
 uv run python gds.py produce assemble --run-dir ./out/stalker_run -o ./out/StalkerPlace --name StalkerEncounter
 uv run python gds.py produce studio-sync ./out/StalkerPlace
 
-# 9. Run the end-to-end Production Quality-Engineering Benchmark
+# 9. Launch the interactive local ForgeUI Production Workbench & Roblox Studio Plugin Bridge (http://127.0.0.1:43777)
+uv run python gds.py produce workbench -o ./out/workbench
+
+# 10. Run the end-to-end Production Quality-Engineering Benchmark
 uv run python tools/production_bench.py
 ```
 
