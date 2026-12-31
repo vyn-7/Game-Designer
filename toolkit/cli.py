@@ -790,6 +790,55 @@ def cmd_produce(args: argparse.Namespace) -> int:
                 res["run_delta"] = ev_rec["delta"]
             _print_json(res)
             return 0 if res.get("passed") else 1
+        elif stage == "construct-ui":
+            from .ui_constructor import construct_ui_module
+
+            res = construct_ui_module(
+                args.archetype,
+                args.out,
+                name=args.name,
+                title=args.title,
+                style=args.style,
+                remotes=[x.strip() for x in args.remotes.split(",") if x.strip()] if args.remotes else None,
+                state_keys=[x.strip() for x in args.ui_signals.split(",") if x.strip()] if args.ui_signals else None,
+            )
+            if args.run_dir and args.task:
+                ev_rec = evaluate_task(args.run_dir, args.task, Path(res["script_path"]), notes=f"construct-ui:{args.archetype}")
+                res["run_revision"] = ev_rec["revision_id"]
+        elif stage == "refine-audio":
+            from .domain_refiners import refine_audio_wav
+
+            res = refine_audio_wav(args.wav, args.out, is_looping=args.looping)
+            if args.run_dir and args.task:
+                ev_rec = evaluate_task(args.run_dir, args.task, Path(res["output_wav"]), is_looping=args.looping, notes="refine-audio")
+                res["run_revision"] = ev_rec["revision_id"]
+        elif stage == "refine-vfx":
+            from .domain_refiners import refine_vfx_flipbook
+
+            res = refine_vfx_flipbook(args.png, args.out, emit_luau_script=args.emit_luau)
+            if args.run_dir and args.task:
+                ev_rec = evaluate_task(args.run_dir, args.task, Path(res["output_png"]), secondary_path=Path(res["luau_script"]) if res.get("luau_script") else None, notes="refine-vfx")
+                res["run_revision"] = ev_rec["revision_id"]
+        elif stage == "auto-rig":
+            from .rig_forge import RIG_CLIPS, auto_rig_character_glb
+
+            clips = [x.strip() for x in args.clips.split(",") if x.strip()] if args.clips else list(RIG_CLIPS)
+            res = auto_rig_character_glb(args.glb, args.out, clips=clips)
+            if args.run_dir and args.task:
+                ev_rec = evaluate_task(args.run_dir, args.task, Path(res["output_glb"]), require_skinned=True, notes="auto-rig")
+                res["run_revision"] = ev_rec["revision_id"]
+        elif stage == "critique":
+            from .visual_critique import build_visual_critique_sheet
+
+            res = build_visual_critique_sheet(args.image, args.out, rubric_kind=args.rubric, title=args.title or args.image.stem, clay_path=args.clay)
+        elif stage == "assemble":
+            from .production_assembler import assemble_production_run
+
+            res = assemble_production_run(args.run_dir, args.out, project_name=args.name, export_rbxlx=not args.no_rbxlx, allow_partial=args.allow_partial)
+        elif stage == "studio-sync":
+            from .production_assembler import sync_assembled_to_studio
+
+            res = sync_assembled_to_studio(args.assembled_dir, studio_mcp=args.studio_mcp)
         elif stage == "compare":
             res = compare_revisions(args.run_dir, args.task, rev_a=args.rev_a, rev_b=args.rev_b, out_png=args.out_png)
         elif stage == "approve":
@@ -1330,6 +1379,59 @@ def build_parser() -> argparse.ArgumentParser:
     pp_ref3d.add_argument("--lod1", action="store_true")
     pp_ref3d.add_argument("--run-dir", type=Path, default=None)
     pp_ref3d.add_argument("--task", default=None)
+
+    from .ui_constructor import UI_ARCHETYPES
+    from .visual_critique import VISUAL_CRITIQUE_RUBRICS
+
+    pp_cui = p_sub.add_parser("construct-ui", help="Generate a responsive, WCAG-compliant, server-wired `--!strict` Roblox ScreenGui module (`ForgeUI`).")
+    pp_cui.add_argument("archetype", choices=list(UI_ARCHETYPES))
+    pp_cui.add_argument("-o", "--out", type=Path, required=True)
+    pp_cui.add_argument("--style", choices=sorted(STYLE_PROFILES), default="dark_fantasy")
+    pp_cui.add_argument("--name", default=None)
+    pp_cui.add_argument("--title", default=None)
+    pp_cui.add_argument("--remotes", default=None)
+    pp_cui.add_argument("--ui-signals", default=None)
+    pp_cui.add_argument("--run-dir", type=Path, default=None)
+    pp_cui.add_argument("--task", default=None)
+
+    pp_raud = p_sub.add_parser("refine-audio", help="Remove DC offset, normalize peak headroom to -1.5 dBFS, and cosine-crossfade looping WAVs.")
+    pp_raud.add_argument("wav", type=Path)
+    pp_raud.add_argument("-o", "--out", type=Path, required=True)
+    pp_raud.add_argument("--looping", action="store_true")
+    pp_raud.add_argument("--run-dir", type=Path, default=None)
+    pp_raud.add_argument("--task", default=None)
+
+    pp_rvfx = p_sub.add_parser("refine-vfx", help="Pad & alpha-feather VFX flipbook cells to eliminate border clipping and optionally emit a bounded Luau emitter.")
+    pp_rvfx.add_argument("png", type=Path)
+    pp_rvfx.add_argument("-o", "--out", type=Path, required=True)
+    pp_rvfx.add_argument("--emit-luau", type=Path, default=None)
+    pp_rvfx.add_argument("--run-dir", type=Path, default=None)
+    pp_rvfx.add_argument("--task", default=None)
+
+    pp_rig = p_sub.add_parser("auto-rig", help="Auto-rig a biped/monster GLB in Blender with a 16-bone R15/S15 Armature + baked Idle/Walk/Chase/Attack clips.")
+    pp_rig.add_argument("glb", type=Path)
+    pp_rig.add_argument("-o", "--out", type=Path, required=True)
+    pp_rig.add_argument("--clips", default="Idle,Walk,Chase,Attack")
+    pp_rig.add_argument("--run-dir", type=Path, default=None)
+    pp_rig.add_argument("--task", default=None)
+
+    pp_crit = p_sub.add_parser("critique", help="Generate a 4-panel Visual Critique Sheet (Color, Silhouette, Grayscale Value, Gameplay Scale/Clay) + structured rubric.")
+    pp_crit.add_argument("image", type=Path)
+    pp_crit.add_argument("-o", "--out", type=Path, required=True)
+    pp_crit.add_argument("--rubric", choices=list(VISUAL_CRITIQUE_RUBRICS), default="3d_asset")
+    pp_crit.add_argument("--title", default=None)
+    pp_crit.add_argument("--clay", type=Path, default=None)
+
+    pp_asm = p_sub.add_parser("assemble", help="Package all verified tasks from a Production Run into a Rojo project + Contracts.luau + optional .rbxlx place.")
+    pp_asm.add_argument("--run-dir", type=Path, required=True)
+    pp_asm.add_argument("-o", "--out", type=Path, required=True)
+    pp_asm.add_argument("--name", default=None)
+    pp_asm.add_argument("--no-rbxlx", action="store_true")
+    pp_asm.add_argument("--allow-partial", action="store_true")
+
+    pp_sync = p_sub.add_parser("studio-sync", help="Idempotently mount an assembled project's Remotes, Modules, Server & Client scripts permanently into open Roblox Studio.")
+    pp_sync.add_argument("assembled_dir", type=Path)
+    pp_sync.add_argument("--studio-mcp", default=None)
 
     pp_cmp = p_sub.add_parser("compare", help="Compare two recorded revisions of a task with metric/defect diffs and optional Before/After PNG.")
     pp_cmp.add_argument("--run-dir", type=Path, required=True)

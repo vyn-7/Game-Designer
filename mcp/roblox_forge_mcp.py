@@ -79,6 +79,8 @@ from toolkit.nature_forge import (
     generate_nature_variants,
     list_nature_presets,
 )
+from toolkit.domain_refiners import refine_audio_wav, refine_vfx_flipbook
+from toolkit.production_assembler import assemble_production_run, sync_assembled_to_studio
 from toolkit.production_intelligence import PRODUCTION_DOMAINS, ROBLOX_ENGINE_METRICS, get_domain_intelligence, list_domains
 from toolkit.production_orchestrator import (
     approve_task,
@@ -93,6 +95,9 @@ from toolkit.production_orchestrator import (
 from toolkit.production_planner import build_production_plan
 from toolkit.production_refiner import REFINER_OPERATIONS, refine_3d_asset
 from toolkit.providers import discover_providers, invoke_custom_provider, select_provider
+from toolkit.rig_forge import RIG_CLIPS, auto_rig_character_glb
+from toolkit.ui_constructor import UI_ARCHETYPES, construct_ui_module
+from toolkit.visual_critique import VISUAL_CRITIQUE_RUBRICS, build_visual_critique_sheet, record_visual_critique
 from toolkit.recipes import get_recipe, list_recipes
 from toolkit.roblox_auditor import run_roblox_audit
 from toolkit.roblox_cloud import upload_roblox_assets
@@ -162,9 +167,17 @@ TOOLS: list[dict[str, Any]] = [
                         "invoke_provider",
                         "init_run",
                         "set_contracts",
+                        "construct_ui",
                         "evaluate",
                         "refine_3d",
+                        "refine_audio",
+                        "refine_vfx",
+                        "auto_rig",
+                        "visual_critique",
+                        "record_critique",
                         "compare_revisions",
+                        "assemble",
+                        "studio_sync",
                         "status",
                         "studio_verify_ui",
                         "studio_verify_feature",
@@ -203,6 +216,16 @@ TOOLS: list[dict[str, Any]] = [
                 "bundle_name": {"type": "string", "default": "GameForgeFeatureVerify"},
                 "provider_id": {"type": "string", "description": "Custom provider ID from `.game-forge/providers.json` for `invoke_provider`."},
                 "asset_name": {"type": "string", "default": "generated_asset"},
+                "archetype": {"type": "string", "enum": list(UI_ARCHETYPES), "description": "ScreenGui archetype for `construct_ui`."},
+                "title": {"type": "string", "description": "Title heading for `construct_ui` or `visual_critique`."},
+                "clips": {"type": "array", "items": {"type": "string", "enum": list(RIG_CLIPS)}, "description": "Animation clips to bake in `auto_rig`."},
+                "rubric_kind": {"type": "string", "enum": list(VISUAL_CRITIQUE_RUBRICS), "default": "3d_asset"},
+                "clay_path": {"type": "string", "description": "Optional neutral clay PNG for `visual_critique`."},
+                "checks": {"type": "array", "items": {"type": "object"}, "description": "Structured critique checks for `record_critique`."},
+                "project_name": {"type": "string"},
+                "allow_partial": {"type": "boolean", "default": False},
+                "export_rbxlx": {"type": "boolean", "default": True},
+                "assembled_dir": {"type": "string", "description": "Output directory from `assemble` for `studio_sync`."},
                 "notes": {"type": "string"},
                 "reviewer": {"type": "string", "description": "Named human reviewer for `approve_task`."},
                 "observation": {"type": "string", "description": "Human review observation for `approve_task`."},
@@ -590,6 +613,95 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 required_ui_signals=args.get("required_ui_signals"),
                 required_assets=args.get("required_assets"),
             ), None
+        if act == "construct_ui":
+            if not args.get("archetype") or not args.get("out_dir"):
+                raise ValueError("Provide archetype and out_dir for construct_ui")
+            res = construct_ui_module(
+                args["archetype"],
+                Path(args["out_dir"]),
+                name=args.get("asset_name"),
+                title=args.get("title"),
+                style=str(args.get("style") or "dark_fantasy"),
+                remotes=args.get("required_remotes"),
+                state_keys=args.get("required_ui_signals"),
+            )
+            if args.get("run_dir") and args.get("task_id"):
+                ev_rec = evaluate_task(Path(args["run_dir"]), args["task_id"], Path(res["script_path"]), notes=f"construct_ui:{args['archetype']}")
+                res["run_revision"] = ev_rec["revision_id"]
+            return res, None
+        if act == "refine_audio":
+            if not args.get("artifact_path"):
+                raise ValueError("Provide artifact_path (.wav) for refine_audio")
+            in_w = Path(args["artifact_path"])
+            out_w = Path(args["out_dir"]) if args.get("out_dir") else in_w.with_name(f"{in_w.stem}_clean.wav")
+            if out_w.is_dir() or out_w.suffix.lower() != ".wav":
+                out_w = out_w / f"{in_w.stem}_clean.wav"
+            res = refine_audio_wav(in_w, out_w, is_looping=bool(args.get("is_looping", False)))
+            if args.get("run_dir") and args.get("task_id"):
+                ev_rec = evaluate_task(Path(args["run_dir"]), args["task_id"], Path(res["output_wav"]), is_looping=bool(args.get("is_looping", False)), notes="refine_audio")
+                res["run_revision"] = ev_rec["revision_id"]
+            return res, None
+        if act == "refine_vfx":
+            if not args.get("artifact_path"):
+                raise ValueError("Provide artifact_path (.png) for refine_vfx")
+            in_p = Path(args["artifact_path"])
+            out_dir = Path(args["out_dir"]) if args.get("out_dir") else in_p.parent
+            out_p = out_dir if out_dir.suffix.lower() == ".png" else (out_dir / f"{in_p.stem}_padded.png")
+            emit_luau = out_p.with_suffix(".luau")
+            res = refine_vfx_flipbook(in_p, out_p, emit_luau_script=emit_luau)
+            if args.get("run_dir") and args.get("task_id"):
+                ev_rec = evaluate_task(Path(args["run_dir"]), args["task_id"], Path(res["output_png"]), secondary_path=Path(res["luau_script"]) if res.get("luau_script") else None, notes="refine_vfx")
+                res["run_revision"] = ev_rec["revision_id"]
+            return res, Path(res["output_png"])
+        if act == "auto_rig":
+            if not args.get("artifact_path"):
+                raise ValueError("Provide artifact_path (.glb) for auto_rig")
+            in_g = Path(args["artifact_path"])
+            out_dir = Path(args["out_dir"]) if args.get("out_dir") else in_g.parent
+            out_g = out_dir if out_dir.suffix.lower() == ".glb" else (out_dir / f"{in_g.stem}_rigged.glb")
+            res = auto_rig_character_glb(in_g, out_g, clips=args.get("clips") or RIG_CLIPS)
+            if args.get("run_dir") and args.get("task_id"):
+                ev_rec = evaluate_task(Path(args["run_dir"]), args["task_id"], Path(res["output_glb"]), require_skinned=True, notes="auto_rig")
+                res["run_revision"] = ev_rec["revision_id"]
+            return res, None
+        if act == "visual_critique":
+            if not args.get("artifact_path"):
+                raise ValueError("Provide artifact_path (.png) for visual_critique")
+            in_img = Path(args["artifact_path"])
+            out_dir = Path(args["out_dir"]) if args.get("out_dir") else (in_img.parent / "critique")
+            res = build_visual_critique_sheet(
+                in_img,
+                out_dir,
+                rubric_kind=str(args.get("rubric_kind") or "3d_asset"),
+                title=str(args.get("title") or in_img.stem),
+                clay_path=Path(args["clay_path"]) if args.get("clay_path") else None,
+            )
+            return res, Path(res["preview"])
+        if act == "record_critique":
+            if not args.get("run_dir") or not args.get("task_id") or not args.get("checks"):
+                raise ValueError("Provide run_dir, task_id, reviewer/critic, and checks for record_critique")
+            return record_visual_critique(
+                Path(args["run_dir"]),
+                args["task_id"],
+                critic=str(args.get("reviewer") or "agent_visual_critique"),
+                checks=args["checks"],
+                critique_sheet=Path(args["artifact_path"]) if args.get("artifact_path") else None,
+            ), None
+        if act == "assemble":
+            if not args.get("run_dir") or not args.get("out_dir"):
+                raise ValueError("Provide run_dir and out_dir for assemble")
+            return assemble_production_run(
+                Path(args["run_dir"]),
+                Path(args["out_dir"]),
+                project_name=args.get("project_name"),
+                export_rbxlx=bool(args.get("export_rbxlx", True)),
+                allow_partial=bool(args.get("allow_partial", False)),
+            ), None
+        if act == "studio_sync":
+            target_dir = args.get("assembled_dir") or args.get("out_dir")
+            if not target_dir:
+                raise ValueError("Provide assembled_dir for studio_sync")
+            return sync_assembled_to_studio(Path(target_dir), studio_mcp=args.get("studio_mcp")), None
         if act == "evaluate":
             if not args.get("run_dir") or not args.get("task_id"):
                 raise ValueError("Provide run_dir and task_id for evaluate")

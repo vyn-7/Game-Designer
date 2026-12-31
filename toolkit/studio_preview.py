@@ -80,6 +80,106 @@ def _read_anim_values(doc: dict[str, Any], data: memoryview, index: int, kind: s
     return [list(unpack.unpack_from(data, start + i * stride)) for i in range(count)]
 
 
+def _read_vec4_int(doc: dict[str, Any], data: memoryview, index: int) -> list[tuple[int, int, int, int]]:
+    acc = _item(doc["accessors"], index)
+    fmt_c = {5121: "B", 5123: "H", 5125: "I"}[acc["componentType"]]
+    unpack = struct.Struct("<4" + fmt_c)
+    view = _item(doc["bufferViews"], acc["bufferView"])
+    stride = view.get("byteStride", unpack.size)
+    start = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+    return [unpack.unpack_from(data, start + i * stride) for i in range(acc["count"])]
+
+
+def _read_vec4_weights(doc: dict[str, Any], data: memoryview, index: int) -> list[tuple[float, float, float, float]]:
+    acc = _item(doc["accessors"], index)
+    fmt_c, div = {5121: ("B", 255.0), 5123: ("H", 65535.0), 5126: ("f", 1.0)}[acc["componentType"]]
+    unpack = struct.Struct("<4" + fmt_c)
+    view = _item(doc["bufferViews"], acc["bufferView"])
+    stride = view.get("byteStride", unpack.size)
+    start = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+    scale = div if acc.get("normalized") or fmt_c != "f" else 1.0
+    return [tuple(v / scale for v in unpack.unpack_from(data, start + i * stride)) for i in range(acc["count"])]
+
+
+def _read_mat4_row_major(doc: dict[str, Any], data: memoryview, index: int) -> list[list[list[float]]]:
+    acc = _item(doc["accessors"], index)
+    unpack = struct.Struct("<16f")
+    view = _item(doc["bufferViews"], acc["bufferView"])
+    stride = view.get("byteStride", unpack.size)
+    start = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+    mats: list[list[list[float]]] = []
+    for i in range(acc["count"]):
+        c = unpack.unpack_from(data, start + i * stride)
+        # glTF MAT4 is column-major -> convert to row-major 4x4
+        mats.append([
+            [c[0], c[4], c[8], c[12]],
+            [c[1], c[5], c[9], c[13]],
+            [c[2], c[6], c[10], c[14]],
+            [c[3], c[7], c[11], c[15]],
+        ])
+    return mats
+
+
+def _matmul4(a: list[list[float]], b: list[list[float]]) -> list[list[float]]:
+    cols = list(zip(*b))
+    return [[_dot(r, c) for c in cols] for r in a]
+
+
+def _sample_trs_channel(times: list[float], vals: list[list[float]], t: float, is_quat: bool) -> list[float]:
+    if not times or not vals:
+        return [0.0, 0.0, 0.0, 1.0] if is_quat else [0.0, 0.0, 0.0]
+    if t <= times[0] or len(times) == 1:
+        return list(vals[0])
+    if t >= times[-1]:
+        return list(vals[-1])
+    lo = 0
+    for i in range(len(times) - 1):
+        if times[i] <= t <= times[i + 1]:
+            lo = i
+            break
+    span = max(1e-8, times[lo + 1] - times[lo])
+    alpha = (t - times[lo]) / span
+    a, b = vals[lo], vals[lo + 1]
+    if is_quat:
+        dot = sum(x * y for x, y in zip(a, b))
+        if dot < 0.0:
+            b = [-y for y in b]
+        res = [x + (y - x) * alpha for x, y in zip(a, b)]
+        mag = math.sqrt(sum(c * c for c in res)) or 1.0
+        return [c / mag for c in res]
+    return [x + (y - x) * alpha for x, y in zip(a, b)]
+
+
+def _compute_posed_worlds(doc: dict[str, Any], data: memoryview, scene: dict[str, Any], pose_time: float) -> dict[int, list[list[float]]]:
+    overrides: dict[int, dict[str, list[float]]] = {}
+    if doc.get("animations"):
+        anim = doc["animations"][0]
+        samplers = anim.get("samplers", [])
+        for ch in anim.get("channels", []):
+            tgt = ch.get("target", {})
+            ni = tgt.get("node")
+            path = tgt.get("path")
+            if ni is None or path not in ("translation", "rotation", "scale"):
+                continue
+            smp = samplers[ch["sampler"]]
+            times = [row[0] for row in _read_anim_values(doc, data, smp["input"], "SCALAR")]
+            vtype = "VEC4" if path == "rotation" else "VEC3"
+            vals = _read_anim_values(doc, data, smp["output"], vtype)
+            overrides.setdefault(ni, {})[path] = _sample_trs_channel(times, vals, pose_time, path == "rotation")
+    worlds: dict[int, list[list[float]]] = {}
+    stack: list[tuple[int, list[list[float]]]] = [(ni, _transform({})) for ni in reversed(scene["nodes"])]
+    while stack:
+        ni, pmat = stack.pop()
+        nd = dict(doc["nodes"][ni])
+        if ni in overrides:
+            nd.update(overrides[ni])
+        wmat = _matmul4(pmat, _transform(nd))
+        worlds[ni] = wmat
+        for ch_id in reversed(nd.get("children", [])):
+            stack.append((ch_id, wmat))
+    return worlds
+
+
 def _load_glb_image(doc: dict[str, Any], data: memoryview, img_index: int) -> Image.Image:
     src = _item(doc.get("images", []), img_index)
     view = _item(doc["bufferViews"], src["bufferView"])
@@ -444,14 +544,29 @@ def extract_glb_preview_data(
     stack: list[tuple[int, int | None, list[list[float]]]] = [
         (ni, None, _transform({})) for ni in reversed(scene["nodes"])
     ]
+    has_skins = bool(doc.get("skins"))
+    posed_worlds = _compute_posed_worlds(doc, data, scene, float(pose_time or 0.0)) if has_skins else {}
+    skin_joint_mats: dict[int, list[list[list[float]]]] = {}
+    for sk_idx, sk in enumerate(doc.get("skins", [])):
+        joints = sk.get("joints", [])
+        ibms = (
+            _read_mat4_row_major(doc, data, sk["inverseBindMatrices"])
+            if "inverseBindMatrices" in sk
+            else [_transform({}) for _ in joints]
+        )
+        skin_joint_mats[sk_idx] = [
+            _matmul4(posed_worlds.get(j_nid, _transform({})), ibms[k])
+            for k, j_nid in enumerate(joints)
+        ]
+
     while stack:
         ni, parent_id, parent_mat = stack.pop()
         if ni in seen:
             raise ValueError("Repeated glTF node in scene hierarchy")
         seen.add(ni)
         node = _item(doc["nodes"], ni)
-        if "skin" in node or node.get("extensions"):
-            raise ValueError("StudioPreview supports static and rigidly animated nodes only (no skins)")
+        if node.get("extensions"):
+            raise ValueError("StudioPreview does not support glTF node extensions")
         cols = list(zip(*_transform(node)))
         world = [[_dot(r, c) for c in cols] for r in parent_mat]
         ordered_nodes.append((ni, parent_id, world))
@@ -493,6 +608,13 @@ def extract_glb_preview_data(
         has_children = bool(node.get("children"))
         raw_prims: list[dict[str, Any]] = []
 
+        is_skinned_node = "skin" in node and node["skin"] in skin_joint_mats
+        if is_skinned_node:
+            t = [0.0, 0.0, 0.0]
+            q = [0.0, 0.0, 0.0, 1.0]
+            s = [1.0, 1.0, 1.0]
+            parent_id = None
+
         if "mesh" in node:
             mesh = _item(doc["meshes"], node["mesh"])
             for prim in mesh["primitives"]:
@@ -500,10 +622,35 @@ def extract_glb_preview_data(
                     raise ValueError("Expected uncompressed triangle primitives without morph targets")
                 attrs = prim["attributes"]
                 raw_pos = _values(doc, data, attrs["POSITION"], "VEC3")
-                positions = [
-                    (p[0] * s[0] * studs_per_meter, p[1] * s[1] * studs_per_meter, p[2] * s[2] * studs_per_meter)
-                    for p in raw_pos
-                ]
+                if is_skinned_node and "JOINTS_0" in attrs and "WEIGHTS_0" in attrs:
+                    jmats = skin_joint_mats[node["skin"]]
+                    j_idx = _read_vec4_int(doc, data, attrs["JOINTS_0"])
+                    j_wts = _read_vec4_weights(doc, data, attrs["WEIGHTS_0"])
+                    skinned_world_pos: list[tuple[float, float, float]] = []
+                    for vi, p in enumerate(raw_pos):
+                        ji = j_idx[vi]
+                        jw = j_wts[vi]
+                        wsum = jw[0] + jw[1] + jw[2] + jw[3]
+                        if wsum <= 1e-6:
+                            skinned_world_pos.append(p)
+                            continue
+                        wx = wy = wz = 0.0
+                        for c in range(4):
+                            w = jw[c]
+                            if w <= 0.0:
+                                continue
+                            m = jmats[ji[c]]
+                            wx += w * _dot(m[0], (*p, 1.0))
+                            wy += w * _dot(m[1], (*p, 1.0))
+                            wz += w * _dot(m[2], (*p, 1.0))
+                        skinned_world_pos.append((wx / wsum, wy / wsum, wz / wsum))
+                    raw_pos = skinned_world_pos
+                    positions = [(p[0] * studs_per_meter, p[1] * studs_per_meter, p[2] * studs_per_meter) for p in raw_pos]
+                else:
+                    positions = [
+                        (p[0] * s[0] * studs_per_meter, p[1] * s[1] * studs_per_meter, p[2] * s[2] * studs_per_meter)
+                        for p in raw_pos
+                    ]
                 indices = (
                     [int(v[0]) for v in _values(doc, data, prim["indices"], "SCALAR")]
                     if "indices" in prim
@@ -537,11 +684,14 @@ def extract_glb_preview_data(
                     mat_uv_colors[mat_idx].append((uvs, colors_lin, indices))
 
                 for p in raw_pos:
-                    wx, wy, wz = (
-                        _dot(world[0], (*p, 1.0)) * studs_per_meter,
-                        _dot(world[1], (*p, 1.0)) * studs_per_meter,
-                        _dot(world[2], (*p, 1.0)) * studs_per_meter,
-                    )
+                    if is_skinned_node:
+                        wx, wy, wz = p[0] * studs_per_meter, p[1] * studs_per_meter, p[2] * studs_per_meter
+                    else:
+                        wx, wy, wz = (
+                            _dot(world[0], (*p, 1.0)) * studs_per_meter,
+                            _dot(world[1], (*p, 1.0)) * studs_per_meter,
+                            _dot(world[2], (*p, 1.0)) * studs_per_meter,
+                        )
                     world_min[0] = min(world_min[0], wx)
                     world_min[1] = min(world_min[1], wy)
                     world_min[2] = min(world_min[2], wz)
@@ -673,10 +823,21 @@ def extract_glb_preview_data(
         for mat_idx in mat_order
     ]
 
-    # Rigid animation extraction (first clip)
+    # Rigid animation extraction (first clip; skinned bone channels are baked via LBS at pose_time)
+    skin_joint_ids = {j for sk in doc.get("skins", []) for j in sk.get("joints", [])}
     anim_channels: list[dict[str, Any]] = []
     duration = 0.0
     if doc.get("animations"):
+        clip = doc["animations"][0]
+        if has_skins:
+            for ch in clip.get("channels", []):
+                smp = _item(clip["samplers"], ch["sampler"])
+                ts = [row[0] for row in _read_anim_values(doc, data, smp["input"], "SCALAR")]
+                if ts:
+                    duration = max(duration, float(ts[-1]))
+        else:
+            pass
+    if doc.get("animations") and not has_skins:
         clip = doc["animations"][0]
         samplers = clip.get("samplers", [])
         for ch in clip.get("channels", []):

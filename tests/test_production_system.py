@@ -594,3 +594,125 @@ for raw in sys.stdin:
     assert feat_res["client_check"]["probed_remotes"] == ["SprintToggle"]
     assert Path(feat_res["preview"]).is_file()
     assert feat_res["cleaned_up"] is True
+
+
+def test_forgeui_constructor_domain_refiners_autorig_critique_assembler_and_sync(tmp_path: Path):
+    from toolkit.blender_bridge import find_blender
+    from toolkit.domain_refiners import refine_audio_wav, refine_vfx_flipbook
+    from toolkit.production_assembler import assemble_production_run, sync_assembled_to_studio
+    from toolkit.rig_forge import auto_rig_character_glb
+    from toolkit.studio_preview import extract_glb_preview_data
+    from toolkit.ui_constructor import UI_ARCHETYPES, construct_ui_module
+    from toolkit.visual_critique import build_visual_critique_sheet, record_visual_critique
+
+    # 1. All 6 ForgeUI archetypes pass evaluate_gui_ui cleanly with score >= 95
+    ui_dir = tmp_path / "ui_archetypes"
+    for arch in UI_ARCHETYPES:
+        res = construct_ui_module(arch, ui_dir / f"{arch}.luau", style="cyberpunk_neon")
+        assert res["ok"] is True, f"{arch} failed: {res['evaluation']}"
+        assert res["evaluation"]["score"] >= 95
+
+    # 2. Audio DSP auto-refiner eliminates clipping + loop seam click
+    bad_wav = tmp_path / "bad_loop.wav"
+    with wave.open(str(bad_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(22050)
+        samps = [1.0 if i < 1500 else -0.7 for i in range(3000)]
+        wf.writeframes(b"".join(struct.pack("<h", int(max(-1.0, min(1.0, s)) * 32767)) for s in samps))
+    ra = refine_audio_wav(bad_wav, tmp_path / "clean_loop.wav", is_looping=True)
+    assert ra["ok"] is True, ra
+    assert {"AUDIO_CLIPPING", "LOOP_SEAM_CLICK"} <= set(ra["delta"]["resolved_defects"])
+
+    # 3. VFX flipbook auto-refiner eliminates edge clipping & emits bounded Luau emitter
+    bad_vfx = tmp_path / "clipped_2x2.png"
+    Image.new("RGBA", (64, 64), (255, 140, 40, 255)).save(bad_vfx)
+    rv = refine_vfx_flipbook(bad_vfx, tmp_path / "padded_2x2.png", emit_luau_script=tmp_path / "BurstVfx.luau")
+    assert rv["ok"] is True, rv
+    assert "FLIPBOOK_EDGE_CLIP" in rv["delta"]["resolved_defects"]
+    assert Path(rv["luau_script"]).is_file()
+
+    # 4. Visual critique sheet + recording structured critique in run.json
+    run_dir = tmp_path / "full_run"
+    init_production_run("Build a horror survival HUD and sprint server", run_dir, domains=["gui_ui", "gameplay_system"], probe_runtime=False)
+    set_cross_domain_contracts(run_dir, required_remotes=["SprintToggle", "FlashlightToggle"], required_ui_signals=["StaminaRatio", "BatteryRatio"])
+    hud = construct_ui_module("horror_survival", run_dir / "HorrorHud.luau", remotes=["SprintToggle", "FlashlightToggle"], state_keys=["StaminaRatio", "BatteryRatio"])
+    srv = run_dir / "SprintServer.luau"
+    srv.write_text(
+        '--!strict\nlocal last: {[Player]: number} = {}\n'
+        'local function onEv(player: Player, v: unknown)\n'
+        '    if typeof(v) ~= "boolean" then return end\n'
+        '    local now = os.clock(); if last[player] and now - last[player] < 0.1 then return end; last[player] = now\n'
+        'end\nSprintToggle.OnServerEvent:Connect(onEv)\nFlashlightToggle.OnServerEvent:Connect(onEv)\n'
+    )
+    evaluate_task(run_dir, "T01_gui_ui", Path(hud["script_path"]))
+    evaluate_task(run_dir, "T02_gameplay_system", srv)
+    evaluate_task(run_dir, "T03_integrated_feature")
+
+    sample_png = run_dir / "sample_ui.png"
+    im = Image.new("RGBA", (128, 128), (12, 16, 24, 255))
+    for y in range(30, 95):
+        for x in range(25, 105):
+            im.putpixel((x, y), (220, 90, 70, 255))
+    im.save(sample_png)
+    crit = build_visual_critique_sheet(sample_png, run_dir / "critique", rubric_kind="gui_ui")
+    assert Path(crit["preview"]).is_file()
+    rec = record_visual_critique(
+        run_dir,
+        "T01_gui_ui",
+        critic="qa_agent",
+        checks=[{"criterion": "visual_hierarchy", "passed": True, "observation": "Clear stamina bar contrast"}],
+        critique_sheet=Path(crit["preview"]),
+    )
+    assert rec["ok"] is True
+
+    # 5. Assemble Rojo project + Contracts.luau + .rbxlx + permanent Studio Sync (mock MCP)
+    assembled = assemble_production_run(run_dir, tmp_path / "assembled_place", project_name="HorrorSlice", export_rbxlx=True)
+    assert assembled["ok"] is True, assembled
+    assert Path(assembled["rbxlx_place"]).is_file()
+    assert (Path(assembled["project_dir"]) / "src/ReplicatedStorage/HorrorSlice/Contracts.luau").is_file()
+
+    mock_sync = tmp_path / "mock_sync_mcp.py"
+    mock_sync.write_text(
+        f"""#!{sys.executable}
+import json, sys
+for raw in sys.stdin:
+    raw = raw.strip()
+    if not raw: continue
+    req = json.loads(raw)
+    mid = req.get("id"); method = req.get("method")
+    if method == "notifications/initialized" or mid is None: continue
+    if method == "initialize":
+        resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"serverInfo": {{"name": "MockStudio", "version": "1.0"}}}}}}
+    elif method == "tools/call":
+        name = req["params"]["name"]
+        if name == "list_roblox_studios":
+            resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": json.dumps({{"studios": [{{"id": "s1", "name": "MockPlace", "placeId": 1, "mode": "Edit"}}]}})}}], "isError": False}}}}
+        else:
+            txt = json.dumps({{"ok": True, "project_name": "HorrorSlice", "remotes_synced": 2, "scripts_synced": 3, "persistent": True}})
+            resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"content": [{{"type": "text", "text": txt}}], "isError": False}}}}
+    sys.stdout.write(json.dumps(resp) + "\\n"); sys.stdout.flush()
+"""
+    )
+    mock_sync.chmod(0o755)
+    sync_res = sync_assembled_to_studio(Path(assembled["project_dir"]), studio_mcp=str(mock_sync))
+    assert sync_res["ok"] is True and sync_res["persistent"] is True and sync_res["remotes_synced"] == 2
+
+    # 6. Blender R15 auto-rigger + skinned LBS decoding inside StudioPreview
+    if find_blender():
+        raw_char = tmp_path / "warden.glb"
+        write_glb(build_mesh("medieval_fantasy_stone_warden"), raw_char)
+        rig_res = auto_rig_character_glb(raw_char, tmp_path / "knight_rigged.glb", clips=("Idle", "Walk", "Attack"))
+        assert rig_res["ok"] is True, rig_res
+        rm = rig_res["rig_evaluation"]["metrics"]
+        assert rm["skins"] >= 1 and rm["total_bones"] == 16 and rm["unweighted_vertices"] == 0
+        assert {"Idle", "Walk", "Attack"} <= set(rm["clip_names"])
+        # Verify StudioPreview now decodes skinned GLBs via LBS at pose_time without rejecting!
+        sp = extract_glb_preview_data(Path(rig_res["output_glb"]), texture_size=32, pose_time=0.5)
+        assert sp["_stats"]["triangles"] > 0 and sp["_stats"]["mesh_parts"] >= 1
+
+    # 7. MCP dispatch coverage for new forge_production actions
+    mcp_ui, _ = dispatch_tool("forge_production", {"action": "construct_ui", "archetype": "shop_modal", "out_dir": str(tmp_path / "mcp_ui")})
+    assert mcp_ui["ok"] is True
+    mcp_crit, crit_img = dispatch_tool("forge_production", {"action": "visual_critique", "artifact_path": str(sample_png), "out_dir": str(tmp_path / "mcp_crit")})
+    assert mcp_crit["ok"] is True and crit_img is not None and crit_img.is_file()

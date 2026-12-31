@@ -33,12 +33,17 @@ uv run python gds.py produce plan "Stalker horror monster for an abandoned hospi
 # 2. Initialize a tracked Production Run workspace
 uv run python gds.py produce init "Horror stalker encounter with heartbeat HUD and stamina system" -o ./out/stalker_run
 
-# 3. Declare cross-domain contracts verified at integration time
-uv run python gds.py produce set-contracts --run-dir ./out/stalker_run --remotes "StaminaSprint,StalkerAlert" --ui-signals "StaminaRatio,HeartbeatIntensity"
+# 3. Construct responsive UI (`ForgeUI`), refine VFX/Audio/3D, and auto-rig skinned characters
+uv run python gds.py produce construct-ui horror_survival -o ./ui/HorrorHud.luau --style dark_fantasy --remotes "SprintToggle,FlashlightToggle" --ui-signals "StaminaRatio,BatteryRatio"
+uv run python gds.py produce refine-vfx ./vfx/impact_2x2.png -o ./vfx/impact_padded_2x2.png --emit-luau ./vfx/ImpactVfx.luau
+uv run python gds.py produce refine-audio ./audio/ambience_raw.wav -o ./audio/ambience_clean.wav --looping
+uv run python gds.py produce auto-rig ./out/monster.glb -o ./out/monster_rigged.glb --clips "Idle,Walk,Chase,Attack"
 
-# 4. Evaluate artifacts, inspect corrective actions, fix, and re-evaluate to verify delta
+# 4. Declare cross-domain contracts & evaluate artifacts
+uv run python gds.py produce set-contracts --run-dir ./out/stalker_run --remotes "SprintToggle,FlashlightToggle" --ui-signals "StaminaRatio,BatteryRatio"
 uv run python gds.py produce evaluate --run-dir ./out/stalker_run --task T05_gui_ui --artifact ./ui/HorrorHud.luau
 uv run python gds.py produce evaluate --run-dir ./out/stalker_run --task T06_gameplay_system --artifact ./server/StaminaServer.luau
+uv run python gds.py produce critique ./out/monster_preview.png -o ./out/stalker_run/critique --rubric 3d_asset
 
 # 5. Live-verify a ScreenGui inside your open Roblox Studio across Mobile (390x844) + Desktop (1280x720) viewports
 uv run python gds.py produce studio-verify-ui ./ui/HorrorHud.luau -o ./out/stalker_run/studio_ui --run-dir ./out/stalker_run --task T05_gui_ui
@@ -49,10 +54,13 @@ uv run python gds.py produce studio-verify-feature -o ./out/stalker_run/studio_f
 # 7. Surgically refine any 3D GLB in Blender (normals, welding, UV re-projection, floor-clip lift, decimation, LOD1, collision hull)
 uv run python gds.py produce refine-3d ./out/monster.glb -o ./out/monster_refined.glb --domain character_mob --target-tris 4500 --lod1 --run-dir ./out/stalker_run --task T02_character_mob
 
-# 8. Compare before/after revisions (metrics, resolved defects, and side-by-side PNG diff) & check run status
+# 8. Compare revisions, assemble into a Rojo project + .rbxlx place, and permanently sync into open Roblox Studio
 uv run python gds.py produce compare --run-dir ./out/stalker_run --task T05_gui_ui
-uv run python gds.py produce status --run-dir ./out/stalker_run
-uv run python gds.py produce evaluate --run-dir ./out/stalker_run --task T07_integrated_feature
+uv run python gds.py produce assemble --run-dir ./out/stalker_run -o ./out/StalkerPlace --name StalkerEncounter
+uv run python gds.py produce studio-sync ./out/StalkerPlace
+
+# 9. Run the end-to-end Production Quality-Engineering Benchmark
+uv run python tools/production_bench.py
 ```
 
 ## Pluggable External Providers

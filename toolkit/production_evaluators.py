@@ -14,7 +14,9 @@ import io
 import json
 import math
 import re
+import shutil
 import struct
+import subprocess
 import wave
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -54,6 +56,36 @@ def _finalize_eval(domain: str, metrics: dict[str, Any], defects: list[dict[str,
         "corrective_actions": prescribe_fixes(domain, [d["code"] for d in defects]),
         "evaluated_at": _now_iso(),
     }
+
+
+def _run_external_luau_linter(target: Path) -> dict[str, Any]:
+    """Auto-detect and run `luau-analyze` or `selene` when installed locally (optional, zero hard dep)."""
+    out: dict[str, Any] = {"tools_checked": [], "diagnostics": []}
+    tp = Path(target)
+    if not tp.exists():
+        return out
+    luau_analyze = shutil.which("luau-analyze")
+    if luau_analyze:
+        out["tools_checked"].append("luau-analyze")
+        try:
+            proc = subprocess.run([luau_analyze, str(tp)], capture_output=True, text=True, timeout=20, check=False)
+            for line in (proc.stdout + "\n" + proc.stderr).splitlines():
+                if "TypeError:" in line or "SyntaxError:" in line:
+                    out["diagnostics"].append({"tool": "luau-analyze", "severity": "error", "message": line.strip()})
+        except Exception:
+            pass
+    selene = shutil.which("selene")
+    if selene:
+        out["tools_checked"].append("selene")
+        try:
+            proc = subprocess.run([selene, "--display-style", "quiet", str(tp)], capture_output=True, text=True, timeout=20, check=False)
+            for line in proc.stdout.splitlines():
+                if line.strip() and ("error[" in line or "warning[" in line):
+                    sev = "error" if "error[" in line else "warning"
+                    out["diagnostics"].append({"tool": "selene", "severity": sev, "message": line.strip()})
+        except Exception:
+            pass
+    return out
 
 
 def _relative_luminance(rgb: tuple[int, int, int]) -> float:
@@ -610,11 +642,16 @@ def evaluate_gameplay_system(
             if sym not in combined:
                 defects.append(_defect("MISSING_CONTRACT_SYMBOL", "error", f"Declared export/tag `{sym}` missing from gameplay scripts.", target.name))
 
+    ext_lint = _run_external_luau_linter(target)
+    for diag in ext_lint["diagnostics"]:
+        defects.append(_defect("LUAU_AUDIT_ERROR", diag["severity"], f"[{diag['tool']}] {diag['message']}", target.name))
+
     metrics = {
         "files_checked": len(files),
         "remote_server_handlers": remote_handlers,
         "expected_remotes_checked": len(expected_remotes or ()),
         "expected_exports_checked": len(expected_exports or ()),
+        "external_linters_run": ext_lint["tools_checked"],
     }
     return _finalize_eval("gameplay_system", metrics, defects)
 
@@ -896,6 +933,46 @@ def evaluate_rig_animation(
         metrics["skins"] = len(skins)
         metrics["animations"] = len(anims)
         metrics["nodes"] = len(nodes)
+        metrics["clip_names"] = [str(a.get("name", f"clip_{i}")) for i, a in enumerate(anims)]
+
+        # Audit glTF skinning quality (Roblox 256-bone cap + unweighted vertex detection)
+        total_bones = 0
+        skinned_verts = 0
+        unweighted_verts = 0
+        for sk in skins:
+            joints = sk.get("joints", [])
+            total_bones = max(total_bones, len(joints))
+            if len(joints) > 256:
+                defects.append(
+                    _defect("ROBLOX_BONE_LIMIT_EXCEEDED", "error", f"Skin has {len(joints)} joints (Roblox hard cap is 256).", gp.name)
+                )
+        for nd in nodes:
+            if "skin" in nd and "mesh" in nd:
+                mesh = _item(doc["meshes"], nd["mesh"])
+                for prim in mesh["primitives"]:
+                    attrs = prim.get("attributes", {})
+                    if "WEIGHTS_0" in attrs:
+                        weights = _read_accessor(doc, blob, attrs["WEIGHTS_0"])
+                        skinned_verts += len(weights)
+                        for wrow in weights:
+                            if sum(abs(c) for c in wrow) < 0.01:
+                                unweighted_verts += 1
+                    elif "POSITION" in attrs:
+                        pos_cnt = _item(doc["accessors"], attrs["POSITION"])["count"]
+                        skinned_verts += pos_cnt
+                        unweighted_verts += pos_cnt
+        metrics["total_bones"] = total_bones
+        metrics["skinned_vertices"] = skinned_verts
+        metrics["unweighted_vertices"] = unweighted_verts
+        if unweighted_verts > 0:
+            defects.append(
+                _defect(
+                    "UNWEIGHTED_SKIN_VERTICES",
+                    "error",
+                    f"{unweighted_verts}/{skinned_verts} skinned vertices have zero bone weights (will detach/spike during animation).",
+                    gp.name,
+                )
+            )
 
         if require_skinned and not skins:
             defects.append(
