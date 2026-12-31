@@ -1730,6 +1730,10 @@ print("MOB_JSON:" + json.dumps({
 '''
 
 
+# These props share the character sculpting backend but use mesh task checks.
+HERO_PROPS = frozenset({"katana_blade", "animated_treasure_chest", "cyberpunk_turret"})
+
+
 def list_mob_presets(query: str = "") -> list[dict[str, Any]]:
     terms = query.lower().replace("_", " ").split()
     out: list[dict[str, Any]] = []

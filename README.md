@@ -92,6 +92,17 @@ Open the `MyFirstGame` folder and double-click `MyFirstGame.rbxlx`. Roblox Studi
 
 To work from a local copy instead, clone the repo (`git clone https://github.com/vyn-7/Game-Forge.git && cd Game-Forge`) and replace `uvx --from ... game-forge` with `uv run python gds.py`.
 
+## Local workbench
+
+From this checkout, start the workbench with `uv run game-forge produce workbench` and open [the local site](http://127.0.0.1:43777/).
+
+1. Open **Agent setup**. Choose your client and copy its command or merge the JSON entry into your existing MCP settings. Keep the checkout in place. Restart the client and send the test request.
+2. Open **Asset library** to search 37 Studio-Craft presets. **Use in project brief** carries the preset into the plan. **Export GLB locally** runs Blender and shows the prototype path and static checks.
+3. In **Project brief**, describe your game or feature, select the style and target device, then choose **Update plan**. Expand a task to see which skills matched.
+4. Choose **Copy agent brief** and paste it into your connected assistant with the game project open. The assistant starts a tracked run and uses the returned tool calls to build and check the artifacts.
+
+The workbench and Roblox Studio share the local bridge. The MCP server runs independently. An online bridge confirms only the local HTTP connection. Live checks require an open Studio place and a working Studio MCP connection.
+
 ## Connect an AI assistant
 
 Connect Game Forge to Claude Code, Codex, Cursor, or any other MCP-compatible assistant so it calls these tools when building Roblox games instead of writing block parts by hand.
@@ -171,10 +182,11 @@ python3 tools/install_skills.py --print-rules
 <details>
 <summary>MCP server tools and resources</summary>
 
-The MCP server exposes 6 tools and returns rendered PNG previews inline so multimodal models can inspect what they generated.
+The MCP server exposes 7 tools and returns rendered PNG previews inline so multimodal models can inspect what they generated.
 
 | Tool | Actions |
 | --- | --- |
+| `forge_production` | Start with `plan`, supply a fresh `run_dir` in the returned `next_call`, and follow the task `mcp_calls` in wave order. Replace placeholders, evaluate each output and check revision results. |
 | `forge_project` | Setup checks (`doctor`) and style listing. Creates Roblox projects (`init_roblox`), `.rbxlx`/`.rbxmx` exports, Open Cloud uploads (`upload_roblox`), and Three.js/Godot/Unity starters. Generates UI kits (`gen_ui_kit`), audio packs (`gen_sfx_pack`), and 3D HTML galleries (`build_gallery`). |
 | `forge_blender` | Lists and exports all 1,012 animated 3D models. Assembles multi-prop scenes (`build_scene`), renders 2D inventory icons (`render_icon`), upgrades meshes with Cycles AO + LOD1 (`upgrade_mesh`), runs Blender `forge_bpy` scripts, and renders directional sprite sheets. |
 | `forge_cc0` | Searches and downloads free rigged characters (OpenGame 2,375 models + 168 animations), Quaternius `.glb` props (1,545 models), and Poly Haven / ambientCG PBR materials. |
@@ -182,8 +194,8 @@ The MCP server exposes 6 tools and returns rendered PNG previews inline so multi
 | `forge_audit` | Runs strict static checks on Roblox projects, grades rendered PNG/GLB outputs, runs the 7-view 3D craftsmanship workflow (`craft_guide`, `craft_build`, `craft_inspect`, `craft_view`, `craft_status`, `craft_references`), and verifies GLBs live in Roblox Studio without cloud publishing (`craft_studio_verify`, `craft_studio_preview`). |
 | `forge_recipe` | Lists 12 starter Blender recipes for monsters, NPCs, props, and environments. |
 
-Resources: `forge://craft/workflow`, `forge://api/forge_bpy`, `forge://styles/catalog`, `forge://recipes/list`, `forge://kits/studio-inspect`, `forge://kits/studio-preview`.
-Prompts: `forge_hero_asset`, `forge_vfx_suite`, `forge_roblox_scene`.
+Resources: `forge://production/playbook`, `forge://craft/workflow`, `forge://api/forge_bpy`, `forge://styles/catalog`, `forge://recipes/list`, `forge://kits/studio-inspect`, `forge://kits/studio-preview`.
+Prompts: `forge_produce_feature`, `forge_hero_asset`, `forge_vfx_suite`, `forge_roblox_scene`.
 
 </details>
 
@@ -338,7 +350,7 @@ uv run python gds.py blender-vfx anime_slash -o ./assets/vfx --palette sakura
 
 - `gds.py` and `toolkit/`: CLI entry point and asset generators (3D meshes, scenes, `.rbxlx`/`.rbxmx` export, UI, audio, VFX, and QA).
 - `kits/roblox/`: 11 strict Luau game modules (including `TerrainRig`) plus `StudioInspect.luau`, `StudioPreview.luau`, and the `GameForgePlugin.luau` Studio toolbar plugin.
-- `mcp/roblox_forge_mcp.py`: 6-tool multimodal MCP server (`game-forge-mcp`).
+- `mcp/roblox_forge_mcp.py`: 7-tool multimodal MCP server (`game-forge-mcp`).
 - `skills/` and `router/`: 17 agent skills plus the skill router and root `AGENTS.md` / `CLAUDE.md` rules.
 - `tools/`: Skill installer, strict validator, benchmark audit, and GitHub Pages gallery builder.
 - `docs/`: [GETTING_STARTED.md](docs/GETTING_STARTED.md), [DECISIONS.md](docs/DECISIONS.md), [LIMITATIONS.md](docs/LIMITATIONS.md), [RESULTS.md](docs/RESULTS.md).

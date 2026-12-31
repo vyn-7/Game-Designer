@@ -809,6 +809,31 @@ def test_production_workbench_http_bridge_and_strict_studio_plugin(tmp_path: Pat
     try:
         st, html_body = _get("/")
         assert st == 200 and "Game-Forge Production" in html_body and "/api/vertical-slice" in html_body
+        assert "vp-screen" in html_body and "activeReqId" in html_body
+        assert "http://" not in html_body and "https://" not in html_body
+
+        st, setup = _get("/api/setup")
+        assert st == 200
+        config = json.loads(setup)
+        assert "game-forge" in config["config"]["mcpServers"]
+        assert "forge_production" in config["rules"]
+        for source in ("mob", "world", "nature"):
+            with urllib.request.urlopen(base + "/art/" + source, timeout=5) as r:
+                assert r.headers["Content-Type"] == "image/png"
+                assert r.read().startswith(b"\x89PNG")
+
+        with pytest.raises(urllib.error.HTTPError) as cross_origin:
+            urllib.request.urlopen(urllib.request.Request(
+                base + "/api/plan", data=b"{}", headers={"Origin": "https://example.org"}
+            ), timeout=5)
+        assert cross_origin.value.code == 403
+
+        sibling = tmp_path / "wb_out_other"
+        sibling.mkdir()
+        (sibling / "private.html").write_text("outside")
+        with pytest.raises(urllib.error.HTTPError) as outside:
+            _get("/runs/../wb_out_other/private.html")
+        assert outside.value.code == 404
 
         st, health = _get("/health")
         assert st == 200 and json.loads(health)["ok"] is True
@@ -827,6 +852,7 @@ def test_production_workbench_http_bridge_and_strict_studio_plugin(tmp_path: Pat
 
         st, mp = _post("/api/construct-map", {"archetype": "boss_chamber"})
         assert st == 200 and mp["ok"] is True and mp["navigability"]["ok"] is True
+        assert mp["manifest"]["rooms"] and mp["manifest"]["connections"]
 
         st, bad_ev = _post("/api/evaluate", {"domain": "gameplay_system", "source": "R.OnServerEvent:Connect(function(p,t,d) t.Humanoid:TakeDamage(d) end)"})
         assert st == 200 and bad_ev["passed"] is False and any(d["code"] == "UNVALIDATED_REMOTE_SERVER" for d in bad_ev["defects"])

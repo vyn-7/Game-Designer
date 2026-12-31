@@ -6,7 +6,7 @@ BlenderGym, LL3M, Dead Cells 3D-to-2D pipeline, Valve TF2 silhouette hierarchy, 
 Remesh/Skin/Solidify modifiers, Anthropic MCP guidance, and MCP 2025-03-26 spec):
   - ZERO external API keys: the user's own AI harness drives local Blender 4.5 + free CC0
     studio libraries (Poly Haven + ambientCG) + 14 cohesive game styles + Luau kits + audits.
-  - 6 consolidated, workflow-shaped tools (zero schema bloat):
+  - 7 consolidated tools:
       1. forge_cc0     : search / fetch_pbr / fetch_model / fetch_style (14 styles, Poly Haven + ambientCG)
       2. forge_blender : run_script (forge_bpy monsters/NPCs/objects/maps + apply_style + LOD1) /
                          sculpt_preset / kitbash / render_preview / render_sprite (3D-to-2D pixel/cel/iso + normal sheets!) /
@@ -15,15 +15,17 @@ Remesh/Skin/Solidify modifiers, Anthropic MCP guidance, and MCP 2025-03-26 spec)
       4. forge_project : doctor / list_styles (14 rich styles) / init_roblox / get_studio_inspect
       5. forge_audit   : deterministic static Luau/Rojo + live StudioInspect JSON craft gate
       6. forge_recipe  : list (filter by monster|npc|object|map) / get across 12 studio cookbook recipes
+      7. forge_production : plan, construct, evaluate, revise and verify tracked runs
   - Native multimodal ImageContent ({type: "image", data: base64, mimeType: "image/png"}) returned
     inline on every 3D/Sprite/PBR/VFX render so multimodal agents visually self-critique immediately.
-  - Full MCP primitives: InitializeResult.instructions + 5 Resources + 3 Prompts.
+  - Full MCP primitives: InitializeResult.instructions + 7 Resources + 4 Prompts.
 """
 
 from __future__ import annotations
 
 import base64
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -71,7 +73,7 @@ from toolkit.cli import LIGHTING_MOODS
 from toolkit.pbr_generator import PBR_PRESETS
 from toolkit.mesh_catalog import CATEGORIES, DESIGNS
 from toolkit.mesh_generator import MESH_PRESETS, generate_mesh_asset, list_meshes, resolve_mesh_presets
-from toolkit.mob_forge import MOB_PRESETS, generate_mob_asset, list_mob_presets
+from toolkit.mob_forge import HERO_PROPS, MOB_PRESETS, generate_mob_asset, list_mob_presets
 from toolkit.nature_forge import (
     NATURE_ART_STYLES,
     NATURE_PRESETS,
@@ -157,7 +159,7 @@ Available inside `forge_blender(action="run_script", code=...)` alongside `bpy`,
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "forge_production",
-        "description": "Game-Forge production brain & quality-engineering orchestrator. Start here for ANY Roblox game or feature: decompose requests into multi-domain production DAGs (`plan`), query actionable domain rules/constraints/corrective playbooks (`intelligence`), discover & rank generation providers (`providers`, `select_provider`), run tracked iterative production workspaces (`init_run`, `set_contracts`, `evaluate`, `status`, `approve_task`, `search_references`), and live-verify ScreenGui layouts inside Roblox Studio (`studio_verify_ui`).",
+        "description": "Start Roblox work here. Use plan for a dependency graph and next_call, or init_run with a new run_dir to start tracking revisions. Both return per-task mcp_calls templates for construction and evaluation. Follow execution_waves, set_contracts for shared names, fix defects and evaluate again. Use intelligence for domain constraints, select_provider for backend ranking, and studio_verify_ui or studio_verify_feature for live checks.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -505,12 +507,94 @@ def _find_preview_path(payload: Any) -> Path | None:
     return None
 
 
+def _production_handoff(result: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
+    """Expose tool-call templates to clients without requiring local CLI access."""
+    def call(name: str, action: str, **kwargs: Any) -> dict[str, Any]:
+        return {"name": name, "arguments": {"action": action, **kwargs}}
+
+    run_dir = result.get("run_dir", "<new run directory>")
+    style = result["context"]["style"]
+    if args["action"] == "plan":
+        fields = ("request", "style", "genre", "device", "camera_m", "domains", "review_dir", "allow_paid_external")
+        options = {key: args[key] for key in fields if key in args}
+        result["next_call"] = call("forge_production", "init_run", run_dir=run_dir, **options)
+    else:
+        result["next_actions"][0] = "Read plan.json in run_dir for each task's specifications and quality checks."
+        if len(result["tasks"]) > 1:
+            result["next_actions"].insert(1, "Declare shared names with forge_production(action='set_contracts', run_dir=..., required_remotes=..., required_ui_signals=..., required_assets=...) before building.")
+
+    result["next_actions"].insert(0, "Replace <placeholders> before calling tools. Use each task's mcp_calls in wave order. Adapt constructor output to the brief before evaluation. For GLBs, follow craft_guide through craft_inspect and all seven craft_view checks.")
+    constructors = {
+        "gui_ui": ("construct_ui", UI_ARCHETYPES, "<script_path>"),
+        "gameplay_system": ("construct_gameplay", GAMEPLAY_ARCHETYPES, "<script_path>"),
+        "map_environment": ("construct_map", MAP_ARCHETYPES, "<manifest_path>"),
+    }
+    # Workbench briefs name exact Studio-Craft presets. Keep that choice
+    # ahead of generic provider suggestions, using only known catalog IDs.
+    requested = set(re.findall(r"\bpreset\s+([a-z0-9_]+)", args["request"].lower()))
+    presets = {"generate_nature": NATURE_PRESETS, "generate_world": WORLD_PRESETS, "generate_mob": MOB_PRESETS}
+    for task in result["tasks"]:
+        domain = task["domain"]
+        provider = task.get("provider") or (task.get("selected_provider") or {}).get("id")
+        out_dir = str(Path(run_dir) / "artifacts" / task["id"])
+        calls = task["mcp_calls"] = []
+        artifact = "<asset.glb>"
+        if domain in constructors:
+            action, choices, artifact = constructors[domain]
+            task["archetype_options"] = list(choices)
+            options = {} if domain == "gameplay_system" else {"style": style}
+            calls.append(call("forge_production", action, archetype="<choose from archetype_options>", out_dir=out_dir, **options))
+        elif domain == "vfx_particles":
+            calls.append(call("forge_vfx", "gen_flipbook_pack", style=style, out_dir=out_dir))
+            artifact = "<flipbook.png>"
+        elif domain == "audio_ambience":
+            calls.append(call("forge_project", "gen_sfx_pack", style=style, out_dir=out_dir))
+            artifact = "<sound.wav>"
+        elif domain == "integrated_feature":
+            artifact = None
+        else:
+            calls.append(call("forge_audit", "craft_guide"))
+            for action, catalog in presets.items():
+                for preset in sorted(requested.intersection(catalog)):
+                    character = action == "generate_mob" and preset not in HERO_PROPS
+                    if domain == ("character_mob" if character else "mesh_prop"):
+                        calls.append(call("forge_blender", action, preset=preset, out_dir=out_dir))
+            if len(calls) > 1:
+                task["evaluation_note"] = "Evaluate each generated GLB separately with this task ID."
+            elif domain == "material_texture":
+                calls.append(call("forge_cc0", "search", type="textures", query="<material>"))
+                calls.append(call("forge_cc0", "fetch_pbr", provider="<result provider>", asset_id="<result id>", out_dir=out_dir))
+                artifact = "<model with material applied.glb>"
+            elif provider == "cc0_rigged_library":
+                if domain == "rig_animation":
+                    calls.append(call("forge_cc0", "list_animations", query="<motion>"))
+                else:
+                    character = domain == "character_mob"
+                    calls.append(call("forge_cc0", "search_characters" if character else "search_quaternius", query="<search terms>"))
+                    calls.append(call("forge_cc0", "fetch_character" if character else "fetch_quaternius", asset_id="<result id>", out_dir=out_dir))
+            elif provider == "blender_forge_bpy":
+                role = "prop" if domain == "mesh_prop" else "hero"
+                calls.append(call("forge_blender", "run_script", role=role, style=style, code="<custom forge_bpy script>", out_dir=out_dir))
+            elif provider == "blender_studio_craft":
+                mob = domain == "character_mob"
+                calls.append(call("forge_blender", "list_mobs" if mob else "list_world"))
+                calls.append(call("forge_blender", "generate_mob" if mob else "generate_world", preset="<preset id>", out_dir=out_dir))
+            elif provider == "procedural_mesh_catalog":
+                calls.append(call("forge_blender", "list_meshes", query="<prop>"))
+                calls.append(call("forge_blender", "generate_mesh", preset="<preset id>", out_dir=out_dir))
+        paths = {"artifact_path": artifact} if artifact else {}
+        calls.append(call("forge_production", "evaluate", run_dir=run_dir, task_id=task["id"], **paths))
+    # Keep the handoff visible even if a client truncates a long multi-domain plan.
+    handoff = {key: result[key] for key in ("next_call", "next_actions") if key in result}
+    return {**handoff, **result}
+
+
 def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
     """Execute a consolidated tool and return (json_payload, optional_preview_png_path)."""
     if name == "forge_production":
         act = args["action"]
         if act == "plan":
-            return build_production_plan(
+            plan = build_production_plan(
                 args["request"],
                 style=args.get("style"),
                 genre=args.get("genre"),
@@ -519,7 +603,8 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 domains=args.get("domains"),
                 review_dir=Path(args["review_dir"]) if args.get("review_dir") else None,
                 allow_paid_external=bool(args.get("allow_paid_external", False)),
-            ), None
+            )
+            return _production_handoff(plan, args), None
         if act == "intelligence":
             if not args.get("domain"):
                 return {"domains": list_domains(), "roblox_engine_metrics": ROBLOX_ENGINE_METRICS}, None
@@ -602,7 +687,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
         if act == "init_run":
             if not args.get("request") or not args.get("run_dir"):
                 raise ValueError("Provide request and run_dir for init_run")
-            return init_production_run(
+            run = init_production_run(
                 args["request"],
                 Path(args["run_dir"]),
                 style=args.get("style"),
@@ -612,7 +697,8 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
                 domains=args.get("domains"),
                 review_dir=Path(args["review_dir"]) if args.get("review_dir") else None,
                 allow_paid_external=bool(args.get("allow_paid_external", False)),
-            ), None
+            )
+            return _production_handoff(run, args), None
         if act == "set_contracts":
             if not args.get("run_dir"):
                 raise ValueError("Provide run_dir for set_contracts")

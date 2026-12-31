@@ -32,6 +32,12 @@ def destinations():
 
 
 def mcp_config_snippet() -> dict:
+    # A wheel has no uv project. Use the published repository entry point there.
+    if not (ROOT / "pyproject.toml").is_file():
+        return {"mcpServers": {"game-forge": {
+            "command": "uvx",
+            "args": ["--from", "git+https://github.com/vyn-7/Game-Forge.git", "game-forge-mcp"],
+        }}}
     return {
         "mcpServers": {
             "game-forge": {

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game-Forge Production Workbench</title>
+<style>__CSS__</style>
+</head>
+<body>
+<header class="sidebar">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
+      <path fill="#aeafff" d="M16 1 31 9 16 17 1 9Z"/>
+      <path fill="#8877ff" d="M1 12 14 19V31L1 24Z"/>
+      <path fill="#68e0c7" d="M18 19 31 12V17L23 21V23L31 19V24L18 31Z"/>
+    </svg>
+    <strong>Game-Forge</strong>
+  </div>
+  <select id="toolPicker" aria-label="Workbench tool"></select>
+  <nav class="tabs" aria-label="Workbench">
+    <button class="tab" data-tab="assets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7 12 2 21 7V17L12 22 3 17ZM3 7 12 12 21 7M12 12V22"/></svg>Asset library</button>
+    <button class="tab" data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H10V10H3ZM14 14H21V21H14ZM6 10V17H14M14 6H21M17 3V9"/></svg>Project brief</button>
+    <button class="tab" data-tab="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V20H3ZM3 9H21M10 9V20"/></svg>UI builder</button>
+    <button class="tab" data-tab="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5 9 3 15 5 21 3V19L15 21 9 19 3 21ZM9 3V19M15 5V21"/></svg>Map layout</button>
+    <button class="tab" data-tab="gameplay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6H17Q20 6 21 12L22 18Q21 21 18 19L15 16H9L6 19Q3 21 2 18L3 12Q4 6 7 6ZM6 11H10M8 9V13M15 12H16M17 10H18"/></svg>Gameplay</button>
+    <button class="tab" data-tab="slice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7 12 2 22 7 12 12ZM2 12 12 17 22 12M2 17 12 22 22 17"/></svg>Vertical slice</button>
+    <button class="tab" data-tab="qa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6 2 12 8 18M16 6 22 12 16 18M14 4 10 20"/></svg>Script QA</button>
+    <button class="tab" data-tab="providers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H21V10H3ZM3 14H21V21H3ZM6 6H8M6 17H8"/></svg>Providers</button>
+  </nav>
+  <button class="tab setup" data-tab="setup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3V8M16 3V8M5 8H19V11A7 7 0 0 1 5 11ZM12 18V22"/></svg>Agent setup</button>
+  <div class="conn"><span class="dot" id="connDot"></span><span id="connText">Checking bridge</span></div>
+</header>
+<main id="library" hidden>
+  <section class="browser">
+    <div class="library-title">
+      <h1>Asset library</h1>
+      <button class="btn btn-primary" onclick="switchTab('plan')">Open project brief</button>
+    </div>
+    <div class="filters">
+      <input type="search" id="search" placeholder="Search assets or styles" aria-label="Search assets or styles">
+      <select id="category" aria-label="Asset category">
+        <option value="">All categories</option>
+        <option>Characters</option><option>Props</option><option>Nature</option><option>World</option>
+      </select>
+    </div>
+    <div class="results"><span id="count" role="status">Loading catalog…</span>
+      <select id="order" aria-label="Sort assets"><option value="default">Featured</option><option value="name">Name A–Z</option></select>
+    </div>
+    <div id="grid"></div>
+  </section>
+  <aside id="inspector" aria-label="Selected asset"></aside>
+</main>
+<main id="setup" hidden>
+  <h1>Agent setup</h1>
+  <p>Connect your assistant to Game-Forge over MCP. Once connected, it can run the tools without this site open.</p>
+  <div id="configBody" role="status"></div>
+</main>
+
+  <main class="shell" id="tools" hidden>
+    <aside class="rail" id="rail"></aside>
+    <section class="stage">
+      <div class="stage-bar">
+        <div class="stage-title">
+          <h1 id="stageHeading">ForgeUI ScreenGui Builder</h1>
+          <p id="stageSub">Preview responsive Roblox layouts across desktop and phone before mounting into Studio.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="seg" role="group" aria-label="Output view mode">
+            <button id="viewVisual" aria-pressed="true" onclick="setViewMode('visual')">Visual</button>
+            <button id="viewCode" aria-pressed="false" onclick="setViewMode('code')">Luau Code</button>
+            <button id="viewJson" aria-pressed="false" onclick="setViewMode('json')">JSON</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="copyBtn" onclick="copyCurrentOutput()">Copy</button>
+        </div>
+      </div>
+
+      <div class="metrics-strip" id="metricsStrip"></div>
+
+      <div class="sheet">
+        <div class="sheet-head">
+          <span class="meta" id="sheetMeta">Loading live example...</span>
+          <div id="sheetExtra"></div>
+        </div>
+        <div class="sheet-body" id="visualPane"></div>
+        <pre class="code-view hidden" id="codePane"></pre>
+        <pre class="code-view hidden" id="jsonPane"></pre>
+      </div>
+    </section>
+  </main>
+
+<script>
+const {STYLES, THEMES, UI_ARCHS, GP_ARCHS, MAP_ARCHS, SLICES} = __DATA__;
+__JS__</script>
+</body>
+</html>

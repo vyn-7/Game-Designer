@@ -9,9 +9,11 @@ instead of living only as passive prose.
 
 from __future__ import annotations
 
-import importlib.util
+from functools import cache
 from pathlib import Path
 from typing import Any
+
+from tools.select_skills import load_catalog, select_skills
 
 from . import craft
 from .style_profiles import STYLE_PROFILES, get_style_profile
@@ -501,30 +503,46 @@ DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
 }
 
 
-def _select_repo_skills(query: str, *, genre: str | None = None, platform: str = "roblox") -> list[dict[str, Any]]:
-    """Invoke `tools/select_skills.py` dynamically to link production tasks with repo evidence skills."""
-    sel_path = REPO_ROOT / "tools" / "select_skills.py"
-    if not sel_path.is_file():
-        return []
-    try:
-        spec = importlib.util.spec_from_file_location("game_forge_select_skills", sel_path)
-        if spec is None or spec.loader is None:
-            return []
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        cat = mod.load_catalog()
-        res = mod.select_skills(cat, query, genre=genre, platform=platform)
-        return [
-            {
-                "id": item["id"],
-                "path": item["path"],
-                "score": item.get("score"),
-                "why": item.get("why", []),
-            }
-            for item in res.get("selected", [])
-        ]
-    except Exception:
-        return []
+_ROUTER_TASK_TYPES = {
+    "gui_ui": "ui_ux",
+    "mesh_prop": "blender_forge",
+    "character_mob": "character_npc",
+    "rig_animation": "blender_forge",
+    "vfx_particles": "blender_forge",
+    "material_texture": "art_direction",
+    "map_environment": "level",
+    "audio_ambience": "roblox_visuals",
+    "gameplay_system": "implementation",
+    "integrated_feature": "orchestration",
+}
+
+
+# The selector treats the catalog as read-only. Parse it once across all tasks in a plan.
+_skill_catalog = cache(load_catalog)
+
+
+def _select_repo_skills(
+    query: str, *, genre: str | None = None, platform: str = "roblox", task_type: str = "roblox_visuals"
+) -> list[dict[str, Any]]:
+    """Resolve the router's shortlist to readable files even outside the invoking project's directory."""
+    catalog = _skill_catalog()
+    skills = {skill["id"]: skill for skill in catalog["skills"]}
+    task = {"query": query, "genre": genre, "platform": platform, "task_type": task_type}
+    selected = select_skills(task, catalog=catalog)["selected"]
+    # A long brief can fill every slot with other domains. In that case route
+    # just the declared task so its specialist and prerequisites stay together.
+    if not any(task_type in skills[item["id"]]["task_types"] for item in selected):
+        selected = select_skills({**task, "query": ""}, catalog=catalog)["selected"]
+    return [
+        {
+            "id": item["id"],
+            "path": str(REPO_ROOT / skills[item["id"]]["path"]),
+            "summary": skills[item["id"]]["summary"],
+            "score": item["score"],
+            "why": item["reasons"],
+        }
+        for item in selected
+    ]
 
 
 def list_domains() -> list[dict[str, Any]]:
@@ -573,7 +591,7 @@ def get_domain_intelligence(
             "perf_budget": prof.get("perf_budget"),
         }
     skill_query = query or f"{domain.replace('_', ' ')} {spec['title']} roblox"
-    result["matched_skills"] = _select_repo_skills(skill_query, genre=genre, platform="roblox")
+    result["matched_skills"] = _select_repo_skills(skill_query, genre=genre, task_type=_ROUTER_TASK_TYPES[domain])
     return result
 
 

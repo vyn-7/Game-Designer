@@ -1,8 +1,8 @@
 """Zero-dependency, self-contained HTML Production Dashboard (`dashboard.html`).
 
-Renders a live dark-studio visual inspector for any Game-Forge Production Run (`run_dir`),
-showing execution waves, per-domain scorecards, cross-domain contract matrices, revision
-defect deltas, embedded visual critique plates & Studio PNGs, and open corrective actions.
+Renders an offline production report for any Game-Forge
+Production Run (`run_dir`), showing execution waves, per-domain QA scores,
+cross-domain interface contracts, defect details, and embedded visual evidence.
 """
 
 from __future__ import annotations
@@ -46,80 +46,83 @@ def render_production_dashboard(run_dir: Path, out_html: Path | None = None) -> 
     passed_cnt = sum(1 for t in tasks.values() if (t.get("latest_evaluation") or {}).get("passed"))
     studio_cnt = sum(1 for t in tasks.values() if (t.get("studio_verification") or {}).get("ok"))
 
-    def _pill(status: str) -> str:
-        colors = {
-            "accepted": ("#064e3b", "#6ee7b7"),
-            "studio_verified": ("#1e3a5f", "#7dd3fc"),
-            "evaluated": ("#14532d", "#86efac"),
-            "revising": ("#7f1d1d", "#fca5a5"),
-            "planned": ("#27272a", "#d4d4d8"),
-            "blocked": ("#78350f", "#fcd34d"),
-        }
-        bg, fg = colors.get(status, ("#27272a", "#e4e4e7"))
-        return f'<span class="pill" style="background:{bg};color:{fg}">{html.escape(status)}</span>'
+    def _status_cls(status: str) -> str:
+        if status in ("accepted", "evaluated", "studio_verified"):
+            return "st-ok"
+        if status in ("revising", "blocked"):
+            return "st-err"
+        return "st-neutral"
 
-    # Render waves + task cards
+    # Execution waves as structured ledger rows (matches Workbench Plan DAG aesthetic)
     wave_blocks: list[str] = []
     for w in plan.get("execution_waves", []):
-        cards: list[str] = []
+        rows: list[str] = []
         for tid in w.get("task_ids", []):
             t = tasks.get(tid, {})
             pt = plan_tasks.get(tid, {})
             ev = t.get("latest_evaluation") or {}
             prov = (pt.get("selected_provider") or {}).get("id", "auto")
             score = ev.get("score")
-            score_txt = f"{score}/100" if score is not None else "—"
+            score_txt = f"{score} / 100" if score is not None else "Pending"
+            revs = int(t.get("revision_count", 0))
+            status = str(t.get("status", "planned"))
             defects = ev.get("defects", [])
             defect_html = ""
             if defects:
                 d_items = "".join(
-                    f'<li><span class="sev-{html.escape(d.get("severity", "error"))}">{html.escape(d.get("code", ""))}</span> {html.escape(d.get("message", ""))}</li>'
+                    f'<li class="d-{html.escape(d.get("severity", "error"))}">'
+                    f'<code>{html.escape(d.get("code", ""))}</code> '
+                    f'{html.escape(d.get("message", ""))}</li>'
                     for d in defects[:6]
                 )
                 defect_html = f'<ul class="defects">{d_items}</ul>'
-            cards.append(
-                f"""<div class="card">
-  <div class="card-top">
-    <div><div class="tid">{html.escape(tid)}</div><div class="ttitle">{html.escape(t.get("title", tid))}</div></div>
-    {_pill(str(t.get("status", "planned")))}
+            rows.append(
+                f"""<div class="task-row">
+  <div class="task-id-col">
+    <div class="mono tid">{html.escape(tid)}</div>
+    <div class="dom">{html.escape(str(t.get("domain", "")))}</div>
   </div>
-  <div class="meta">
-    <span>Domain: <b>{html.escape(str(t.get("domain", "")))}</b></span>
-    <span>Score: <b>{score_txt}</b></span>
-    <span>Revs: <b>{int(t.get("revision_count", 0))}</b></span>
-    <span>Backend: <code>{html.escape(str(prov))}</code></span>
+  <div class="task-main">
+    <div class="ttitle">{html.escape(str(t.get("title", tid)))}</div>
+    <div class="tmeta">Backend <code>{html.escape(str(prov))}</code> · Revisions {revs}</div>
+    {defect_html}
   </div>
-  {defect_html}
+  <div class="task-right">
+    <div class="tscore">{score_txt}</div>
+    <span class="status-pill {_status_cls(status)}">{html.escape(status)}</span>
+  </div>
 </div>"""
             )
-        par = "Parallelizable" if w.get("parallelizable") else "Sequential Gate"
+        par = "Parallel workstreams" if w.get("parallelizable") else "Sequential gate"
         wave_blocks.append(
-            f"""<section class="wave">
-  <div class="wave-head"><h3>Wave {w['wave']}</h3><span class="badge">{par}</span></div>
-  <div class="grid">{"".join(cards)}</div>
+            f"""<section class="sheet wave-sheet">
+  <div class="sheet-head">
+    <strong>Wave {w["wave"]}</strong>
+    <span class="muted">{par}</span>
+  </div>
+  <div class="wave-rows">{"".join(rows)}</div>
 </section>"""
         )
 
-    # Contracts chips
-    def _chips(items: list[str], kind: str) -> str:
+    def _contract_list(items: list[str]) -> str:
         if not items:
             return '<span class="muted">None declared</span>'
-        return "".join(f'<span class="chip chip-{kind}">{html.escape(str(i))}</span>' for i in items)
+        return ", ".join(f"<code>{html.escape(str(i))}</code>" for i in items)
 
-    # Gather embedded visual evidence (critique sheets, revision diffs, Studio captures)
+    # Embedded visual evidence (Studio captures, visual critique plates, revision diffs)
     gallery_cards: list[str] = []
     seen_imgs: set[str] = set()
     for tid, t in tasks.items():
         candidates: list[tuple[str, str]] = []
         sv = t.get("studio_verification") or {}
         if sv.get("preview"):
-            candidates.append((f"{tid} — Live Studio Capture", sv["preview"]))
+            candidates.append((f"{tid} · Live Studio Capture", sv["preview"]))
         for vc in t.get("visual_critiques", []):
             if vc.get("critique_sheet"):
-                candidates.append((f"{tid} — Visual Critique Plate", vc["critique_sheet"]))
+                candidates.append((f"{tid} · Visual Critique Plate", vc["critique_sheet"]))
         for ap in t.get("artifacts", []):
             if str(ap).lower().endswith((".png", ".jpg", ".jpeg")):
-                candidates.append((f"{tid} — Artifact Preview", ap))
+                candidates.append((f"{tid} · Artifact Preview", ap))
         for label, img_str in candidates:
             if img_str in seen_imgs:
                 continue
@@ -127,18 +130,23 @@ def render_production_dashboard(run_dir: Path, out_html: Path | None = None) -> 
             uri = _img_data_uri(Path(img_str))
             if uri:
                 gallery_cards.append(
-                    f'<figure class="img-card"><img src="{uri}" alt="{html.escape(label)}"><figcaption>{html.escape(label)}</figcaption></figure>'
+                    f'<figure class="img-card"><img src="{uri}" alt="{html.escape(label)}">'
+                    f'<figcaption>{html.escape(label)}</figcaption></figure>'
                 )
     for png in sorted((rdir / "revisions").glob("*_vs_*.png")):
         if str(png) not in seen_imgs:
             uri = _img_data_uri(png)
             if uri:
                 gallery_cards.append(
-                    f'<figure class="img-card"><img src="{uri}" alt="{html.escape(png.name)}"><figcaption>Revision Diff: {html.escape(png.name)}</figcaption></figure>'
+                    f'<figure class="img-card"><img src="{uri}" alt="{html.escape(png.name)}">'
+                    f'<figcaption>Revision Diff · {html.escape(png.name)}</figcaption></figure>'
                 )
 
     gallery_section = (
-        f'<section class="panel"><h2>Visual Evidence &amp; Critique Plates</h2><div class="gallery">{"".join(gallery_cards)}</div></section>'
+        f"""<section class="sheet">
+  <div class="sheet-head"><strong>Visual Evidence</strong><span class="muted">{len(gallery_cards)} embedded capture(s)</span></div>
+  <div class="gallery">{"".join(gallery_cards)}</div>
+</section>"""
         if gallery_cards
         else ""
     )
@@ -150,73 +158,196 @@ def render_production_dashboard(run_dir: Path, out_html: Path | None = None) -> 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Game-Forge Production Dashboard — {html.escape(str(run.get("plan_id", "Run")))}</title>
 <style>
-  :root {{ --bg:#0d1117; --surface:#151b26; --card:#1b2332; --border:#2b364d; --text:#e6edf7; --muted:#92a2bd; --accent:#58a6ff; }}
-  * {{ box-sizing:border-box; }}
-  body {{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); padding:28px; line-height:1.45; }}
-  .wrap {{ max-width:1280px; margin:0 auto; }}
-  header {{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px 26px; margin-bottom:22px; }}
-  h1 {{ margin:0 0 6px; font-size:22px; letter-spacing:-0.01em; }}
-  h2 {{ margin:0 0 14px; font-size:16px; color:#cfe0ff; }}
-  h3 {{ margin:0; font-size:15px; color:#dbe8ff; }}
-  .req {{ color:var(--muted); margin:0 0 16px; font-size:14px; }}
-  .kpis {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }}
-  .kpi {{ background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }}
-  .kpi .lbl {{ font-size:11px; text-transform:uppercase; color:var(--muted); letter-spacing:0.06em; }}
-  .kpi .val {{ font-size:20px; font-weight:700; margin-top:4px; }}
-  .panel {{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px 22px; margin-bottom:20px; }}
-  .wave {{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px 22px; margin-bottom:18px; }}
-  .wave-head {{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }}
-  .badge {{ font-size:11px; padding:3px 9px; border-radius:999px; background:#1e293b; color:#93c5fd; border:1px solid #334155; }}
-  .grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(310px,1fr)); gap:14px; }}
-  .card {{ background:var(--card); border:1px solid var(--border); border-radius:11px; padding:14px 16px; }}
-  .card-top {{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; }}
-  .tid {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:#7dd3fc; }}
-  .ttitle {{ font-weight:600; font-size:15px; margin-top:2px; }}
-  .pill {{ font-size:11px; font-weight:600; padding:3px 9px; border-radius:999px; white-space:nowrap; }}
-  .meta {{ display:flex; flex-wrap:wrap; gap:10px; font-size:12px; color:var(--muted); }}
-  .meta b {{ color:var(--text); }}
-  code {{ background:#0f1623; padding:1px 6px; border-radius:5px; font-size:11px; color:#c4d7ff; }}
-  .defects {{ margin:10px 0 0; padding-left:18px; font-size:12px; color:#fca5a5; }}
-  .sev-warning {{ color:#fcd34d; font-weight:600; }}
-  .sev-error {{ color:#f87171; font-weight:600; }}
-  .contracts-grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }}
-  .chip {{ display:inline-block; font-family:ui-monospace,monospace; font-size:12px; padding:4px 9px; margin:3px 4px 3px 0; border-radius:6px; border:1px solid var(--border); background:#111827; }}
-  .chip-rem {{ color:#93c5fd; border-color:#2563eb66; }}
-  .chip-sig {{ color:#86efac; border-color:#16a34a66; }}
-  .chip-ast {{ color:#fcd34d; border-color:#d9770666; }}
-  .muted {{ color:var(--muted); font-size:12px; }}
-  .gallery {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; }}
-  .img-card {{ margin:0; background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; }}
-  .img-card img {{ width:100%; display:block; background:#0b0f17; }}
-  .img-card figcaption {{ padding:8px 12px; font-size:12px; color:var(--muted); }}
+  :root {{
+    --paper: #f4f6f9;
+    --surface: #ffffff;
+    --subtle: #edf0f5;
+    --ink: #161e31;
+    --ink-2: #465167;
+    --ink-3: #606c83;
+    --line: #dce1eb;
+    --accent: #5146cf;
+    --ok: #1d6b45;
+    --ok-bg: #e7f4ed;
+    --warn: #8f5310;
+    --err: #a82424;
+    --err-bg: #fcebeb;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  }}
+  * {{ box-sizing: border-box; }}
+  body {{
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }}
+  .topbar {{
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px 18px;
+  }}
+  .topbar h1 {{ margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }}
+  .topbar .plan-id {{ font-family: var(--mono); font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; word-break: break-word; }}
+  .wrap {{ max-width: 1120px; margin: 0 auto; padding: 22px 24px 40px; display: flex; flex-direction: column; gap: 18px; }}
+  .req-block h2 {{ margin: 0 0 4px; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }}
+  .req-block p {{ margin: 0; color: var(--ink-2); max-width: 78ch; }}
+
+  .metrics-strip {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 28px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }}
+  .metric {{ display: flex; flex-direction: column; gap: 2px; }}
+  .metric .k {{ font-size: 11.5px; font-weight: 600; color: var(--ink-3); }}
+  .metric .v {{ font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }}
+  .metric .v.ok {{ color: var(--ok); }}
+
+  .sheet {{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }}
+  .sheet-head {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: #f7f9fc;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+  }}
+  .muted {{ color: var(--ink-3); font-size: 12.5px; }}
+  .mono {{ font-family: var(--mono); }}
+  code {{
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--subtle);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--ink);
+  }}
+
+  .table-wrap {{ width: 100%; overflow-x: auto; }}
+  table.contracts {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
+  table.contracts th {{
+    text-align: left;
+    width: 190px;
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    border-bottom: 1px solid var(--line);
+    background: #fcfbf9;
+  }}
+  table.contracts td {{
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+  }}
+  table.contracts tr:last-child th, table.contracts tr:last-child td {{ border-bottom: none; }}
+
+  .task-row {{
+    display: grid;
+    grid-template-columns: 165px 1fr 130px;
+    gap: 14px;
+    padding: 13px 16px;
+    border-top: 1px solid var(--line);
+    align-items: start;
+  }}
+  .task-row:first-child {{ border-top: none; }}
+  .tid {{ font-size: 12px; font-weight: 600; color: var(--ink); }}
+  .dom {{ font-size: 12px; color: var(--ink-3); margin-top: 2px; }}
+  .ttitle {{ font-weight: 650; font-size: 14px; }}
+  .tmeta {{ font-size: 12px; color: var(--ink-2); margin-top: 3px; }}
+  .task-right {{ text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }}
+  .tscore {{ font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }}
+
+  .status-pill {{
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }}
+  .st-ok {{ background: var(--ok-bg); color: var(--ok); }}
+  .st-err {{ background: var(--err-bg); color: var(--err); }}
+  .st-neutral {{ background: var(--subtle); color: var(--ink-2); }}
+
+  .defects {{ margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-2); }}
+  .defects li {{ margin-bottom: 4px; }}
+  .d-error code {{ background: var(--err-bg); color: var(--err); }}
+  .d-warning code {{ background: #fbf2e3; color: var(--warn); }}
+
+  .gallery {{
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 360px));
+    gap: 14px;
+  }}
+  .img-card {{ margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--paper); }}
+  .img-card img {{ width: 100%; display: block; background: #161e31; image-rendering: auto; }}
+  .img-card figcaption {{ padding: 8px 12px; font-size: 12px; color: var(--ink-2); border-top: 1px solid var(--line); background: var(--surface); }}
+
+  @media (max-width: 760px) {{
+    .topbar {{ padding: 12px 14px; }}
+    .wrap {{ padding: 16px 14px 32px; }}
+    .task-row {{ grid-template-columns: 1fr; gap: 8px; }}
+    .task-right {{ align-items: flex-start; text-align: left; flex-direction: row; justify-content: space-between; }}
+    table.contracts th {{ width: 130px; }}
+    .gallery {{ grid-template-columns: 1fr; }}
+  }}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
+  <header class="topbar">
     <h1>Game-Forge Production Dashboard</h1>
-    <p class="req">{html.escape(str(run.get("request", "")))}</p>
-    <div class="kpis">
-      <div class="kpi"><div class="lbl">Plan ID</div><div class="val" style="font-size:14px">{html.escape(str(run.get("plan_id", "")))}</div></div>
-      <div class="kpi"><div class="lbl">Style / Genre</div><div class="val" style="font-size:14px">{html.escape(str(ctx.get("style", "")))} / {html.escape(str(ctx.get("genre", "")))}</div></div>
-      <div class="kpi"><div class="lbl">Tasks Passed</div><div class="val">{passed_cnt} / {len(tasks)}</div></div>
-      <div class="kpi"><div class="lbl">Average QA Score</div><div class="val">{avg_score}</div></div>
-      <div class="kpi"><div class="lbl">Studio Verified</div><div class="val">{studio_cnt}</div></div>
-    </div>
+    <span class="plan-id">{html.escape(str(run.get("plan_id", "")))}</span>
   </header>
 
-  <section class="panel">
-    <h2>Cross-Domain Interface Contracts</h2>
-    <div class="contracts-grid">
-      <div><div class="muted" style="margin-bottom:6px">RemoteEvents</div>{_chips(contracts.get("required_remotes", []), "rem")}</div>
-      <div><div class="muted" style="margin-bottom:6px">UI State Signals</div>{_chips(contracts.get("required_ui_signals", []), "sig")}</div>
-      <div><div class="muted" style="margin-bottom:6px">Referenced Assets</div>{_chips(contracts.get("required_assets", []), "ast")}</div>
-    </div>
-  </section>
+  <main class="wrap">
+    <section class="req-block">
+      <h2>Production Run Summary</h2>
+      <p>{html.escape(str(run.get("request", "")))}</p>
+    </section>
 
-  {"".join(wave_blocks)}
-  {gallery_section}
-</div>
+    <section class="metrics-strip">
+      <div class="metric"><span class="k">Style / Genre</span><span class="v">{html.escape(str(ctx.get("style", "")))} · {html.escape(str(ctx.get("genre", "")))}</span></div>
+      <div class="metric"><span class="k">Tasks Passed</span><span class="v ok">{passed_cnt} / {len(tasks)}</span></div>
+      <div class="metric"><span class="k">Average QA Score</span><span class="v">{avg_score} / 100</span></div>
+      <div class="metric"><span class="k">Studio Verified</span><span class="v">{studio_cnt}</span></div>
+    </section>
+
+    <section class="sheet">
+      <div class="sheet-head"><strong>Cross-Domain Interface Contracts</strong><span class="muted">Shared names verified across UI, server, and assets</span></div>
+      <div class="table-wrap">
+        <table class="contracts">
+          <tbody>
+            <tr><th>RemoteEvents</th><td>{_contract_list(contracts.get("required_remotes", []))}</td></tr>
+            <tr><th>UI State Signals</th><td>{_contract_list(contracts.get("required_ui_signals", []))}</td></tr>
+            <tr><th>Referenced Assets</th><td>{_contract_list(contracts.get("required_assets", []))}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {"".join(wave_blocks)}
+    {gallery_section}
+  </main>
 </body>
 </html>
 """

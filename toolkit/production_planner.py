@@ -34,29 +34,33 @@ _DOMAIN_SIGNALS: dict[str, tuple[str, ...]] = {
         "screen", "screengui", "health bar", "healthbar", "stamina bar",
         "minimap", "scoreboard", "dialog", "dialogue", "tooltip", "settings",
         "lobby ui", "heartbeat ui", "battery ui", "craft ui", "interface",
+        "uis", "guis", "huds", "menus", "screenguis", "interfaces",
     ),
     "character_mob": (
         "monster", "creature", "mob", "boss", "enemy", "npc", "character",
         "stalker", "killer", "demon", "knight", "paladin", "golem", "dragon",
         "zombie", "ghost", "vendor", "merchant", "pet", "guard", "trooper",
         "avatar", "entity", "beast", "chaser",
+        "monsters", "creatures", "mobs", "bosses", "enemies", "npcs", "characters",
     ),
     "rig_animation": (
         "rig", "rigged", "skeleton", "bone", "skinned", "animation", "animate",
         "animated", "walk cycle", "idle", "attack animation", "chase animation",
         "locomotion", "emote", "recoil", "turret", "hinge", "lid", "r15", "s15",
+        "animations", "rigs", "rigging",
     ),
     "mesh_prop": (
         "mesh", "prop", "weapon", "sword", "katana", "gun", "rifle", "turret",
         "chest", "crate", "door", "vehicle", "car", "bike", "ship", "furniture",
         "lantern", "lamp", "cabin", "house", "building", "bridge", "tree",
         "rock", "pillar", "statue", "flashlight", "key", "item", "tool", "model",
+        "meshes", "meshpart", "meshparts", "props", "weapons", "models", "glb",
     ),
     "vfx_particles": (
         "vfx", "particle", "particles", "explosion", "fire", "flame", "smoke",
         "slash", "lightning", "portal", "fog", "mist", "petals", "snow", "spark",
         "sparks", "aura", "glow", "beam", "trail", "impact", "blood", "magic",
-        "distortion", "effect", "effects",
+        "distortion", "effect", "effects", "flipbook", "flipbooks", "particleemitter", "particleemitters",
     ),
     "material_texture": (
         "material", "materials", "texture", "textures", "pbr", "roughness",
@@ -68,6 +72,7 @@ _DOMAIN_SIGNALS: dict[str, tuple[str, ...]] = {
         "forest", "island", "town", "village", "desert", "oasis", "shrine",
         "corridor", "hallway", "room", "building interior", "terrain", "lighting",
         "world", "scene", "lobby", "obby", "course", "dungeon room", "stage",
+        "maps", "levels", "environments", "biomes", "arenas", "dungeons", "worlds", "scenes",
     ),
     "audio_ambience": (
         "audio", "sound", "sfx", "music", "ambience", "ambient", "footstep",
@@ -177,7 +182,7 @@ def _infer_style(text_low: str, genre: str) -> str:
 
 def _detect_domains(text_low: str, explicit_domains: list[str] | None = None) -> list[str]:
     if explicit_domains:
-        out = [d for d in explicit_domains if d in PRODUCTION_DOMAINS]
+        out = list(dict.fromkeys(d for d in explicit_domains if d in PRODUCTION_DOMAINS))
         if not out:
             raise ValueError(f"No valid domains in {explicit_domains}. Valid: {list(PRODUCTION_DOMAINS)}")
         if len(out) >= 2 and "integrated_feature" not in out:
@@ -206,7 +211,7 @@ def _detect_domains(text_low: str, explicit_domains: list[str] | None = None) ->
     # Implicit production intelligence coupling:
     # A creature/monster request usually needs materials and animation/rig planning too.
     if "character_mob" in found:
-        if "rig_animation" not in found and any(w in text_low for w in ("walk", "chase", "attack", "stalk", "boss", "monster", "npc", "enemy", "creature")):
+        if "rig_animation" not in found and any(w in text_low for w in ("walk", "chase", "attack", "stalk", "boss", "monster", "npc", "enemy", "enemies", "creature")):
             found.append("rig_animation")
         if "material_texture" not in found and any(w in text_low for w in ("realistic", "horrifying", "detailed", "flesh", "armor", "metal", "scales")):
             found.append("material_texture")
