@@ -828,6 +828,26 @@ def cmd_produce(args: argparse.Namespace) -> int:
             if args.run_dir and args.task:
                 ev_rec = evaluate_task(args.run_dir, args.task, Path(res["script_path"]), notes=f"construct-ui:{args.archetype}")
                 res["run_revision"] = ev_rec["revision_id"]
+        elif stage == "construct-vfx":
+            from .vfx_sequence_constructor import construct_vfx_sequence
+
+            spec_data = json.loads(args.spec.read_text(encoding="utf-8")) if args.spec else None
+            res = construct_vfx_sequence(
+                args.archetype,
+                args.out,
+                name=args.name,
+                style=args.style,
+                vfx_spec=spec_data,
+            )
+            if args.run_dir and args.task:
+                ev_rec = evaluate_task(
+                    args.run_dir,
+                    args.task,
+                    Path(res["files"]["spec_json"]),
+                    secondary_path=Path(res["files"]["sequencer_runtime"]),
+                    notes=f"construct-vfx:{args.archetype}",
+                )
+                res["run_revision"] = ev_rec["revision_id"]
         elif stage == "refine-audio":
             from .domain_refiners import refine_audio_wav
 
@@ -1434,6 +1454,17 @@ def build_parser() -> argparse.ArgumentParser:
     pp_cui.add_argument("--ui-signals", default=None)
     pp_cui.add_argument("--run-dir", type=Path, default=None)
     pp_cui.add_argument("--task", default=None)
+
+    from .vfx_sequence_constructor import VFX_SEQUENCE_ARCHETYPES
+
+    pp_cvfx = p_sub.add_parser("construct-vfx", help="Build and evaluate a 5-act Roblox anime combat VFX sequence (meshes, 1-atlas sprites, anime smoke flipbook, and Luau animator/sequencer).")
+    pp_cvfx.add_argument("archetype", choices=["custom", *VFX_SEQUENCE_ARCHETYPES])
+    pp_cvfx.add_argument("-o", "--out", type=Path, required=True)
+    pp_cvfx.add_argument("--spec", type=Path, default=None, help="JSON vfx_spec file when archetype is 'custom'.")
+    pp_cvfx.add_argument("--style", default=None)
+    pp_cvfx.add_argument("--name", default=None)
+    pp_cvfx.add_argument("--run-dir", type=Path, default=None)
+    pp_cvfx.add_argument("--task", default=None)
 
     pp_raud = p_sub.add_parser("refine-audio", help="Remove DC offset, normalize peak headroom to -1.5 dBFS, and cosine-crossfade looping WAVs.")
     pp_raud.add_argument("wav", type=Path)

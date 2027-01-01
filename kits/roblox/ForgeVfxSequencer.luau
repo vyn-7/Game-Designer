@@ -560,6 +560,9 @@ function ForgeVfxSequencer.Play(
 					il.Size = UDim2.fromScale(1, 1)
 					il.BackgroundTransparency = 1
 					il.ImageContent = atlas.content
+					if scfg.tint then
+						il.ImageColor3 = toColor3(scfg.tint, Color3.fromRGB(255, 255, 255))
+					end
 					il.ImageRectOffset = Vector2.new(rect[1], rect[2])
 					il.ImageRectSize = Vector2.new(rect[3], rect[4])
 					il.ImageTransparency = 1
@@ -853,6 +856,156 @@ function ForgeVfxSequencer.Play(
 		sg.cfg._floorY = floorY
 	end
 
+	-- 5b. Stylized Painterly Anime-Style Smoke (2-plane crossed vertical world-space SurfaceGui cel-shaded billowing clouds
+	--     that frame-swap from scalloped `anime_smoke_puff` -> cartoon-hole `anime_smoke_erode`! ZERO shiny plastic potatoes,
+	--     ZERO blurry Roblox default fog, ZERO bird's-eye billboard tilt!)
+	type AnimePuffItem = {
+		parts: { Part },
+		imgs: { ImageLabel },
+		origin: Vector3,
+		dir: Vector3,
+		r0: number,
+		r1: number,
+		y0: number,
+		y1: number,
+		peakScale: number,
+		baseYaw: number,
+		spinY: number,
+		age: number,
+		life: number,
+		delay: number,
+		baseTrans: number,
+		isHorizontal: boolean,
+	}
+	type AnimeSmokeGroup = {
+		cfg: { [string]: any },
+		spawned: boolean,
+		items: { AnimePuffItem },
+	}
+	local animeSmokeGroups: { AnimeSmokeGroup } = {}
+	for _, acfg in ipairs(spec.animeSmoke or {}) do
+		table.insert(animeSmokeGroups, { cfg = acfg, spawned = false, items = {} })
+	end
+
+	local function getAnimeSmokeColors(palette: string?): { Color3 }
+		if palette == "crimson" then
+			return {
+				Color3.fromRGB(255, 224, 214),
+				Color3.fromRGB(168, 56, 72),
+				Color3.fromRGB(64, 24, 36),
+				Color3.fromRGB(218, 214, 224),
+			}
+		elseif palette == "void" then
+			return {
+				Color3.fromRGB(242, 226, 255),
+				Color3.fromRGB(152, 92, 232),
+				Color3.fromRGB(58, 34, 108),
+				Color3.fromRGB(210, 196, 242),
+			}
+		elseif palette == "gold" then
+			return {
+				Color3.fromRGB(255, 248, 224),
+				Color3.fromRGB(212, 184, 132),
+				Color3.fromRGB(92, 76, 56),
+				Color3.fromRGB(238, 228, 206),
+			}
+		end
+		-- Iconic crisp 3-tone painterly anime smoke (bright sunlit silver-white crest + cool mid-slate + dark shadowed slate!)
+		return {
+			Color3.fromRGB(246, 248, 255),
+			Color3.fromRGB(178, 186, 204),
+			Color3.fromRGB(84, 92, 112),
+			Color3.fromRGB(224, 230, 244),
+		}
+	end
+
+	local function spawnAnimeSmokeBurst(
+		itemsOut: { AnimePuffItem },
+		acf: CFrame,
+		kind: string,
+		count: number,
+		r0: number,
+		r1: number,
+		scalePeak: number,
+		lifeSec: number,
+		palette: string?
+	)
+		local puffRect = atlas and atlas.rects and atlas.rects.anime_smoke_puff
+		if not (atlas and atlas.content and puffRect) then
+			return
+		end
+		local colors = getAnimeSmokeColors(palette)
+		local isBurst = (kind == "billow_burst" or kind == "impact_puff")
+		local isFlat = (kind == "ground_plume_flat")
+
+		for i = 1, count do
+			local ang = ((i - 1) / math.max(1, count)) * math.pi * 2 + (math.random() - 0.5) * (math.pi / math.max(4, count))
+			local dir = Vector3.new(math.cos(ang), 0, math.sin(ang))
+			local tier = (i - 1) % 3
+			local col = colors[((i - 1) % #colors) + 1]
+
+			local planeAngles: { number } = { 0 }
+			local parts: { Part } = {}
+			local imgs: { ImageLabel } = {}
+			for _, deg in ipairs(planeAngles) do
+				local card = Instance.new("Part")
+				card.Name = "AnimeSmokeCel"
+				card.Transparency = 1
+				card.Anchored = true
+				card.CanCollide = false
+				card.CanQuery = false
+				card.CastShadow = false
+				card.Size = Vector3.new(0.2, 0.2, 0.05)
+				card.CFrame = acf * CFrame.Angles(0, math.rad(deg), 0)
+				card.Parent = rootFolder
+				local faces = if isFlat then { Enum.NormalId.Top } else { Enum.NormalId.Front, Enum.NormalId.Back }
+				for _, face in ipairs(faces) do
+					local sg = Instance.new("SurfaceGui")
+					sg.Face = face
+					sg.LightInfluence = 0
+					sg.Brightness = if tier == 0 then 1.38 else 1.08
+					sg.ClipsDescendants = true
+					sg.Parent = card
+					local il = Instance.new("ImageLabel")
+					il.Size = UDim2.fromScale(1, 1)
+					il.BackgroundTransparency = 1
+					il.ImageContent = atlas.content
+					il.ImageColor3 = col
+					il.ImageRectOffset = Vector2.new(puffRect[1], puffRect[2])
+					il.ImageRectSize = Vector2.new(puffRect[3], puffRect[4])
+					il.ImageTransparency = 1
+					il.Parent = sg
+					table.insert(imgs, il)
+				end
+				table.insert(parts, card)
+			end
+
+			local lr0 = if isBurst then r0 * (0.25 + math.random() * 0.65) else r0 * (0.70 + tier * 0.20)
+			local lr1 = if isBurst then r1 * (0.65 + math.random() * 0.45) else r1 * (0.80 + tier * 0.14 + math.random() * 0.14)
+			local ly0 = if isFlat then (0.36 + (i % 5) * 0.08) elseif isBurst then (1.6 + math.random() * 2.4) else (1.5 + tier * 0.55)
+			local ly1 = if isFlat then (0.58 + (i % 5) * 0.10) elseif isBurst then (5.2 + math.random() * 5.8) else (3.4 + (2 - tier) * 1.4 + math.random() * 2.0)
+
+			table.insert(itemsOut, {
+				parts = parts,
+				imgs = imgs,
+				origin = acf.Position,
+				dir = dir,
+				r0 = lr0,
+				r1 = lr1,
+				y0 = ly0,
+				y1 = ly1,
+				peakScale = scalePeak * (0.85 + math.random() * 0.45) * (if tier == 2 then 1.18 else 0.96),
+				baseYaw = ang + math.pi * 0.5,
+				spinY = (math.random() - 0.5) * 0.7,
+				age = 0,
+				life = lifeSec * (0.82 + math.random() * 0.36),
+				delay = (tier * 0.025) + math.random() * 0.05,
+				baseTrans = if isFlat then (0.34 + tier * 0.06) elseif tier == 0 then 0.20 elseif tier == 1 then 0.28 else 0.34,
+				isHorizontal = isFlat,
+			})
+		end
+	end
+
 	-- 6. Dynamic Impact PointLights
 	type ActiveLight = {
 		anchor: Part,
@@ -951,10 +1104,11 @@ function ForgeVfxSequencer.Play(
 		pl.Shadows = false
 		pl.Parent = lPart
 
-		-- Layered impact burst right on the Target Mob (sparks + swirling silver mist + dark ink!)
-		fireBurst({ kind = "prism_sparks", count = 26, offset = { 0, 0, 0 }, emitterSize = { 1.5, 1.5, 1.5 }, palette = palette or "chromatic_opus" }, hitCf)
-		fireBurst({ kind = "void_ink", count = 16, offset = { 0, 0, 0 }, emitterSize = { 1.8, 1.8, 1.8 } }, hitCf)
-		fireBurst({ kind = "smoke_core_flash", count = 14, offset = { 0, 0.5, 0 }, emitterSize = { 2.5, 0.8, 2.5 } }, CFrame.new(hitGround))
+		-- Layered impact burst right on the Target Mob: CRISP PAINTERLY ANIME SMOKE BILLOWS + sparks (NO blurry fog & NO plastic balls!)
+		fireBurst({ kind = "prism_sparks", count = 32, offset = { 0, 0, 0 }, emitterSize = { 1.5, 1.5, 1.5 }, palette = palette or "chromatic_opus" }, hitCf)
+		local impactSmokeGroup: AnimeSmokeGroup = { cfg = { startTime = 0 }, spawned = true, items = {} }
+		spawnAnimeSmokeBurst(impactSmokeGroup.items, CFrame.new(hitGround), "impact_puff", 8, 0.9, radius * 0.95, 5.2, 0.68, palette)
+		table.insert(animeSmokeGroups, impactSmokeGroup)
 
 		homingShakePulse = math.max(homingShakePulse, 0.42)
 		table.insert(activeMicroImpacts, {
@@ -1515,6 +1669,90 @@ function ForgeVfxSequencer.Play(
 						sh.part.CFrame = CFrame.new(sh.pos) * CFrame.Angles(sh.rot.X, sh.rot.Y, sh.rot.Z)
 						local fu = sh.age / sh.life
 						sh.part.Transparency = if fu > 0.65 then (fu - 0.65) / 0.35 else 0
+					end
+				end
+			end
+		end
+
+		-- 5b. Step Stylized Painterly Anime-Style Smoke (crossed cel-shaded billowing clouds with erosion cutout hole-swap!)
+		local puffRect = atlas and atlas.rects and atlas.rects.anime_smoke_puff
+		local erodeRect = atlas and atlas.rects and atlas.rects.anime_smoke_erode
+		for _, ag in ipairs(animeSmokeGroups) do
+			local t0 = tonumber(ag.cfg.startTime) or 0
+			if not ag.spawned and elapsed >= t0 then
+				ag.spawned = true
+				local acf = resolveAnchor(ag.cfg.anchor)
+				spawnAnimeSmokeBurst(
+					ag.items,
+					acf,
+					tostring(ag.cfg.kind or "ground_ring"),
+					tonumber(ag.cfg.count) or 16,
+					tonumber(ag.cfg.r0) or 2.5,
+					tonumber(ag.cfg.r1) or 18.0,
+					tonumber(ag.cfg.scale) or 7.5,
+					tonumber(ag.cfg.duration) or 1.65,
+					ag.cfg.palette
+				)
+			end
+			if ag.spawned then
+				for _, pf in ipairs(ag.items) do
+					pf.age += stepDt
+					local localAge = pf.age - pf.delay
+					if localAge < 0 then
+						continue
+					end
+					local u = localAge / math.max(0.05, pf.life)
+					if u >= 1.0 then
+						for _, il in ipairs(pf.imgs) do
+							il.ImageTransparency = 1
+						end
+					else
+						local moveU = ease("OutExpo", u)
+						local rCur = pf.r0 + (pf.r1 - pf.r0) * moveU
+						local yCur = pf.y0 + (pf.y1 - pf.y0) * ease("OutCubic", u)
+						local scMult: number
+						if u < 0.16 then
+							scMult = 0.25 + 0.75 * ease("OutBack", u / 0.16)
+						elseif u < 0.62 then
+							scMult = 1.0 + 0.22 * ((u - 0.16) / 0.46)
+						else
+							scMult = math.max(0.35, 1.22 - 0.75 * ease("InQuad", (u - 0.62) / 0.38))
+						end
+						local pos = pf.origin + pf.dir * rCur + Vector3.new(0, yCur, 0)
+						pf.baseYaw += pf.spinY * stepDt
+						local s = math.max(0.4, pf.peakScale * scMult)
+						local camPos = if cam then cam.CFrame.Position else (pos + Vector3.new(0, 0, 20))
+						for _, card in ipairs(pf.parts) do
+							if pf.isHorizontal then
+								card.Size = Vector3.new(s * 1.45, 0.05, s * 1.15)
+								card.CFrame = CFrame.new(pos) * CFrame.Angles(0, pf.baseYaw, 0)
+							else
+								-- Cylindrical World-Y billboard: strictly vertical (NEVER tilts flat from bird's-eye!) with ZERO X-cross seams!
+								card.Size = Vector3.new(s * 1.32, s * 0.78, 0.05)
+								local flatLook = Vector3.new(camPos.X, pos.Y, camPos.Z)
+								if (flatLook - pos).Magnitude > 0.2 then
+									card.CFrame = CFrame.lookAt(pos, flatLook)
+								else
+									card.CFrame = CFrame.new(pos) * CFrame.Angles(0, pf.baseYaw, 0)
+								end
+							end
+						end
+						local useRect = if u >= 0.44 and erodeRect then erodeRect else puffRect
+						local tr: number
+						if u < 0.10 then
+							tr = 1 - (1 - pf.baseTrans) * (u / 0.10)
+						elseif u < 0.58 then
+							tr = pf.baseTrans
+						else
+							tr = pf.baseTrans + (1 - pf.baseTrans) * ease("InQuad", (u - 0.58) / 0.42)
+						end
+						for _, il in ipairs(pf.imgs) do
+							if useRect then
+								il.ImageRectOffset = Vector2.new(useRect[1], useRect[2])
+								il.ImageRectSize = Vector2.new(useRect[3], useRect[4])
+							end
+							il.ImageTransparency = math.clamp(tr, 0, 1)
+						end
 					end
 				end
 			end

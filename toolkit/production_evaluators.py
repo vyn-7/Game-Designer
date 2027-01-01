@@ -673,6 +673,7 @@ def evaluate_vfx_sequence(
     caster_anim = list(spec.get("casterAnimation") or [])
     homing_blasts = list(spec.get("homingBlasts") or [])
     target_reactions = list(spec.get("targetReactions") or [])
+    anime_smoke = list(spec.get("animeSmoke") or [])
     meshes = list(spec.get("meshes") or [])
     whips = list(spec.get("whips") or [])
     surfaces = list(spec.get("surfaces") or [])
@@ -729,17 +730,33 @@ def evaluate_vfx_sequence(
             )
         )
 
-    smoke_kinds = {
+    blurry_smoke_kinds = {
         str(b.get("kind", ""))
         for b in bursts
         if str(b.get("kind", "")) in ("smoke_ring", "smoke_plume", "smoke_shockwave_floor", "smoke_dark_underbelly", "smoke_core_flash", "smoke_lingering_plume")
     }
-    if len(bursts) < 3 or len(smoke_kinds) < 2:
+    anime_smoke_kinds = {str(a.get("kind", "ground_ring")) for a in anime_smoke}
+    has_anime_smoke_mesh = any(str(m.get("mesh", "")) in ("vfx_anime_smoke_ring", "vfx_anime_smoke_puff") for m in meshes)
+    has_stylized_anime_smoke = bool(anime_smoke) or has_anime_smoke_mesh
+
+    if blurry_smoke_kinds and not has_stylized_anime_smoke:
+        defects.append(
+            _defect(
+                "VFX_SEQ_BLURRY_DEFAULT_SMOKE",
+                "error",
+                "Relies solely on blurry default Roblox `smoke_main.dds` particle fog with zero stylized `animeSmoke` billows or sculpted `vfx_anime_smoke_ring`/`vfx_anime_smoke_puff` geometry; add hard-edged cel-shaded anime smoke billows (`animeSmoke` + `anime_smoke_puff`/`anime_smoke_erode`) so silhouettes stay crisp.",
+                loc,
+            )
+        )
+
+    total_fx_layers = len(bursts) + len(anime_smoke)
+    distinct_smoke_layers = len(anime_smoke_kinds) + (1 if has_anime_smoke_mesh else 0) + len(blurry_smoke_kinds)
+    if total_fx_layers < 3 or distinct_smoke_layers < 2:
         defects.append(
             _defect(
                 "VFX_SEQ_LOW_LAYER_RICHNESS",
                 "error",
-                f"Explosion particle layering is too thin ({len(bursts)} burst track(s), {len(smoke_kinds)} distinct smoke layer(s)); layer rolling `smoke_shockwave_floor` + shadowed `smoke_dark_underbelly` + `smoke_core_flash` + `prism_sparks` for real volumetric depth.",
+                f"Explosion smoke/particle layering is too thin ({total_fx_layers} burst/smoke track(s), {distinct_smoke_layers} distinct smoke layer(s)); layer sculpted `animeSmoke` (`ground_ring` + `billow_burst` + `cel_cards`) + `vfx_anime_smoke_ring` + directional `prism_sparks` for crisp anime depth.",
                 loc,
             )
         )
@@ -772,15 +789,15 @@ def evaluate_vfx_sequence(
                 )
             )
 
-    # 3. Ground integration (ground ripple shockwave disc + rolling volumetric ground smoke)
+    # 3. Ground integration (ground ripple/crater disc + stylized anime smoke ground ring)
     has_ground_disc = any(str(s.get("kind", "")) == "ground_disc" for s in surfaces)
-    has_smoke_ring = bool(smoke_kinds)
+    has_smoke_ring = has_stylized_anime_smoke or bool(blurry_smoke_kinds)
     if not (has_ground_disc and has_smoke_ring):
         defects.append(
             _defect(
                 "VFX_SEQ_MISSING_GROUND_RESPONSE",
                 "error",
-                "Sequence lacks paired expanding `ground_disc` shockwave + rolling ground smoke (`smoke_shockwave_floor`/`smoke_ring`) so the detonation grounds physically onto the arena.",
+                "Sequence lacks paired expanding `ground_disc` shockwave/crater + stylized `animeSmoke` ground-burst ring so the detonation grounds physically onto the arena.",
                 loc,
             )
         )
@@ -793,6 +810,7 @@ def evaluate_vfx_sequence(
         )
         or any(str(s.get("kind", "")) == "void_abyss" for s in surfaces)
         or any(str(b.get("kind", "")) in ("smoke_dark_underbelly", "void_abyss_cloud", "void_ink") for b in bursts)
+        or has_stylized_anime_smoke
         or any(not w.get("noInkCore") for w in whips)
     )
     if not has_dark_contrast:
@@ -835,12 +853,14 @@ def evaluate_vfx_sequence(
         "caster_anim_keyframes": len(caster_anim),
         "homing_blasts": len(homing_blasts),
         "target_reactions": len(target_reactions),
+        "anime_smoke_tracks": len(anime_smoke),
+        "has_stylized_anime_smoke": has_stylized_anime_smoke,
         "mesh_tracks": len(meshes),
         "custom_3d_mesh_types": sorted(custom_mesh_types),
         "whip_tracks": len(whips),
         "surface_tracks": len(surfaces),
         "burst_tracks": len(bursts),
-        "smoke_layer_kinds": sorted(smoke_kinds),
+        "smoke_layer_kinds": sorted(anime_smoke_kinds | blurry_smoke_kinds),
         "shard_groups": len(shards),
         "impact_frames": len(impacts),
         "main_impact_time_s": round(main_impact_t, 2),

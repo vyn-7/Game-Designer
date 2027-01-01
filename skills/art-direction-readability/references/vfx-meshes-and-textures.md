@@ -124,6 +124,20 @@ start frames on looping fire/smoke emitters so sibling particles never pulse in
 lockstep, and reuse shared grayscale flipbooks tinted via color curves rather
 than allocating huge unique sheets per color.
 
+## Stylized Anime-Style Smoke, Crater Grounding & High-Impact Combat VFX
+
+Never use blurry default engine fog clouds (such as Roblox's stock `smoke_main.dds` blown up to huge sizes) as the main smoke in stylized/anime combat VFX — soft gray airbrush blobs wash out lighting and bury crisp silhouettes. High-end anime/Roblox combat VFX (e.g. *JJK / Battlegrounds / Ufotable / Chromatic Opus*) builds smoke and impact weight from four graphic layers:
+
+1. **Hard-edged scalloped cel-shaded smoke (2D flipbooks & 3D puff clusters):**
+   - Author clustered overlapping cauliflower lobes with a **hard alpha edge cutoff** (`smoothstep(0.18, 0.25, sdf)`), **2px dark-ink contour rim**, and **3 quantized tonal steps** (bright lit crest -> mid slate/accent -> deep dark shadow underbelly).
+   - **Dissipate via erosion or shrink-pop, never linear ghost fade:** On 2D flipbooks (`build_anime_smoke_flipbook`, `4x4` grid), punch expanding circular cartoon cutout holes through the cloud over frames `6..15`. On 3D sculpted smoke meshes (`vfx_anime_smoke_ring` + `vfx_anime_smoke_puff` via `ForgeVfxSequencer`'s `animeSmoke` track), pop scale in fast (`OutBack` / `OutExpo`), hold crisp silhouette, then **curl and shrink sharply down to `0.04` scale**!
+2. **Dark-ink ground crater fracture + swirling wind-slash shockwave:**
+   - Ground heavy slams with an immediate fractured dark crater ring (`crater_ring`) and upturned rock chunks (`vfx_crater_rubble`) beneath spinning tapered wind-slash arcs (`shockwave_ring` + `vfx_slash_crescent`).
+3. **4-point dark-outlined anime star glints & angled shatter spears:**
+   - Frame anticipation peaks and impact frames with hyperbola 4-point dark-rimmed star diamonds (`impact_flare`) and slanted asymmetrical energy spears (`vfx_anime_spike_claw`) rather than symmetrical glowing balls.
+4. **Living combat choreography (never orphan empty-space VFX):**
+   - Pair every combat ability with real caster casting poses (supporting both modern Roblox `AnimationConstraint` and `Motor6D` via `ForgeCombatAnimator`), curved cubic-Bézier / loop-the-loop target-tracking `homingBlasts`, and synced target stagger / hit-flash / knockback reactions.
+
 ## Mandatory VFX disqualifier gate
 
 Reject and revise before sign-off if **any** check fails in live motion captures:

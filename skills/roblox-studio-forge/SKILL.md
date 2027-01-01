@@ -53,7 +53,7 @@ Prefer the 7 consolidated `game-forge` MCP tools (`forge_production`, `forge_cc0
 - **Rigid floating mob statues, hovering grips, or backwards weapon swings** -> Use rigged OpenGame characters (`forge_cc0`) or articulated joint-pivot limbs (`group_articulated_limb` + `wrap_hand_around_grip` + `audit_part_collisions` + 1 shared Cycles PBR atlas + `ForgeMobAnimator`), and run `forge_production(action="verify_weapon_swing")` before Studio deploy.
 - **Generic gray UI boxes or mismatched style fonts** -> Author custom `ui_spec` with `ui_art_forge` (7 style-matched 1-atlas HUD packs) + `ForgeOrnateHud` + style-matched native fonts (`ui_constructor._STYLE_FONTS`).
 - **Exceeding Play Client limits (>6 materials / >7 meshes)** -> Bake articulated mobs onto 1 shared Cycles PBR atlas (<=6 EditableMeshes + 1 EditableImage, zero Metallic during Cycles DIFFUSE bake) and keep `perf_grade == "A"`.
-- **Targetless/un-animated combat VFX, `BillboardGui` fire, default sparkles, glossy void balls, or flat `Beam` cones** -> Use `ForgeVfxRig` (3-plane vertical flames) for fire and `construct_vfx_sequence` (`ForgeCombatAnimator` + curved `homingBlasts` + `ForgeVfxSequencer` + `evaluate_vfx_sequence`) for animated combat VFX. Verify eye-level + bird's-eye views. Keep `--!strict`, `task.*`, and pass `forge_audit`.
+- **Targetless/un-animated combat VFX, blurry default smoke, `BillboardGui` fire, default sparkles, or glossy void balls** -> Use `ForgeVfxRig` (vertical flames) for fire and `construct_vfx_sequence` (`ForgeCombatAnimator` + `homingBlasts` + hard-edged `animeSmoke` + `ForgeVfxSequencer` + `evaluate_vfx_sequence`) for animated combat VFX. Verify eye-level + bird's-eye views. Keep `--!strict`, `task.*`, and pass `forge_audit`.
 
 ## Verification
 

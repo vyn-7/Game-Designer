@@ -24,7 +24,11 @@ from .studio_preview import _luau_long_string
 VFX_MESH_PRIMITIVES: tuple[str, ...] = (
     "vfx_halo_ring",
     "vfx_sky_pillar",
+    "vfx_anime_smoke_ring",
+    "vfx_anime_smoke_puff",
     "vfx_shock_dome",
+    "vfx_anime_spike_claw",
+    "vfx_crater_rubble",
     "vfx_impact_crown",
     "vfx_slash_crescent",
     "vfx_vortex_ribbon",
@@ -150,6 +154,169 @@ def build_sky_pillar_mesh(
         indices.extend((top_c, top_row + iu + 1, top_row + iu))
 
     return {"name": "vfx_sky_pillar", "positions": positions, "normals": _compute_vertex_normals(positions, indices), "uvs": uvs, "indices": indices}
+
+
+def build_anime_smoke_ring_mesh(
+    *,
+    lobe_count: int = 12,
+    major_r: float = 1.0,
+    tube_r: float = 0.24,
+    major_segs: int = 60,
+    minor_segs: int = 8,
+) -> dict[str, Any]:
+    """Sculpted hard-edged scalloped cauliflower anime ground-burst smoke ring (ZERO blurry fog!)."""
+    positions: list[tuple[float, float, float]] = []
+    uvs: list[tuple[float, float]] = []
+    indices: list[int] = []
+
+    for i in range(major_segs + 1):
+        u = i / major_segs
+        theta = u * math.tau
+        ct, st = math.cos(theta), math.sin(theta)
+        # Asymmetric puffy cauliflower lobes bulging outward & upward like Ufotable / JJK ground shockwaves!
+        lobe_a = abs(math.sin(theta * (lobe_count * 0.5))) ** 0.65
+        lobe_b = 0.5 + 0.5 * math.cos(theta * (lobe_count * 0.5 - 1.0) + 0.9)
+        puff_scale = 0.56 + 0.64 * lobe_a + 0.18 * lobe_b
+        r_ring = major_r + (lobe_a - 0.5) * 0.18
+        local_r = tube_r * puff_scale
+        for j in range(minor_segs + 1):
+            v = j / minor_segs
+            phi = v * math.tau
+            cp, sp = math.cos(phi), math.sin(phi)
+            # Slightly flattened ground underside so clouds hug the arena floor cleanly!
+            y_mult = 0.42 if sp < 0 else 1.08
+            rad = r_ring + local_r * cp * 1.05
+            y = max(0.02, local_r * 0.55 + local_r * sp * y_mult)
+            positions.append((rad * ct, y, rad * st))
+            uvs.append((u * 4.0, v))
+
+    stride = minor_segs + 1
+    for i in range(major_segs):
+        for j in range(minor_segs):
+            a = i * stride + j
+            b = (i + 1) * stride + j
+            c = (i + 1) * stride + (j + 1)
+            d = i * stride + (j + 1)
+            indices.extend((a, b, c, a, c, d))
+
+    return {"name": "vfx_anime_smoke_ring", "positions": positions, "normals": _compute_vertex_normals(positions, indices), "uvs": uvs, "indices": indices}
+
+
+def build_anime_smoke_puff_mesh(
+    *,
+    lat_segs: int = 10,
+    lon_segs: int = 16,
+) -> dict[str, Any]:
+    """Sculpted multi-lobe stylized cel-shaded anime smoke cloud cluster (5 cauliflower lobes, zero blur!)."""
+    positions: list[tuple[float, float, float]] = []
+    uvs: list[tuple[float, float]] = []
+    indices: list[int] = []
+
+    # 5 organic lobe directions producing unmistakable billowing anime smoke silhouette from every angle
+    lobes = (
+        (0.0, 0.35, 0.0, 0.44),
+        (0.55, 0.08, 0.32, 0.36),
+        (-0.52, 0.14, 0.28, 0.34),
+        (0.18, -0.10, -0.58, 0.36),
+        (-0.34, -0.06, -0.46, 0.32),
+    )
+    for iy in range(lat_segs + 1):
+        v = iy / lat_segs
+        phi = v * math.pi
+        sp, cp = math.sin(phi), math.cos(phi)
+        for ix in range(lon_segs + 1):
+            u = ix / lon_segs
+            theta = u * math.tau
+            dx, dy, dz = sp * math.cos(theta), cp, sp * math.sin(theta)
+            # Soft-max metaball lobe displacement creates crisp scalloped anime cloud creases!
+            r = 0.62
+            for lx, ly, lz, amp in lobes:
+                lm = math.sqrt(lx * lx + ly * ly + lz * lz) or 1.0
+                dot_v = max(0.0, (dx * lx + dy * ly + dz * lz) / lm)
+                r = max(r, 0.56 + amp * (dot_v ** 1.65))
+            # Slightly flatten underside for ground-hugging clouds
+            y_scale = 0.72 if dy < 0 else 1.0
+            positions.append((dx * r, dy * r * y_scale, dz * r))
+            uvs.append((u, v))
+
+    stride = lon_segs + 1
+    for iy in range(lat_segs):
+        for ix in range(lon_segs):
+            a = iy * stride + ix
+            b = (iy + 1) * stride + ix
+            c = (iy + 1) * stride + (ix + 1)
+            d = iy * stride + (ix + 1)
+            if iy > 0:
+                indices.extend((a, b, c))
+            if iy < lat_segs - 1:
+                indices.extend((a, c, d))
+
+    return {"name": "vfx_anime_smoke_puff", "positions": positions, "normals": _compute_vertex_normals(positions, indices), "uvs": uvs, "indices": indices}
+
+
+def build_anime_spike_claw_mesh(
+    *,
+    length: float = 2.6,
+    curve_bend: float = 0.95,
+    base_w: float = 0.28,
+    segs: int = 16,
+) -> dict[str, Any]:
+    """Curved tapered anime energy claw / erupting spike blade (inspired by JJK / Blox Fruits impact spikes)."""
+    positions: list[tuple[float, float, float]] = []
+    uvs: list[tuple[float, float]] = []
+    indices: list[int] = []
+
+    sides = 4
+    for i in range(segs + 1):
+        u = i / segs
+        # Graceful parabolic claw curve curving forward as it rises
+        y = u * length
+        z = curve_bend * (u ** 1.85)
+        w = max(0.015, base_w * ((1.0 - u) ** 0.78) * (0.75 + 0.45 * math.sin(u * math.pi)))
+        for k in range(sides):
+            phi = (k / sides) * math.tau + 0.4
+            px = math.cos(phi) * w * 0.65
+            pz = z + math.sin(phi) * w * 1.15
+            positions.append((px, y, pz))
+            uvs.append((k / sides, u))
+
+    for i in range(segs):
+        a = i * sides
+        b = (i + 1) * sides
+        for k in range(sides):
+            kn = (k + 1) % sides
+            indices.extend((a + k, a + kn, b + kn, a + k, b + kn, b + k))
+    # Cap base & sharp tip
+    indices.extend((0, 2, 1, 0, 3, 2))
+    e = segs * sides
+    indices.extend((e, e + 1, e + 2, e, e + 2, e + 3))
+
+    return {"name": "vfx_anime_spike_claw", "positions": positions, "normals": _compute_vertex_normals(positions, indices), "uvs": uvs, "indices": indices}
+
+
+def build_crater_rubble_mesh(*, width: float = 0.9, height: float = 0.55, depth: float = 0.7) -> dict[str, Any]:
+    """Jagged faceted upturned impact crater slab / rock chunk for high-weight anime ground slams."""
+    hw, hh, hd = width * 0.5, height * 0.5, depth * 0.5
+    positions = [
+        (-hw * 0.95, -hh, -hd * 0.75),
+        (hw * 0.85, -hh, -hd * 0.90),
+        (hw * 1.05, -hh, hd * 0.70),
+        (-hw * 0.75, -hh, hd * 0.95),
+        (-hw * 0.62, hh * 1.12, -hd * 0.35),
+        (hw * 0.58, hh * 0.82, -hd * 0.52),
+        (hw * 0.72, hh * 0.65, hd * 0.45),
+        (-hw * 0.48, hh * 0.95, hd * 0.55),
+    ]
+    uvs = [(0, 0), (1, 0), (1, 1), (0, 1), (0.2, 0.2), (0.8, 0.2), (0.8, 0.8), (0.2, 0.8)]
+    indices = [
+        0, 2, 1, 0, 3, 2,  # bottom
+        4, 5, 6, 4, 6, 7,  # top jagged face
+        0, 1, 5, 0, 5, 4,
+        1, 2, 6, 1, 6, 5,
+        2, 3, 7, 2, 7, 6,
+        3, 0, 4, 3, 4, 7,
+    ]
+    return {"name": "vfx_crater_rubble", "positions": positions, "normals": _compute_vertex_normals(positions, indices), "uvs": uvs, "indices": indices}
 
 
 def build_shock_dome_mesh(
@@ -480,7 +647,11 @@ def build_void_sphere_mesh(*, radius: float = 1.0, lat_segs: int = 12, lon_segs:
 _BUILDERS = {
     "vfx_halo_ring": build_halo_ring_mesh,
     "vfx_sky_pillar": build_sky_pillar_mesh,
+    "vfx_anime_smoke_ring": build_anime_smoke_ring_mesh,
+    "vfx_anime_smoke_puff": build_anime_smoke_puff_mesh,
     "vfx_shock_dome": build_shock_dome_mesh,
+    "vfx_anime_spike_claw": build_anime_spike_claw_mesh,
+    "vfx_crater_rubble": build_crater_rubble_mesh,
     "vfx_impact_crown": build_impact_crown_mesh,
     "vfx_slash_crescent": build_slash_crescent_mesh,
     "vfx_vortex_ribbon": build_vortex_ribbon_mesh,
@@ -600,9 +771,9 @@ def build_vfx_mesh_pack(
     primitives: tuple[str, ...] = (
         "vfx_halo_ring",
         "vfx_sky_pillar",
-        "vfx_shock_dome",
+        "vfx_anime_smoke_ring",
+        "vfx_anime_smoke_puff",
         "vfx_slash_crescent",
-        "vfx_vortex_ribbon",
         "vfx_prism_shard",
     ),
     export_glbs: bool = True,

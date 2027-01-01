@@ -263,11 +263,12 @@ def test_cinematic_vfx_mesh_forge_atlas_sequencer_and_director_gate(tmp_path):
     for name, gp in mpack["glbs"].items():
         assert Path(gp).is_file(), f"Missing GLB for {name}"
 
-    # 2. 1-EditableImage Chromatic VFX Atlas packs all 6 custom textures cleanly
+    # 2. 1-EditableImage Anime & Cinematic VFX Atlas packs all 8 crisp textures + 4x4 cel anime smoke flipbook PNG
     atlas = build_cinematic_vfx_textures(tmp_path / "tex", style="chromatic_opus")
     assert atlas["ok"] is True
     assert Path(atlas["atlas_png"]).is_file()
-    for key in ("prism_curtain", "shockwave_ring", "impact_flare", "ca_vignette", "void_core", "slash_streak"):
+    assert Path(atlas["anime_smoke_flipbook_png"]).is_file()
+    for key in ("prism_curtain", "shockwave_ring", "impact_flare", "ca_vignette", "anime_smoke_puff", "anime_smoke_erode", "void_core", "crater_ring"):
         assert key in atlas["rects"]
 
     # 3. Full construct_vfx_sequence builds & passes the Pro Combat VFX Director Gate (100/100!)
@@ -276,14 +277,22 @@ def test_cinematic_vfx_mesh_forge_atlas_sequencer_and_director_gate(tmp_path):
     assert seq_res["evaluation"]["score"] == 100
     assert seq_res["evaluation"]["metrics"]["caster_anim_keyframes"] >= 8
     assert seq_res["evaluation"]["metrics"]["homing_blasts"] == 3
+    assert seq_res["evaluation"]["metrics"]["anime_smoke_tracks"] >= 3
+    assert seq_res["evaluation"]["metrics"]["has_stylized_anime_smoke"] is True
     assert seq_res["evaluation"]["metrics"]["target_reactions"] >= 1
     assert seq_res["budget"]["editable_meshes"] <= 6
     assert seq_res["budget"]["editable_images"] == 1
     assert Path(seq_res["files"]["sequence_module"]).is_file()
     assert Path(seq_res["files"]["sequencer_runtime"]).is_file()
     assert Path(seq_res["files"]["combat_animator"]).is_file()
+    assert Path(seq_res["files"]["anime_smoke_flipbook_png"]).is_file()
 
-    # 4. Mediocre / targetless / un-animated / glossy-ball VFX sequence is AUTOMATICALLY BLOCKED!
+    # Also verify Smile_Dev-inspired anime_vortex_nova archetype passes 100/100!
+    nova_res = construct_vfx_sequence("anime_vortex_nova", tmp_path / "nova", name="TestAnimeVortexNova")
+    assert nova_res["ok"] is True
+    assert nova_res["evaluation"]["score"] == 100
+
+    # 4. Mediocre / targetless / un-animated / blurry-default-smoke / glossy-ball VFX is AUTOMATICALLY BLOCKED!
     slop_spec = {
         "name": "SlopBurst",
         "style": "fire",
@@ -294,7 +303,7 @@ def test_cinematic_vfx_mesh_forge_atlas_sequencer_and_director_gate(tmp_path):
         ],
         "whips": [],
         "surfaces": [],
-        "bursts": [{"kind": "prism_sparks", "startTime": 0.0, "count": 10}],
+        "bursts": [{"kind": "smoke_ring", "startTime": 0.0, "count": 20}],
         "shards": [],
         "lights": [],
         "impactFrames": [],
@@ -305,6 +314,7 @@ def test_cinematic_vfx_mesh_forge_atlas_sequencer_and_director_gate(tmp_path):
     assert "VFX_SEQ_NO_CUSTOM_3D_MESHES" in slop_codes
     assert "VFX_SEQ_MISSING_CASTER_ANIMATION" in slop_codes
     assert "VFX_SEQ_MISSING_TARGET_INTERACTION" in slop_codes
+    assert "VFX_SEQ_BLURRY_DEFAULT_SMOKE" in slop_codes
     assert "VFX_SEQ_LOW_LAYER_RICHNESS" in slop_codes
     assert "VFX_SEQ_SPECULAR_VOID_SPHERE" in slop_codes
     assert "VFX_SEQ_MISSING_IMPACT_FRAME" in slop_codes
