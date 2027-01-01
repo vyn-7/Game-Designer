@@ -19,7 +19,7 @@ metadata:
 
 1. **Tier 1 — Real Rigged Character & CC0 Libraries (`forge_cc0`):** `search_characters`/`fetch_character` (OpenGame 2,375 Mixamo-rigged models <=9.5k tris + 168 anims), `search_quaternius`/`fetch_quaternius` (1,545 CC0 `.glb`), and `search`/`fetch_pbr`/`fetch_model`/`fetch_style` (Poly Haven & ambientCG).
 2. **Tier 2 — 37 Studio-Craft Blender Assets & Bespoke `forge_bpy` (`forge_blender`):** `list_nature`/`generate_nature` (15 trees/essentials), `list_world`/`generate_world` (13 desert/buildings/props), `list_mobs`/`generate_mob` (9 sculpted mobs/props), or bespoke `run_script` (`pbr_mat` + `wrap_hand_around_grip` + `group_articulated_limb` + `audit_part_collisions` + Cycles PBR atlas).
-3. **Tier 3 — Blender & Runtime Volumetric VFX (`forge_vfx`):** 9 presets × 10 palettes via `render_blender_vfx`, plus `vfx_studio_runtime` + `ForgeVfxRig` (3-plane crossed vertical `SurfaceGui` flames).
+3. **Tier 3 — Cinematic 3D VFX Sequencer (`forge_production` / `forge_vfx`):** `construct_vfx_sequence` (`vfx_mesh_forge` 6 `EditableMesh` primitives + 1-atlas prism/shockwave/CA textures + `ForgeVfxSequencer` 4-beat timeline & impact frames), `ForgeVfxRig` (3-plane vertical flames), or `render_blender_vfx`.
 4. **Tier 4 — Offline Catalog & Multi-Engine Kits:** `list_meshes`/`generate_mesh` (1,012 style-built PBR+emissive animated GLBs), `build_scene`, `init_engine`, `gen_pbr`, `gen_vfx`.
 
 ## Read before building
@@ -30,7 +30,7 @@ metadata:
 
 ## When to use
 
-Use whenever creating or upgrading Roblox Studio environments, rigged NPCs, monsters, hero props, modular maps, PBR `SurfaceAppearance`/`MaterialVariant` packs, combat/magic VFX, or lighting across all **14 styles**. Route netcode to `multiplayer-social-design` and economies to `progression-economy`.
+Use for Roblox Studio environments, rigged NPCs, monsters, hero props, maps, PBR `SurfaceAppearance`, cinematic 3D VFX sequences, or lighting across all **14 styles**. Route netcode to `multiplayer-social-design` and economies to `progression-economy`.
 
 ## Workflow
 
@@ -53,7 +53,7 @@ Prefer the 7 consolidated `game-forge` MCP tools (`forge_production`, `forge_cc0
 - **Rigid floating mob statues, hovering grips, or backwards weapon swings** -> Use rigged OpenGame characters (`forge_cc0`) or articulated joint-pivot limbs (`group_articulated_limb` + `wrap_hand_around_grip` + `audit_part_collisions` + 1 shared Cycles PBR atlas + `ForgeMobAnimator`), and run `forge_production(action="verify_weapon_swing")` before Studio deploy.
 - **Generic gray UI boxes or mismatched style fonts** -> Author custom `ui_spec` with `ui_art_forge` (7 style-matched 1-atlas HUD packs) + `ForgeOrnateHud` + style-matched native fonts (`ui_constructor._STYLE_FONTS`).
 - **Exceeding Play Client limits (>6 materials / >7 meshes)** -> Bake articulated mobs onto 1 shared Cycles PBR atlas (<=6 EditableMeshes + 1 EditableImage, zero Metallic during Cycles DIFFUSE bake) and keep `perf_grade == "A"`.
-- **Using `BillboardGui` for world fire (tilts flat from bird's-eye view!), default sparkles, Neon fire balls, or flat `Beam` cones** -> Use `vfx_studio_runtime` + `ForgeVfxRig` (3-plane crossed vertical `SurfaceGui` flames + `HydrateWorld` for `StreamingEnabled` + embers, smoke, and calibrated `math.noise` firelight), verified from eye-level and bird's-eye angles. Keep `--!strict`, `task.*`, and pass `forge_audit`.
+- **Flat particle-only bursts, `BillboardGui` world fire, default sparkles, Neon balls, or flat `Beam` cones** -> Use `ForgeVfxRig` (3-plane vertical `SurfaceGui` flames) for fire and `construct_vfx_sequence` (`ForgeVfxSequencer` + `vfx_mesh_forge` + `evaluate_vfx_sequence`) for multi-beat anime/combat VFX. Verify eye-level + bird's-eye views. Keep `--!strict`, `task.*`, and pass `forge_audit`.
 
 ## Verification
 

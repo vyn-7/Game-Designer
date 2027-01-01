@@ -647,6 +647,145 @@ def evaluate_vfx_particles(
     return _finalize_eval("vfx_particles", metrics, defects)
 
 
+def evaluate_vfx_sequence(
+    spec_or_path: Path | dict[str, Any],
+    *,
+    script_path: Path | None = None,
+) -> dict[str, Any]:
+    """Pro VFX Director Gate for multi-beat cinematic VFX sequences (Chromatic Opus / anime combat standard).
+
+    Verifies 4-beat timing choreography (anticipation -> impact frame -> 3D mesh/ribbon burst -> ground smoke),
+    custom sculpted 3D VFX meshes, dark-vs-light value contrast, ground integration, and clean state restoration.
+    """
+    if isinstance(spec_or_path, dict):
+        spec = spec_or_path
+        loc = str(spec.get("name", "vfx_sequence"))
+    else:
+        sp = Path(spec_or_path)
+        if not sp.is_file():
+            raise ValueError(f"VFX sequence spec not found: {sp}")
+        spec = json.loads(sp.read_text(encoding="utf-8"))
+        loc = sp.name
+
+    defects: list[dict[str, str]] = []
+    meshes = list(spec.get("meshes") or [])
+    whips = list(spec.get("whips") or [])
+    surfaces = list(spec.get("surfaces") or [])
+    bursts = list(spec.get("bursts") or [])
+    shards = list(spec.get("shards") or [])
+    impacts = list(spec.get("impactFrames") or [])
+    duration = float(spec.get("duration") or 0.0)
+
+    # 1. Custom 3D sculpted VFX mesh diversity (reject plain particle-only or single-sphere slop!)
+    custom_mesh_types = {str(m.get("mesh", "")) for m in meshes if str(m.get("mesh", "")) not in ("", "void_sphere", "Part", "Ball")}
+    if len(custom_mesh_types) < 2:
+        defects.append(
+            _defect(
+                "VFX_SEQ_NO_CUSTOM_3D_MESHES",
+                "error",
+                f"Cinematic VFX sequence uses only {len(custom_mesh_types)} custom 3D VFX mesh type(s) (< 2); layer sculpted rings, sky pillars, spike crowns, or slash crescents via `vfx_mesh_forge`.",
+                loc,
+            )
+        )
+
+    # 2. 4-Beat Anticipation -> Impact timing check
+    hit_impacts = [im for im in impacts if float(im.get("contrast", 0)) > 0.3 or float(im.get("caIntensity", 0)) >= 0.4 or float(im.get("shake", 0)) >= 0.4]
+    if not hit_impacts:
+        defects.append(
+            _defect(
+                "VFX_SEQ_MISSING_IMPACT_FRAME",
+                "error",
+                "Sequence lacks anime impact frame / Chromatic Aberration / camera shake choreography in `impactFrames`.",
+                loc,
+            )
+        )
+        main_impact_t = 0.0
+    else:
+        main_impact_t = min(float(im.get("startTime", 0.0)) for im in hit_impacts)
+        pre_events = [
+            e for e in (meshes + whips + surfaces + bursts)
+            if float(e.get("startTime", 0.0)) < max(0.0, main_impact_t - 0.12)
+        ]
+        if main_impact_t < 0.25 or not pre_events:
+            defects.append(
+                _defect(
+                    "VFX_SEQ_MISSING_ANTICIPATION",
+                    "error",
+                    f"Impact fires at t={main_impact_t:.2f}s with no anticipation/charge beat before detonation (add >= 0.25s whip/vortex/void-implosion telegraph!).",
+                    loc,
+                )
+            )
+
+    # 3. Ground integration (ground ripple shockwave disc OR rolling ground smoke ring)
+    has_ground_disc = any(str(s.get("kind", "")) == "ground_disc" for s in surfaces)
+    has_smoke_ring = any(str(b.get("kind", "")) in ("smoke_ring", "smoke_plume") for b in bursts)
+    if not (has_ground_disc and has_smoke_ring):
+        defects.append(
+            _defect(
+                "VFX_SEQ_MISSING_GROUND_RESPONSE",
+                "error",
+                "Sequence lacks paired expanding `ground_disc` shockwave + rolling `smoke_ring`/`smoke_plume` (effect will look disconnected from the floor).",
+                loc,
+            )
+        )
+
+    # 4. Monochrome / Negative-Space Value Contrast discipline (prevents flat white/neon mud!)
+    has_dark_contrast = any(
+        (isinstance(m.get("color0"), list) and len(m["color0"]) >= 3 and sum(m["color0"][:3]) < 90)
+        or str(m.get("mesh", "")) == "void_sphere"
+        for m in meshes
+    ) or any(not w.get("noInkCore") for w in whips)
+    if not has_dark_contrast:
+        defects.append(
+            _defect(
+                "VFX_SEQ_NO_VALUE_CONTRAST",
+                "warning",
+                "All VFX layers are bright/additive with zero dark void-ink or negative-space backing (will wash out into flat white glow).",
+                loc,
+            )
+        )
+
+    if duration < 1.2:
+        defects.append(
+            _defect(
+                "VFX_SEQ_TOO_SHORT",
+                "warning",
+                f"Sequence duration {duration:.2f}s is too short to resolve anticipation, impact, and smoke dissipation cleanly (>= 1.5s recommended).",
+                loc,
+            )
+        )
+
+    # 5. Optional runtime script hygiene check (no BillboardGui tilt + guaranteed cleanup/FOV restore)
+    if script_path is not None:
+        rp = Path(script_path)
+        if rp.is_file():
+            rsrc = rp.read_text(encoding="utf-8", errors="replace")
+            if re.search(r'Instance\.new\(\s*["\']BillboardGui["\']\s*\)', rsrc):
+                defects.append(
+                    _defect("BILLBOARD_WORLD_FIRE", "error", "VFX sequencer uses BillboardGui instead of 3D world-space SurfaceGui / MeshPart geometry.", rp.name)
+                )
+            if not (re.search(r"Cancel|cleanup", rsrc) and ":Destroy()" in rsrc and "FieldOfView" in rsrc):
+                defects.append(
+                    _defect("VFX_SEQ_MISSING_CLEANUP", "error", "VFX sequencer lacks guaranteed cleanup/destroy and Camera.FieldOfView restoration.", rp.name)
+                )
+
+    metrics = {
+        "duration_s": round(duration, 2),
+        "mesh_tracks": len(meshes),
+        "custom_3d_mesh_types": sorted(custom_mesh_types),
+        "whip_tracks": len(whips),
+        "surface_tracks": len(surfaces),
+        "burst_tracks": len(bursts),
+        "shard_groups": len(shards),
+        "impact_frames": len(impacts),
+        "main_impact_time_s": round(main_impact_t, 2),
+        "has_ground_disc": has_ground_disc,
+        "has_smoke_ring": has_smoke_ring,
+        "has_dark_contrast": has_dark_contrast,
+    }
+    return _finalize_eval("vfx_particles", metrics, defects)
+
+
 # =====================================================================
 # 3. GAMEPLAY SYSTEM & LUAU ARCHITECTURE EVALUATOR
 # =====================================================================

@@ -52,6 +52,7 @@ from toolkit.scene_assembler import SCENE_TEMPLATES, build_scene
 from toolkit.ui_forge import generate_ui_kit, render_inventory_icon
 from toolkit.visual_qa import grade_visual_artifact
 from toolkit.blender_vfx import BLENDER_VFX_PRESETS, render_blender_vfx
+from toolkit.vfx_sequence_constructor import VFX_SEQUENCE_ARCHETYPES, construct_vfx_sequence
 from toolkit.cc0_library import (
     STYLE_CC0_CURATION,
     fetch_ambientcg_pbr,
@@ -184,6 +185,7 @@ TOOLS: list[dict[str, Any]] = [
                         "construct_ui",
                         "construct_gameplay",
                         "construct_map",
+                        "construct_vfx_sequence",
                         "build_vertical_slice",
                         "evaluate",
                         "verify_weapon_swing",
@@ -235,7 +237,8 @@ TOOLS: list[dict[str, Any]] = [
                 "bundle_name": {"type": "string", "default": "GameForgeFeatureVerify"},
                 "provider_id": {"type": "string", "description": "Custom provider ID from `.game-forge/providers.json` for `invoke_provider`."},
                 "asset_name": {"type": "string", "default": "generated_asset"},
-                "archetype": {"type": "string", "enum": sorted(set(UI_ARCHETYPES) | set(GAMEPLAY_ARCHETYPES) | set(MAP_ARCHETYPES) | {"custom"}), "description": "Archetype for `construct_ui`, `construct_gameplay`, or `construct_map`."},
+                "archetype": {"type": "string", "enum": sorted(set(UI_ARCHETYPES) | set(GAMEPLAY_ARCHETYPES) | set(MAP_ARCHETYPES) | set(VFX_SEQUENCE_ARCHETYPES) | {"custom"}), "description": "Archetype for `construct_ui`, `construct_gameplay`, `construct_map`, or `construct_vfx_sequence`."},
+                "vfx_spec": {"type": "object", "description": "Agent-authored 4-beat cinematic VFX timeline (meshes, whips, surfaces, bursts, shards, lights, impactFrames) for `construct_vfx_sequence` with archetype='custom'."},
                 "ui_spec": {"type": "object", "description": "Agent-authored responsive UI for construct_ui, archetype custom. Get the schema and example via intelligence(domain=gui_ui) or task status."},
                 "map_spec": {"type": "object", "description": "Agent-authored layout and model placements for construct_map, archetype custom. See intelligence(domain=map_environment) or task status."},
                 "gameplay_spec": {"type": "object", "description": "Agent-authored server-authoritative state, remotes, tick rules and DataStore persistence for construct_gameplay, archetype custom. See intelligence(domain=gameplay_system) or task status."},
@@ -898,6 +901,17 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
             if not target_dir:
                 raise ValueError("Provide assembled_dir for studio_sync")
             return sync_assembled_to_studio(Path(target_dir), studio_mcp=args.get("studio_mcp")), None
+        if act == "construct_vfx_sequence":
+            out_dir = Path(args["out_dir"]) if args.get("out_dir") else (Path(args["run_dir"]) / "vfx_sequence" if args.get("run_dir") else Path("vfx_sequence"))
+            res = construct_vfx_sequence(
+                str(args.get("archetype", "chromatic_opus")),
+                out_dir,
+                name=args.get("title") or args.get("asset_name"),
+                style=args.get("style"),
+                vfx_spec=args.get("vfx_spec"),
+            )
+            atlas_p = Path(res["files"]["atlas_png"])
+            return res, (atlas_p if atlas_p.is_file() else None)
         if act == "verify_weapon_swing":
             from toolkit.production_evaluators import verify_weapon_swing_kinematics
 

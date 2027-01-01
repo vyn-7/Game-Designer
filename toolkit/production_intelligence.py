@@ -303,6 +303,12 @@ DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
             "MISSING_STREAMING_HYDRATION": "Attach world VFX via `root.DescendantAdded` (`ForgeVfxRig.HydrateWorld`) and `ModelStreamingMode.Persistent` on key landmarks so `StreamingEnabled` never leaves distant torches unlit.",
             "VFX_LOW_FLAME_DETAIL": "Re-render the flame flipbook using sharp multi-tongue domain-warped ridge turbulence (`toolkit/vfx_studio_runtime.py`) instead of a soft blurred radial oval.",
             "OVEREXPOSED_POINT_LIGHT": "Calibrate point-blank character/lantern/heart PointLight Brightness <= 1.5 so nearby PBR `SurfaceAppearance` meshes keep rich dark shading instead of blowing out flat yellow/white.",
+            "VFX_SEQ_NO_CUSTOM_3D_MESHES": "Author >= 2 sculpted 3D VFX meshes (`vfx_halo_ring`, `vfx_sky_pillar`, `vfx_impact_crown`, `vfx_slash_crescent`, `vfx_vortex_ribbon`) via `toolkit/vfx_mesh_forge.py` and `construct_vfx_sequence` instead of plain particles/spheres.",
+            "VFX_SEQ_MISSING_IMPACT_FRAME": "Add `impactFrames` entries with 1-3 frame ColorCorrection contrast snap, screen-edge Chromatic Aberration flash, Bloom surge, FOV punch, and damped camera shake.",
+            "VFX_SEQ_MISSING_ANTICIPATION": "Add a >= 0.25s anticipation beat (ink/prism whip arc, descending sky vortex, or pitch-black void singularity implosion with FOV tighten) before main detonation.",
+            "VFX_SEQ_MISSING_GROUND_RESPONSE": "Pair an expanding floor-aligned `ground_disc` shockwave (`SurfaceGui` on Top face) with a rolling `smoke_ring` ParticleEmitter burst so the detonation grounds physically onto the arena.",
+            "VFX_SEQ_NO_VALUE_CONTRAST": "Contrast blinding white cores and prismatic accents against pitch-black void-ink shells, inner dark Trail cores, and lit grey/dark smoke so silhouettes stay razor-sharp.",
+            "VFX_SEQ_MISSING_CLEANUP": "Track all temporary Lighting effects, ScreenGuis, Camera.FieldOfView offsets, and world folders and restore/destroy them deterministically on finish or Cancel().",
         },
         "roblox_constraints": [
             "Use FlipbookLayout (Grid2x2, Grid4x4, Grid8x8) only with square power-of-two textures.",
@@ -609,6 +615,11 @@ def get_domain_intelligence(
             "categories": craft.CATEGORIES,
             "directions": craft.DIRECTIONS,
         }
+    if domain == "vfx_particles":
+        from .vfx_sequence_constructor import VFX_SEQUENCE_ARCHETYPES, VFX_SEQUENCE_SPEC_SCHEMA
+
+        result["vfx_sequence_spec_schema"] = VFX_SEQUENCE_SPEC_SCHEMA
+        result["vfx_sequence_archetypes"] = list(VFX_SEQUENCE_ARCHETYPES)
     if style:
         prof = get_style_profile(style)
         result["style_profile"] = {

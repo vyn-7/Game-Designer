@@ -12,10 +12,13 @@ from toolkit.production_evaluators import (
     evaluate_gui_ui,
     evaluate_rig_animation,
     evaluate_vfx_particles,
+    evaluate_vfx_sequence,
     verify_weapon_swing_kinematics,
 )
 from toolkit.ui_art_forge import generate_ui_art_pack
-from toolkit.vfx_studio_runtime import build_vfx_texture_bundle
+from toolkit.vfx_mesh_forge import build_vfx_mesh_pack
+from toolkit.vfx_sequence_constructor import construct_vfx_sequence
+from toolkit.vfx_studio_runtime import build_cinematic_vfx_textures, build_vfx_texture_bundle
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -249,3 +252,50 @@ end)
     )
     gp_res = evaluate_gameplay_system(naive_ai)
     assert "ENEMY_NO_STANDOFF_OR_COLLISION" in {d["code"] for d in gp_res["defects"]}
+
+
+def test_cinematic_vfx_mesh_forge_atlas_sequencer_and_director_gate(tmp_path):
+    # 1. Procedural 3D VFX mesh pack produces <= 6 watertight GLBs + compact Luau loader
+    mpack = build_vfx_mesh_pack(tmp_path / "meshes", export_glbs=True)
+    assert mpack["ok"] is True
+    assert mpack["mesh_count"] == 6
+    assert mpack["module_kb"] < 150.0
+    for name, gp in mpack["glbs"].items():
+        assert Path(gp).is_file(), f"Missing GLB for {name}"
+
+    # 2. 1-EditableImage Chromatic VFX Atlas packs all 6 custom textures cleanly
+    atlas = build_cinematic_vfx_textures(tmp_path / "tex", style="chromatic_opus")
+    assert atlas["ok"] is True
+    assert Path(atlas["atlas_png"]).is_file()
+    for key in ("prism_curtain", "shockwave_ring", "impact_flare", "ca_vignette", "void_core", "slash_streak"):
+        assert key in atlas["rects"]
+
+    # 3. Full construct_vfx_sequence builds & passes the Pro VFX Director Gate (100/100!)
+    seq_res = construct_vfx_sequence("chromatic_opus", tmp_path / "opus", name="TestChromaticOpus")
+    assert seq_res["ok"] is True
+    assert seq_res["evaluation"]["score"] == 100
+    assert seq_res["budget"]["editable_meshes"] <= 6
+    assert seq_res["budget"]["editable_images"] == 1
+    assert Path(seq_res["files"]["sequence_module"]).is_file()
+    assert Path(seq_res["files"]["sequencer_runtime"]).is_file()
+
+    # 4. Mediocre particle-only / no-anticipation / no-impact-frame VFX sequence is AUTOMATICALLY BLOCKED!
+    slop_spec = {
+        "name": "SlopBurst",
+        "style": "fire",
+        "duration": 0.6,
+        "meshes": [{"id": "PlainBall", "mesh": "Ball", "startTime": 0.0, "duration": 0.4, "color0": [255, 255, 255]}],
+        "whips": [],
+        "surfaces": [],
+        "bursts": [{"kind": "prism_sparks", "startTime": 0.0, "count": 10}],
+        "shards": [],
+        "lights": [],
+        "impactFrames": [],
+    }
+    slop_eval = evaluate_vfx_sequence(slop_spec)
+    slop_codes = {d["code"] for d in slop_eval["defects"]}
+    assert not slop_eval["passed"]
+    assert "VFX_SEQ_NO_CUSTOM_3D_MESHES" in slop_codes
+    assert "VFX_SEQ_MISSING_IMPACT_FRAME" in slop_codes
+    assert "VFX_SEQ_MISSING_GROUND_RESPONSE" in slop_codes
+    assert "VFX_SEQ_NO_VALUE_CONTRAST" in slop_codes

@@ -24,6 +24,7 @@ from .production_evaluators import (
     evaluate_map_environment,
     evaluate_rig_animation,
     evaluate_vfx_particles,
+    evaluate_vfx_sequence,
 )
 from .production_intelligence import PRODUCTION_DOMAINS
 from .production_planner import build_production_plan
@@ -186,17 +187,26 @@ def evaluate_task(
             studio_ui_report=studio_ui_report,
         )
     elif domain == "vfx_particles":
-        tex, scr = None, None
+        tex, scr, seq_json = None, None, None
         for p in (artifact_path, secondary_path):
             if p is None:
                 continue
             pp = Path(p)
-            if pp.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+            if pp.is_dir() and (pp / "vfx_sequence_spec.json").is_file():
+                seq_json = pp / "vfx_sequence_spec.json"
+                if (pp / "ForgeVfxSequencer.luau").is_file():
+                    scr = pp / "ForgeVfxSequencer.luau"
+            elif pp.suffix.lower() == ".json":
+                seq_json = pp
+            elif pp.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
                 tex = pp
             else:
                 scr = pp
-        max_live = int(plan_task.get("spec_contract", {}).get("max_live_particles", 60))
-        ev = evaluate_vfx_particles(texture_path=tex, script_path=scr, max_live_particles=max_live)
+        if seq_json is not None:
+            ev = evaluate_vfx_sequence(seq_json, script_path=scr)
+        else:
+            max_live = int(plan_task.get("spec_contract", {}).get("max_live_particles", 60))
+            ev = evaluate_vfx_particles(texture_path=tex, script_path=scr, max_live_particles=max_live)
     elif domain == "gameplay_system":
         if artifact_path is None:
             raise ValueError("gameplay_system evaluation requires artifact_path (.luau script or project dir)")
