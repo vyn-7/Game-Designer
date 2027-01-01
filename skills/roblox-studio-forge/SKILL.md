@@ -11,9 +11,7 @@ metadata:
 
 # Roblox Studio Production & Quality-Engineering Forge
 
-**Mandatory Production-First Rule:** Game-Forge is an **agentic Roblox game-development production and quality-engineering system** (not just an asset catalog). For ANY **Roblox or Roblox Studio** task, **ALWAYS start with `forge_production` (`plan` / `init_run`) or `gds.py produce` FIRST**, then use the 6 backend MCP tools (`forge_project`, `forge_blender`, `forge_cc0`, `forge_vfx`, `forge_audit`, `forge_recipe`) inside the governed evaluate-and-revise loop.
-
-**Zero API keys required:** combines **10-domain production intelligence, DAG planning, deterministic UI/VFX/gameplay/audio/rig/map/3D/weapon-swing evaluators, surgical Blender 4.5 refinement (`refine_3d`), multi-viewport Studio UI & Play verifiers**, plus Mixamo-rigged OpenGame characters, CC0 PBR/models, 37 Studio-Craft Blender bases, `.rbxlx`/`.rbxmx` exports, and `--!strict` Luau kits.
+Start every Roblox task with `forge_production` (`init_run` or read-only `plan`) or `gds.py produce`. Follow the task brief, evaluate each artifact and revise defects before assembly.
 
 ## Asset quality waterfall (zero API keys — always prefer highest tier)
 
@@ -39,6 +37,7 @@ Prefer the 7 consolidated `game-forge` MCP tools (`forge_production`, `forge_cc0
 1. **Initialize a tracked production run and pull bespoke schemas.**
    - Start with `forge_production(action="init_run", request=..., run_dir=...)` (or `plan`), inspect each task with `status(run_dir, task_id)` to pull its design constraints and custom `ui_spec`, `map_spec`, and `gameplay_spec` schemas, and declare shared `set_contracts`.
    - Call `forge_project(action="doctor")` and `list_styles` when checking local capabilities. Use `construct_ui`, `construct_map`, and `construct_gameplay` with `archetype="custom"` tailored to the brief (use presets as starting points only).
+   - For combat VFX, read `vfx_spec.schema` and `vfx_spec.example` from the VFX task status. Build a fresh timeline around the requested poses, motion path, impact and decay. Pass it to `forge_production(action="construct_vfx_sequence", archetype="custom", vfx_spec=..., out_dir=...)`. Evaluate the whole output directory. Keep the mesh pack, animator, sequencer, atlas loader and chunks together. Play the sequence with a caster and target and inspect both camera angles.
 2. **Acquire rigged characters & CC0 kits, author bespoke PBR/AO assets, and render Blender VFX.**
    - Pull real rigged NPCs/monsters via `forge_cc0(action="search_characters"|"fetch_character")` and CC0 maps/props/PBR via `forge_cc0`.
    - For bespoke meshes, run `forge_blender(action="run_script", role=..., export_lod=True)` using `forge.pbr_mat(...)`, `forge.weld_organic(...)`, and `forge.bake_ao_vertex_dirt()`. Render optical-bloom/pixel VFX via `forge_vfx(action="render_blender_vfx")`.

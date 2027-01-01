@@ -24,7 +24,7 @@ Offline production and quality-engineering system that makes AI coding agents bu
 </p>
 
 <p align="center">
-  <img src="docs/assets/vfx_anime_smoke_atlas.png" width="100%" alt="Procedural 16-frame cel-shaded anime smoke dissipation flipbook with erosion holes and 1-EditableImage 8-texture combat VFX atlas">
+  <img src="docs/assets/vfx_anime_smoke_atlas.png" width="512" alt="Combat atlas with eight stages of rolling dust, impact flare, sky column, shockwave and crater">
 </p>
 
 ## Why Game-Forge exists
@@ -37,7 +37,7 @@ Game-Forge is an **active production and quality-engineering layer** for AI agen
 
 | Common AI mistake in Roblox Studio | How Game-Forge catches and fixes it |
 | --- | --- |
-| Blurry default `smoke_main.dds` gray fog blobs | `VFX_SEQ_BLURRY_DEFAULT_SMOKE` blocks raw fog-only bursts and drives painterly cel-shaded `animeSmoke` billows with cartoon erosion holes (`vfx_studio_runtime` + `ForgeVfxSequencer`). |
+| Blurry default `smoke_main.dds` gray fog blobs | `VFX_SEQ_BLURRY_DEFAULT_SMOKE` flags fog-only bursts. `VFX_SEQ_SMOKE_ATLAS` checks the packed Luau chunks for eight distinct smoke silhouettes. |
 | Empty-space combat VFX with an un-animated standing caster | `VFX_SEQ_MISSING_CASTER_ANIMATION` and `VFX_SEQ_MISSING_TARGET_INTERACTION` require procedural avatar poses (`ForgeCombatAnimator` supporting modern `AnimationConstraint` + `Motor6D` R15/R6), curved target-tracking `homingBlasts`, and target hit-stagger/knockback. |
 | `BillboardGui` fire that tilts flat on the floor from bird's-eye views | `BILLBOARD_WORLD_FIRE` blocks `BillboardGui` fire and uses 3-plane vertical world-space `SurfaceGui` flames (`ForgeVfxRig`) with `StreamingEnabled` hydration. |
 | Glossy plastic black balls for black-hole/void VFX | `VFX_SEQ_SPECULAR_VOID_SPHERE` flags specular `SmoothPlastic` void balls and switches to zero-specular feathered matte `void_abyss` clouds. |
@@ -46,15 +46,33 @@ Game-Forge is an **active production and quality-engineering layer** for AI agen
 | Generic gray UI boxes or broken mobile buttons | `ui_art_forge` packs 7 style-matched ornate HUD sets into 1 `EditableImage` atlas (`ForgeOrnateHud`) and `studio_verify_ui` checks real `TextFits`, overlap, and `<44px` touch targets live in Studio. |
 | Client-trusted damage remotes or DataStore race conditions | `evaluate_gameplay_system` blocks client-trusted `OnServerEvent` mutations, legacy `wait`/`spawn`, and raw `SetAsync` saves. |
 
-## Live Combat VFX & Animation Engine
+## Author custom combat VFX
 
-Game-Forge's combat VFX pipeline runs completely offline inside Roblox Studio Play Client (`<= 6` `FixedSize` `EditableMesh` prototypes + `1` `EditableImage` atlas, zero cloud uploads):
+Describe the attack in terms of movement and timing. For example, try this with an agent connected to Game-Forge.
 
-- **Procedural Avatar & Mob Animation (`kits/roblox/ForgeCombatAnimator.luau`)**: Animates the player's actual R15/R6 avatar (both modern 2026 `AnimationConstraint` rigs and classic `Motor6D` rigs) and spawns stylized combat target dummies with stagger flinches, white/prism hit-flashes, and knockback launches.
-- **10-Track 60 FPS VFX Sequencer (`kits/roblox/ForgeVfxSequencer.luau`)**: Coordinates caster animation, curved cubic-Bézier & loop-the-loop `homingBlasts`, sculpted 3D VFX meshes (`vfx_halo_ring`, `vfx_sky_pillar`, `vfx_anime_smoke_ring`, `vfx_anime_smoke_puff`, `vfx_slash_crescent`, `vfx_prism_shard`), painterly cel-shaded `animeSmoke` billows with cartoon erosion swap, matte `void_abyss` clouds, dark-ink `crater_ring` grounding, 4-point dark-outlined star glints, impact frames, Chromatic Aberration screen edges, FOV punch, and guaranteed cleanup.
-- **5 Built-In Archetypes + Custom Specs (`construct_vfx_sequence`)**: `chromatic_opus`, `anime_vortex_nova`, `crimson_reaper_cleave`, `void_singularity`, `celestial_pillar`, or `custom` JSON specs.
+> Build a 3.2-second combat VFX sequence. Crouch, send a gold spark skimming left along the ground, then break the floor into spikes under the target. Delay the knockback by 0.31 seconds. Leave a ring of rolling dust that clears the center.
+
+[Amber Fault](kits/roblox/AmberFault.json) is the editable timeline for that attack. These Roblox Studio captures show the aftershock at eye level and from above.
+
+<p align="center">
+  <img src="docs/assets/amber_fault_eye.jpg" width="49%" alt="Amber Fault throwing the target above a ring of rolling dust">
+  <img src="docs/assets/amber_fault_top.jpg" width="49%" alt="Overhead view of the open center, fractured ground and smoke banks">
+</p>
+
+### Agent workflow
+
+1. Call `forge_production` with `action="init_run"`, the request and a new `run_dir`. Open the VFX task with `action="status"` and its `task_id`. The response includes `vfx_spec.schema`, `vfx_spec.example` and the next tool calls.
+2. Write a timeline for the attack. Set the caster poses, projectile curves, hit times, target reactions and smoke layers. Use `ground_ring` with `ground_plume_flat` for overhead views. Times are in seconds and distances are in studs.
+3. Pass the timeline as `vfx_spec` to `action="construct_vfx_sequence"` with `archetype="custom"` and `out_dir`. The constructor packs the requested mesh types first, reserves a shard mesh when needed and fills spare slots with optional hit accents. Each bundle uses up to six mesh prototypes and one texture atlas.
+4. Call `action="evaluate"` on the output directory. Check the cast in Studio from both angles and confirm the target stays readable and the effect cleans up. The automated checks cover timing and packed smoke frames, but visual quality still needs review.
+
+To try Amber Fault locally, run the custom build in [Quick start](#quick-start). In Studio, keep the generated ModuleScripts together with their `meshes` and `ForgeVfxAtlasChunks` folders. From a LocalScript, call `require(folder.AmberFaultSequence).Play(originCFrame, casterRig, targetRig)` with the two rig models. The generated modules supply the meshes and textures locally.
+
+The five built-in presets share a base choreography. Choose `custom` for a different attack. For a standalone sprite sheet, use `forge_vfx` with `gen_flipbook_pack`.
 
 ## Connect an AI assistant
+
+After updating Game-Forge, restart the MCP server so the agent loads the current tools and schemas.
 
 Install `uv` once if you do not have it yet:
 
@@ -124,7 +142,7 @@ For a slower step-by-step walkthrough with no coding jargon, see [docs/GETTING_S
 uv run python gds.py produce plan "Build a dark fantasy boss fight with anime combat VFX, ornate HUD, and articulated stalker mob"
 
 # Build and evaluate a custom anime combat VFX sequence (meshes + 1-atlas sprites + flipbook + Luau sequencer)
-uv run python gds.py produce construct-vfx chromatic_opus -o ./out/chromatic_opus
+uv run python gds.py produce construct-vfx custom --spec kits/roblox/AmberFault.json -o ./out/amber_fault
 
 # Inspect a 3D GLB across 7 Blender views and verify it live in Roblox Studio (zero cloud uploads)
 uv run python gds.py craft inspect ./my_asset.glb -o ./out/reviews

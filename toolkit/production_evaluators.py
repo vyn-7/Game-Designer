@@ -9,6 +9,7 @@ operations from `production_intelligence.prescribe_fixes`.
 
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import hashlib
 import io
@@ -28,6 +29,7 @@ from PIL import Image
 from .craft_metrics import _dot, _item, _read, _transform, _values, measure_glb
 from .production_intelligence import ROBLOX_ENGINE_METRICS, prescribe_fixes
 from .roblox_auditor import run_roblox_audit
+from .vfx_mesh_forge import select_sequence_primitives
 
 
 def _now_iso() -> str:
@@ -647,6 +649,34 @@ def evaluate_vfx_particles(
     return _finalize_eval("vfx_particles", metrics, defects)
 
 
+def _check_smoke_atlas(folder: Path) -> None:
+    """Validate the frames loaded by Studio, independently of the exported preview PNG."""
+    loader = (folder / "ForgeVfxCinematicAtlas.luau").read_text(encoding="utf-8")
+    chunks = re.findall(r'WaitForChild\("(ForgeVfxAtlasChunk_\d+)"\)', loader)
+    parts = []
+    for name in chunks:
+        source = (folder / "ForgeVfxAtlasChunks" / f"{name}.luau").read_text(encoding="utf-8")
+        literal = re.search(r"return \[(=*)\[(.*)\]\1\]\s*$", source, re.DOTALL)
+        if not literal:
+            raise ValueError(f"Invalid atlas chunk {name}")
+        parts.append(literal[2])
+    data = json.loads("".join(parts))
+    width, height = data["w"], data["h"]
+    pixels = base64.b64decode(data["rgba_b64"], validate=True)
+    if not (0 < width <= 1024 and 0 < height <= 1024 and len(pixels) == width * height * 4):
+        raise ValueError("Invalid atlas dimensions or pixel count")
+    alpha = Image.frombytes("RGBA", (width, height), pixels).getchannel("A")
+    seen = set()
+    for i in range(8):
+        x, y, w, h = data["rects"][f"anime_smoke_{i}"]
+        if not (0 <= x < x + w <= width and 0 <= y < y + h <= height):
+            raise ValueError(f"Smoke frame {i} outside atlas")
+        frame = alpha.crop((x, y, x + w, y + h))
+        if not frame.getbbox() or frame.tobytes() in seen:
+            raise ValueError(f"Empty or repeated smoke frame {i}")
+        seen.add(frame.tobytes())
+
+
 def evaluate_vfx_sequence(
     spec_or_path: Path | dict[str, Any],
     *,
@@ -681,6 +711,22 @@ def evaluate_vfx_sequence(
     shards = list(spec.get("shards") or [])
     impacts = list(spec.get("impactFrames") or [])
     duration = float(spec.get("duration") or 0.0)
+
+    try:
+        select_sequence_primitives(spec)
+    except ValueError as exc:
+        defects.append(_defect("VFX_SEQ_MESH_PACK", "error", str(exc), loc))
+
+    for group, tracks in (("meshes", meshes), ("animeSmoke", anime_smoke), ("impactFrames", impacts),
+                          ("homingBlasts", homing_blasts), ("targetReactions", target_reactions),
+                          ("surfaces", surfaces), ("whips", whips), ("bursts", bursts),
+                          ("shards", shards), ("lights", spec.get("lights") or [])):
+        for i, track in enumerate(tracks):
+            start = float(track.get("launchTime" if group == "homingBlasts" else "startTime", 0))
+            span = float(track.get("flightDuration" if group == "homingBlasts" else "duration", 1))
+            if not (0 <= start < duration and span > 0):
+                defects.append(_defect("VFX_SEQ_TIMING", "error",
+                                       f"{group}[{i}] must start within the sequence and have positive duration.", loc))
 
     # 1. Custom 3D sculpted VFX mesh diversity (reject plain particle-only or single-sphere slop!)
     custom_mesh_types = {str(m.get("mesh", "")) for m in meshes if str(m.get("mesh", "")) not in ("", "void_sphere", "Part", "Ball")}
@@ -736,6 +782,11 @@ def evaluate_vfx_sequence(
         if str(b.get("kind", "")) in ("smoke_ring", "smoke_plume", "smoke_shockwave_floor", "smoke_dark_underbelly", "smoke_core_flash", "smoke_lingering_plume")
     }
     anime_smoke_kinds = {str(a.get("kind", "ground_ring")) for a in anime_smoke}
+    for i, track in enumerate(anime_smoke):
+        if (track.get("kind", "ground_ring") not in ("ground_ring", "ground_plume_flat", "billow_burst", "cel_cards", "impact_puff")
+                or float(track.get("count", 16)) < 1 or float(track.get("scale", 7.5)) <= 0):
+            defects.append(_defect("VFX_SEQ_SMOKE_TRACK", "error",
+                                   f"animeSmoke[{i}] needs a supported kind, positive scale and at least one puff.", loc))
     has_anime_smoke_mesh = any(str(m.get("mesh", "")) in ("vfx_anime_smoke_ring", "vfx_anime_smoke_puff") for m in meshes)
     has_stylized_anime_smoke = bool(anime_smoke) or has_anime_smoke_mesh
 
@@ -836,6 +887,15 @@ def evaluate_vfx_sequence(
     # 5. Optional runtime script hygiene check (no BillboardGui tilt + guaranteed cleanup/FOV restore)
     if script_path is not None:
         rp = Path(script_path)
+        if anime_smoke and rp.name == "ForgeVfxSequencer.luau":
+            try:
+                _check_smoke_atlas(rp.parent)
+            except (OSError, ValueError, TypeError, KeyError) as exc:
+                defects.append(_defect(
+                    "VFX_SEQ_SMOKE_ATLAS", "error",
+                    f"Cannot verify eight distinct smoke frames ({exc}). Rebuild the atlas loader and chunks together.",
+                    rp.name,
+                ))
         if rp.is_file():
             rsrc = rp.read_text(encoding="utf-8", errors="replace")
             if re.search(r'Instance\.new\(\s*["\']BillboardGui["\']\s*\)', rsrc):

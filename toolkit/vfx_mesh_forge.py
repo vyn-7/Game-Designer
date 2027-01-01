@@ -765,6 +765,28 @@ def _encode_runtime_mesh(mesh_data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def select_sequence_primitives(spec: dict[str, Any]) -> tuple[str, ...]:
+    """Reserve slots for authored geometry before optional homing impact accents."""
+    selected: list[str] = []
+    for i, track in enumerate(spec.get("meshes") or []):
+        name = track.get("mesh") if isinstance(track, dict) else None
+        if not isinstance(name, str) or name not in _BUILDERS:
+            raise ValueError(f"Unknown VFX mesh primitive {name!r} at meshes[{i}].mesh. Valid: {VFX_MESH_PRIMITIVES}")
+        if name not in selected:
+            selected.append(name)
+    if spec.get("shards") and "vfx_prism_shard" not in selected:
+        selected.append("vfx_prism_shard")
+    if len(selected) > 6:
+        raise ValueError(
+            f"VFX sequence requires {len(selected)} mesh prototypes (limit 6, including shards): {', '.join(selected)}"
+        )
+    if spec.get("homingBlasts"):
+        for name in ("vfx_halo_ring", "vfx_slash_crescent", "vfx_shock_dome"):
+            if len(selected) < 6 and name not in selected:
+                selected.append(name)
+    return tuple(selected)
+
+
 def build_vfx_mesh_pack(
     out_dir: Path,
     *,

@@ -137,19 +137,18 @@ export type AtlasCache = {
 }
 
 local cachedProtos: { [string]: MeshPart } = {}
-local cachedProtosBaseSize: { [string]: Vector3 } = {}
+local cachedPack: ModuleScript? = nil
 local cachedAtlases: { [ModuleScript]: AtlasCache } = {}
 
 function ForgeVfxSequencer.LoadMeshPack(meshPackModule: ModuleScript): { [string]: MeshPart }
-	if next(cachedProtos) ~= nil then
+	if cachedPack == meshPackModule then
 		return cachedProtos
 	end
+	local prototypes: { [string]: MeshPart } = {}
 	local loader = require(meshPackModule) :: () -> any
 	local pack = loader()
 	local meshes = pack and pack.meshes
-	if type(meshes) ~= "table" then
-		return cachedProtos
-	end
+	assert(type(meshes) == "table", "Invalid VFX mesh pack")
 	for key, m in pairs(meshes) do
 		local ok, part = pcall(function()
 			local em = AssetService:CreateEditableMesh()
@@ -211,11 +210,14 @@ function ForgeVfxSequencer.LoadMeshPack(meshPackModule: ModuleScript): { [string
 			return mp
 		end)
 		if ok and part then
-			cachedProtos[key] = part
-			cachedProtosBaseSize[key] = part.Size
+			prototypes[key] = part
+		else
+			warn("VFX mesh unavailable", key, part)
 		end
 	end
-	return cachedProtos
+	cachedPack = meshPackModule
+	cachedProtos = prototypes
+	return prototypes
 end
 
 function ForgeVfxSequencer.LoadAtlas(atlasModule: ModuleScript): AtlasCache
@@ -234,14 +236,22 @@ function ForgeVfxSequencer.LoadAtlas(atlasModule: ModuleScript): AtlasCache
 		end)
 		if ok and content then
 			cache.content = content
+			cachedAtlases[atlasModule] = cache
+		else
+			warn("VFX atlas unavailable", content)
 		end
 	end
-	cachedAtlases[atlasModule] = cache
 	return cache
 end
 
 local function makePrismColorSeq(palette: string?): ColorSequence
-	if palette == "crimson" then
+	if palette == "gold" then
+		return ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 249, 203)),
+			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 182, 42)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(135, 46, 8)),
+		})
+	elseif palette == "crimson" then
 		return ColorSequence.new({
 			ColorSequenceKeypoint.new(0.0, Color3.fromRGB(255, 240, 220)),
 			ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 42, 68)),
@@ -400,7 +410,7 @@ function ForgeVfxSequencer.Play(
 			clone.Color = toColor3(mcfg.color0, Color3.fromRGB(255, 255, 255))
 			clone.Transparency = 1
 			clone.CFrame = acf * CFrame.new(toVec3(mcfg.offset0, Vector3.zero))
-			local bsz = cachedProtosBaseSize[mcfg.mesh] or clone.Size
+			local bsz = clone.Size
 			clone.Parent = rootFolder
 			table.insert(activeMeshes, {
 				part = clone,
@@ -827,7 +837,7 @@ function ForgeVfxSequencer.Play(
 			if proto then
 				part = proto:Clone()
 				local sc = 0.65 + math.random() * 1.15
-				part.Size = (cachedProtosBaseSize["vfx_prism_shard"] or proto.Size) * Vector3.new(sc, sc * 1.5, sc * 0.7)
+				part.Size = proto.Size * Vector3.new(sc, sc * 1.5, sc * 0.7)
 			else
 				local p = Instance.new("Part")
 				p.Size = Vector3.new(0.42, 1.35, 0.25)
@@ -856,9 +866,18 @@ function ForgeVfxSequencer.Play(
 		sg.cfg._floorY = floorY
 	end
 
-	-- 5b. Stylized Painterly Anime-Style Smoke (2-plane crossed vertical world-space SurfaceGui cel-shaded billowing clouds
-	--     that frame-swap from scalloped `anime_smoke_puff` -> cartoon-hole `anime_smoke_erode`! ZERO shiny plastic potatoes,
-	--     ZERO blurry Roblox default fog, ZERO bird's-eye billboard tilt!)
+	-- Pre-resolve frames once. Older packs only supply puff and erode rectangles.
+	local groundLayers: { [string]: boolean } = {}
+	local smokeFrames: { { number } } = {}
+	if atlas then
+		for i = 0, 7 do
+			local frame = atlas.rects["anime_smoke_" .. i]
+			if not frame then
+				break
+			end
+			table.insert(smokeFrames, frame)
+		end
+	end
 	type AnimePuffItem = {
 		parts: { Part },
 		imgs: { ImageLabel },
@@ -876,6 +895,7 @@ function ForgeVfxSequencer.Play(
 		delay: number,
 		baseTrans: number,
 		isHorizontal: boolean,
+		hasGroundLayer: boolean,
 	}
 	type AnimeSmokeGroup = {
 		cfg: { [string]: any },
@@ -884,6 +904,9 @@ function ForgeVfxSequencer.Play(
 	}
 	local animeSmokeGroups: { AnimeSmokeGroup } = {}
 	for _, acfg in ipairs(spec.animeSmoke or {}) do
+		if acfg.kind == "ground_plume_flat" then
+			groundLayers[acfg.anchor or "target"] = true
+		end
 		table.insert(animeSmokeGroups, { cfg = acfg, spawned = false, items = {} })
 	end
 
@@ -928,7 +951,8 @@ function ForgeVfxSequencer.Play(
 		r1: number,
 		scalePeak: number,
 		lifeSec: number,
-		palette: string?
+		palette: string?,
+		anchor: string?
 	)
 		local puffRect = atlas and atlas.rects and atlas.rects.anime_smoke_puff
 		if not (atlas and atlas.content and puffRect) then
@@ -942,12 +966,13 @@ function ForgeVfxSequencer.Play(
 			local ang = ((i - 1) / math.max(1, count)) * math.pi * 2 + (math.random() - 0.5) * (math.pi / math.max(4, count))
 			local dir = Vector3.new(math.cos(ang), 0, math.sin(ang))
 			local tier = (i - 1) % 3
-			local col = colors[((i - 1) % #colors) + 1]
+			-- Keep the dust neutral, with only reflected color from the attack.
+			local col = Color3.fromRGB(214, 211, 208):Lerp(colors[((i - 1) % #colors) + 1], 0.32)
 
-			local planeAngles: { number } = { 0 }
+			local tilt = math.random(-32, 32)
 			local parts: { Part } = {}
 			local imgs: { ImageLabel } = {}
-			for _, deg in ipairs(planeAngles) do
+			do
 				local card = Instance.new("Part")
 				card.Name = "AnimeSmokeCel"
 				card.Transparency = 1
@@ -956,14 +981,14 @@ function ForgeVfxSequencer.Play(
 				card.CanQuery = false
 				card.CastShadow = false
 				card.Size = Vector3.new(0.2, 0.2, 0.05)
-				card.CFrame = acf * CFrame.Angles(0, math.rad(deg), 0)
+				card.CFrame = acf
 				card.Parent = rootFolder
-				local faces = if isFlat then { Enum.NormalId.Top } else { Enum.NormalId.Front, Enum.NormalId.Back }
+				local faces = if isFlat then { Enum.NormalId.Top } else { Enum.NormalId.Front }
 				for _, face in ipairs(faces) do
 					local sg = Instance.new("SurfaceGui")
 					sg.Face = face
 					sg.LightInfluence = 0
-					sg.Brightness = if tier == 0 then 1.38 else 1.08
+					sg.Brightness = 1
 					sg.ClipsDescendants = true
 					sg.Parent = card
 					local il = Instance.new("ImageLabel")
@@ -971,6 +996,7 @@ function ForgeVfxSequencer.Play(
 					il.BackgroundTransparency = 1
 					il.ImageContent = atlas.content
 					il.ImageColor3 = col
+					il.Rotation = tilt
 					il.ImageRectOffset = Vector2.new(puffRect[1], puffRect[2])
 					il.ImageRectSize = Vector2.new(puffRect[3], puffRect[4])
 					il.ImageTransparency = 1
@@ -982,8 +1008,9 @@ function ForgeVfxSequencer.Play(
 
 			local lr0 = if isBurst then r0 * (0.25 + math.random() * 0.65) else r0 * (0.70 + tier * 0.20)
 			local lr1 = if isBurst then r1 * (0.65 + math.random() * 0.45) else r1 * (0.80 + tier * 0.14 + math.random() * 0.14)
-			local ly0 = if isFlat then (0.36 + (i % 5) * 0.08) elseif isBurst then (1.6 + math.random() * 2.4) else (1.5 + tier * 0.55)
-			local ly1 = if isFlat then (0.58 + (i % 5) * 0.10) elseif isBurst then (5.2 + math.random() * 5.8) else (3.4 + (2 - tier) * 1.4 + math.random() * 2.0)
+			local peak = scalePeak * (0.72 + math.random() * 0.46)
+			local ly0 = if isFlat then 0.12 + i * 0.01 else peak * 0.12
+			local ly1 = if isFlat then ly0 + 0.16 else peak * (if isBurst then 0.52 + math.random() * 0.32 else 0.32 + tier * 0.06)
 
 			table.insert(itemsOut, {
 				parts = parts,
@@ -994,13 +1021,14 @@ function ForgeVfxSequencer.Play(
 				r1 = lr1,
 				y0 = ly0,
 				y1 = ly1,
-				peakScale = scalePeak * (0.85 + math.random() * 0.45) * (if tier == 2 then 1.18 else 0.96),
+				peakScale = peak,
 				baseYaw = ang + math.pi * 0.5,
 				spinY = (math.random() - 0.5) * 0.7,
 				age = 0,
 				life = lifeSec * (0.82 + math.random() * 0.36),
 				delay = (tier * 0.025) + math.random() * 0.05,
-				baseTrans = if isFlat then (0.34 + tier * 0.06) elseif tier == 0 then 0.20 elseif tier == 1 then 0.28 else 0.34,
+				baseTrans = if isFlat then 0.61 else 0.24 + tier * 0.08,
+				hasGroundLayer = kind == "ground_ring" and groundLayers[anchor or "target"] == true,
 				isHorizontal = isFlat,
 			})
 		end
@@ -1058,12 +1086,12 @@ function ForgeVfxSequencer.Play(
 			local cl = protos["vfx_shock_dome"]:Clone()
 			cl.Name = "HomingHitDome"
 			cl.Material = Enum.Material.Neon
-			cl.Color = Color3.fromRGB(238, 244, 255)
-			cl.Transparency = 0.56
+			cl.Color = makePrismColorSeq(palette).Keypoints[2].Value
+			cl.Transparency = 0.9
 			cl.CFrame = CFrame.new(hitGround + Vector3.new(0, 0.2, 0))
 			cl.Parent = rootFolder
 			dome = cl
-			domeBase = cachedProtosBaseSize["vfx_shock_dome"] or cl.Size
+			domeBase = cl.Size
 		end
 		local ring: BasePart? = nil
 		local ringBase = Vector3.new(2, 2, 2)
@@ -1076,7 +1104,7 @@ function ForgeVfxSequencer.Play(
 			cl.CFrame = hitCf * CFrame.Angles(math.rad(math.random(-28, 28)), math.rad(math.random(0, 180)), math.rad(math.random(-24, 24)))
 			cl.Parent = rootFolder
 			ring = cl
-			ringBase = cachedProtosBaseSize["vfx_halo_ring"] or cl.Size
+			ringBase = cl.Size
 		end
 		local slash: BasePart? = nil
 		local slashBase = Vector3.new(2, 2, 2)
@@ -1089,7 +1117,7 @@ function ForgeVfxSequencer.Play(
 			cl.CFrame = hitCf * CFrame.Angles(math.rad(math.random(-35, 35)), math.rad(math.random(0, 180)), 0)
 			cl.Parent = rootFolder
 			slash = cl
-			slashBase = cachedProtosBaseSize["vfx_slash_crescent"] or cl.Size
+			slashBase = cl.Size
 		end
 
 		local lPart = Instance.new("Part")
@@ -1200,21 +1228,8 @@ function ForgeVfxSequencer.Play(
 		addTrail(head, tw * 0.26, ColorSequence.new(Color3.fromRGB(4, 4, 8)), 0.0, 0.36)
 		addTrail(orbitNode, tw * 0.22, makePrismColorSeq("mono_white"), 0.95, 0.32)
 
-		-- Trailing dark-ink smoke & bright sparks while flying
+		-- Sparks follow the ink trail. Smoke starts on contact.
 		local emitters: { ParticleEmitter } = {}
-		local peInk = Instance.new("ParticleEmitter")
-		peInk.Texture = "rbxasset://textures/particles/smoke_main.dds"
-		peInk.Color = ColorSequence.new(Color3.fromRGB(12, 14, 20), Color3.fromRGB(68, 72, 86))
-		peInk.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 2.6) })
-		peInk.Transparency = makeAlphaFade(0.32, 0.15)
-		peInk.Lifetime = NumberRange.new(0.25, 0.48)
-		peInk.Speed = NumberRange.new(1, 4)
-		peInk.Rate = 48
-		peInk.LightEmission = 0.08
-		peInk.Enabled = false
-		peInk.Parent = head
-		table.insert(emitters, peInk)
-
 		local peSpark = Instance.new("ParticleEmitter")
 		peSpark.Texture = "rbxasset://textures/particles/fire_main.dds"
 		peSpark.Color = makePrismColorSeq(hcfg.palette or "chromatic_opus")
@@ -1236,7 +1251,7 @@ function ForgeVfxSequencer.Play(
 			cl.Name = "HomingMiniHalo"
 			cl.Material = Enum.Material.Neon
 			cl.Color = Color3.fromRGB(255, 255, 255)
-			cl.Size = (cachedProtosBaseSize["vfx_halo_ring"] or cl.Size) * Vector3.new(1.8, 3.0, 1.8)
+			cl.Size = cl.Size * Vector3.new(1.8, 3.0, 1.8)
 			cl.Transparency = 1
 			cl.Parent = rootFolder
 			halo = cl
@@ -1475,9 +1490,9 @@ function ForgeVfxSequencer.Play(
 				local eu = ease("OutExpo", u)
 				if mi.dome then
 					local sc = 0.65 + (mi.radius * 0.62) * eu
-					mi.dome.Size = Vector3.new(mi.domeBase.X * sc, mi.domeBase.Y * sc * 0.92, mi.domeBase.Z * sc)
+					mi.dome.Size = Vector3.new(mi.domeBase.X * sc, mi.domeBase.Y * sc * 0.55, mi.domeBase.Z * sc)
 					mi.dome.CFrame = CFrame.new(mi.pos + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, elapsed * 8.5, 0)
-					mi.dome.Transparency = 0.56 + 0.44 * ease("InQuad", u)
+					mi.dome.Transparency = 0.9 + 0.1 * ease("OutCubic", u)
 				end
 				if mi.ring then
 					local sc = 0.8 + (mi.radius * 0.95) * eu
@@ -1674,9 +1689,16 @@ function ForgeVfxSequencer.Play(
 			end
 		end
 
-		-- 5b. Step Stylized Painterly Anime-Style Smoke (crossed cel-shaded billowing clouds with erosion cutout hole-swap!)
+		-- The dust front travels first, then rolls upward and disperses in place.
 		local puffRect = atlas and atlas.rects and atlas.rects.anime_smoke_puff
 		local erodeRect = atlas and atlas.rects and atlas.rects.anime_smoke_erode
+		-- Crossfade edge-on cards into the ground layer as the camera looks down.
+		local overhead = if cam then math.clamp((-cam.CFrame.LookVector.Y - 0.48) / 0.46, 0, 1) else 0
+		-- Preserve a sightline to the moving target through foreground billows.
+		local eye = if cam then cam.CFrame.Position else Vector3.zero
+		local sight = getRigChestPos(targetRig, targetGroundPos + Vector3.yAxis * 3) - eye
+		local distance = sight.Magnitude
+		local forward = if distance > 0 then sight / distance else Vector3.zero
 		for _, ag in ipairs(animeSmokeGroups) do
 			local t0 = tonumber(ag.cfg.startTime) or 0
 			if not ag.spawned and elapsed >= t0 then
@@ -1691,7 +1713,8 @@ function ForgeVfxSequencer.Play(
 					tonumber(ag.cfg.r1) or 18.0,
 					tonumber(ag.cfg.scale) or 7.5,
 					tonumber(ag.cfg.duration) or 1.65,
-					ag.cfg.palette
+					ag.cfg.palette,
+					ag.cfg.anchor
 				)
 			end
 			if ag.spawned then
@@ -1707,17 +1730,10 @@ function ForgeVfxSequencer.Play(
 							il.ImageTransparency = 1
 						end
 					else
-						local moveU = ease("OutExpo", u)
+						local moveU = 0.76 * ease("OutExpo", u) + 0.24 * u
 						local rCur = pf.r0 + (pf.r1 - pf.r0) * moveU
-						local yCur = pf.y0 + (pf.y1 - pf.y0) * ease("OutCubic", u)
-						local scMult: number
-						if u < 0.16 then
-							scMult = 0.25 + 0.75 * ease("OutBack", u / 0.16)
-						elseif u < 0.62 then
-							scMult = 1.0 + 0.22 * ((u - 0.16) / 0.46)
-						else
-							scMult = math.max(0.35, 1.22 - 0.75 * ease("InQuad", (u - 0.62) / 0.38))
-						end
+						local yCur = pf.y0 + (pf.y1 - pf.y0) * (0.44 * moveU + 0.56 * u)
+						local scMult = 0.2 + 0.73 * ease("OutExpo", u) + 0.40 * u
 						local pos = pf.origin + pf.dir * rCur + Vector3.new(0, yCur, 0)
 						pf.baseYaw += pf.spinY * stepDt
 						local s = math.max(0.4, pf.peakScale * scMult)
@@ -1737,15 +1753,22 @@ function ForgeVfxSequencer.Play(
 								end
 							end
 						end
-						local useRect = if u >= 0.44 and erodeRect then erodeRect else puffRect
-						local tr: number
-						if u < 0.10 then
-							tr = 1 - (1 - pf.baseTrans) * (u / 0.10)
-						elseif u < 0.58 then
-							tr = pf.baseTrans
-						else
-							tr = pf.baseTrans + (1 - pf.baseTrans) * ease("InQuad", (u - 0.58) / 0.42)
+						local frame = smokeFrames[1 + math.floor(u * #smokeFrames)]
+						local useRect = frame or (if u >= 0.44 and erodeRect then erodeRect else puffRect)
+						local opacity = 1 - pf.baseTrans
+						if pf.isHorizontal then
+							opacity += pf.baseTrans * overhead * 0.58
+						elseif pf.hasGroundLayer then
+							opacity *= 1 - overhead
 						end
+						local along = (pos - eye):Dot(forward)
+						if cam and along > 0 and along < distance then
+							local clearance = (pos - eye - forward * along).Magnitude
+							opacity *= math.clamp(clearance / (s * 0.65), 0.18, 1)
+						end
+						local fadeIn = math.min(u / 0.10, 1)
+						local fadeOut = ease("InOutQuad", (u - 0.42) / 0.58)
+						local tr = 1 - opacity * fadeIn * (1 - fadeOut)
 						for _, il in ipairs(pf.imgs) do
 							if useRect then
 								il.ImageRectOffset = Vector2.new(useRect[1], useRect[2])

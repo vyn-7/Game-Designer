@@ -1,29 +1,21 @@
-"""Agentic Cinematic Combat VFX Timeline Constructor (`construct_vfx_sequence`).
+"""Build Roblox combat VFX bundles from custom timelines or starter presets.
 
-Lets AI agents author Moon-Animator-grade, multi-act Roblox Studio combat VFX sequences declaratively
-via `vfx_spec` (or starter archetypes: `chromatic_opus`, `crimson_reaper_cleave`, `void_singularity`,
-`celestial_pillar`) combining:
-  - Procedural R15/R6 caster casting choreography & target hit-reaction rig (`kits/roblox/ForgeCombatAnimator.luau`)
-  - Curved cubic-Bézier & loop-the-loop target-tracking homing blasts with swirling dome micro-detonations
-  - 6 sculpted 3D EditableMesh VFX primitives (`vfx_mesh_forge`: halo ring, fluted sky pillar, shock dome,
-    slash crescent, vortex ribbon, emerald/obsidian prism shard)
-  - 1-EditableImage 6-texture Cinematic VFX Atlas (`vfx_studio_runtime`: dark obsidian prism curtains,
-    glassy concentric ground shockwave, feathered starburst light-rays, screen-edge Chromatic Aberration,
-    velvety matte pitch-black void abyss cloud, brushed slash streak)
-  - 60 FPS Luau timeline sequencer (`kits/roblox/ForgeVfxSequencer.luau`)
-  - Automatic Pro VFX Director quality gate (`evaluate_vfx_sequence`)!
+The emitted Luau modules coordinate caster poses, hit reactions, mesh tracks,
+trails, smoke and camera cues. Each sequence uses at most six mesh prototypes
+and one shared image atlas.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Any
 
 from .production_evaluators import evaluate_vfx_sequence
 from .studio_preview import _luau_long_string
-from .vfx_mesh_forge import build_vfx_mesh_pack
+from .vfx_mesh_forge import VFX_MESH_PRIMITIVES, build_vfx_mesh_pack, select_sequence_primitives
 from .vfx_studio_runtime import build_cinematic_vfx_textures
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -37,41 +29,32 @@ VFX_SEQUENCE_ARCHETYPES: tuple[str, ...] = (
 )
 
 VFX_SEQUENCE_SPEC_SCHEMA: dict[str, Any] = {
-    "description": (
-        "Declarative 5-act cinematic Roblox anime combat VFX timeline for ForgeVfxSequencer + ForgeCombatAnimator "
-        "(animated caster -> 3 curved target-tracking homing blasts hitting mob -> sky vortex & matte void abyss "
-        "-> anime impact frame + layered 3D detonation + crisp sculpted cel-shaded anime smoke billows + target knockback)."
-    ),
-    "required_keys": [
-        "name",
-        "style",
-        "kind",
-        "duration",
-        "casterAnimation",
-        "homingBlasts",
-        "targetReactions",
-        "meshes",
-        "animeSmoke",
-        "whips",
-        "surfaces",
-        "bursts",
-        "shards",
-        "lights",
-        "impactFrames",
+    "description": "Author an independent combat timeline. All times are seconds from cast start, distances are studs and rotations are degrees.",
+    "required_keys": ["duration", "casterAnimation", "meshes", "surfaces", "impactFrames"],
+    "combat_checks": [
+        "Use at least three timed caster poses and a homingBlasts or targetReactions track.",
+        "Use three distinct mesh primitives and a ground_disc. Maximum six prototypes including vfx_prism_shard when shards are used.",
+        "Telegraph before impact. Include an impactFrame at least 0.25s in with contrast > 0.3, caIntensity >= 0.4 or shake >= 0.4.",
+        "Use at least three combined animeSmoke and bursts tracks, with two distinct smoke layers.",
     ],
-    "mesh_primitives": [
-        "vfx_halo_ring",
-        "vfx_sky_pillar",
-        "vfx_anime_smoke_ring",
-        "vfx_anime_smoke_puff",
-        "vfx_slash_crescent",
-        "vfx_prism_shard",
-        "vfx_shock_dome",
-        "vfx_anime_spike_claw",
-        "vfx_crater_rubble",
-        "vfx_vortex_ribbon",
-    ],
-    "anime_smoke_kinds": ["ground_ring", "billow_burst", "cel_cards", "impact_puff"],
+    "anchors": ["caster", "midpoint", "target"],
+    "palettes": ["gold", "crimson", "void", "mono_white", "chromatic_opus"],
+    "tracks": {
+        "casterAnimation": "Increasing t, rootPos and joint XYZ angles (torso, head, armR, forearmR, armL, forearmL, legR, legL, shinR, shinL).",
+        "meshes": "mesh, anchor, startTime, duration, scale0/1, offset0/1, rotDeg0/1, color0/1 (RGB 0-255), trans0/1, easing.",
+        "animeSmoke": "kind, anchor, startTime, duration, count, scale, r0 and r1 (starting and ending radius), palette. Pair ground_ring with ground_plume_flat for overhead views.",
+        "homingBlasts": "launchTime, flightDuration, hand, curveStyle, lateralCurve, arcHeight, palette, impactRadius, hitReaction.",
+        "targetReactions": "startTime and kind (stagger_left, stagger_right or launch).",
+        "surfaces": "kind, texture, anchor, startTime, duration, offset, size0/1, tint, brightness.",
+        "whips": "path, anchor, startTime, duration, width, radius, height, palette, trailLifetime.",
+        "bursts": "kind, anchor, startTime, count, palette.",
+        "shards": "anchor, startTime, count.",
+        "lights": "anchor, startTime, duration, color, brightness, range.",
+        "impactFrames": "startTime, duration, contrast, caIntensity, bloom, shake, fovDelta.",
+    },
+    "mesh_primitives": list(VFX_MESH_PRIMITIVES),
+    "surface_textures": ["shockwave_ring", "crater_ring", "prism_curtain", "impact_flare", "void_core"],
+    "anime_smoke_kinds": ["ground_ring", "ground_plume_flat", "billow_burst", "cel_cards", "impact_puff"],
     "surface_kinds": ["ground_disc", "prism_curtain", "cross_flare", "void_abyss"],
     "whip_paths": ["arc_over", "sky_vortex", "diagonal_lash", "orbit_ring", "ground_sweep", "caster_to_target"],
     "homing_curves": ["high_arc", "loop_left", "loop_right", "ground_right", "ground_left"],
@@ -79,10 +62,15 @@ VFX_SEQUENCE_SPEC_SCHEMA: dict[str, Any] = {
         "void_abyss_cloud",
         "prism_floor_glints",
         "prism_sparks",
-        "void_ink",
     ],
     "easings": ["OutExpo", "OutQuint", "OutCubic", "InExpo", "InQuad", "InOutQuad", "OutBack", "Linear"],
 }
+
+
+def build_amber_fault_spec() -> dict[str, Any]:
+    """Return a fresh editable example shared by the CLI and the agent handoff."""
+    path = REPO_ROOT / "kits" / "roblox" / "AmberFault.json"
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
@@ -235,19 +223,19 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
                 "mesh": "vfx_halo_ring",
                 "material": "Neon",
                 "startTime": 2.94,
-                "duration": 1.78,
+                "duration": 0.72,
                 "easing": "OutExpo",
                 "offset0": [0, 3.8, 0],
                 "offset1": [0, 5.2, 0],
                 "scale0": [1.8, 2.2, 1.8],
-                "scale1": [23.5, 1.9, 23.5],
+                "scale1": [23.5, 0.55, 23.5],
                 "spinDegPerSec": [0, 60, 0],
                 "color0": [255, 255, 255],
                 "color1": [238, 244, 255],
-                "trans0": 0.0,
+                "trans0": 0.29,
                 "trans1": 1.0,
                 "fadeInFrac": 0.03,
-                "holdFrac": 0.56,
+                "holdFrac": 0.15,
             },
             {
                 "id": "HaloRingUpper",
@@ -255,19 +243,19 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
                 "mesh": "vfx_halo_ring",
                 "material": "Neon",
                 "startTime": 2.97,
-                "duration": 1.86,
+                "duration": 0.9,
                 "easing": "OutExpo",
                 "offset0": [0, 10.5, 0],
                 "offset1": [0, 19.2, 0],
                 "scale0": [1.5, 2.4, 1.5],
-                "scale1": [20.2, 2.1, 20.2],
+                "scale1": [20.2, 0.65, 20.2],
                 "spinDegPerSec": [0, -52, 0],
                 "color0": [255, 255, 255],
                 "color1": [240, 238, 255],
-                "trans0": 0.0,
+                "trans0": 0.16,
                 "trans1": 1.0,
                 "fadeInFrac": 0.03,
-                "holdFrac": 0.58,
+                "holdFrac": 0.24,
             },
             # ACT 4: SILKY DARK TRANSLUCENT OBSIDIAN GLASS SKY COLUMN + SUBTLE INNER LIGHT VEIN!
             {
@@ -276,7 +264,7 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
                 "mesh": "vfx_sky_pillar",
                 "material": "Neon",
                 "startTime": 2.94,
-                "duration": 1.38,
+                "duration": 0.52,
                 "easing": "OutQuint",
                 "offset0": [0, 0.0, 0],
                 "offset1": [0, 0.0, 0],
@@ -285,7 +273,7 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
                 "spinDegPerSec": [0, 165, 0],
                 "color0": [255, 255, 255],
                 "color1": [232, 240, 255],
-                "trans0": 0.42,
+                "trans0": 0.68,
                 "trans1": 1.0,
                 "fadeInFrac": 0.04,
                 "holdFrac": 0.36,
@@ -296,7 +284,7 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
                 "mesh": "vfx_sky_pillar",
                 "material": "SmoothPlastic",
                 "startTime": 2.95,
-                "duration": 1.72,
+                "duration": 0.66,
                 "easing": "OutExpo",
                 "offset0": [0, 0.0, 0],
                 "offset1": [0, 0.0, 0],
@@ -305,7 +293,7 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
                 "spinDegPerSec": [0, -52, 0],
                 "color0": [5, 6, 10],
                 "color1": [12, 14, 20],
-                "trans0": 0.68,
+                "trans0": 0.88,
                 "trans1": 1.0,
                 "fadeInFrac": 0.05,
                 "holdFrac": 0.48,
@@ -317,7 +305,7 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
                 "mesh": "vfx_anime_smoke_ring",
                 "material": "SmoothPlastic",
                 "startTime": 2.94,
-                "duration": 1.35,
+                "duration": 0.48,
                 "easing": "OutExpo",
                 "offset0": [0, 0.04, 0],
                 "offset1": [0, 0.14, 0],
@@ -326,10 +314,10 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
                 "spinDegPerSec": [0, 24, 0],
                 "color0": [228, 234, 246],
                 "color1": [122, 130, 148],
-                "trans0": 0.62,
+                "trans0": 0.9,
                 "trans1": 1.0,
                 "fadeInFrac": 0.04,
-                "holdFrac": 0.44,
+                "holdFrac": 0.1,
             },
             # ACT 4: RAZOR-THIN DIAGONAL SWEEPING ENERGY SLASH CRESCENTS (sleek anime wind blades!)
             {
@@ -375,11 +363,11 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
                 "holdFrac": 0.30,
             },
         ],
-        # ACT 4-5: TRUE PAINTERLY CEL-SHADED ANIME SMOKE (overlapping wide cylindrical-Y billows + flat ground billows with cartoon erosion holes!)
+        # ACT 4-5: Rolling upright billows and a low dust layer for overhead views.
         "animeSmoke": [
-            {"id": "GroundRingCelInner", "anchor": "target", "kind": "ground_ring", "startTime": 2.94, "duration": 1.95, "count": 20, "r0": 3.5, "r1": 18.5, "scale": 11.5, "palette": "mono_white"},
-            {"id": "GroundRingCelOuter", "anchor": "target", "kind": "ground_plume_flat", "startTime": 2.96, "duration": 2.25, "count": 18, "r0": 4.2, "r1": 21.0, "scale": 14.5, "palette": "mono_white"},
-            {"id": "CoreBillowCel", "anchor": "target", "kind": "billow_burst", "startTime": 2.95, "duration": 1.75, "count": 14, "r0": 1.5, "r1": 12.0, "scale": 9.8, "palette": "mono_white"},
+            {"id": "GroundRingCelInner", "anchor": "target", "kind": "ground_ring", "startTime": 2.94, "duration": 1.65, "count": 16, "r0": 3.5, "r1": 18.5, "scale": 9.5, "palette": "mono_white"},
+            {"id": "GroundRingCelOuter", "anchor": "target", "kind": "ground_plume_flat", "startTime": 2.96, "duration": 1.7, "count": 14, "r0": 4.2, "r1": 21.0, "scale": 14.5, "palette": "mono_white"},
+            {"id": "CoreBillowCel", "anchor": "target", "kind": "billow_burst", "startTime": 2.95, "duration": 1.45, "count": 9, "r0": 1.5, "r1": 12.0, "scale": 7.2, "palette": "mono_white"},
         ],
         "whips": [
             # ACT 2: Descending twisting black-and-white tornado funnel directly onto the kneeling caster (frame_07!)
@@ -391,8 +379,8 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
             # ACT 4: Sweeping curved rainbow-core + ink-edged wind ribbons licking horizontally through the center smoke (thumb_maxres + frame_04!)
             {"id": "PrismOrbitMidA", "anchor": "target", "path": "orbit_ring", "startTime": 2.95, "duration": 1.15, "radius": 21, "height": 8.5, "yawDeg": 10, "width": 1.65, "palette": "chromatic_opus", "trailLifetime": 0.62},
             {"id": "PrismOrbitMidB", "anchor": "target", "path": "orbit_ring", "startTime": 2.99, "duration": 1.15, "radius": 24, "height": 12.8, "yawDeg": 175, "width": 1.45, "palette": "chromatic_opus", "trailLifetime": 0.58},
-            {"id": "PrismOrbitMidC", "anchor": "target", "path": "orbit_ring", "startTime": 3.04, "duration": 1.08, "radius": 18, "height": 6.2, "yawDeg": 95, "width": 1.35, "palette": "chromatic_opus", "trailLifetime": 0.56},
-            {"id": "GroundRainbowWave", "anchor": "target", "path": "ground_sweep", "startTime": 2.98, "duration": 1.02, "radius": 22, "height": 1.6, "yawDeg": -45, "width": 2.2, "palette": "chromatic_opus", "trailLifetime": 0.65, "noInkCore": True},
+            {"id": "PrismOrbitMidC", "anchor": "target", "path": "orbit_ring", "startTime": 3.04, "duration": 1.08, "radius": 18, "height": 6.2, "yawDeg": 95, "width": 0.65, "palette": "chromatic_opus", "trailLifetime": 0.56},
+            {"id": "GroundRainbowWave", "anchor": "target", "path": "ground_sweep", "startTime": 2.98, "duration": 1.02, "radius": 22, "height": 1.6, "yawDeg": -45, "width": 0.95, "palette": "chromatic_opus", "trailLifetime": 0.32, "noInkCore": True},
             {"id": "DiagonalInkSlash", "anchor": "target", "path": "diagonal_lash", "startTime": 2.96, "duration": 0.78, "radius": 26, "height": 13, "yawDeg": -32, "width": 1.85, "palette": "mono_white", "trailLifetime": 0.52},
         ],
         "surfaces": [
@@ -455,15 +443,15 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
                 "kind": "prism_curtain",
                 "texture": "prism_curtain",
                 "startTime": 2.94,
-                "duration": 1.88,
+                "duration": 0.82,
                 "easing": "OutExpo",
-                "offset": [0, 18.0, 0],
+                "offset": [0, 28.0, 0],
                 "size0": [7, 12, 1],
                 "size1": [24, 46, 1],
                 "spinDegPerSec": 14,
                 "brightness": 2.3,
-                "trans0": 0.16,
-                "holdFrac": 0.50,
+                "trans0": 0.52,
+                "holdFrac": 0.15,
             },
             # ACT 4: RADIANT FEATHERED WHITE-HOT STARBURST LIGHT RAYS (frame_12.png & frame_13.png — ZERO rainbow bullseyes!)
             {
@@ -472,15 +460,15 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
                 "kind": "cross_flare",
                 "texture": "impact_flare",
                 "startTime": 2.94,
-                "duration": 0.96,
+                "duration": 0.26,
                 "easing": "OutExpo",
                 "offset": [0, 7.8, 0],
                 "size0": [10, 10, 1],
                 "size1": [56, 48, 1],
                 "spinDegPerSec": 22,
                 "brightness": 3.0,
-                "trans0": 0.04,
-                "holdFrac": 0.34,
+                "trans0": 0.32,
+                "holdFrac": 0.12,
             },
             # ACT 4: CRISP DARK-INK IMPACT CRATER FRACTURE RING (grounds the slam with weight, inspired by JJK / Smile_Dev!)
             {
@@ -506,15 +494,15 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
                 "kind": "ground_disc",
                 "texture": "shockwave_ring",
                 "startTime": 2.94,
-                "duration": 1.65,
+                "duration": 0.61,
                 "easing": "OutExpo",
                 "offset": [0, 0.24, 0],
                 "size0": [5, 1, 5],
                 "size1": [56, 1, 56],
                 "spinDegPerSec": 26,
                 "brightness": 2.2,
-                "trans0": 0.12,
-                "holdFrac": 0.44,
+                "trans0": 0.44,
+                "holdFrac": 0.15,
             },
             {
                 "id": "GroundRippleEcho",
@@ -522,15 +510,15 @@ def build_chromatic_opus_spec(name: str = "ChromaticOpus") -> dict[str, Any]:
                 "kind": "ground_disc",
                 "texture": "shockwave_ring",
                 "startTime": 3.12,
-                "duration": 1.75,
+                "duration": 0.64,
                 "easing": "OutQuint",
                 "offset": [0, 0.34, 0],
                 "size0": [4, 1, 4],
                 "size1": [66, 1, 66],
                 "spinDegPerSec": -22,
                 "brightness": 1.9,
-                "trans0": 0.24,
-                "holdFrac": 0.38,
+                "trans0": 0.55,
+                "holdFrac": 0.16,
             },
         ],
         "bursts": [
@@ -613,7 +601,6 @@ def construct_vfx_sequence(
 ) -> dict[str, Any]:
     """Construct a complete, evaluated cinematic combat VFX sequence bundle (animator + homing blasts + 3D meshes + 1-atlas textures)."""
     out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
 
     if archetype == "custom":
         if not isinstance(vfx_spec, dict) or not vfx_spec:
@@ -623,12 +610,23 @@ def construct_vfx_sequence(
         spec.setdefault("style", style or "chromatic_opus")
         spec.setdefault("kind", "combat_ability")
     else:
+        if vfx_spec is not None:
+            raise ValueError("Use archetype='custom' when supplying vfx_spec")
         spec = build_preset_vfx_spec(archetype, name=name)
         if style:
             spec["style"] = style
 
-    tex_style = str(spec.get("style") or "chromatic_opus")
-    mesh_res = build_vfx_mesh_pack(out / "meshes", export_glbs=True)
+    # Both values appear in filenames and generated Luau comments.
+    for key in ("name", "style"):
+        value = spec[key]
+        if not isinstance(value, str) or not re.fullmatch(r"[\w .-]+", value) or not value.strip(" ."):
+            raise ValueError(f"Invalid VFX {key}: use letters, digits, spaces, underscores, dots or hyphens")
+    tex_style = spec["style"]
+    if archetype == "custom":
+        primitives = select_sequence_primitives(spec)
+        mesh_res = build_vfx_mesh_pack(out / "meshes", primitives=primitives)
+    else:
+        mesh_res = build_vfx_mesh_pack(out / "meshes")
     atlas_res = build_cinematic_vfx_textures(out / "textures", style=tex_style)
 
     atlas_raw = Path(atlas_res["bundle_path"]).read_text(encoding="utf-8")
@@ -680,7 +678,8 @@ def construct_vfx_sequence(
         f"-- Declarative Cinematic Combat VFX Sequence: {spec['name']} ({tex_style})\n"
         'local HttpService = game:GetService("HttpService")\n'
         'local ForgeVfxSequencer = require(script.Parent:WaitForChild("ForgeVfxSequencer") :: ModuleScript)\n'
-        'local meshPackMod = script.Parent:WaitForChild("ForgeVfxMeshPack") :: ModuleScript\n'
+        'local meshFolder = script.Parent:FindFirstChild("meshes") or script.Parent\n'
+        'local meshPackMod = meshFolder:WaitForChild("ForgeVfxMeshPack") :: ModuleScript\n'
         'local atlasMod = script.Parent:WaitForChild("ForgeVfxCinematicAtlas") :: ModuleScript\n'
         f"local SPEC_JSON = {_luau_long_string(compact_spec)}\n"
         "local SPEC = HttpService:JSONDecode(SPEC_JSON)\n"

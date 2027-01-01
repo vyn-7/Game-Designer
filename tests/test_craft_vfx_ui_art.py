@@ -1,9 +1,12 @@
 """Tests for exact surface-island detachment, ForgeGUI UI art, vertical 3D fire VFX, and automatic anti-mistake expert gates."""
 
+import base64
 from collections import defaultdict
 import json
 import struct
 from pathlib import Path
+
+from PIL import Image, ImageChops
 
 from toolkit.craft_metrics import _islands
 from toolkit.production_evaluators import (
@@ -271,6 +274,31 @@ def test_cinematic_vfx_mesh_forge_atlas_sequencer_and_director_gate(tmp_path):
     for key in ("prism_curtain", "shockwave_ring", "impact_flare", "ca_vignette", "anime_smoke_puff", "anime_smoke_erode", "void_core", "crater_ring"):
         assert key in atlas["rects"]
 
+    # Verify the pixels the Studio loader decodes, including the gutter between frames.
+    bundle = json.loads(Path(atlas["bundle_path"]).read_text(encoding="utf-8"))
+    rgba = base64.b64decode(bundle["rgba_b64"], validate=True)
+    assert len(rgba) == bundle["w"] * bundle["h"] * 4
+    alpha = Image.frombytes("RGBA", (bundle["w"], bundle["h"]), rgba).getchannel("A")
+    frames = []
+    for i in range(8):
+        x, y, w, h = bundle["rects"][f"anime_smoke_{i}"]
+        assert (w, h) == (128, 128)
+        assert 0 <= x <= alpha.width - w and 0 <= y <= alpha.height - h
+        frame = alpha.crop((x, y, x + w, y + h))
+        bounds = frame.getbbox()
+        assert bounds is not None, f"Empty smoke frame {i}"
+        left, top, right, bottom = bounds
+        assert left > 0 and top > 0 and right < w and bottom < h, f"Clipped smoke frame {i}"
+        frames.append(frame)
+
+    # Require a solid initial plume and gradual erosion, without duplicate poses or sudden cuts.
+    assert sum(frames[0].histogram()[200:]) > 0.1 * 128 * 128
+    initial_mass = sum(frames[0].tobytes())
+    assert sum(frames[-1].tobytes()) < initial_mass * 0.5
+    for i, (prev, curr) in enumerate(zip(frames, frames[1:])):
+        delta = sum(ImageChops.difference(prev, curr).tobytes())
+        assert 0 < delta < initial_mass * 0.5, f"Smoke transition {i} to {i + 1} stalled or jumped"
+
     # 3. Full construct_vfx_sequence builds & passes the Pro Combat VFX Director Gate (100/100!)
     seq_res = construct_vfx_sequence("chromatic_opus", tmp_path / "opus", name="TestChromaticOpus")
     assert seq_res["ok"] is True
@@ -286,6 +314,16 @@ def test_cinematic_vfx_mesh_forge_atlas_sequencer_and_director_gate(tmp_path):
     assert Path(seq_res["files"]["sequencer_runtime"]).is_file()
     assert Path(seq_res["files"]["combat_animator"]).is_file()
     assert Path(seq_res["files"]["anime_smoke_flipbook_png"]).is_file()
+
+    # A valid preview must not mask a stale packed atlas in a generated sequence.
+    first_chunk = Path(seq_res["files"]["atlas_chunks"][0])
+    chunk = first_chunk.read_text(encoding="utf-8")
+    first_chunk.write_text(chunk.replace("anime_smoke_7", "stale_frame"), encoding="utf-8")
+    stale = evaluate_vfx_sequence(
+        Path(seq_res["files"]["spec_json"]), script_path=Path(seq_res["files"]["sequencer_runtime"])
+    )
+    assert not stale["passed"]
+    assert "VFX_SEQ_SMOKE_ATLAS" in {defect["code"] for defect in stale["defects"]}
 
     # Also verify Smile_Dev-inspired anime_vortex_nova archetype passes 100/100!
     nova_res = construct_vfx_sequence("anime_vortex_nova", tmp_path / "nova", name="TestAnimeVortexNova")
@@ -320,3 +358,18 @@ def test_cinematic_vfx_mesh_forge_atlas_sequencer_and_director_gate(tmp_path):
     assert "VFX_SEQ_MISSING_IMPACT_FRAME" in slop_codes
     assert "VFX_SEQ_MISSING_GROUND_RESPONSE" in slop_codes
     assert "VFX_SEQ_NO_VALUE_CONTRAST" in slop_codes
+
+
+def test_custom_vfx_gate_rejects_unplayable_tracks():
+    from toolkit.vfx_sequence_constructor import build_amber_fault_spec
+
+    spec = build_amber_fault_spec()
+    assert evaluate_vfx_sequence(spec)["passed"]
+    spec["meshes"][0]["mesh"] = "vfx_nonexistent"
+    spec["animeSmoke"][0]["count"] = 0
+    spec["impactFrames"][0]["startTime"] = spec["duration"]
+    result = evaluate_vfx_sequence(spec)
+    assert not result["passed"]
+    assert {"VFX_SEQ_MESH_PACK", "VFX_SEQ_SMOKE_TRACK", "VFX_SEQ_TIMING"} <= {
+        d["code"] for d in result["defects"]
+    }

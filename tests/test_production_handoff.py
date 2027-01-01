@@ -1,8 +1,11 @@
 """Regression coverage for provider-facing planning and construction calls."""
 
+import json
 from pathlib import Path
 
-from mcp.roblox_forge_mcp import TOOLS, dispatch_tool
+import pytest
+
+from mcp.roblox_forge_mcp import TOOLS, dispatch_tool, get_prompt
 from toolkit.production_planner import _detect_domains
 
 
@@ -91,3 +94,78 @@ def test_explicit_preset_choices_survive_mcp_handoff(tmp_path):
             ("mesh_prop", "generate_mob", "katana_blade"),
             ("character_mob", "generate_mob", "crystal_golem_monster"),
         }
+
+
+def test_combat_vfx_handoff_exposes_custom_spec_and_evaluates_sequence_directory(tmp_path):
+    plan, _ = dispatch_tool("forge_production", {
+        "action": "plan", "request": "Build a combat VFX sequence with rolling dust",
+    })
+    run, _ = dispatch_tool("forge_production", {**plan["next_call"]["arguments"], "run_dir": str(tmp_path)})
+    for result in (plan, run):
+        task = next(t for t in result["tasks"] if t["domain"] == "vfx_particles")
+        build, check = task["mcp_calls"]
+        assert build["name"] == "forge_production"
+        assert build["arguments"]["action"] == "construct_vfx_sequence"
+        assert build["arguments"]["archetype"] == "custom"
+        assert build["arguments"]["vfx_spec"] == {}
+        assert check["arguments"]["action"] == "evaluate"
+        assert check["arguments"]["artifact_path"] == build["arguments"]["out_dir"]
+
+    detail, _ = dispatch_tool("forge_production", task["details"]["arguments"])
+    assert detail["task"]["mcp_calls"] == task["mcp_calls"]
+    intel, _ = dispatch_tool("forge_production", {"action": "intelligence", "domain": "vfx_particles"})
+    assert detail["vfx_spec"] == intel["vfx_spec"]
+    assert detail["vfx_spec"]["schema"] == intel["vfx_sequence_spec_schema"]
+    # Change the returned example to catch a constructor that substitutes a fixed timeline.
+    spec = detail["vfx_spec"]["example"]
+    spec["name"] = "BasaltEcho"
+    spec["meshes"][1]["mesh"] = "vfx_anime_spike_claw"
+    spec["animeSmoke"][1].update(startTime=1.54, count=8)
+    output, _ = dispatch_tool(build["name"], {**build["arguments"], "vfx_spec": spec})
+    assert output["ok"]
+    files = output["files"]
+    assert json.loads(Path(files["spec_json"]).read_text()) == spec
+    assert json.dumps(spec, separators=(",", ":")) in Path(files["sequence_module"]).read_text()
+    assert {"vfx_ground_wave", "vfx_anime_spike_claw", "vfx_shock_dome"} <= files["mesh_glbs"].keys()
+    assert "vfx_impact_crown" not in files["mesh_glbs"]
+    assert output["budget"]["editable_meshes"] <= 6
+    assert output["budget"]["editable_images"] == 1
+    tracked, _ = dispatch_tool(check["name"], check["arguments"])
+    assert tracked["status"] == "evaluated"
+    assert tracked["evaluation"]["metrics"]["homing_blasts"] == 1
+    assert tracked["evaluation"]["metrics"]["anime_smoke_tracks"] == 3
+
+
+@pytest.mark.parametrize("brief", [
+    "Make torch fire VFX", "Ambient anime smoke and sparks", "Fire impact flipbook for a combat ability",
+])
+def test_texture_vfx_handoff_keeps_flipbooks(brief):
+    plan, _ = dispatch_tool("forge_production", {"action": "plan", "request": brief})
+    task = next(t for t in plan["tasks"] if t["domain"] == "vfx_particles")
+    build, check = task["mcp_calls"]
+    assert build["name"] == "forge_vfx"
+    assert build["arguments"]["action"] == "gen_flipbook_pack"
+    assert check["arguments"]["artifact_path"] == "<flipbook.png>"
+
+
+def test_supplied_vfx_spec_never_defaults_to_showcase(tmp_path):
+    with pytest.raises(ValueError, match="vfx_spec"):
+        dispatch_tool("forge_production", {
+            "action": "construct_vfx_sequence", "vfx_spec": {}, "out_dir": str(tmp_path),
+        })
+
+
+@pytest.mark.parametrize("key", ["name", "style"])
+def test_custom_vfx_rejects_unsafe_output_names(tmp_path, key):
+    with pytest.raises(ValueError, match=f"Invalid VFX {key}"):
+        dispatch_tool("forge_production", {
+            "action": "construct_vfx_sequence", "vfx_spec": {key: "../outside"}, "out_dir": str(tmp_path),
+        })
+    assert not list(tmp_path.iterdir())
+
+
+def test_vfx_prompt_uses_timeline_for_combat_and_blender_for_textures():
+    combat = get_prompt("forge_vfx_suite", {"theme": "golden shockwave"})
+    assert "construct_vfx_sequence" in combat["messages"][0]["content"]["text"]
+    texture = get_prompt("forge_vfx_suite", {"theme": "smoke flipbook"})
+    assert "render_blender_vfx" in texture["messages"][0]["content"]["text"]

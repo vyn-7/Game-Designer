@@ -52,7 +52,12 @@ from toolkit.scene_assembler import SCENE_TEMPLATES, build_scene
 from toolkit.ui_forge import generate_ui_kit, render_inventory_icon
 from toolkit.visual_qa import grade_visual_artifact
 from toolkit.blender_vfx import BLENDER_VFX_PRESETS, render_blender_vfx
-from toolkit.vfx_sequence_constructor import VFX_SEQUENCE_ARCHETYPES, construct_vfx_sequence
+from toolkit.vfx_sequence_constructor import (
+    VFX_SEQUENCE_ARCHETYPES,
+    VFX_SEQUENCE_SPEC_SCHEMA,
+    build_amber_fault_spec,
+    construct_vfx_sequence,
+)
 from toolkit.cc0_library import (
     STYLE_CC0_CURATION,
     fetch_ambientcg_pbr,
@@ -128,7 +133,9 @@ SERVER_INSTRUCTIONS = (
     "materials, scale and player decisions across domains. Follow execution_waves and set_contracts before building. "
     "Use status with run_dir and task_id for the current brief, dependencies, matched skills and construction schema. "
     "Author custom UI, map and gameplay specs for the brief. Use presets as starting points only. "
-    "Use forge_blender for bespoke meshes, forge_cc0 for sourced assets and forge_vfx for effects. "
+    "Use forge_blender for bespoke meshes, forge_cc0 for sourced assets and forge_vfx for flipbooks. "
+    "For combat VFX, author vfx_spec, call forge_production(action='construct_vfx_sequence', archetype='custom') "
+    "and evaluate the output directory. "
     "Evaluate every artifact. Repair defects and re-evaluate. Inspect actual renders with visual_critique, "
     "record_critique with observations, and compare_revisions after changes. Static checks alone cannot establish appearance. "
     "Verify UI via studio_verify_ui and meshes via craft_studio_verify with playtest. "
@@ -238,7 +245,7 @@ TOOLS: list[dict[str, Any]] = [
                 "provider_id": {"type": "string", "description": "Custom provider ID from `.game-forge/providers.json` for `invoke_provider`."},
                 "asset_name": {"type": "string", "default": "generated_asset"},
                 "archetype": {"type": "string", "enum": sorted(set(UI_ARCHETYPES) | set(GAMEPLAY_ARCHETYPES) | set(MAP_ARCHETYPES) | set(VFX_SEQUENCE_ARCHETYPES) | {"custom"}), "description": "Archetype for `construct_ui`, `construct_gameplay`, `construct_map`, or `construct_vfx_sequence`."},
-                "vfx_spec": {"type": "object", "description": "Agent-authored 4-beat cinematic VFX timeline (meshes, whips, surfaces, bursts, shards, lights, impactFrames) for `construct_vfx_sequence` with archetype='custom'."},
+                "vfx_spec": {"type": "object", "description": "Custom construct_vfx_sequence timeline with casterAnimation, homingBlasts, targetReactions, meshes, animeSmoke, whips, surfaces, bursts, shards, lights and impactFrames. See vfx_spec.schema in task status or vfx_particles intelligence."},
                 "ui_spec": {"type": "object", "description": "Agent-authored responsive UI for construct_ui, archetype custom. Get the schema and example via intelligence(domain=gui_ui) or task status."},
                 "map_spec": {"type": "object", "description": "Agent-authored layout and model placements for construct_map, archetype custom. See intelligence(domain=map_environment) or task status."},
                 "gameplay_spec": {"type": "object", "description": "Agent-authored server-authoritative state, remotes, tick rules and DataStore persistence for construct_gameplay, archetype custom. See intelligence(domain=gameplay_system) or task status."},
@@ -480,7 +487,7 @@ PROMPTS: list[dict[str, Any]] = [
     },
     {
         "name": "forge_vfx_suite",
-        "description": "Guided Blender 3D Shader + Optical Bloom / Pixel VFX rendering, alpha/readability check, and Roblox VfxKit.luau wiring.",
+        "description": "Author a custom Roblox combat timeline or render an individual VFX texture with Blender.",
         "arguments": [
             {"name": "theme", "description": "Combat or magic VFX theme.", "required": True},
             {"name": "palette", "description": "fire|arcane|frost|void|gold|poison|sakura|cyber|jade|crimson", "required": False},
@@ -526,6 +533,24 @@ def _find_preview_path(payload: Any) -> Path | None:
     return None
 
 
+def _wants_combat_vfx(request: str) -> bool:
+    """A requested sprite sheet is still a texture, even when intended for combat."""
+    if re.search(r"\b(?:flipbooks?|sprite[ -]?sheets?)\b", request, re.I):
+        return False
+    if re.search(
+        r"\b(?:combat|attacks?|abilit(?:y|ies)|slash(?:es)?|combos?|finishers?|homing|"
+        r"knockback|shockwaves?|projectiles?|spellcasts?)\b",
+        request, re.I,
+    ):
+        return True
+    if re.search(r"\b(?:ambient|campfires?|torches|torch|braziers?)\b", request, re.I):
+        return False
+    return bool(re.search(
+        r"\b(?:vfx (?:sequences?|timelines?|animations?)|(?:anime(?:[ -]style)?|cinematic) (?:smoke|vfx))\b",
+        request, re.I,
+    ))
+
+
 def _production_handoff(result: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
     """Expose tool-call templates to clients without requiring local CLI access."""
     def call(name: str, action: str, **kwargs: Any) -> dict[str, Any]:
@@ -566,6 +591,14 @@ def _production_handoff(result: dict[str, Any], args: dict[str, Any]) -> dict[st
             options: dict[str, Any] = {spec_key: {}} if domain == "gameplay_system" else {"style": style, spec_key: {}}
             task["design_input"] = f"Author {spec_key} for this request. Read its schema via intelligence or task status."
             calls.append(call("forge_production", action, archetype="custom", out_dir=out_dir, **options))
+        elif domain == "vfx_particles" and _wants_combat_vfx(args["request"]):
+            task["archetype_options"] = ["custom", *VFX_SEQUENCE_ARCHETYPES]
+            task["design_input"] = (
+                "Author vfx_spec using the schema in task status. Coordinate caster poses, "
+                "target hits and smoke timing. Inspect the cast at eye level and from above."
+            )
+            calls.append(call("forge_production", "construct_vfx_sequence", archetype="custom", out_dir=out_dir, vfx_spec={}))
+            artifact = out_dir
         elif domain == "vfx_particles":
             calls.append(call("forge_vfx", "gen_flipbook_pack", style=style, out_dir=out_dir))
             artifact = "<flipbook.png>"
@@ -624,6 +657,8 @@ def _design_inputs(domain: str) -> dict[str, Any]:
         inputs["map_spec"] = {"schema": MAP_SPEC_SCHEMA, "example": MAP_SPEC_EXAMPLE}
     elif domain == "gameplay_system":
         inputs["gameplay_spec"] = {"schema": GAMEPLAY_SPEC_SCHEMA, "example": GAMEPLAY_SPEC_EXAMPLE}
+    elif domain == "vfx_particles":
+        inputs["vfx_spec"] = {"schema": VFX_SEQUENCE_SPEC_SCHEMA, "example": build_amber_fault_spec()}
     rubric = visual_rubric(domain)
     if rubric:
         inputs["visual_checks"] = VISUAL_CRITIQUE_RUBRICS[rubric]
@@ -904,7 +939,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> tuple[Any, Path | None]:
         if act == "construct_vfx_sequence":
             out_dir = Path(args["out_dir"]) if args.get("out_dir") else (Path(args["run_dir"]) / "vfx_sequence" if args.get("run_dir") else Path("vfx_sequence"))
             res = construct_vfx_sequence(
-                str(args.get("archetype", "chromatic_opus")),
+                str(args.get("archetype", "custom" if "vfx_spec" in args else "chromatic_opus")),
                 out_dir,
                 name=args.get("title") or args.get("asset_name"),
                 style=args.get("style"),
@@ -1543,6 +1578,18 @@ def get_prompt(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if name == "forge_vfx_suite":
         theme = args.get("theme", "combat slash & burst")
         pal = args.get("palette", "fire")
+        if _wants_combat_vfx(theme):
+            return {
+                "description": f"Choreograph Roblox combat VFX for {theme}",
+                "messages": [{"role": "user", "content": {"type": "text", "text": (
+                    f"Build a custom {theme} sequence using a {pal} palette. "
+                    "Start with forge_production init_run and status for the VFX task. "
+                    "Use vfx_spec.schema and adapt vfx_spec.example to the brief. Change the poses, "
+                    "attack path, impact timing, ground response and smoke layers. "
+                    "Call construct_vfx_sequence with archetype='custom' and evaluate its output directory. "
+                    "Verify the target, smoke decay and cleanup in Studio at eye level and from above."
+                )}}],
+            }
         return {
             "description": f"Render Blender 3D shader/pixel VFX suite for {theme}",
             "messages": [

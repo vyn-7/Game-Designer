@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import json
 import math
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -228,6 +229,52 @@ def _accent_for_cinematic_style(style: str, phase: float) -> tuple[int, int, int
     return _fire_ramp(clamp01(0.25 + 0.75 * abs(math.sin(phase * math.pi))), "gold")
 
 
+def _sample_bilinear(field: list[float], size: int, fx: float, fy: float) -> float:
+    """Periodic bilinear sample of a tileable square float buffer."""
+    x = fx % size
+    y = fy % size
+    x0 = int(x)
+    y0 = int(y)
+    tx = x - x0
+    ty = y - y0
+    x1 = (x0 + 1) % size
+    y1 = (y0 + 1) % size
+    r0 = y0 * size
+    r1 = y1 * size
+    a = field[r0 + x0] * (1.0 - tx) + field[r0 + x1] * tx
+    b = field[r1 + x0] * (1.0 - tx) + field[r1 + x1] * tx
+    return a * (1.0 - ty) + b * ty
+
+
+@lru_cache(maxsize=1)
+def _smoke_fields(n: int, seed: int) -> tuple[list[float], ...]:
+    """Share read-only noise and velocity fields across the frames of one plume."""
+    # Multi-scale tileable fields for curl advection + billow sculpting + wispy erosion
+    psi_lo = tileable_fbm(n, base_freq=3, octaves=3, gain=0.55, seed=seed + 11)
+    psi_hi = tileable_fbm(n, base_freq=6, octaves=3, gain=0.52, seed=seed + 37)
+    fbm_body = tileable_fbm(n, base_freq=4, octaves=4, gain=0.56, seed=seed + 71)
+    turb_billow = tileable_fbm(n, base_freq=5, octaves=4, gain=0.54, seed=seed + 109, mode="turbulence")
+    vor_fluff = tileable_voronoi(n, cells_x=5, cells_y=5, seed=seed + 149, mode="inv_f1")
+    erode_field = tileable_fbm(n, base_freq=4, octaves=4, gain=0.58, seed=seed + 211)
+
+    # Precompute 2D divergence-free curl velocity (vx = dPsi/dy, vy = -dPsi/dx)
+    vx_arr = [0.0] * (n * n)
+    vy_arr = [0.0] * (n * n)
+    for y in range(n):
+        ym = ((y - 1) % n) * n
+        yp = ((y + 1) % n) * n
+        yc = y * n
+        for x in range(n):
+            xm = (x - 1) % n
+            xp = (x + 1) % n
+            d_dy = (psi_lo[yp + x] - psi_lo[ym + x]) + 0.45 * (psi_hi[yp + x] - psi_hi[ym + x])
+            d_dx = (psi_lo[yc + xp] - psi_lo[yc + xm]) + 0.45 * (psi_hi[yc + xp] - psi_hi[yc + xm])
+            vx_arr[yc + x] = d_dy
+            vy_arr[yc + x] = -d_dx
+
+    return vx_arr, vy_arr, fbm_body, turb_billow, vor_fluff, erode_field
+
+
 def _render_cel_anime_smoke_cell(
     cell_size: int,
     *,
@@ -236,100 +283,270 @@ def _render_cel_anime_smoke_cell(
     seed: int = 17,
     neutral_tintable: bool = False,
 ) -> bytes:
-    """Render one wide, billowing, painterly anime smoke cloud frame (ZERO tall-tooth oval & ZERO blurry fog!).
-
-    Combines 11 horizontally-clustered cauliflower cloud puffs + curling turbulent domain-warped wind wisps
-    + crisp stylized cel-shaded tonal steps (lit upper cloud bank -> cool mid body -> shadowed underbelly)
-    + progressive irregular wispy erosion holes (`progress` 0.0 -> 1.0).
-    """
-    buf = bytearray(cell_size * cell_size * 4)
-    fbm_lo = tileable_fbm(cell_size, base_freq=4, octaves=4, gain=0.55, seed=seed + 19)
-    fbm_hi = tileable_fbm(cell_size, base_freq=9, octaves=3, gain=0.52, seed=seed + 53)
-
-    # Wide billowing horizontal cloud cluster (wider than tall — authentic anime ground/explosion billow!)
-    spread_x = 0.42 + 0.12 * progress
-    spread_y = 0.24 + 0.08 * progress
-    lobe_defs = (
-        (0.00, 0.06, 0.36),   # Big central puff crown
-        (-0.34, 0.02, 0.29),  # Left main billow
-        (0.35, 0.04, 0.28),   # Right main billow
-        (-0.18, -0.16, 0.26), # Upper-left crest
-        (0.20, -0.14, 0.25),  # Upper-right crest
-        (-0.56, 0.12, 0.22),  # Far-left curling tail
-        (0.57, 0.10, 0.21),   # Far-right curling tail
-        (0.00, 0.22, 0.26),   # Heavy flat-bottom cloud belly
-        (-0.28, 0.20, 0.22),
-        (0.28, 0.19, 0.22),
-        (0.04, -0.24, 0.20),  # Top billowing dome
-    )
-    lobes = [
-        (lx * (spread_x / 0.42), ly * (spread_y / 0.24), lr * (0.92 + 0.14 * math.sin(progress * math.pi * 0.7)))
-        for lx, ly, lr in lobe_defs
-    ]
-
-    holes = []
-    if progress > 0.24:
-        h_env = smoothstep(0.24, 0.96, progress)
-        hole_defs = (
-            (-0.22, 0.02, 0.30),
-            (0.24, -0.04, 0.28),
-            (0.02, 0.10, 0.32),
-            (-0.44, 0.08, 0.22),
-            (0.42, 0.08, 0.22),
-            (0.00, -0.14, 0.24),
-        )
-        for hx, hy, hr in hole_defs:
-            holes.append((hx, hy, (0.04 + hr * h_env)))
-
-    if neutral_tintable:
-        c_hi, c_mid, c_shd = (255, 255, 255), (178, 184, 198), (74, 80, 96)
+    """Advect one rolling dust front, opening its shadowed center as the rim breaks up."""
+    n = cell_size
+    buf = bytearray(n * n * 4)
+    vx_arr, vy_arr, fbm_body, turb_billow, vor_fluff, erode_field = _smoke_fields(n, seed)
+    advect_px = n * (0.10 + 0.48 * progress)
+    erode_cut = 0.12 + 0.37 * progress ** 1.6
+    fade_out = smoothstep(1.0, 0.70, progress)
+    if neutral_tintable or style == "chromatic_opus":
+        c_hi, c_mid, c_shd = (231, 231, 234), (159, 158, 162), (69, 68, 75)
     elif style == "crimson_reaper":
-        c_hi, c_mid, c_shd = (255, 224, 210), (146, 48, 60), (48, 16, 26)
+        c_hi, c_mid, c_shd = (255, 220, 206), (144, 52, 64), (42, 16, 24)
     elif style in ("void_singularity", "anime_vortex_nova"):
-        c_hi, c_mid, c_shd = (242, 228, 255), (132, 96, 196), (42, 26, 78)
+        c_hi, c_mid, c_shd = (238, 224, 255), (126, 94, 186), (38, 26, 68)
     elif style == "celestial_pillar":
-        c_hi, c_mid, c_shd = (255, 248, 228), (196, 174, 134), (72, 60, 44)
+        c_hi, c_mid, c_shd = (255, 244, 220), (192, 168, 128), (66, 54, 40)
     else:
-        c_hi, c_mid, c_shd = (248, 250, 255), (164, 172, 190), (58, 64, 80)
+        c_hi, c_mid, c_shd = (246, 248, 255), (156, 164, 180), (50, 56, 70)
 
-    fade_out = smoothstep(1.0, 0.84, progress)
-    for y in range(cell_size):
-        ny = ((y + 0.5) / cell_size - 0.5) * 2.0
-        for x in range(cell_size):
-            nx = ((x + 0.5) / cell_size - 0.5) * 2.0
-            if abs(nx) > 0.90 or abs(ny) > 0.86:
+    roll = 0.32 + 0.21 * progress
+    for y in range(n):
+        ny = (y + 0.5) * 2 / n - 1
+        for x in range(n):
+            nx = (x + 0.5) * 2 / n - 1
+            idx = y * n + x
+            radius = math.hypot(nx, ny)
+            # Backtrace the expanding front through the same eddies on every frame.
+            radial = n * progress * 0.16 / max(0.3, radius)
+            sx = x - nx * radial + vx_arr[idx] * advect_px
+            sy = y - ny * radial + vy_arr[idx] * advect_px + progress * n * 0.09
+            body = _sample_bilinear(fbm_body, n, sx, sy) - 0.5
+            curl = _sample_bilinear(turb_billow, n, sx, sy)
+            folds = _sample_bilinear(vor_fluff, n, sx, sy)
+            erosion = _sample_bilinear(erode_field, n, sx + progress * n * 0.24, sy)
+            wx = nx + body * 0.31 + vx_arr[idx] * 0.32
+            wy = ny + 0.10 * progress + (curl - 0.38) * 0.24 + vy_arr[idx] * 0.32
+            angle = math.atan2(wy, wx)
+            rim = roll + 0.045 * math.sin(7 * angle + 2 * progress) + 0.04 * math.sin(4 * angle)
+            depth = math.hypot(wx, wy) - rim
+            thickness = 0.48 - 0.18 * progress + 0.16 * folds
+            density = smoothstep(thickness, 0.0, abs(depth))
+            density += 0.32 * body + 0.23 * (folds - curl) - erosion * progress * 0.90
+            density -= 0.32 * max(0.0, wy) + progress * 0.22 * curl
+            alpha = smoothstep(erode_cut, erode_cut + 0.48, density)
+            alpha *= smoothstep(0.97, 0.77, radius) * fade_out
+            if alpha <= 0.01:
                 continue
-            n1 = fbm_lo[y * cell_size + x]
-            n2 = fbm_hi[y * cell_size + x]
-            # Turbulent curling warp so edges feel hand-painted & organic (like JJK / Smile_Dev smoke!)
-            wx = nx + (n1 - 0.5) * 0.22 + (n2 - 0.5) * 0.08
-            wy = ny + (n1 - 0.5) * 0.18 + (n2 - 0.5) * 0.08
-            field = 0.0
-            for lx, ly, lr in lobes:
-                d = math.hypot(wx - lx, wy - ly)
-                if d < lr * 1.45:
-                    field += max(0.0, 1.0 - (d / lr) ** 2) ** 1.75
-            # Add fine wispy outer curling ridge detail
-            field += (n2 - 0.48) * 0.16 * smoothstep(0.10, 0.35, field)
-            for hx, hy, hr in holes:
-                dh = math.hypot(wx - hx, wy - hy)
-                if dh < hr:
-                    field -= (1.0 - (dh / hr) ** 2) * 1.55
-
-            # Crisp-yet-painterly anime smoke boundary (sharp silhouette, delicate outer wisp curl!)
-            alpha = smoothstep(0.18, 0.36, field) * fade_out
-            if alpha <= 0.02:
-                continue
-            # Clean 3-tone painterly anime cel shading: sunlit top billow -> mid body -> rich dark bottom shadow!
-            light_dot = (-ny * 0.86 - nx * 0.28) + (n1 - 0.5) * 0.38 + (field - 0.55) * 0.25
-            t_hi = smoothstep(0.10, 0.34, light_dot)
-            t_mid = smoothstep(-0.32, -0.06, light_dot)
+            # The outward curl catches light along the crest. The lower lip stays in shadow.
+            light = 0.46 - 0.35 * wy - 0.14 * wx + 0.65 * depth + 0.58 * body + 0.17 * (folds - curl)
+            shade = clamp01(light)
+            t_mid = smoothstep(0.24, 0.56, shade)
+            t_hi = smoothstep(0.58, 0.86, shade)
             rr = lerp(lerp(c_shd[0], c_mid[0], t_mid), c_hi[0], t_hi)
             gg = lerp(lerp(c_shd[1], c_mid[1], t_mid), c_hi[1], t_hi)
             bb = lerp(lerp(c_shd[2], c_mid[2], t_mid), c_hi[2], t_hi)
-            p = (y * cell_size + x) * 4
-            buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = int(rr), int(gg), int(bb), int(clamp01(alpha * 0.88) * 255)
+            p = idx * 4
+            buf[p] = int(rr)
+            buf[p + 1] = int(gg)
+            buf[p + 2] = int(bb)
+            buf[p + 3] = int(clamp01(alpha * 0.94) * 255.0)
     return bytes(buf)
+
+
+def _render_wind_swirl_texture(w: int = 192, h: int = 96, *, seed: int = 41) -> Image.Image:
+    """Render a horizontally tileable wind ribbon for standalone mesh texturing."""
+    buf = bytearray(w * h * 4)
+    n_grid = 128
+    fbm_streak = tileable_fbm(n_grid, base_freq=3, octaves=4, gain=0.56, seed=seed + 5, freq_y_scale=3.0)
+    fbm_fine = tileable_fbm(n_grid, base_freq=6, octaves=3, gain=0.52, seed=seed + 23, freq_y_scale=2.5, mode="ridge")
+
+    # 7 sweeping diagonal/horizontal tapered anime air-current ribbons wrapping seamlessly across u in [0,1)
+    ribbons = (
+        (0.05, 0.24, 0.14, 0.56, 0.085, 1.00),
+        (0.32, 0.42, 0.16, 0.52, 0.095, 0.94),
+        (0.64, 0.60, 0.12, 0.48, 0.080, 0.88),
+        (0.18, 0.72, 0.10, 0.42, 0.065, 0.76),
+        (0.78, 0.30, 0.18, 0.44, 0.072, 0.84),
+        (0.48, 0.52, 0.14, 0.62, 0.120, 0.62),  # Broad wispy translucent mist sheet behind crisp wind strokes
+        (0.90, 0.50, 0.12, 0.55, 0.110, 0.58),
+    )
+
+    for y in range(h):
+        v = (y + 0.5) / h
+        # Fade at both cylinder lips to hide the mesh boundary.
+        v_guard = smoothstep(0.0, 0.16, v) * smoothstep(1.0, 0.78, v)
+        if v_guard <= 0.005:
+            continue
+        for x in range(w):
+            u = (x + 0.5) / w
+            ns = _sample_bilinear(fbm_streak, n_grid, u * n_grid, v * n_grid)
+            nf = _sample_bilinear(fbm_fine, n_grid, u * n_grid * 1.5, v * n_grid * 1.5)
+            peak_a = 0.0
+            peak_core = 0.0
+            for u0, v0, slope, length, thick, weight in ribbons:
+                du = (u - u0) % 1.0
+                if du > length:
+                    continue
+                t = du / length  # 0 leading head -> 1 trailing wispy tail
+                # Taper each stroke into a frayed tail.
+                taper = (smoothstep(0.0, 0.14, t) * smoothstep(1.0, 0.18, t)) ** 0.78
+                vc = v0 + slope * t + (ns - 0.5) * 0.11
+                dv = abs(v - vc)
+                local_th = thick * (0.35 + 0.95 * taper)
+                band = math.exp(-((dv / max(0.008, local_th)) ** 2))
+                # Carve internal brushstroke wind streaks & curl wisps
+                brush = band * (0.42 + 0.78 * ns) * (0.58 + 0.52 * nf) * taper * weight
+                core = math.exp(-((dv / max(0.005, local_th * 0.34)) ** 2)) * taper * weight * smoothstep(0.75, 0.10, t)
+                if brush > peak_a:
+                    peak_a = brush
+                if core > peak_core:
+                    peak_core = core
+
+            alpha = clamp01(peak_a * v_guard * 1.15)
+            if alpha > 0.015:
+                # Keep the strokes neutral for tinting.
+                luma = lerp(175.0, 255.0, clamp01(peak_core * 1.35 + nf * 0.25))
+                p = (y * w + x) * 4
+                buf[p] = int(luma)
+                buf[p + 1] = int(min(255.0, luma * 1.01))
+                buf[p + 2] = int(min(255.0, luma * 1.03))
+                buf[p + 3] = int(alpha * 238.0)
+    return Image.frombytes("RGBA", (w, h), bytes(buf))
+
+
+def _render_slash_brush_texture(w: int = 192, h: int = 96, *, seed: int = 67) -> Image.Image:
+    """Render a razor-sharp painterly brushstroke anime crescent slash texture for `vfx_slash_crescent`."""
+    buf = bytearray(w * h * 4)
+    n_grid = 128
+    fbm_s = tileable_fbm(n_grid, base_freq=4, octaves=4, gain=0.56, seed=seed + 3, freq_y_scale=2.8)
+    ridge_s = tileable_fbm(n_grid, base_freq=6, octaves=3, gain=0.54, seed=seed + 29, freq_y_scale=2.2, mode="ridge")
+
+    for y in range(h):
+        v = (y + 0.5) / h  # 0 inner trailing edge -> 1 outer cutting lip
+        for x in range(w):
+            u = (x + 0.5) / w  # 0 tail tip -> 1 leading tip
+            taper_u = smoothstep(0.0, 0.16, u) * smoothstep(1.0, 0.78, u)
+            if taper_u <= 0.005:
+                continue
+            ns = _sample_bilinear(fbm_s, n_grid, u * n_grid * 1.2, v * n_grid)
+            nr = _sample_bilinear(ridge_s, n_grid, u * n_grid * 1.8, v * n_grid * 1.4)
+            # Swept cutting edge peaks near v = 0.80, trailing brushed filaments sweep back to v = 0.12
+            v_warp = v + (ns - 0.5) * 0.10
+            lead_edge = math.exp(-(((v_warp - 0.82) / (0.08 + 0.04 * taper_u)) ** 2))
+            wake_env = smoothstep(0.08, 0.76, v_warp) * smoothstep(0.98, 0.84, v_warp)
+            # Brushed anime energy streaks & dark split lines trailing behind the leading blade
+            wake = wake_env * smoothstep(0.28, 0.78, ns * 0.58 + nr * 0.52) * 0.88
+            alpha = clamp01(max(lead_edge * 0.98, wake) * (taper_u ** 0.72))
+            if alpha > 0.02:
+                hot = clamp01(lead_edge * 1.25 + nr * wake_env * 0.35)
+                luma = lerp(196.0, 255.0, hot)
+                p = (y * w + x) * 4
+                buf[p] = int(luma)
+                buf[p + 1] = int(luma)
+                buf[p + 2] = int(luma)
+                buf[p + 3] = int(alpha * 250.0)
+    return Image.frombytes("RGBA", (w, h), bytes(buf))
+
+
+def _render_sky_beam_texture(w: int = 192, h: int = 96, *, style: str = "chromatic_opus", seed: int = 89) -> Image.Image:
+    """Render a seamless-U towering multi-shaft prismatic/energy vertical curtain texture for `vfx_sky_pillar`."""
+    buf = bytearray(w * h * 4)
+    n_grid = 128
+    fbm_v = tileable_fbm(n_grid, base_freq=6, octaves=4, gain=0.55, seed=seed + 7, freq_y_scale=0.5)
+    fbm_f = tileable_fbm(n_grid, base_freq=10, octaves=3, gain=0.52, seed=seed + 31, freq_y_scale=0.4)
+
+    # 10 soaring vertical jagged light shafts wrapping seamlessly around the sky-pillar cylinder
+    shafts = (
+        (0.06, 0.026, 0.94, 0.05),
+        (0.16, 0.018, 0.82, 0.22),
+        (0.25, 0.032, 0.98, 0.40),
+        (0.37, 0.020, 0.88, 0.58),
+        (0.47, 0.034, 0.99, 0.74),
+        (0.58, 0.022, 0.85, 0.90),
+        (0.68, 0.030, 0.95, 0.14),
+        (0.79, 0.019, 0.80, 0.34),
+        (0.88, 0.028, 0.92, 0.54),
+        (0.95, 0.020, 0.84, 0.78),
+    )
+
+    for y in range(h):
+        vy = 1.0 - (y + 0.5) / h  # 0 ground base -> 1 sky top
+        v_env = smoothstep(0.0, 0.10, vy) * smoothstep(1.0, 0.16, vy)
+        if v_env <= 0.005:
+            continue
+        for x in range(w):
+            u = (x + 0.5) / w
+            n1 = _sample_bilinear(fbm_v, n_grid, u * n_grid, vy * n_grid * 0.6)
+            n2 = _sample_bilinear(fbm_f, n_grid, u * n_grid * 1.4, vy * n_grid * 0.5)
+            white_p = 0.0
+            prism_p = 0.0
+            prism_hue = 0.0
+            for su, sw, sh, shue in shafts:
+                if vy > sh:
+                    continue
+                du = ((u - su + 0.5) % 1.0) - 0.5 + (n1 - 0.5) * 0.024
+                s_env = smoothstep(0.0, 0.09, vy) * smoothstep(sh, sh * 0.20, vy)
+                core = math.exp(-((du / (sw * 0.42)) ** 2)) * s_env * (0.72 + 0.38 * n2)
+                if core > white_p:
+                    white_p = core
+                glow = math.exp(-((du / (sw * 1.65)) ** 2)) * s_env * (0.55 + 0.45 * n2)
+                if glow > prism_p:
+                    prism_p = glow
+                    prism_hue = shue + du * 12.0 + vy * 0.65
+
+            # Subtle dark smoky veil between vertical shafts for dramatic glass/obsidian refraction contrast!
+            dark_veil = v_env * (0.20 + 0.28 * n1)
+            alpha = clamp01(max(dark_veil * 0.65, white_p * 0.96, prism_p * 0.84))
+            if alpha > 0.02:
+                pr, pg, pb = _accent_for_cinematic_style(style, prism_hue)
+                pm = clamp01(prism_p * 1.25)
+                r = lerp(10.0, pr, pm)
+                g = lerp(12.0, pg, pm)
+                b = lerp(18.0, pb, pm)
+                wm = clamp01(white_p * 1.22)
+                r = lerp(r, 255.0, wm)
+                g = lerp(g, 255.0, wm)
+                b = lerp(b, 255.0, wm)
+                p = (y * w + x) * 4
+                buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = int(r), int(g), int(b), int(alpha * 246.0)
+    return Image.frombytes("RGBA", (w, h), bytes(buf))
+
+
+def _render_crater_fissure_texture(size: int = 128, *, style: str = "chromatic_opus", seed: int = 131) -> Image.Image:
+    """Render a dark scorched charcoal-smoke floor collar + glowing fractured Voronoi ground fissures (Decal)."""
+    buf = bytearray(size * size * 4)
+    fbm_c = tileable_fbm(size, base_freq=5, octaves=4, gain=0.56, seed=seed + 3)
+    vor_edge = tileable_voronoi(size, cells_x=7, cells_y=7, seed=seed + 19, mode="edge")
+
+    for y in range(size):
+        dy = ((y + 0.5) / size - 0.5) * 2.0
+        row = y * size
+        for x in range(size):
+            dx = ((x + 0.5) / size - 0.5) * 2.0
+            r_dist = math.hypot(dx, dy)
+            if r_dist > 0.96:
+                continue
+            idx = row + x
+            nf = fbm_c[idx]
+            ve = vor_edge[idx]
+            ang = math.atan2(dy, dx)
+            # Irregular curl-ragged charcoal scorch ring hugging the impact floor!
+            rw = r_dist + (nf - 0.5) * 0.18
+            soot_disc = smoothstep(0.92, 0.42, rw) * (0.48 + 0.52 * nf)
+            soot_ring = math.exp(-(((rw - 0.66) / 0.15) ** 2)) * (0.55 + 0.45 * nf)
+            soot_a = clamp01(max(soot_disc * 0.72, soot_ring * 0.90)) * smoothstep(0.96, 0.80, r_dist)
+
+            # Voronoi fractured glowing fissures radiating through the dark charcoal floor!
+            crack_line = smoothstep(0.22, 0.03, ve) * smoothstep(0.84, 0.14, rw)
+            radial_ray = smoothstep(0.14, 0.02, abs(math.sin(ang * 6.0 + nf * 1.8))) * smoothstep(0.78, 0.22, rw) * 0.75
+            fissure = clamp01(max(crack_line, radial_ray))
+
+            alpha = clamp01(max(soot_a, fissure * 0.96))
+            if alpha > 0.02:
+                pr, pg, pb = _accent_for_cinematic_style(style, (ang + math.pi) / math.tau + r_dist * 0.5)
+                # Deep scorched charcoal base -> glowing accent fissure -> white-hot fissure center
+                r = lerp(14.0, pr, clamp01(fissure * 1.35))
+                g = lerp(15.0, pg, clamp01(fissure * 1.35))
+                b = lerp(20.0, pb, clamp01(fissure * 1.35))
+                hot = smoothstep(0.58, 0.96, fissure) * smoothstep(0.70, 0.10, r_dist)
+                r = lerp(r, 255.0, hot)
+                g = lerp(g, 255.0, hot)
+                b = lerp(b, 255.0, hot)
+                p = idx * 4
+                buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = int(r), int(g), int(b), int(alpha * 242.0)
+    return Image.frombytes("RGBA", (size, size), bytes(buf))
 
 
 def build_anime_smoke_flipbook(
@@ -339,7 +556,7 @@ def build_anime_smoke_flipbook(
     size: int = 512,
     seed: int = 29,
 ) -> dict[str, Any]:
-    """Generate a ready-to-upload 4x4 (16-frame) hard-edged cel-shaded anime smoke dissipation flipbook PNG."""
+    """Generate a ready-to-upload 4x4 (16-frame) curl-noise painterly anime smoke dissipation flipbook PNG."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     cell = size // 4
@@ -366,67 +583,17 @@ def build_cinematic_vfx_textures(
     style: str = "chromatic_opus",
     seed: int = 108,
 ) -> dict[str, Any]:
-    """Generate a 1-EditableImage 256x256 Anime & Cinematic VFX Atlas (8 sharp textures, zero cloud uploads!)."""
+    """Pack utility sprites and eight smoke frames into a single runtime image."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    atlas = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    atlas = Image.new("RGBA", (512, 384), (0, 0, 0, 0))
     fbm_a = tileable_fbm(128, base_freq=5, octaves=4, gain=0.55, seed=seed + 5)
     fbm_b = tileable_fbm(128, base_freq=9, octaves=3, gain=0.52, seed=seed + 29)
     vor = tileable_voronoi(128, cells_x=6, cells_y=6, seed=seed + 53, mode="inv_f1")
 
-    # 1. PRISM_CURTAIN (128x128 @ 0,0): Dark translucent glassy obsidian column + delicate white veins + RGB prism pockets
-    buf = bytearray(128 * 128 * 4)
-    shafts = [
-        (0.18, 0.024, 0.64, 0.06, True),
-        (0.32, 0.020, 0.84, 0.24, True),
-        (0.44, 0.030, 0.96, 0.48, True),
-        (0.51, 0.018, 0.99, 0.66, False),
-        (0.59, 0.028, 0.90, 0.78, True),
-        (0.70, 0.022, 0.74, 0.16, True),
-        (0.83, 0.022, 0.58, 0.38, True),
-    ]
-    for y in range(128):
-        ny = (y + 0.5) / 128.0
-        vy = 1.0 - ny
-        for x in range(128):
-            nx = (x + 0.5) / 128.0
-            n1 = fbm_a[((y // 2) % 128) * 128 + x]
-            n2 = fbm_b[(y % 128) * 128 + ((x * 2) % 128)]
-            col_env = smoothstep(0.08, 0.26, nx) * smoothstep(0.92, 0.74, nx) * smoothstep(0.0, 0.10, vy) * smoothstep(0.99, 0.16, vy)
-            smoke_a = col_env * (0.36 + 0.42 * n1) * (0.52 + 0.48 * math.exp(-(((nx - 0.5) / 0.28) ** 2)))
-
-            white_peak = 0.0
-            prism_peak = 0.0
-            prism_hue = 0.0
-            for sx, sw, sh, shue, has_prism in shafts:
-                if vy > sh:
-                    continue
-                h_env = smoothstep(0.0, 0.10, vy) * smoothstep(sh, sh * 0.24, vy)
-                dx = (nx - sx) + (n1 - 0.5) * 0.022
-                core = math.exp(-((dx / (sw * 0.40)) ** 2)) * h_env * (0.72 + 0.38 * n2)
-                white_peak = max(white_peak, core)
-                if has_prism:
-                    pocket_y = math.exp(-(((vy - sh * 0.42) / (sh * 0.30)) ** 2))
-                    glow = math.exp(-((dx / (sw * 1.38)) ** 2)) * pocket_y * (0.62 + 0.42 * n2)
-                    if glow > prism_peak:
-                        prism_peak = glow
-                        prism_hue = shue + dx * 14.0 + vy * 0.75
-
-            total_a = clamp01(max(smoke_a * 0.76, white_peak * 0.94, prism_peak * 0.86))
-            if total_a > 0.02:
-                pr, pg, pb = _accent_for_cinematic_style(style, prism_hue)
-                base_r, base_g, base_b = 7.0, 8.0, 12.0
-                pm = clamp01(prism_peak * 1.25)
-                r = lerp(base_r, pr, pm)
-                g = lerp(base_g, pg, pm)
-                b = lerp(base_b, pb, pm)
-                wm = clamp01(white_peak * 1.15)
-                r = lerp(r, 255.0, wm)
-                g = lerp(g, 255.0, wm)
-                b = lerp(b, 255.0, wm)
-                p = (y * 128 + x) * 4
-                buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = int(r), int(g), int(b), int(total_a * 255)
-    atlas.paste(Image.frombytes("RGBA", (128, 128), bytes(buf)), (0, 0))
+    # 1. PRISM_CURTAIN (128x128 @ 0,0)
+    sky_beam_img = _render_sky_beam_texture(192, 96, style=style, seed=seed + 13)
+    atlas.paste(sky_beam_img.resize((128, 128), Image.Resampling.LANCZOS), (0, 0))
 
     # 2. SHOCKWAVE_RING (128x128 @ 128,0): Crisp anime swirling wind-slash arcs + concentric shockwave ripple!
     buf = bytearray(128 * 128 * 4)
@@ -461,7 +628,7 @@ def build_cinematic_vfx_textures(
                 buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = rr, gg, bb, int(clamp01(val * 0.92) * 255)
     atlas.paste(Image.frombytes("RGBA", (128, 128), bytes(buf)), (128, 0))
 
-    # 3. IMPACT_FLARE (128x64 @ 0,128): Razor-crisp 4-point dark-outlined anime star glint + starburst light-rays!
+    # 3. IMPACT_FLARE (128x64 @ 0,128): Blazing 4-point cross-star flash + radiant starburst rays
     buf = bytearray(128 * 64 * 4)
     ray_angles = [0.0, 0.52, 1.08, 1.57, 2.05, 2.64, 3.14, 3.68, 4.22, 4.71, 5.26, 5.78]
     for y in range(64):
@@ -469,35 +636,30 @@ def build_cinematic_vfx_textures(
         for x in range(128):
             dx = ((x + 0.5) / 128.0 - 0.5) * 2.0
             r_dist = math.hypot(dx, dy)
-            if r_dist > 0.96:
+            if r_dist > 0.97:
                 continue
             ang = math.atan2(dy, dx)
             if ang < 0:
                 ang += math.tau
-            star_d = (abs(dx) ** 0.55) + (abs(dy) ** 0.55)
-            star_core = smoothstep(0.66, 0.56, star_d)
-            star_ink = smoothstep(0.76, 0.68, star_d) * (1.0 - star_core)
-            h_blade = math.exp(-abs(dy) * 26.0) * math.exp(-r_dist * 1.9)
-            v_blade = math.exp(-abs(dx) * 24.0) * math.exp(-r_dist * 2.1)
+            # Crisp blazing white 4-point cross-star flare with dramatic wide horizontal blade + tall vertical needle!
+            h_blade = math.exp(-abs(dy) * 14.0) * math.exp(-abs(dx) * 1.45)
+            v_blade = math.exp(-abs(dx) * 18.0) * math.exp(-abs(dy) * 1.65)
+            center_glow = math.exp(-((r_dist / 0.22) ** 2))
             ray_peak = 0.0
             for ra in ray_angles:
                 da = abs((ang - ra + math.pi) % math.tau - math.pi)
-                rv = math.exp(-((da / 0.052) ** 2)) * smoothstep(0.92, 0.18, r_dist) * 0.78
+                rv = math.exp(-((da / 0.048) ** 2)) * smoothstep(0.92, 0.16, r_dist) * 0.65
                 if rv > ray_peak:
                     ray_peak = rv
-            bright_v = clamp01(max(star_core, h_blade, v_blade, ray_peak))
-            total_a = clamp01(max(bright_v, star_ink * 0.92)) * smoothstep(0.96, 0.74, r_dist)
-            if total_a > 0.02:
-                if star_ink > 0.45 and bright_v < 0.35:
-                    rr, gg, bb = 10, 12, 20
-                else:
-                    pr, pg, pb = _accent_for_cinematic_style(style, (ang / math.tau) * 1.4 + r_dist * 0.7)
-                    prism_tip = smoothstep(0.32, 0.78, r_dist) * (1.0 - smoothstep(0.58, 0.90, bright_v)) * 0.72
-                    rr = int(lerp(255, pr, prism_tip))
-                    gg = int(lerp(255, pg, prism_tip))
-                    bb = int(lerp(255, pb, prism_tip))
+            bright_v = clamp01(max(center_glow, h_blade, v_blade, ray_peak)) * smoothstep(0.97, 0.72, r_dist)
+            if bright_v > 0.02:
+                pr, pg, pb = _accent_for_cinematic_style(style, (ang / math.tau) * 1.2 + r_dist * 0.6)
+                prism_tip = smoothstep(0.28, 0.76, r_dist) * (1.0 - smoothstep(0.55, 0.92, bright_v)) * 0.65
+                rr = int(lerp(255, pr, prism_tip))
+                gg = int(lerp(255, pg, prism_tip))
+                bb = int(lerp(255, pb, prism_tip))
                 p = (y * 128 + x) * 4
-                buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = rr, gg, bb, int(total_a * 248)
+                buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = rr, gg, bb, int(bright_v * 252)
     atlas.paste(Image.frombytes("RGBA", (128, 64), bytes(buf)), (0, 128))
 
     # 4. CA_VIGNETTE (128x64 @ 128,128): Screen-edge anime Chromatic Aberration (magenta-left / cyan-right, clear center!)
@@ -521,11 +683,16 @@ def build_cinematic_vfx_textures(
                 buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = cr, cg, cb, int(edge_a * 205)
     atlas.paste(Image.frombytes("RGBA", (128, 64), bytes(buf)), (128, 128))
 
-    # 5. ANIME_SMOKE_PUFF (64x64 @ 0,192): Painterly cel-shaded scalloped anime smoke cloud (tintable via ImageColor3!)
-    atlas.paste(Image.frombytes("RGBA", (64, 64), _render_cel_anime_smoke_cell(64, progress=0.14, style=style, seed=seed, neutral_tintable=True)), (0, 192))
-
-    # 6. ANIME_SMOKE_ERODE (64x64 @ 64,192): Mid-dissipation eroded anime smoke with sharp cartoon cutout holes!
-    atlas.paste(Image.frombytes("RGBA", (64, 64), _render_cel_anime_smoke_cell(64, progress=0.60, style=style, seed=seed + 11, neutral_tintable=True)), (64, 192))
+    # Keep the original utility quadrant intact for clients using the two legacy keys.
+    smoke_rects = {}
+    for i in range(8):
+        x, y = (256 + (i % 2) * 128, (i // 2) * 128) if i < 4 else ((i - 4) * 128, 256)
+        raw = _render_cel_anime_smoke_cell(128, progress=2 * i / 15, seed=seed + 7, neutral_tintable=True)
+        tile = Image.frombytes("RGBA", (128, 128), raw)
+        atlas.paste(tile, (x, y))
+        smoke_rects[f"anime_smoke_{i}"] = [x, y, 128, 128]
+        if i in (0, 5):
+            atlas.paste(tile.resize((64, 64), Image.Resampling.LANCZOS), (0 if i == 0 else 64, 192))
 
     # 7. VOID_CORE (64x64 @ 128,192): Velvety feathered matte pitch-black negative-space abyssal void cloud!
     buf = bytearray(64 * 64 * 4)
@@ -545,33 +712,25 @@ def build_cinematic_vfx_textures(
                 buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = 0, 0, 2, int(clamp01(void_a) * 255)
     atlas.paste(Image.frombytes("RGBA", (64, 64), bytes(buf)), (128, 192))
 
-    # 8. CRATER_RING / SLASH_STREAK (64x64 @ 192,192): Crisp dark-ink radial ground crater fracture & anime speed lines!
-    buf = bytearray(64 * 64 * 4)
-    for y in range(64):
-        dy = ((y + 0.5) / 64.0 - 0.5) * 2.0
-        for x in range(64):
-            dx = ((x + 0.5) / 64.0 - 0.5) * 2.0
-            r_dist = math.hypot(dx, dy)
-            if r_dist > 0.94 or r_dist < 0.14:
-                continue
-            ang = math.atan2(dy, dx)
-            nv = vor[((y * 2) % 128) * 128 + ((x * 2) % 128)]
-            spoke = abs(math.sin(ang * 7.0 + nv * 1.4))
-            crack = smoothstep(0.14, 0.04, spoke) * smoothstep(0.92, 0.38, r_dist)
-            rim = math.exp(-(((r_dist + (nv - 0.5) * 0.10 - 0.72) / 0.055) ** 2))
-            val = clamp01(max(crack * 0.92, rim * 0.88)) * smoothstep(0.94, 0.82, r_dist)
-            if val > 0.04:
-                pr, pg, pb = _accent_for_cinematic_style(style, (ang + math.pi) / math.tau)
-                glow_w = smoothstep(0.55, 0.18, r_dist) * crack * 0.55
-                rr = int(lerp(12, pr, glow_w))
-                gg = int(lerp(14, pg, glow_w))
-                bb = int(lerp(20, pb, glow_w))
-                p = (y * 64 + x) * 4
-                buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = rr, gg, bb, int(val * 245)
-    atlas.paste(Image.frombytes("RGBA", (64, 64), bytes(buf)), (192, 192))
+    # 8. CRATER_FISSURE (128x128 dedicated Decal + 64x64 utility slot @ 192,192)
+    crater_img = _render_crater_fissure_texture(128, style=style, seed=seed + 41)
+    atlas.paste(crater_img.resize((64, 64), Image.Resampling.LANCZOS), (192, 192))
+
+    # Standalone texture exports are separate from the playback atlas.
+    wind_swirl_img = _render_wind_swirl_texture(192, 96, seed=seed + 17)
+    slash_brush_img = _render_slash_brush_texture(192, 96, seed=seed + 59)
 
     atlas_png = out / f"cinematic_vfx_atlas_{style}.png"
+    wind_swirl_png = out / f"vfx_wind_swirl_{style}.png"
+    slash_brush_png = out / f"vfx_slash_brush_{style}.png"
+    sky_beam_png = out / f"vfx_sky_beam_{style}.png"
+    crater_png = out / f"vfx_crater_fissure_{style}.png"
+
     atlas.save(atlas_png)
+    wind_swirl_img.save(wind_swirl_png)
+    slash_brush_img.save(slash_brush_png)
+    sky_beam_img.save(sky_beam_png)
+    crater_img.save(crater_png)
 
     fb_res = build_anime_smoke_flipbook(out, style=style, size=512, seed=seed + 7)
 
@@ -586,6 +745,7 @@ def build_cinematic_vfx_textures(
         "slash_streak": [192, 192, 64, 64],
         "crater_ring": [192, 192, 64, 64],
     }
+    rects.update(smoke_rects)
     bundle = {
         "style": style,
         "w": atlas.width,
@@ -600,6 +760,10 @@ def build_cinematic_vfx_textures(
         "ok": True,
         "style": style,
         "atlas_png": str(atlas_png.resolve()),
+        "wind_swirl_png": str(wind_swirl_png.resolve()),
+        "slash_brush_png": str(slash_brush_png.resolve()),
+        "sky_beam_png": str(sky_beam_png.resolve()),
+        "crater_fissure_png": str(crater_png.resolve()),
         "anime_smoke_flipbook_png": fb_res["flipbook_png"],
         "bundle_path": str(bundle_path.resolve()),
         "bundle_kb": round(len(bundle_raw) / 1024, 1),
