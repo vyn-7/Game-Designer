@@ -115,7 +115,8 @@ _UI_ELEM_RE = re.compile(r'Instance\.new\(\s*["\'](ScreenGui|Frame|ScrollingFram
 _UDIM2_OFFSET_RE = re.compile(r"UDim2\.fromOffset\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\)")
 _UDIM2_NEW_RE = re.compile(r"UDim2\.new\(\s*([0-9.eE+-]+)\s*,\s*([0-9.eE+-]+)\s*,\s*([0-9.eE+-]+)\s*,\s*([0-9.eE+-]+)\s*\)")
 _MINSIZE_RE = re.compile(r"\.MinSize\s*=\s*Vector2\.new\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\)")
-_RGB_PROP_RE = re.compile(r"\.(TextColor3|BackgroundColor3)\s*=\s*Color3\.fromRGB\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)")
+_TEXT_SIZE_RE = re.compile(r"^\s*(\w+)\.(TextSize|MinTextSize)\s*=\s*(\d+(?:\.\d+)?)\s*;?\s*(?:--.*)?$", re.M)
+_SCALED_TEXT_RE = re.compile(r"^\s*(\w+)\.TextScaled\s*=\s*true\b", re.M)
 
 
 def evaluate_gui_ui(
@@ -164,8 +165,27 @@ def evaluate_gui_ui(
 
         elems = _UI_ELEM_RE.findall(src)
         btns = _UI_BUTTON_RE.findall(src)
+        button_names = set(re.findall(r"\b(\w+)\s*=\s*Instance\.new\(\s*['\"](?:TextButton|ImageButton|TextBox)['\"]", src))
         total_elements += len(elems)
         total_buttons += len(btns)
+
+        # TextScaled ignores TextSize. Check the floor on its constraint instead.
+        scaled = set(_SCALED_TEXT_RE.findall(src))
+        if scaled and "UITextSizeConstraint" not in src:
+            defects.append(_defect(
+                "UI_UNBOUNDED_TEXT", "warning",
+                f"Bound TextScaled on {', '.join(sorted(scaled))} with UITextSizeConstraint and check TextFits on phones.",
+                loc,
+            ))
+        for name, prop, value in _TEXT_SIZE_RE.findall(src):
+            if prop == "TextSize" and name in scaled:
+                continue
+            if float(value) < 11:
+                defects.append(_defect(
+                    "UI_TINY_TEXT", "warning",
+                    f"{name}.{prop} allows {value}px type. Increase it to at least 11px and check the longest label on mobile.",
+                    loc,
+                ))
 
         has_layout = bool(re.search(r"UIListLayout|UIGridLayout|UIAspectRatioConstraint|UISizeConstraint|UIPadding|UITextSizeConstraint", src))
         if has_layout:
@@ -183,13 +203,10 @@ def evaluate_gui_ui(
             w, h = float(m.group(1)), float(m.group(2))
             if w > 0 and h > 0:
                 min_dim = min(w, h)
-                # Track small sizes when buttons exist in this file
                 if btns and min_dim < ROBLOX_ENGINE_METRICS["min_touch_target_px"]:
-                    # Check if this line mentions a button/btn/close/slot
                     line_start = src.rfind("\n", 0, m.start()) + 1
-                    line_end = src.find("\n", m.end())
-                    line = src[line_start : (line_end if line_end != -1 else len(src))].lower()
-                    if any(k in line for k in ("btn", "button", "close", "buy", "use", "equip", "slot", "toggle", "tab")):
+                    sized = re.search(r"\b(\w+)\.Size\s*=\s*$", src[line_start:m.start()])
+                    if sized and sized[1] in button_names:
                         min_touch_seen = min(min_touch_seen, min_dim) if min_touch_seen is not None else min_dim
                         defects.append(
                             _defect(
@@ -260,17 +277,19 @@ def evaluate_gui_ui(
                 )
             )
 
-        # Check paired TextColor3 vs BackgroundColor3 contrast within 12-line windows
+        # Only pair literal colors belonging to the same control. Neighboring labels
+        # and transparent overlays often share a declaration block.
         lines = src.splitlines()
         has_stroke = "UIStroke" in src
         for i, line in enumerate(lines):
-            m_txt = re.search(r"\.TextColor3\s*=\s*Color3\.fromRGB\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", line)
+            m_txt = re.search(r"\b([\w.]+)\.TextColor3\s*=\s*Color3\.fromRGB\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", line)
             if not m_txt:
                 continue
-            fg = (int(m_txt.group(1)), int(m_txt.group(2)), int(m_txt.group(3)))
+            control = r"\b" + re.escape(m_txt.group(1))
+            fg = tuple(map(int, m_txt.groups()[1:]))
             window = "\n".join(lines[max(0, i - 8) : min(len(lines), i + 9)])
-            m_bg = re.search(r"\.BackgroundColor3\s*=\s*Color3\.fromRGB\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", window)
-            if m_bg and "BackgroundTransparency = 1" not in window:
+            m_bg = re.search(control + r"\.BackgroundColor3\s*=\s*Color3\.fromRGB\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", window)
+            if m_bg and not re.search(control + r"\.BackgroundTransparency\s*=\s*1(?:\.0+)?\b", window):
                 bg = (int(m_bg.group(1)), int(m_bg.group(2)), int(m_bg.group(3)))
                 ratio = _contrast_ratio(fg, bg)
                 min_contrast_seen = min(min_contrast_seen, ratio) if min_contrast_seen is not None else ratio
@@ -346,6 +365,8 @@ def evaluate_gui_ui(
 
     # Incorporate live Roblox Studio UI measurement report if supplied
     if studio_ui_report:
+        for error in studio_ui_report.get("runtime_errors", []):
+            defects.append(_defect("STUDIO_RUNTIME_ERROR", "error", f"Live Studio UI error: {error}", "RobloxStudio"))
         for clipped in studio_ui_report.get("clipped_texts", []):
             defects.append(
                 _defect(
@@ -677,6 +698,47 @@ def _check_smoke_atlas(folder: Path) -> None:
         seen.add(frame.tobytes())
 
 
+_POSE_CHANNELS = ("rootPos", "rootRot", "torso", "head", "armR", "armL", "forearmR", "forearmL",
+                  "legR", "legL", "shinR", "shinL")
+
+
+def _caster_pose_defects(frames: list[Any], duration: float, loc: str) -> list[dict[str, str]]:
+    """Check the same neutral defaults and local XYZ channels sampled by ForgeCombatAnimator."""
+    defects = []
+    poses = set()
+    previous = -1.0
+    for i, frame in enumerate(frames):
+        where = f"{loc}:casterAnimation[{i}]"
+        if not isinstance(frame, dict):
+            defects.append(_defect("VFX_SEQ_CASTER_POSE", "error", "Expected a pose object with t and XYZ channels.", where))
+            continue
+        t = frame.get("t")
+        if type(t) not in (int, float) or not (0 <= t <= duration and previous < t):
+            defects.append(_defect("VFX_SEQ_CASTER_TIMING", "error",
+                                   "Use strictly increasing numeric t values from zero through the sequence duration.", where))
+        else:
+            previous = t
+        pose = []
+        for joint in _POSE_CHANNELS:
+            angles = frame.get(joint, [0, 0, 0])
+            if not (isinstance(angles, (list, tuple)) and len(angles) == 3
+                    and all(type(v) in (float, int) and math.isfinite(v) for v in angles)):
+                defects.append(_defect("VFX_SEQ_CASTER_POSE", "error", f"{joint} needs three finite XYZ numbers.", where))
+                continue
+            pose.extend(angles)
+            if joint.startswith(("forearm", "shin")):
+                low, high = (0, 135) if joint.startswith("forearm") else (-135, 0)
+                x, y, z = angles
+                if not low <= x <= high or y or z:
+                    defects.append(_defect("VFX_SEQ_CASTER_POSE", "error",
+                                           f"{joint} is a hinge. Use [X, 0, 0] with X from {low} to {high} degrees.", where))
+        poses.add(tuple(pose))
+    if len(frames) >= 3 and len(poses) == 1 and not defects:
+        defects.append(_defect("VFX_SEQ_STATIC_CASTER", "error",
+                               "Identical caster poses produce no motion. Vary the windup, strike and recovery poses.", loc))
+    return defects
+
+
 def evaluate_vfx_sequence(
     spec_or_path: Path | dict[str, Any],
     *,
@@ -700,7 +762,10 @@ def evaluate_vfx_sequence(
     defects: list[dict[str, str]] = []
     kind = str(spec.get("kind") or "combat_ability").lower()
     is_combat = kind not in ("ambient", "environment", "portal", "weather")
-    caster_anim = list(spec.get("casterAnimation") or [])
+    caster_anim = spec.get("casterAnimation", [])
+    if not isinstance(caster_anim, list):
+        defects.append(_defect("VFX_SEQ_CASTER_POSE", "error", "casterAnimation must be a list of poses.", loc))
+        caster_anim = []
     homing_blasts = list(spec.get("homingBlasts") or [])
     target_reactions = list(spec.get("targetReactions") or [])
     anime_smoke = list(spec.get("animeSmoke") or [])
@@ -742,6 +807,7 @@ def evaluate_vfx_sequence(
 
     # 1b. Combat Choreography Gate: block lifeless un-animated casters & targetless empty-space explosions!
     if is_combat:
+        defects.extend(_caster_pose_defects(caster_anim, duration, loc))
         if len(caster_anim) < 3:
             defects.append(
                 _defect(

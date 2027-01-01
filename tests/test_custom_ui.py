@@ -28,7 +28,7 @@ def test_custom_ui_compiles_rows_and_runtime_contracts(tmp_path):
     assert source.count(".Activated:Connect(") == 2
     assert 'bg = Color3.fromRGB(16, 28, 41)' in source
     assert 'gui.IgnoreGuiInset = false' in source
-    assert 'gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)' in source
+    assert 'viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)' in source
     assert "if stack then 1 else count" in source
     assert "panel.CanvasSize" in source
     assert "conn:Disconnect()" in source
@@ -115,3 +115,55 @@ def test_forgegui_bottom_anchors_vignette_keybind_and_meter_defaults(tmp_path):
     assert "UDim2.fromScale(0.880, 1)" in src
     assert "wireInteractiveFeel(" in src
     assert "TweenService" in src
+
+
+def test_custom_ui_reflows_measured_copy_without_shrinking_touch_targets():
+    source = build_ui_module_source("custom", style="anime_action", ui_spec=UI_SPEC_EXAMPLE)
+    assert "TextService:GetTextSize" in source
+    assert 'control:GetPropertyChangedSignal("Text"):Connect(layout)' in source
+    assert 'viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)' in source
+    assert "panel.CanvasSize" in source and "panelScale" not in source
+    assert "btn.TextScaled = false" in source and "lbl.TextScaled = false" in source
+    assert "Vector2.new(48, 48)" in source
+    assert "padding.PaddingLeft.Offset + padding.PaddingRight.Offset" in source
+
+
+@pytest.mark.parametrize("archetype", [
+    "hud_status", "horror_survival", "inventory_grid", "shop_modal", "dialogue_panel", "hotbar",
+])
+def test_presets_share_readable_type_safe_insets_and_input_feedback(archetype):
+    source = build_ui_module_source(archetype, title="Équipement")
+    assert "gui.IgnoreGuiInset = false" in source
+    assert "tc.MinTextSize = 14" in source
+    assert "Enum.ApplyStrokeMode.Border" in source
+    assert "wireInteractiveFeel(control, control.BackgroundColor3, connections)" in source
+    assert "btn.SelectionGained:Connect(highlight)" in source
+    if archetype != "hotbar":
+        assert '"Équipement"' in source
+    if archetype in ("inventory_grid", "shop_modal"):
+        assert "gridFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y" in source
+    if archetype == "dialogue_panel":
+        assert "bodyLbl.AutomaticSize = Enum.AutomaticSize.Y" in source
+        assert "bodyScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y" in source
+
+
+def test_long_keybind_reserves_label_space_before_stacking():
+    source = build_ui_module_source("custom", ui_spec={"rows": [
+        {"id": "Options", "cells": [
+            {"kind": "button", "id": "Use", "text": "Apply", "remote": "Apply", "keybind": "LeftControl"},
+            {"kind": "button", "id": "Back", "text": "Cancel", "remote": "Cancel"},
+        ]},
+    ]})
+    assert "minWidth = 215" in source
+    assert "usable < row.minWidth * count" in source
+
+
+@pytest.mark.parametrize("archetype,control", [
+    ("hud_status", "row"), ("dialogue_panel", "choiceRow"), ("hotbar", "dock"),
+])
+def test_extra_preset_controls_scroll_instead_of_overflowing(archetype, control):
+    entries = [{"id": f"Slot{i}", "label": str(i)} for i in range(8)]
+    kwargs = {"items": entries} if archetype == "hotbar" else {"actions": entries}
+    source = build_ui_module_source(archetype, **kwargs)
+    assert f"{control}.AutomaticCanvasSize = Enum.AutomaticSize.X" in source
+    assert source.count(".Activated:Connect") == len(entries)

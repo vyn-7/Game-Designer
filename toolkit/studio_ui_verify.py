@@ -187,6 +187,22 @@ local offscreen: {{ string }} = {{}}
 local overlapping: {{ string }} = {{}}
 local interactiveBoxes: {{ {{ name: string, parent: Instance?, x1: number, y1: number, x2: number, y2: number }} }} = {{}}
 
+-- Content below the fold is reachable only within an enabled scroll canvas.
+local function outside(inst: GuiObject, origin: Vector2, bounds: Vector2): boolean
+    local pos, size = inst.AbsolutePosition - origin, inst.AbsoluteSize
+    local scroll = inst:FindFirstAncestorWhichIsA("ScrollingFrame")
+    if scroll and scroll:IsA("ScrollingFrame") and scroll.ScrollingEnabled then
+        pos = inst.AbsolutePosition - scroll.AbsolutePosition + scroll.CanvasPosition
+        bounds = scroll.AbsoluteCanvasSize
+        if scroll.ScrollingDirection == Enum.ScrollingDirection.Y then
+            bounds = Vector2.new(scroll.AbsoluteSize.X, bounds.Y)
+        elseif scroll.ScrollingDirection == Enum.ScrollingDirection.X then
+            bounds = Vector2.new(bounds.X, scroll.AbsoluteSize.Y)
+        end
+    end
+    return pos.X < -4 or pos.Y < -4 or pos.X + size.X > bounds.X + 4 or pos.Y + size.Y > bounds.Y + 4
+end
+
 for _, gui in ipairs(targetGuis) do
     for _, inst in ipairs(gui:GetDescendants()) do
         if inst:IsA("GuiObject") and inst.Visible then
@@ -194,7 +210,7 @@ for _, gui in ipairs(targetGuis) do
             local pos = inst.AbsolutePosition
             local sz = inst.AbsoluteSize
             if sz.X > 0 and sz.Y > 0 then
-                if pos.X < -4 or pos.Y < -4 or (pos.X + sz.X) > (vp.X + 4) or (pos.Y + sz.Y) > (vp.Y + 4) then
+                if outside(inst, Vector2.zero, vp) then
                     table.insert(offscreen, string.format("%s (pos=%.0f,%.0f sz=%.0fx%.0f vp=%.0fx%.0f)", inst.Name, pos.X, pos.Y, sz.X, sz.Y, vp.X, vp.Y))
                 end
             end
@@ -250,8 +266,15 @@ for _, spec in ipairs(vpSpecs) do
     simRoot.BackgroundTransparency = 1
     simRoot.ClipsDescendants = true
     simRoot.Parent = simGui
+    -- Clones lose resize listeners. Move the generated viewport temporarily.
+    local mounted: {{ [Instance]: ScreenGui }} = {{}}
     for _, gui in ipairs(targetGuis) do
         for _, child in ipairs(gui:GetChildren()) do
+            if child.Name == "ForgeViewport" and child:IsA("Frame") then
+                mounted[child] = gui
+                child.Parent = simRoot
+                continue
+            end
             local okClone, cloned = pcall(function() return child:Clone() end)
             if okClone and cloned then
                 cloned.Parent = simRoot
@@ -269,7 +292,7 @@ for _, spec in ipairs(vpSpecs) do
         if inst:IsA("GuiObject") and inst.Visible then
             local p = inst.AbsolutePosition - simRoot.AbsolutePosition
             local s = inst.AbsoluteSize
-            if s.X > 0 and s.Y > 0 and (p.X < -4 or p.Y < -4 or (p.X + s.X) > (spec.w + 4) or (p.Y + s.Y) > (spec.h + 4)) then
+            if s.X > 0 and s.Y > 0 and outside(inst, simRoot.AbsolutePosition, simRoot.AbsoluteSize) then
                 table.insert(vOff, string.format("%s (%.0fx%.0f @ %.0f,%.0f)", inst.Name, s.X, s.Y, p.X, p.Y))
             end
             if (inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox")) and #inst.Text > 0 and not inst.TextFits then
@@ -287,6 +310,7 @@ for _, spec in ipairs(vpSpecs) do
         offscreen_controls = vOff,
         passed = (#vClipped == 0 and #vSmall == 0 and #vOff == 0),
     }}
+    for child, gui in mounted do child.Parent = gui end
     simGui:Destroy()
 end
 

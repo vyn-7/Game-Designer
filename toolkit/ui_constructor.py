@@ -84,7 +84,7 @@ _CELL = {
 }
 UI_SPEC_SCHEMA = {
     "type": "object", "required": ["rows"], "additionalProperties": False,
-    "description": "A named ForgeGUI panel of ordered rows with layered dark-glass styling, metallic borders, glowing meters, and tactile controls. Cells share width and stack below 140px each. IDs must be unique.",
+    "description": "A named ForgeGUI panel of ordered rows with layered dark-glass styling, metallic borders, glowing meters, and tactile controls. Cells share width and stack below 144px each or sooner for wide keybinds. IDs must be unique.",
     "properties": {
         "anchor": {"enum": list(_ANCHORS)},
         "width": {"type": "integer", "minimum": 280, "maximum": 900},
@@ -223,6 +223,7 @@ def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]
         code.append(f'    local row{i} = Instance.new("Frame")\n    row{i}.Name = "{rid}"\n    row{i}.BackgroundTransparency = 1\n    row{i}.Parent = panel')
         names = []
         height = 0
+        min_width = 144
         for j, cell in enumerate(cells, 1):
             fields(cell, _CELL["properties"])
             cid = key(cell.get("id"), unique=True)
@@ -253,14 +254,13 @@ def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]
     if {name}Stroke then {name}Stroke.Color = THEME.accent2:Lerp(Color3.new(1, 1, 1), 0.35) end''')
                 if keybind is not None:
                     kb_clean = keybind.strip()
-                    chip_w = max(26, min(52, len(kb_clean) * 7 + 12))
+                    chip_w = max(30, len(kb_clean) * 9 + 12)
                     pad_r = chip_w + 14
+                    min_width = max(min_width, pad_r + 90)
                     code.append(f'''    {name}.TextXAlignment = Enum.TextXAlignment.Left
-    {name}.TextWrapped = false
-    local {name}Pad = Instance.new("UIPadding")
+    local {name}Pad = {name}:FindFirstChildOfClass("UIPadding") :: UIPadding
     {name}Pad.PaddingLeft = UDim.new(0, 10)
     {name}Pad.PaddingRight = UDim.new(0, {pad_r})
-    {name}Pad.Parent = {name}
     local {name}Chip = Instance.new("TextLabel")
     {name}Chip.Name = "KeybindChip"
     {name}Chip.AnchorPoint = Vector2.new(1, 0.5)
@@ -270,15 +270,13 @@ def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]
     {name}Chip.BackgroundTransparency = 0.10
     {name}Chip.Font = Enum.Font.Code
     {name}Chip.Text = {literal(kb_clean)}
-    {name}Chip.TextColor3 = THEME.accent2
-    {name}Chip.TextSize = 11
+    {name}Chip.TextColor3 = THEME.text
+    {name}Chip.TextSize = 13
     {name}Chip.ZIndex = {name}.ZIndex + 2
     {name}Chip.Parent = {name}
     addCorner({name}Chip, 4)
     addStroke({name}Chip, THEME.border, 1)''')
-                base_col = "THEME.accent2" if primary else "THEME.card"
                 code.append(f'''    {name}.Selectable = true
-    wireInteractiveFeel({name}, {base_col}, connections)
     table.insert(connections, {name}.Activated:Connect(function()
         fireRemote("{remote}", {literal(cell.get("payload", True))})
     end))''')
@@ -326,7 +324,7 @@ def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]
                 fields(cell, ("id", "kind", "text", "state"))
                 if _contrast_ratio(theme["text"], theme["bg"]) < 4.5:
                     raise ValueError(f"{cid} requires 4.5:1 contrast between text and bg")
-                font_size = 24 if kind == "heading" else 15
+                font_size = 24 if kind == "heading" else 16
                 height = max(height, font_size + 12)
                 code.append(f'    local {name} = makeLabel("{cid}", {literal(cell.get("text"))}, row{i}, {j}, 1, THEME.text, {font_size})')
                 if kind == "heading":
@@ -346,8 +344,6 @@ def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]
         NumberSequenceKeypoint.new(1, 1),
     }})
     {name}RuleGrad.Parent = {name}Rule''')
-                elif kind == "text":
-                    code.append(f"    {name}.Font = Enum.Font.GothamMedium\n    {name}.TextStrokeTransparency = 0.82")
                 if "state" not in cell:
                     continue
                 state = key(cell["state"])
@@ -355,7 +351,7 @@ def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]
             state_type = "number" if kind == "meter" else "string"
             if used_signals.setdefault(state, state_type) != state_type:
                 raise ValueError(f"Cannot bind {state} as both text and a meter")
-        code.append(f"    table.insert(rows, {{frame = row{i}, cells = {{{', '.join(names)}}}, height = {height}}})")
+        code.append(f"    table.insert(rows, {{frame = row{i}, cells = {{{', '.join(names)}}}, height = {height}, minWidth = {min_width}}})")
 
     for required, used in ((remotes, used_remotes), (signals, list(used_signals))):
         missing = {key(name) for name in required} - set(used)
@@ -364,15 +360,21 @@ def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]
         required[:] = list(dict.fromkeys(used))
 
     subtitle_block = ""
-    y_start = 18
+    subtitle_layout = ""
     if subtitle is not None:
-        y_start = 40
-        subtitle_block = f'''    local subtitleLbl = makeLabel("PanelSubtitle", {literal(subtitle)}, panel, 0, 1, THEME.muted, 12)
-    subtitleLbl.Font = Enum.Font.GothamSemibold
+        subtitle_layout = """        local subtitleHeight = measuredHeight(subtitleLbl, usable, 20)
+        subtitleLbl.Size = UDim2.new(1, -36, 0, subtitleHeight)
+        y = 14 + subtitleHeight + 4"""
+        subtitle_block = f'''    local subtitleLbl = makeLabel("PanelSubtitle", {literal(subtitle)}, panel, 0, 1, THEME.muted, 14)
     subtitleLbl.Position = UDim2.new(0, 18, 0, 14)
     subtitleLbl.Size = UDim2.new(1, -36, 0, 18)'''
 
-    return f'''    local panel = Instance.new("ScrollingFrame")
+    return f'''    local viewport = Instance.new("Frame")
+    viewport.Name = "ForgeViewport"
+    viewport.BackgroundTransparency = 1
+    viewport.Size = UDim2.fromScale(1, 1)
+    viewport.Parent = gui
+    local panel = Instance.new("ScrollingFrame")
     panel.Name = "Content"
     panel.AnchorPoint = Vector2.new({ax}, {ay})
     panel.Position = UDim2.new({ax}, {int(18 - 36 * ax)}, {ay}, {int(18 - 36 * ay)})
@@ -383,13 +385,10 @@ def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]
     panel.ScrollBarImageColor3 = THEME.accent2
     panel.ScrollBarImageTransparency = 0.45
     panel.ZIndex = 2
-    panel.Parent = gui
+    panel.Parent = viewport
     addCorner(panel, 10)
     addGradient(panel, Color3.fromRGB(255, 255, 255), Color3.fromRGB(184, 182, 200), 90)
-    local panelScale = Instance.new("UIScale")
-    panelScale.Name = "ViewportFitScale"
-    panelScale.Scale = 1
-    panelScale.Parent = panel
+    panel.ScrollingDirection = Enum.ScrollingDirection.Y
     local panelStroke = Instance.new("UIStroke")
     panelStroke.Color = THEME.border
     panelStroke.Thickness = 1.6
@@ -412,35 +411,61 @@ def _custom_body(spec: dict, theme: dict, remotes: list[str], signals: list[str]
     }})
     topTrimGrad.Parent = topTrim
 {subtitle_block}
-    local rows: {{ {{frame: Frame, cells: {{GuiObject}}, height: number}} }} = {{}}
+    local rows: {{ {{frame: Frame, cells: {{GuiObject}}, height: number, minWidth: number}} }} = {{}}
 {chr(10).join(code)}
 
+    -- Measure at the intended type size. Scroll excess content instead of shrinking targets.
+    local function measuredHeight(control: GuiObject, width: number, minimum: number): number
+        if control:IsA("TextLabel") or control:IsA("TextButton") then
+            local padding = control:FindFirstChildOfClass("UIPadding")
+            local inset = if padding then padding.PaddingLeft.Offset + padding.PaddingRight.Offset else 0
+            local bounds = TextService:GetTextSize(control.Text, control.TextSize, control.Font,
+                Vector2.new(math.max(1, width - inset - 4), 10000))
+            return math.max(minimum, bounds.Y + 14)
+        end
+        return 18
+    end
+
     local function layout()
-        local width = math.min({width}, math.max(80, gui.AbsoluteSize.X - 24))
-        local usable, y = width - 36, {y_start}
+        local width = math.min({width}, math.max(84, viewport.AbsoluteSize.X - 36))
+        local usable, y = width - 36, 18
+{subtitle_layout}
         for _, row in ipairs(rows) do
             local count = #row.cells
-            local stack = usable < 140 * count + 10 * (count - 1)
+            local stack = usable < row.minWidth * count + 10 * (count - 1)
             local columns = if stack then 1 else count
             local cellWidth = (usable + 10) / columns - 10
-            local height = if stack then count * (row.height + 10) - 10 else row.height
+            local height = 0
+            for index, control in ipairs(row.cells) do
+                local h = measuredHeight(control, cellWidth, row.height)
+                local x = if stack then 0 else (index - 1) * (cellWidth + 10)
+                local top = if stack then height else 0
+                control.Position = UDim2.new(0, x, 0, top)
+                control.Size = UDim2.new(0, cellWidth, 0, h)
+                height = if stack then height + h + 10 else math.max(height, h)
+            end
+            if stack then
+                height -= 10
+            else
+                for _, control in ipairs(row.cells) do
+                    control.Position += UDim2.fromOffset(0, math.floor((height - control.Size.Y.Offset) / 2))
+                end
+            end
             row.frame.Position = UDim2.new(0, 18, 0, y)
             row.frame.Size = UDim2.new(1, -36, 0, height)
-            for index, control in ipairs(row.cells) do
-                local offset = index - 1
-                control.Position = if stack then UDim2.new(0, 0, 0, offset * (row.height + 10)) else UDim2.new(0, offset * (cellWidth + 10), 0, 0)
-                control.Size = UDim2.new(1 / columns, -10 * (columns - 1) / columns, 0, row.height)
-            end
             y += height + 10
         end
-        panel.Size = UDim2.new(0, width, 0, math.min(y + 12, math.max(48, gui.AbsoluteSize.Y - 24)))
-        panel.CanvasSize = UDim2.new(0, 0, 0, y + 12)
-        -- Keep HUD sleek and non-obstructive on compact Studio/mobile viewports without shrinking below crisp legibility
-        local fitX = (gui.AbsoluteSize.X * 0.40) / math.max(1, width)
-        local fitY = (gui.AbsoluteSize.Y * 0.44) / math.max(1, y + 12)
-        panelScale.Scale = if gui.AbsoluteSize.X > 0 and gui.AbsoluteSize.Y > 0 then math.clamp(math.min(1, fitX, fitY), 0.58, 1) else 1
+        panel.Size = UDim2.new(0, width, 0, math.min(y + 8, math.max(48, viewport.AbsoluteSize.Y - 36)))
+        panel.CanvasSize = UDim2.new(0, 0, 0, y + 8)
     end
-    table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout))
+    for _, row in ipairs(rows) do
+        for _, control in ipairs(row.cells) do
+            if control:IsA("TextLabel") or control:IsA("TextButton") then
+                table.insert(connections, control:GetPropertyChangedSignal("Text"):Connect(layout))
+            end
+        end
+    end
+    table.insert(connections, viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout))
     layout()
 
     local function applyState(state: {{ [string]: any }})
@@ -563,12 +588,22 @@ def build_ui_module_source(
     rem_const_lines = "\n".join(f'        [{json.dumps(_ident(r))}] = {json.dumps(r)},' for r in rem_list)
     sig_const_lines = "\n".join(f'        [{json.dumps(_ident(s))}] = {json.dumps(s)},' for s in sig_list)
 
+    def horizontal_strip(name: str, overflow: bool) -> str:
+        if not overflow:
+            return f'local {name} = Instance.new("Frame")'
+        return f"""local {name} = Instance.new("ScrollingFrame")
+    {name}.BorderSizePixel = 0
+    {name}.ScrollBarThickness = 3
+    {name}.ScrollingDirection = Enum.ScrollingDirection.X
+    {name}.AutomaticCanvasSize = Enum.AutomaticSize.X
+    {name}.CanvasSize = UDim2.new()"""
+
     # Archetype-specific responsive body
     if archetype in ("horror_survival", "hud_status"):
         act_blocks = []
         for idx, act in enumerate(actions or []):
             bid = _ident(act.get("id", f"Action{idx + 1}"))
-            blabel = json.dumps(act.get("label", f"ACTION {idx + 1}"))
+            blabel = json.dumps(act.get("label", f"ACTION {idx + 1}"), ensure_ascii=False)
             brem = json.dumps(act.get("remote", rem_list[0]))
             bpay = act.get("payload", "true")
             act_blocks.append(
@@ -589,7 +624,7 @@ def build_ui_module_source(
     addStroke(panel, THEME.border, 1.5)
     addPadding(panel, 10, 12)
     local panelMin = Instance.new("UISizeConstraint")
-    panelMin.MinSize = Vector2.new(250, 124)
+    panelMin.MinSize = Vector2.new(250, 152)
     panelMin.MaxSize = Vector2.new(440, 210)
     panelMin.Parent = panel
 
@@ -599,7 +634,7 @@ def build_ui_module_source(
     stack.SortOrder = Enum.SortOrder.LayoutOrder
     stack.Parent = panel
 
-    local header = makeLabel("HeaderLabel", {json.dumps(heading)}, panel, 1, 0.24, THEME.text, 16)
+    local header = makeLabel("HeaderLabel", {json.dumps(heading, ensure_ascii=False)}, panel, 1, 0.24, THEME.text, 19)
     local barTrack = Instance.new("Frame")
     barTrack.Name = "PrimaryTrack"
     barTrack.LayoutOrder = 2
@@ -615,7 +650,7 @@ def build_ui_module_source(
     barFill.Parent = barTrack
     addCorner(barFill, 6)
 
-    local row = Instance.new("Frame")
+    {horizontal_strip("row", len(actions) > 2)}
     row.Name = "ActionRow"
     row.LayoutOrder = 3
     row.Size = UDim2.fromScale(1, 0.46)
@@ -645,14 +680,14 @@ def build_ui_module_source(
         slot_blocks = []
         for idx, it in enumerate(items or []):
             sid = _ident(str(it.get("id", f"Slot{idx + 1}")))
-            slabel = json.dumps(str(it.get("label", idx + 1)))
+            slabel = json.dumps(str(it.get("label", idx + 1)), ensure_ascii=False)
             slot_blocks.append(
-                f"""    local {sid} = makeButton({json.dumps(sid)}, {slabel}, dock, {idx + 1}, UDim2.fromScale(0.18, 0.86))
+                f"""    local {sid} = makeButton({json.dumps(sid)}, {slabel}, dock, {idx + 1}, UDim2.new(0.2, -5, 1, 0))
     table.insert(connections, {sid}.Activated:Connect(function()
         fireRemote({json.dumps(rem_list[0])}, {idx + 1})
     end))"""
             )
-        body_code = f"""    local dock = Instance.new("Frame")
+        body_code = f"""    {horizontal_strip("dock", len(items) > 5)}
     dock.Name = "HotbarDock"
     dock.AnchorPoint = Vector2.new(0.5, 1)
     dock.Position = UDim2.fromScale(0.5, 0.96)
@@ -662,17 +697,17 @@ def build_ui_module_source(
     dock.Parent = gui
     addCorner(dock, 10)
     addStroke(dock, THEME.border, 1.5)
-    addPadding(dock, 8, 10)
+    addPadding(dock, 8, 6)
     local dockCon = Instance.new("UISizeConstraint")
-    dockCon.MinSize = Vector2.new(280, 62)
+    dockCon.MinSize = Vector2.new(280, 68)
     dockCon.MaxSize = Vector2.new(580, 92)
     dockCon.Parent = dock
 
     local dockLayout = Instance.new("UIListLayout")
     dockLayout.FillDirection = Enum.FillDirection.Horizontal
-    dockLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    dockLayout.HorizontalAlignment = Enum.HorizontalAlignment.{"Left" if len(items) > 5 else "Center"}
     dockLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-    dockLayout.Padding = UDim.new(0, 8)
+    dockLayout.Padding = UDim.new(0, 6)
     dockLayout.SortOrder = Enum.SortOrder.LayoutOrder
     dockLayout.Parent = dock
 
@@ -692,7 +727,7 @@ def build_ui_module_source(
             else:
                 clabel = f"{it.get('label', cid)} x{it.get('qty', 1)}"
             card_blocks.append(
-                f"""    local {cid}Btn = makeButton({json.dumps(cid + 'Button')}, {json.dumps(clabel)}, gridFrame, {idx + 1}, UDim2.fromScale(0.46, 0.44))
+                f"""    local {cid}Btn = makeButton({json.dumps(cid + 'Button')}, {json.dumps(clabel, ensure_ascii=False)}, gridFrame, {idx + 1}, UDim2.fromScale(0.46, 0.44))
     table.insert(connections, {cid}Btn.Activated:Connect(function()
         fireRemote({json.dumps(primary_rem)}, {json.dumps(str(it.get('id', cid)))})
     end))"""
@@ -722,7 +757,7 @@ def build_ui_module_source(
     local topBar = Instance.new("Frame")
     topBar.Name = "TopBar"
     topBar.LayoutOrder = 1
-    topBar.Size = UDim2.fromScale(1, 0.16)
+    topBar.Size = UDim2.new(1, 0, 0, 48)
     topBar.BackgroundTransparency = 1
     topBar.Parent = modal
     local topLayout = Instance.new("UIListLayout")
@@ -732,22 +767,26 @@ def build_ui_module_source(
     topLayout.SortOrder = Enum.SortOrder.LayoutOrder
     topLayout.Parent = topBar
 
-    local header = makeLabel("ModalTitle", {json.dumps(heading)}, topBar, 1, 0.72, THEME.text, 20)
-    header.Size = UDim2.fromScale(0.72, 1)
-    local closeBtn = makeButton("CloseButton", "CLOSE", topBar, 2, UDim2.fromScale(0.24, 0.92))
+    local header = makeLabel("ModalTitle", {json.dumps(heading, ensure_ascii=False)}, topBar, 1, 0.72, THEME.text, 20)
+    header.Size = UDim2.new(1, -88, 1, 0)
+    local closeBtn = makeButton("CloseButton", "CLOSE", topBar, 2, UDim2.new(0, 80, 1, 0))
     table.insert(connections, closeBtn.Activated:Connect(function()
         modal.Visible = false
     end))
 
-    local gridFrame = Instance.new("Frame")
+    local gridFrame = Instance.new("ScrollingFrame")
     gridFrame.Name = "ItemsGrid"
     gridFrame.LayoutOrder = 2
-    gridFrame.Size = UDim2.fromScale(1, 0.78)
+    gridFrame.Size = UDim2.new(1, 0, 1, -58)
+    gridFrame.BorderSizePixel = 0
+    gridFrame.CanvasSize = UDim2.new()
+    gridFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    gridFrame.ScrollBarThickness = 4
     gridFrame.BackgroundTransparency = 1
     gridFrame.Parent = modal
     local grid = Instance.new("UIGridLayout")
-    grid.CellSize = UDim2.fromScale(0.47, 0.44)
-    grid.CellPadding = UDim2.fromScale(0.04, 0.06)
+    grid.CellSize = UDim2.new(0.5, -8, 0, 72)
+    grid.CellPadding = UDim2.fromOffset(8, 8)
     grid.SortOrder = Enum.SortOrder.LayoutOrder
     grid.Parent = gridFrame
 
@@ -756,7 +795,7 @@ def build_ui_module_source(
     local function applyState(state: {{ [string]: any }})
         local bal = state[{json.dumps(sig_list[0])}]
         if typeof(bal) == "number" then
-            header.Text = string.format("%s — %d", {json.dumps(heading)}, bal)
+            header.Text = string.format("%s — %d", {json.dumps(heading, ensure_ascii=False)}, bal)
         end
     end"""
 
@@ -764,7 +803,7 @@ def build_ui_module_source(
         choice_blocks = []
         for idx, act in enumerate(actions or []):
             bid = _ident(act.get("id", f"Choice{idx + 1}"))
-            blabel = json.dumps(act.get("label", f"Option {idx + 1}"))
+            blabel = json.dumps(act.get("label", f"Option {idx + 1}"), ensure_ascii=False)
             brem = json.dumps(act.get("remote", rem_list[0]))
             bpay = act.get("payload", json.dumps(bid))
             choice_blocks.append(
@@ -785,7 +824,7 @@ def build_ui_module_source(
     addStroke(box, THEME.border, 1.5)
     addPadding(box, 12, 16)
     local boxCon = Instance.new("UISizeConstraint")
-    boxCon.MinSize = Vector2.new(300, 148)
+    boxCon.MinSize = Vector2.new(300, 196)
     boxCon.MaxSize = Vector2.new(780, 240)
     boxCon.Parent = box
 
@@ -795,14 +834,26 @@ def build_ui_module_source(
     stack.SortOrder = Enum.SortOrder.LayoutOrder
     stack.Parent = box
 
-    local speaker = makeLabel("SpeakerLabel", {json.dumps(heading)}, box, 1, 0.22, THEME.accent2, 18)
-    local bodyLbl = makeLabel("DialogueText", "Stay sharp. Something is moving down the east corridor.", box, 2, 0.34, THEME.text, 16)
-    bodyLbl.TextWrapped = true
+    local speaker = makeLabel("SpeakerLabel", {json.dumps(heading, ensure_ascii=False)}, box, 1, 0.22, THEME.accent2, 18)
+    speaker.Size = UDim2.new(1, 0, 0, 32)
+    local bodyScroll = Instance.new("ScrollingFrame")
+    bodyScroll.LayoutOrder = 2
+    bodyScroll.Size = UDim2.new(1, 0, 1, -96)
+    bodyScroll.BackgroundTransparency = 1
+    bodyScroll.BorderSizePixel = 0
+    bodyScroll.ScrollBarThickness = 4
+    bodyScroll.CanvasSize = UDim2.new()
+    bodyScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    bodyScroll.Parent = box
+    local bodyLbl = makeLabel("DialogueText", "Stay sharp. Something is moving down the east corridor.", bodyScroll, 1, 1, THEME.text, 16)
+    bodyLbl.TextScaled = false
+    bodyLbl.Size = UDim2.new(1, -8, 0, 0)
+    bodyLbl.AutomaticSize = Enum.AutomaticSize.Y
 
-    local choiceRow = Instance.new("Frame")
+    {horizontal_strip("choiceRow", len(actions) > 2)}
     choiceRow.Name = "ChoicesRow"
     choiceRow.LayoutOrder = 3
-    choiceRow.Size = UDim2.fromScale(1, 0.36)
+    choiceRow.Size = UDim2.new(1, 0, 0, 48)
     choiceRow.BackgroundTransparency = 1
     choiceRow.Parent = box
     local rowLayout = Instance.new("UIListLayout")
@@ -818,7 +869,10 @@ def build_ui_module_source(
             speaker.Text = state["SpeakerName"]
         end
         if typeof(state["DialogueBody"]) == "string" then
-            bodyLbl.Text = state["DialogueBody"]
+            if bodyLbl.Text ~= state["DialogueBody"] then
+                bodyScroll.CanvasPosition = Vector2.zero
+                bodyLbl.Text = state["DialogueBody"]
+            end
         end
     end"""
 
@@ -832,18 +886,23 @@ def build_ui_module_source(
     btn.Font = Enum.Font.GothamBold
     btn.Text = text
     btn.TextColor3 = THEME.text
-    btn.TextScaled = true
+    btn.TextScaled = {"false" if archetype == "custom" else "true"}
+    btn.TextSize = 16
+    btn.TextWrapped = true
+    btn.Selectable = true
     btn.AutoButtonColor = false
     btn.Parent = parent
     addCorner(btn, 8)
     addStroke(btn, THEME.border, 1.2)
-    addGradient(btn, Color3.new(1, 1, 1), Color3.fromRGB(205, 205, 215), 90)
+    if not btn.TextScaled then
+        addPadding(btn, 0, 10)
+    end
     local sc = Instance.new("UISizeConstraint")
     sc.MinSize = Vector2.new(48, 48)
     sc.Parent = btn
     local tc = Instance.new("UITextSizeConstraint")
-    tc.MinTextSize = 11
-    tc.MaxTextSize = 15
+    tc.MinTextSize = 14
+    tc.MaxTextSize = 16
     tc.Parent = btn
     return btn
 end
@@ -854,24 +913,26 @@ local function wireInteractiveFeel(btn: TextButton, baseColor: Color3, connectio
     local stroke = btn:FindFirstChildOfClass("UIStroke")
     local baseStroke = if stroke then stroke.Color else THEME.border
     local fastTween = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-    table.insert(connections, btn.MouseEnter:Connect(function()
+    local function highlight()
         TweenService:Create(btn, fastTween, {{ BackgroundColor3 = hoverColor }}):Play()
         if stroke then
             TweenService:Create(stroke, fastTween, {{ Color = THEME.accent2 }}):Play()
         end
-    end))
-    table.insert(connections, btn.MouseLeave:Connect(function()
+    end
+    local function reset()
         TweenService:Create(btn, fastTween, {{ BackgroundColor3 = baseColor }}):Play()
         if stroke then
             TweenService:Create(stroke, fastTween, {{ Color = baseStroke }}):Play()
         end
-    end))
+    end
+    table.insert(connections, btn.MouseEnter:Connect(highlight))
+    table.insert(connections, btn.MouseLeave:Connect(reset))
+    table.insert(connections, btn.SelectionGained:Connect(highlight))
+    table.insert(connections, btn.SelectionLost:Connect(reset))
     table.insert(connections, btn.MouseButton1Down:Connect(function()
         TweenService:Create(btn, fastTween, {{ BackgroundColor3 = pressColor }}):Play()
     end))
-    table.insert(connections, btn.MouseButton1Up:Connect(function()
-        TweenService:Create(btn, fastTween, {{ BackgroundColor3 = hoverColor }}):Play()
-    end))
+    table.insert(connections, btn.MouseButton1Up:Connect(reset))
 end
 
 local function fireRemote(remoteName: string, payload: any)
@@ -886,6 +947,13 @@ local function fireRemote(remoteName: string, payload: any)
 end
 
 """ if rem_list else ""
+    if rem_list:
+        body_code += """
+    for _, control in ipairs(gui:GetDescendants()) do
+        if control:IsA("TextButton") then
+            wireInteractiveFeel(control, control.BackgroundColor3, connections)
+        end
+    end"""
     gui_name = mod_name
     if archetype == "custom":
         mod_name = "CustomUI"  # The display name may be a Luau keyword.
@@ -894,6 +962,7 @@ end
 -- Generated by Game-Forge UI Constructor (`ForgeUI`) | Archetype: {archetype} | Style: {style}
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local TextService = game:GetService("TextService")
 
 local THEME = {{
     bg = {_rgb(th["bg"])},
@@ -922,6 +991,7 @@ end
 
 local function addStroke(parent: Instance, color: Color3, thickness: number)
     local s = Instance.new("UIStroke")
+    s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     s.Color = color
     s.Thickness = thickness
     s.Parent = parent
@@ -949,14 +1019,16 @@ local function makeLabel(name: string, text: string, parent: Instance, order: nu
     lbl.LayoutOrder = order
     lbl.Size = UDim2.fromScale(1, hScale)
     lbl.BackgroundTransparency = 1
-    lbl.Font = Enum.Font.{heading_font}
+    lbl.Font = if maxText >= 18 then Enum.Font.{heading_font} else Enum.Font.{body_font}
     lbl.Text = text
     lbl.TextColor3 = color
-    lbl.TextScaled = true
+    lbl.TextScaled = {"false" if archetype == "custom" else "true"}
+    lbl.TextSize = maxText
+    lbl.TextWrapped = true
     lbl.TextXAlignment = Enum.TextXAlignment.Left
     lbl.Parent = parent
     local tc = Instance.new("UITextSizeConstraint")
-    tc.MinTextSize = 11
+    tc.MinTextSize = 14
     tc.MaxTextSize = maxText
     tc.Parent = lbl
     return lbl
@@ -977,7 +1049,7 @@ function {mod_name}.Create(parent: Instance?): MountedUI
     gui.Name = {json.dumps(gui_name)}
     gui.ResetOnSpawn = false
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    gui.IgnoreGuiInset = {"false" if archetype == "custom" else "true"}
+    gui.IgnoreGuiInset = false
     if parent then
         gui.Parent = parent
     end

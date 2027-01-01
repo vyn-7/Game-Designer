@@ -53,6 +53,25 @@ ROBLOX_ENGINE_METRICS: dict[str, Any] = {
     "surface_appearance_ignores_color0": True,
 }
 
+COMBAT_POSE_GUIDE = (
+    "Time casterAnimation from wind-up through release, follow-through and recovery. "
+    "Raise arms forward with positive X. Bend R15 forearms on X only (0 to 135 degrees) "
+    "and shins on X only (-135 to 0). Keep the action readable from shoulders and hips on R6. "
+    "Lead with weight shift and torso rotation, then extend the casting arm. Counterbalance with the other arm. "
+    "Align the grip with launchTime, then let the hand overshoot and settle. Omitted channels return to neutral. "
+    "Scrub BindTimeline with SetTime at keys and midpoints, then Stop. "
+    "Check both rigs in Studio with effects off, then on. Inspect hand position at launch, "
+    "planted feet, target visibility and return to locomotion after completion and cancellation."
+)
+
+UI_LAYOUT_GUIDE = (
+    "Lead with one primary readout or action. Use heading and text cells for distinct type roles, "
+    "short verb labels on buttons and keybind chips only for supported inputs. "
+    "Check long labels and changing values on phone and desktop with studio_verify_ui. "
+    "Reflow crowded rows before shrinking text. Inspect contrast over gameplay, 44px hit targets, "
+    "focus, press feedback and whether the HUD obscures the action."
+)
+
 DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
     "gui_ui": {
         "title": "GUI and Functional UI",
@@ -66,7 +85,7 @@ DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
         ],
         "production_steps": [
             "List the exact player decisions and state variables this UI serves before creating layout nodes.",
-            "Define hierarchy (primary readout, secondary controls, modal overlays) and responsive anchors for both 16:9 desktop and 19.5:9 mobile.",
+            UI_LAYOUT_GUIDE,
             "Build strict `--!strict` Luau ScreenGui using Scale sizing, UIListLayout/UIGridLayout, UIPadding, UISizeConstraint, and UITextSizeConstraint.",
             "Bind every interactive control to real controller callbacks, Attributes, or validated RemoteEvents/RemoteFunctions.",
             "Run static UI evaluation (`evaluate_gui_ui`) to verify responsiveness, touch target sizes, contrast, and handler wiring.",
@@ -92,6 +111,8 @@ DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
             "DEAD_UI_CONTROLS": "Wire every TextButton/ImageButton to explicit Activated handlers connected to client controller or server-validated RemoteEvent.",
             "SMALL_TOUCH_TARGET": "Increase button UISizeConstraint.MinSize to at least Vector2.new(44, 44) and add UIPadding.",
             "LOW_CONTRAST_TEXT": "Add a translucent dark backing plate (BackgroundTransparency <= 0.35), UIStroke, or boost text luminance to >= 4.5:1 contrast.",
+            "UI_TINY_TEXT": "Keep rendered text at least 11px and reserve larger sizes for primary readouts. Shorten labels or split the row before reducing type.",
+            "UI_UNBOUNDED_TEXT": "Give each TextScaled control a UITextSizeConstraint with readable limits for its role, then verify TextFits at the narrowest supported width.",
             "TEXT_CLIPPED_IN_STUDIO": "Enable TextScaled with UITextSizeConstraint or AutomaticSize, widen container padding, and re-verify rendered TextFits in Studio.",
             "OVERLAPPING_INTERACTIVE_BOUNDS": "Replace manual sibling positioning with UIListLayout/UIGridLayout + Padding so buttons never overlap.",
             "UNSAFE_CLIENT_AUTHORITY": "Move currency, inventory, and damage mutations to a server RemoteEvent handler; UI only sends intent and renders replicated state.",
@@ -227,6 +248,7 @@ DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
             "Decide rig type up front: skinned Bone/R15 rig for deforming creatures/humanoids, or rigid node hierarchy for mechanical turrets/chests/vehicles.",
             "Align every pivot directly to its true mechanical hinge, turret bearing, or anatomical joint.",
             "Author keyframe clips with clear anticipation, active strike/motion, and follow-through/recovery phases.",
+            "For avatar casts only. " + COMBAT_POSE_GUIDE,
             "Sample extreme poses (rest, min, mid, max) to verify zero floor penetration, zero self-clipping, and static anchor stability.",
             "Validate Luau Animator/Humanoid or RenderStepped playback with clean clip transitions and zero runtime errors in Studio Play mode.",
         ],
@@ -273,6 +295,7 @@ DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
         "production_steps": [
             "Define gameplay meaning (telegraph, hit confirm, ambient mood, status cue), duration, and foreground-vs-background contrast.",
             "For combat, use construct_vfx_sequence with archetype custom. Author vfx_spec for the requested motion, caster poses, target reaction, meshes and smoke. Evaluate the output directory, then inspect the cast at eye level and from above.",
+            COMBAT_POSE_GUIDE,
             "Author custom flipbook sprite sheets or soft radial/directional textures with clean alpha falloff (zero square border clipping).",
             "Layer dark smoke/backing behind additive hot cores (`ZOffset < 0`) so bright VFX stay readable even against bright daylight skies.",
             "Configure Roblox ParticleEmitter/Beam/Trail with ColorSequence, NumberSequence size/transparency fade-out, and bounded Rate * Lifetime.",
@@ -305,6 +328,9 @@ DOMAIN_INTELLIGENCE: dict[str, dict[str, Any]] = {
             "VFX_LOW_FLAME_DETAIL": "Re-render the flame flipbook using sharp multi-tongue domain-warped ridge turbulence (`toolkit/vfx_studio_runtime.py`) instead of a soft blurred radial oval.",
             "OVEREXPOSED_POINT_LIGHT": "Calibrate point-blank character/lantern/heart PointLight Brightness <= 1.5 so nearby PBR `SurfaceAppearance` meshes keep rich dark shading instead of blowing out flat yellow/white.",
             "VFX_SEQ_NO_CUSTOM_3D_MESHES": "Author >= 3 sculpted 3D VFX mesh types (`vfx_halo_ring`, `vfx_sky_pillar`, `vfx_shock_dome`, `vfx_slash_crescent`, `vfx_vortex_ribbon`) via `toolkit/vfx_mesh_forge.py` and `construct_vfx_sequence` instead of plain particles or plastic spheres.",
+            "VFX_SEQ_CASTER_POSE": "Use finite XYZ triples. Set Y and Z to zero on forearms and shins. Keep forearm X between 0 and 135 degrees and shin X between -135 and 0 degrees.",
+            "VFX_SEQ_CASTER_TIMING": "Assign each pose a distinct t in seconds, strictly increasing within [0, duration]. Align release with the attack cue.",
+            "VFX_SEQ_STATIC_CASTER": "Vary the torso, shoulders and hips across anticipation, release and recovery. Check the silhouette without particles on R6 and R15.",
             "VFX_SEQ_MISSING_CASTER_ANIMATION": "Add >= 3 procedural R15/R6 `Motor6D.Transform` poses in `casterAnimation` (cast flicks, anticipation kneel/crouch, explosive release lunge) driven by `kits/roblox/ForgeCombatAnimator.luau` so the caster visibly performs every beat.",
             "VFX_SEQ_MISSING_TARGET_INTERACTION": "Spawn or bind a real Combat Target Mob (`ForgeCombatAnimator.SpawnCombatDummy`) and author curved target-tracking `homingBlasts` (with swirling dome micro-detonations) + `targetReactions` (hit-stagger, hit-flash, knockback launch) so combat VFX never fire into empty space.",
             "VFX_SEQ_LOW_LAYER_RICHNESS": "Layer >= 3 stylized smoke & burst tracks combining sculpted `animeSmoke` (`ground_ring`, `billow_burst`, `cel_cards`), `vfx_anime_smoke_ring`, `crater_ring`, and velocity-stretched `prism_sparks` for crisp multi-tier depth.",

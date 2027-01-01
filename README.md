@@ -70,6 +70,13 @@ To try Amber Fault locally, run the custom build in [Quick start](#quick-start).
 
 The five built-in presets share a base choreography. Choose `custom` for a different attack. For a standalone sprite sheet, use `forge_vfx` with `gen_flipbook_pack`.
 
+### Default animation and UI review
+
+The VFX and UI task responses include `guidance` alongside each schema and example. Agents receive these checks even when the brief only names an ability or a screen.
+
+- **Character motion** — Preview the wind-up, release and recovery on R15 and R6 with effects hidden. On a disposable rig, call `local h = ForgeCombatAnimator.BindTimeline(rig, spec.casterAnimation, spec.duration)`, scrub with `h.SetTime(seconds)` and call `h.Stop()` when done. Give the shoulders and hips enough motion to carry the gesture on R6. For R15, bend forearms on X from 0 to 135 degrees and shins on X from −135 to 0 degrees. Keep both hinges at zero on Y and Z. Replay with effects to check the hand at launch, target visibility and recovery after cancellation.
+- **UI and text** — Give the main readout or action visual priority. Use short button labels and reserve room for changing values. Check the longest strings, contrast over gameplay, focus and press feedback on phone and desktop. Run `studio_verify_ui` on the generated script at each layout and inspect the screenshots. Reflow crowded controls before reducing type size.
+
 ## Connect an AI assistant
 
 After updating Game-Forge, restart the MCP server so the agent loads the current tools and schemas.

@@ -95,7 +95,10 @@ from toolkit.gameplay_constructor import (
 )
 from toolkit.map_constructor import MAP_ARCHETYPES, MAP_SPEC_EXAMPLE, MAP_SPEC_SCHEMA, construct_map_layout
 from toolkit.production_assembler import assemble_production_run, sync_assembled_to_studio
-from toolkit.production_intelligence import PRODUCTION_DOMAINS, ROBLOX_ENGINE_METRICS, get_domain_intelligence, list_domains
+from toolkit.production_intelligence import (
+    COMBAT_POSE_GUIDE, PRODUCTION_DOMAINS, ROBLOX_ENGINE_METRICS, UI_LAYOUT_GUIDE,
+    get_domain_intelligence, list_domains,
+)
 from toolkit.production_orchestrator import (
     approve_task,
     compare_revisions,
@@ -135,7 +138,8 @@ SERVER_INSTRUCTIONS = (
     "Author custom UI, map and gameplay specs for the brief. Use presets as starting points only. "
     "Use forge_blender for bespoke meshes, forge_cc0 for sourced assets and forge_vfx for flipbooks. "
     "For combat VFX, author vfx_spec, call forge_production(action='construct_vfx_sequence', archetype='custom') "
-    "and evaluate the output directory. "
+    "and evaluate the output directory. Always inspect motion on R15 and R6, including transitions. "
+    "For UI, check type hierarchy, text fit and interaction feedback on phone and desktop by default. "
     "Evaluate every artifact. Repair defects and re-evaluate. Inspect actual renders with visual_critique, "
     "record_critique with observations, and compare_revisions after changes. Static checks alone cannot establish appearance. "
     "Verify UI via studio_verify_ui and meshes via craft_studio_verify with playtest. "
@@ -590,12 +594,15 @@ def _production_handoff(result: dict[str, Any], args: dict[str, Any]) -> dict[st
             spec_key = {"gui_ui": "ui_spec", "map_environment": "map_spec", "gameplay_system": "gameplay_spec"}[domain]
             options: dict[str, Any] = {spec_key: {}} if domain == "gameplay_system" else {"style": style, spec_key: {}}
             task["design_input"] = f"Author {spec_key} for this request. Read its schema via intelligence or task status."
+            if domain == "gui_ui":
+                task["design_input"] += " " + UI_LAYOUT_GUIDE
             calls.append(call("forge_production", action, archetype="custom", out_dir=out_dir, **options))
         elif domain == "vfx_particles" and _wants_combat_vfx(args["request"]):
             task["archetype_options"] = ["custom", *VFX_SEQUENCE_ARCHETYPES]
             task["design_input"] = (
                 "Author vfx_spec using the schema in task status. Coordinate caster poses, "
-                "target hits and smoke timing. Inspect the cast at eye level and from above."
+                "target hits and smoke timing. Inspect the cast at eye level and from above. "
+                + COMBAT_POSE_GUIDE
             )
             calls.append(call("forge_production", "construct_vfx_sequence", archetype="custom", out_dir=out_dir, vfx_spec={}))
             artifact = out_dir
@@ -652,13 +659,13 @@ def _design_inputs(domain: str) -> dict[str, Any]:
     """Keep large schemas and examples out of tools/list and multi-task responses."""
     inputs = {}
     if domain == "gui_ui":
-        inputs["ui_spec"] = {"schema": UI_SPEC_SCHEMA, "example": UI_SPEC_EXAMPLE}
+        inputs["ui_spec"] = {"schema": UI_SPEC_SCHEMA, "example": UI_SPEC_EXAMPLE, "guidance": UI_LAYOUT_GUIDE}
     elif domain == "map_environment":
         inputs["map_spec"] = {"schema": MAP_SPEC_SCHEMA, "example": MAP_SPEC_EXAMPLE}
     elif domain == "gameplay_system":
         inputs["gameplay_spec"] = {"schema": GAMEPLAY_SPEC_SCHEMA, "example": GAMEPLAY_SPEC_EXAMPLE}
     elif domain == "vfx_particles":
-        inputs["vfx_spec"] = {"schema": VFX_SEQUENCE_SPEC_SCHEMA, "example": build_amber_fault_spec()}
+        inputs["vfx_spec"] = {"schema": VFX_SEQUENCE_SPEC_SCHEMA, "example": build_amber_fault_spec(), "guidance": COMBAT_POSE_GUIDE}
     rubric = visual_rubric(domain)
     if rubric:
         inputs["visual_checks"] = VISUAL_CRITIQUE_RUBRICS[rubric]
@@ -1587,7 +1594,8 @@ def get_prompt(name: str, args: dict[str, Any]) -> dict[str, Any]:
                     "Use vfx_spec.schema and adapt vfx_spec.example to the brief. Change the poses, "
                     "attack path, impact timing, ground response and smoke layers. "
                     "Call construct_vfx_sequence with archetype='custom' and evaluate its output directory. "
-                    "Verify the target, smoke decay and cleanup in Studio at eye level and from above."
+                    "Verify the target, smoke decay and cleanup in Studio at eye level and from above. "
+                    + COMBAT_POSE_GUIDE
                 )}}],
             }
         return {

@@ -1,6 +1,6 @@
 --!strict
 -- Game-Forge Procedural R15/R6 Combat Cast & Target Hit-Reaction Animator (`ForgeCombatAnimator`).
--- Drives zero-upload 60 FPS `Motor6D.Transform` choreography on ANY Roblox Avatar (R15 or R6)
+-- Drives zero-upload Motor6D and AnimationConstraint choreography on standard Roblox avatars (R15 or R6)
 -- and spawns/animates stylized articulated Combat Target Dummies so combat VFX sequences ALWAYS
 -- feature genuine casting poses, anticipation crouches, release lunges, and target hit-reactions.
 
@@ -40,8 +40,10 @@ export type RigJoints = {
 	shinR: JointHandle?,
 	legL: JointHandle?,
 	shinL: JointHandle?,
-	baseC0: { [Motor6D]: CFrame },
-	allAnimConstraints: { { ac: AnimationConstraint, origKinematic: boolean } },
+	ankleR: JointHandle?,
+	ankleL: JointHandle?,
+	original: { [JointHandle]: CFrame },
+	kinematic: { [AnimationConstraint]: boolean },
 }
 
 local function ease(kind: string?, t: number): number
@@ -80,41 +82,24 @@ local function degAngles(v: Vector3): CFrame
 	return CFrame.Angles(math.rad(v.X), math.rad(v.Y), math.rad(v.Z))
 end
 
-local cachedBaseC0: { [Motor6D]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
-
-local function getBaseC0(m: Motor6D?): CFrame
-	if not m then
-		return CFrame.identity
-	end
-	local saved = cachedBaseC0[m]
-	if not saved then
-		saved = m.C0
-		cachedBaseC0[m] = saved
-	end
-	return saved
-end
-
 function ForgeCombatAnimator.DiscoverJoints(rig: Model): RigJoints
-	-- Supports BOTH modern 2026 Roblox `AnimationConstraint` (AvatarJointUpgrade) AND classic `Motor6D` (R15 & R6)!
 	local byName: { [string]: JointHandle } = {}
-	local baseC0: { [Motor6D]: CFrame } = {}
-	local allAC: { { ac: AnimationConstraint, origKinematic: boolean } } = {}
-	for _, desc in ipairs(rig:GetDescendants()) do
-		if desc:IsA("AnimationConstraint") then
-			byName[desc.Name] = desc
-			table.insert(allAC, { ac = desc, origKinematic = desc.IsKinematic })
-		elseif desc:IsA("Motor6D") then
-			if not byName[desc.Name] then
-				byName[desc.Name] = desc
+	for _, desc in rig:GetDescendants() do
+		if desc:IsA("AnimationConstraint") or desc:IsA("Motor6D") then
+			if desc:FindFirstAncestorOfClass("Model") == rig and not desc:FindFirstAncestorOfClass("Accessory") then
+				if not byName[desc.Name] or desc:IsA("AnimationConstraint") then
+					byName[desc.Name] = desc
+				end
 			end
-			baseC0[desc] = getBaseC0(desc)
 		end
 	end
 	local isR15 = byName["Waist"] ~= nil or byName["RightShoulder"] ~= nil
 	if isR15 then
 		return {
 			isR15 = true,
-			root = byName["Root"],
+			root = byName["Root"] or byName["RootJoint"],
+			ankleR = byName["RightAnkle"],
+			ankleL = byName["LeftAnkle"],
 			waist = byName["Waist"],
 			neck = byName["Neck"],
 			armR = byName["RightShoulder"],
@@ -125,8 +110,8 @@ function ForgeCombatAnimator.DiscoverJoints(rig: Model): RigJoints
 			shinR = byName["RightKnee"],
 			legL = byName["LeftHip"],
 			shinL = byName["LeftKnee"],
-			baseC0 = baseC0,
-			allAnimConstraints = allAC,
+			original = {},
+			kinematic = {},
 		}
 	end
 	-- R6 fallback joint mapping
@@ -143,8 +128,8 @@ function ForgeCombatAnimator.DiscoverJoints(rig: Model): RigJoints
 		shinR = nil,
 		legL = byName["Left Hip"],
 		shinL = nil,
-		baseC0 = baseC0,
-		allAnimConstraints = allAC,
+		original = {},
+		kinematic = {},
 	}
 end
 
@@ -187,7 +172,7 @@ local function samplePose(keyframes: { PoseKeyframe }, t: number): { [string]: V
 	end
 	local tA = tonumber(kA.t) or 0
 	local tB = tonumber(kB.t) or tA
-	local alpha = if tB > tA + 1e-4 then ease(kB.easing or "OutCubic", (t - tA) / (tB - tA)) else 1.0
+	local alpha = if tB > tA + 1e-4 then ease(kB.easing or "InOutQuad", (t - tA) / (tB - tA)) else 1.0
 
 	local fields = { "rootPos", "rootRot", "torso", "head", "armR", "forearmR", "armL", "forearmL", "legR", "shinR", "legL", "shinL" }
 	local out: { [string]: Vector3 } = {}
@@ -201,57 +186,72 @@ end
 
 function ForgeCombatAnimator.ApplyPose(joints: RigJoints, pose: { [string]: Vector3 }, blendWeight: number)
 	local w = math.clamp(blendWeight, 0, 1)
-	-- Seamlessly drives BOTH modern `AnimationConstraint.Transform` (kinematic override) AND classic `Motor6D.C0` delta!
-	local function setDelta(joint: JointHandle?, deltaCf: CFrame)
-		if not joint then
-			return
-		end
-		local blended = CFrame.identity:Lerp(deltaCf, w)
+	-- Author angles in the parent part's axes. R6 shoulders and hips have
+	-- mirrored bind frames, so the same world-facing reach needs different local deltas.
+	local function setDelta(joint: JointHandle?, delta: CFrame)
+		if not joint or not joint.Parent then return end
+		local basis: CFrame
 		if joint:IsA("AnimationConstraint") then
+			local attachment = joint.Attachment0
+			if not attachment then return end
+			basis = attachment.CFrame.Rotation
+			if joints.kinematic[joint] == nil then
+				joints.kinematic[joint] = joint.IsKinematic
+			end
 			joint.IsKinematic = true
-			joint.Transform = blended
-		elseif joint:IsA("Motor6D") then
-			local base = joints.baseC0[joint] or getBaseC0(joint)
-			joint.C0 = base * blended
-			joint.Transform = CFrame.identity
+		else
+			basis = joint.C0.Rotation
 		end
+		local rest = joints.original[joint] or joint.Transform
+		joints.original[joint] = rest
+		joint.Transform = rest:Lerp(basis:Inverse() * delta * basis, w)
 	end
 
-	local rootCf = CFrame.new(pose.rootPos) * degAngles(pose.rootRot)
-	if joints.isR15 then
-		setDelta(joints.root, rootCf)
-		setDelta(joints.waist, degAngles(pose.torso))
-		setDelta(joints.neck, degAngles(pose.head))
-		setDelta(joints.armR, degAngles(pose.armR))
-		setDelta(joints.forearmR, degAngles(pose.forearmR))
-		setDelta(joints.armL, degAngles(pose.armL))
-		setDelta(joints.forearmL, degAngles(pose.forearmL))
-		setDelta(joints.legR, degAngles(pose.legR))
-		setDelta(joints.shinR, degAngles(pose.shinR))
-		setDelta(joints.legL, degAngles(pose.legL))
-		setDelta(joints.shinL, degAngles(pose.shinL))
-	else
-		setDelta(joints.root, CFrame.new(pose.rootPos.X, pose.rootPos.Z, pose.rootPos.Y) * degAngles(pose.rootRot + pose.torso * 0.6))
-		setDelta(joints.neck, degAngles(pose.head))
-		setDelta(joints.armR, CFrame.Angles(0, 0, math.rad(pose.armR.X)) * CFrame.Angles(math.rad(-pose.armR.Z), math.rad(pose.armR.Y), 0))
-		setDelta(joints.armL, CFrame.Angles(0, 0, math.rad(-pose.armL.X)) * CFrame.Angles(math.rad(pose.armL.Z), math.rad(pose.armL.Y), 0))
-		setDelta(joints.legR, CFrame.Angles(0, 0, math.rad(pose.legR.X)))
-		setDelta(joints.legL, CFrame.Angles(0, 0, math.rad(-pose.legL.X)))
+	local function bounded(v: Vector3, pitch: number, yaw: number, roll: number): Vector3
+		return Vector3.new(math.clamp(v.X, -pitch, pitch), math.clamp(v.Y, -yaw, yaw), math.clamp(v.Z, -roll, roll))
 	end
+	local torso = bounded(pose.torso, 35, 40, 25)
+	local rotation = pose.rootRot
+	local offset = pose.rootPos
+	if not joints.isR15 then
+		rotation += torso * 0.55
+		-- Rigid legs cannot fold under a deep crouch.
+		offset = Vector3.new(offset.X, math.max(offset.Y, -0.16), offset.Z)
+	end
+	setDelta(joints.root, CFrame.new(offset) * degAngles(rotation))
+	setDelta(joints.waist, degAngles(torso))
+	setDelta(joints.neck, degAngles(bounded(pose.head, 45, 65, 35)))
+
+	local function side(suffix: string, arm: JointHandle?, elbow: JointHandle?, hip: JointHandle?, knee: JointHandle?, ankle: JointHandle?)
+		local reach = pose["arm" .. suffix]
+		-- Older timelines used negative elbow angles. Keep their bend magnitude.
+		local bend = math.min(math.abs(pose["forearm" .. suffix].X), 135)
+		local thigh = pose["leg" .. suffix]
+		local flex = math.clamp(pose["shin" .. suffix].X, -135, 0)
+		if not joints.isR15 then
+			-- Approximate the direction to the hand and foot with one rigid segment.
+			reach += Vector3.xAxis * (bend * 0.42)
+			thigh += Vector3.xAxis * (flex * 0.45)
+		end
+		reach = Vector3.new(math.clamp(reach.X, -65, 175), math.clamp(reach.Y, -80, 80), math.clamp(reach.Z, -105, 105))
+		thigh = Vector3.new(math.clamp(thigh.X, -45, 115), math.clamp(thigh.Y, -45, 45), math.clamp(thigh.Z, -50, 50))
+		setDelta(arm, degAngles(reach))
+		setDelta(elbow, CFrame.Angles(math.rad(bend), 0, 0))
+		setDelta(hip, degAngles(thigh))
+		setDelta(knee, CFrame.Angles(math.rad(flex), 0, 0))
+		local pitch = math.clamp(-(rotation.X + thigh.X + flex), -35, 40)
+		setDelta(ankle, CFrame.Angles(math.rad(pitch), 0, 0))
+	end
+	side("R", joints.armR, joints.forearmR, joints.legR, joints.shinR, joints.ankleR)
+	side("L", joints.armL, joints.forearmL, joints.legL, joints.shinL, joints.ankleL)
 end
 
 function ForgeCombatAnimator.RestoreRestPose(joints: RigJoints)
-	for motor, base in pairs(joints.baseC0) do
-		if motor.Parent then
-			motor.C0 = base
-			motor.Transform = CFrame.identity
-		end
+	for joint, transform in joints.original do
+		if joint.Parent then joint.Transform = transform end
 	end
-	for _, entry in ipairs(joints.allAnimConstraints) do
-		if entry.ac.Parent then
-			entry.ac.Transform = CFrame.identity
-			entry.ac.IsKinematic = entry.origKinematic
-		end
+	for joint, value in joints.kinematic do
+		if joint.Parent then joint.IsKinematic = value end
 	end
 end
 
@@ -260,14 +260,21 @@ function ForgeCombatAnimator.GetHandPosition(rig: Model?, hand: string?, fallbac
 	if not rig then
 		return fallbackPos
 	end
-	local names: { string } = if hand == "left"
+	if hand == "both" then
+		local left = ForgeCombatAnimator.GetHandPosition(rig, "left", fallbackPos)
+		return left:Lerp(ForgeCombatAnimator.GetHandPosition(rig, "right", fallbackPos), 0.5)
+	end
+	local isLeft = hand == "left" or hand == "L"
+	local names: { string } = if isLeft
 		then { "LeftHand", "LeftLowerArm", "Left Arm" }
-		elseif hand == "both" then { "UpperTorso", "Torso", "HumanoidRootPart" }
 		else { "RightHand", "RightLowerArm", "Right Arm" }
 	for _, n in ipairs(names) do
 		local part = rig:FindFirstChild(n)
 		if part and part:IsA("BasePart") then
-			return part.Position + Vector3.new(0, 0.25, 0)
+			local grip = part:FindFirstChild(if isLeft then "LeftGripAttachment" else "RightGripAttachment")
+			if grip and grip:IsA("Attachment") then return grip.WorldPosition end
+			if n == "LeftHand" or n == "RightHand" then return part.Position end
+			return part.CFrame:PointToWorldSpace(Vector3.new(0, -part.Size.Y * 0.45, 0))
 		end
 	end
 	local hrp = rig:FindFirstChild("HumanoidRootPart")
@@ -277,7 +284,7 @@ function ForgeCombatAnimator.GetHandPosition(rig: Model?, hand: string?, fallbac
 	return fallbackPos
 end
 
--- Run a declarative keyframe timeline on a rig, overriding default idle cleanly on Stepped!
+-- Run a declarative keyframe timeline on a rig, applying poses once per simulation step.
 export type AnimHandle = {
 	Stop: () -> (),
 	SetTime: (t: number) -> (),
@@ -297,24 +304,8 @@ function ForgeCombatAnimator.BindTimeline(
 
 	local hrp = rig:FindFirstChild("HumanoidRootPart")
 	local hum = rig:FindFirstChildOfClass("Humanoid")
-	local animateScript = rig:FindFirstChild("Animate")
 	local prevAutoRotate = if hum then hum.AutoRotate else true
-	local prevWalkSpeed = if hum then hum.WalkSpeed else 16
-	local prevAnimateEnabled = if animateScript and animateScript:IsA("LocalScript") then animateScript.Enabled else false
-
-	if hum then
-		hum.AutoRotate = false
-		hum.WalkSpeed = 4
-		local animator = hum:FindFirstChildOfClass("Animator")
-		if animator then
-			for _, tr in ipairs(animator:GetPlayingAnimationTracks()) do
-				tr:Stop(0.08)
-			end
-		end
-	end
-	if animateScript and animateScript:IsA("LocalScript") then
-		animateScript.Enabled = false
-	end
+	if hum then hum.AutoRotate = false end
 
 	-- Face the target cleanly at sequence start
 	if faceTargetPos and hrp and hrp:IsA("BasePart") then
@@ -328,7 +319,6 @@ function ForgeCombatAnimator.BindTimeline(
 	local curTime = 0.0
 	local active = true
 	local connStep: RBXScriptConnection? = nil
-	local connRender: RBXScriptConnection? = nil
 
 	local function applyNow()
 		if not active or not rig.Parent then
@@ -341,9 +331,8 @@ function ForgeCombatAnimator.BindTimeline(
 		ForgeCombatAnimator.ApplyPose(joints, pose, w)
 	end
 
-	-- Apply on BOTH Stepped (before physics solves AnimationConstraint) AND RenderStepped (before render)!
-	connStep = RunService.Stepped:Connect(applyNow)
-	connRender = RunService.RenderStepped:Connect(applyNow)
+	-- Override the Animator after its evaluation and before the physics solve.
+	connStep = RunService.PreSimulation:Connect(applyNow)
 
 	local function stop()
 		if not active then
@@ -354,17 +343,9 @@ function ForgeCombatAnimator.BindTimeline(
 			connStep:Disconnect()
 			connStep = nil
 		end
-		if connRender then
-			connRender:Disconnect()
-			connRender = nil
-		end
 		ForgeCombatAnimator.RestoreRestPose(joints)
 		if hum and hum.Parent then
 			hum.AutoRotate = prevAutoRotate
-			hum.WalkSpeed = prevWalkSpeed
-		end
-		if animateScript and animateScript:IsA("LocalScript") and animateScript.Parent then
-			animateScript.Enabled = prevAnimateEnabled
 		end
 	end
 
@@ -492,7 +473,7 @@ function ForgeCombatAnimator.PlayHitReaction(
 		end
 	end
 
-	conn = RunService.Stepped:Connect(function(_, dt: number)
+	conn = RunService.PreSimulation:Connect(function(dt: number)
 		if not running or not targetRig.Parent then
 			finish()
 			return

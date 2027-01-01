@@ -34,10 +34,11 @@ Use for Roblox Studio environments, rigged NPCs, monsters, hero props, maps, PBR
 
 Prefer the 7 consolidated `game-forge` MCP tools (`forge_production`, `forge_cc0`, `forge_blender`, `forge_vfx`, `forge_project`, `forge_audit`, `forge_recipe`); otherwise run `uv run python <repo>/gds.py ...` (resolve `gds.py` at `../../gds.py`).
 
-1. **Initialize a tracked production run and pull bespoke schemas.**
+1. **Plan and author custom specs.**
    - Start with `forge_production(action="init_run", request=..., run_dir=...)` (or `plan`), inspect each task with `status(run_dir, task_id)` to pull its design constraints and custom `ui_spec`, `map_spec`, and `gameplay_spec` schemas, and declare shared `set_contracts`.
-   - Call `forge_project(action="doctor")` and `list_styles` when checking local capabilities. Use `construct_ui`, `construct_map`, and `construct_gameplay` with `archetype="custom"` tailored to the brief (use presets as starting points only).
-   - For combat VFX, read `vfx_spec.schema` and `vfx_spec.example` from the VFX task status. Build a fresh timeline around the requested poses, motion path, impact and decay. Pass it to `forge_production(action="construct_vfx_sequence", archetype="custom", vfx_spec=..., out_dir=...)`. Evaluate the whole output directory. Keep the mesh pack, animator, sequencer, atlas loader and chunks together. Play the sequence with a caster and target and inspect both camera angles.
+   - Check `doctor` and `list_styles`. Use `construct_ui`, `construct_map` and `construct_gameplay` with `archetype="custom"`.
+   - For combat, read `vfx_spec.schema`, `example` and `guidance` from status. Call `construct_vfx_sequence` with a custom `vfx_spec` and evaluate the whole directory. Stage wind-up, release, follow-through and recovery. Bend forearm X 0…135°, shin X −135…0°, both with Y/Z zero. Drive R6 from shoulders and hips. Test R15 and R6 without effects first, then check hand launch, foot contact, cancellation and recovery with effects on.
+   - For UI, follow `ui_spec.guidance`. Prioritize one readout or action, use distinct type roles and short verb labels. Check long values, contrast, focus and press feedback on phone and desktop with `studio_verify_ui`. Reflow before shrinking text.
 2. **Acquire rigged characters & CC0 kits, author bespoke PBR/AO assets, and render Blender VFX.**
    - Pull real rigged NPCs/monsters via `forge_cc0(action="search_characters"|"fetch_character")` and CC0 maps/props/PBR via `forge_cc0`.
    - For bespoke meshes, run `forge_blender(action="run_script", role=..., export_lod=True)` using `forge.pbr_mat(...)`, `forge.weld_organic(...)`, and `forge.bake_ao_vertex_dirt()`. Render optical-bloom/pixel VFX via `forge_vfx(action="render_blender_vfx")`.
