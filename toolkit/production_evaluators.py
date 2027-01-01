@@ -668,6 +668,11 @@ def evaluate_vfx_sequence(
         loc = sp.name
 
     defects: list[dict[str, str]] = []
+    kind = str(spec.get("kind") or "combat_ability").lower()
+    is_combat = kind not in ("ambient", "environment", "portal", "weather")
+    caster_anim = list(spec.get("casterAnimation") or [])
+    homing_blasts = list(spec.get("homingBlasts") or [])
+    target_reactions = list(spec.get("targetReactions") or [])
     meshes = list(spec.get("meshes") or [])
     whips = list(spec.get("whips") or [])
     surfaces = list(spec.get("surfaces") or [])
@@ -678,17 +683,68 @@ def evaluate_vfx_sequence(
 
     # 1. Custom 3D sculpted VFX mesh diversity (reject plain particle-only or single-sphere slop!)
     custom_mesh_types = {str(m.get("mesh", "")) for m in meshes if str(m.get("mesh", "")) not in ("", "void_sphere", "Part", "Ball")}
-    if len(custom_mesh_types) < 2:
+    if len(custom_mesh_types) < 3:
         defects.append(
             _defect(
                 "VFX_SEQ_NO_CUSTOM_3D_MESHES",
                 "error",
-                f"Cinematic VFX sequence uses only {len(custom_mesh_types)} custom 3D VFX mesh type(s) (< 2); layer sculpted rings, sky pillars, spike crowns, or slash crescents via `vfx_mesh_forge`.",
+                f"Cinematic VFX sequence uses only {len(custom_mesh_types)} custom 3D VFX mesh type(s) (< 3); layer sculpted halo rings, sky pillars, shock domes, slash crescents, and vortex ribbons via `vfx_mesh_forge`.",
                 loc,
             )
         )
 
-    # 2. 4-Beat Anticipation -> Impact timing check
+    # 1b. Combat Choreography Gate: block lifeless un-animated casters & targetless empty-space explosions!
+    if is_combat:
+        if len(caster_anim) < 3:
+            defects.append(
+                _defect(
+                    "VFX_SEQ_MISSING_CASTER_ANIMATION",
+                    "error",
+                    f"Combat VFX sequence defines only {len(caster_anim)} `casterAnimation` keyframe(s) (< 3); author procedural R15/R6 `Motor6D` cast, anticipation crouch, and release lunge poses via `ForgeCombatAnimator` instead of a lifeless standing caster.",
+                    loc,
+                )
+            )
+        if not homing_blasts and not target_reactions:
+            defects.append(
+                _defect(
+                    "VFX_SEQ_MISSING_TARGET_INTERACTION",
+                    "error",
+                    "Combat VFX sequence fires into empty space with 0 `homingBlasts` and 0 `targetReactions`; bind a real Target Mob/Dummy (`ForgeCombatAnimator.SpawnCombatDummy`) with curved target-tracking buildup blasts or hit-stagger/knockback reactions.",
+                    loc,
+                )
+            )
+
+    # 1c. Volumetric Layer Richness & Matte Void Discipline (block glossy plastic black balls & single-puff bursts!)
+    has_glossy_void_ball = any(
+        str(m.get("mesh", "")) == "void_sphere" and str(m.get("material", "SmoothPlastic")) == "SmoothPlastic"
+        for m in meshes
+    )
+    if has_glossy_void_ball:
+        defects.append(
+            _defect(
+                "VFX_SEQ_SPECULAR_VOID_SPHERE",
+                "warning",
+                "Uses a `SmoothPlastic` `void_sphere` mesh which catches white specular highlights like a shiny bowling ball; replace with feathered matte `void_abyss` SurfaceGui clouds (`void_core`) + `void_abyss_cloud` particles.",
+                loc,
+            )
+        )
+
+    smoke_kinds = {
+        str(b.get("kind", ""))
+        for b in bursts
+        if str(b.get("kind", "")) in ("smoke_ring", "smoke_plume", "smoke_shockwave_floor", "smoke_dark_underbelly", "smoke_core_flash", "smoke_lingering_plume")
+    }
+    if len(bursts) < 3 or len(smoke_kinds) < 2:
+        defects.append(
+            _defect(
+                "VFX_SEQ_LOW_LAYER_RICHNESS",
+                "error",
+                f"Explosion particle layering is too thin ({len(bursts)} burst track(s), {len(smoke_kinds)} distinct smoke layer(s)); layer rolling `smoke_shockwave_floor` + shadowed `smoke_dark_underbelly` + `smoke_core_flash` + `prism_sparks` for real volumetric depth.",
+                loc,
+            )
+        )
+
+    # 2. Multi-Act Anticipation -> Impact timing check
     hit_impacts = [im for im in impacts if float(im.get("contrast", 0)) > 0.3 or float(im.get("caIntensity", 0)) >= 0.4 or float(im.get("shake", 0)) >= 0.4]
     if not hit_impacts:
         defects.append(
@@ -701,51 +757,55 @@ def evaluate_vfx_sequence(
         )
         main_impact_t = 0.0
     else:
-        main_impact_t = min(float(im.get("startTime", 0.0)) for im in hit_impacts)
+        main_impact_t = max(float(im.get("startTime", 0.0)) for im in hit_impacts if float(im.get("contrast", 0)) > 0.3 or float(im.get("shake", 0)) >= 0.7) if any(float(im.get("contrast", 0)) > 0.3 or float(im.get("shake", 0)) >= 0.7 for im in hit_impacts) else min(float(im.get("startTime", 0.0)) for im in hit_impacts)
         pre_events = [
-            e for e in (meshes + whips + surfaces + bursts)
-            if float(e.get("startTime", 0.0)) < max(0.0, main_impact_t - 0.12)
+            e for e in (meshes + whips + surfaces + bursts + homing_blasts)
+            if float(e.get("startTime", e.get("launchTime", 0.0))) < max(0.0, main_impact_t - 0.12)
         ]
         if main_impact_t < 0.25 or not pre_events:
             defects.append(
                 _defect(
                     "VFX_SEQ_MISSING_ANTICIPATION",
                     "error",
-                    f"Impact fires at t={main_impact_t:.2f}s with no anticipation/charge beat before detonation (add >= 0.25s whip/vortex/void-implosion telegraph!).",
+                    f"Impact fires at t={main_impact_t:.2f}s with no anticipation/charge beat before detonation (add >= 0.25s curved homing blasts / sky vortex / matte void abyss telegraph!).",
                     loc,
                 )
             )
 
-    # 3. Ground integration (ground ripple shockwave disc OR rolling ground smoke ring)
+    # 3. Ground integration (ground ripple shockwave disc + rolling volumetric ground smoke)
     has_ground_disc = any(str(s.get("kind", "")) == "ground_disc" for s in surfaces)
-    has_smoke_ring = any(str(b.get("kind", "")) in ("smoke_ring", "smoke_plume") for b in bursts)
+    has_smoke_ring = bool(smoke_kinds)
     if not (has_ground_disc and has_smoke_ring):
         defects.append(
             _defect(
                 "VFX_SEQ_MISSING_GROUND_RESPONSE",
                 "error",
-                "Sequence lacks paired expanding `ground_disc` shockwave + rolling `smoke_ring`/`smoke_plume` (effect will look disconnected from the floor).",
+                "Sequence lacks paired expanding `ground_disc` shockwave + rolling ground smoke (`smoke_shockwave_floor`/`smoke_ring`) so the detonation grounds physically onto the arena.",
                 loc,
             )
         )
 
     # 4. Monochrome / Negative-Space Value Contrast discipline (prevents flat white/neon mud!)
-    has_dark_contrast = any(
-        (isinstance(m.get("color0"), list) and len(m["color0"]) >= 3 and sum(m["color0"][:3]) < 90)
-        or str(m.get("mesh", "")) == "void_sphere"
-        for m in meshes
-    ) or any(not w.get("noInkCore") for w in whips)
+    has_dark_contrast = (
+        any(
+            isinstance(m.get("color0"), list) and len(m["color0"]) >= 3 and sum(m["color0"][:3]) < 90
+            for m in meshes
+        )
+        or any(str(s.get("kind", "")) == "void_abyss" for s in surfaces)
+        or any(str(b.get("kind", "")) in ("smoke_dark_underbelly", "void_abyss_cloud", "void_ink") for b in bursts)
+        or any(not w.get("noInkCore") for w in whips)
+    )
     if not has_dark_contrast:
         defects.append(
             _defect(
                 "VFX_SEQ_NO_VALUE_CONTRAST",
                 "warning",
-                "All VFX layers are bright/additive with zero dark void-ink or negative-space backing (will wash out into flat white glow).",
+                "All VFX layers are bright/additive with zero dark void-ink, matte void abyss, or shadowed smoke backing (will wash out into flat white glow).",
                 loc,
             )
         )
 
-    if duration < 1.2:
+    if duration < 1.5:
         defects.append(
             _defect(
                 "VFX_SEQ_TOO_SHORT",
@@ -770,12 +830,17 @@ def evaluate_vfx_sequence(
                 )
 
     metrics = {
+        "kind": kind,
         "duration_s": round(duration, 2),
+        "caster_anim_keyframes": len(caster_anim),
+        "homing_blasts": len(homing_blasts),
+        "target_reactions": len(target_reactions),
         "mesh_tracks": len(meshes),
         "custom_3d_mesh_types": sorted(custom_mesh_types),
         "whip_tracks": len(whips),
         "surface_tracks": len(surfaces),
         "burst_tracks": len(bursts),
+        "smoke_layer_kinds": sorted(smoke_kinds),
         "shard_groups": len(shards),
         "impact_frames": len(impacts),
         "main_impact_time_s": round(main_impact_t, 2),

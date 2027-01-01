@@ -24,6 +24,7 @@ from .studio_preview import _luau_long_string
 VFX_MESH_PRIMITIVES: tuple[str, ...] = (
     "vfx_halo_ring",
     "vfx_sky_pillar",
+    "vfx_shock_dome",
     "vfx_impact_crown",
     "vfx_slash_crescent",
     "vfx_vortex_ribbon",
@@ -61,8 +62,8 @@ def _compute_vertex_normals(
 def build_halo_ring_mesh(
     *,
     major_r: float = 1.0,
-    minor_r: float = 0.032,
-    major_segs: int = 56,
+    minor_r: float = 0.017,
+    major_segs: int = 64,
     minor_segs: int = 8,
 ) -> dict[str, Any]:
     """Razor-thin ethereal luminous filament torus shockwave halo ring (unit radius 1.0)."""
@@ -149,6 +150,60 @@ def build_sky_pillar_mesh(
         indices.extend((top_c, top_row + iu + 1, top_row + iu))
 
     return {"name": "vfx_sky_pillar", "positions": positions, "normals": _compute_vertex_normals(positions, indices), "uvs": uvs, "indices": indices}
+
+
+def build_shock_dome_mesh(
+    *,
+    radius: float = 1.0,
+    height: float = 1.15,
+    radial_segs: int = 32,
+    ring_segs: int = 12,
+    flutes: int = 10,
+) -> dict[str, Any]:
+    """Sculpted fluted aerodynamic shockwave blast dome (for homing blast swirls & layered detonation shells)."""
+    positions: list[tuple[float, float, float]] = []
+    uvs: list[tuple[float, float]] = []
+    indices: list[int] = []
+
+    for iv in range(ring_segs + 1):
+        v = iv / ring_segs
+        # Smooth organic blast hemisphere tapering cleanly from flared ground lip (v=0) to apex (v=1)
+        phi = v * (math.pi * 0.49)
+        r_ring = radius * math.cos(phi) * (1.0 + 0.10 * (1.0 - v) ** 2)
+        y = height * math.sin(phi)
+        # Keep apex non-degenerate (>= 0.03 radius)
+        r_ring = max(0.035, r_ring)
+        for iu in range(radial_segs + 1):
+            u = iu / radial_segs
+            theta = u * math.tau + v * 0.65  # Sweeping spiral wind twist!
+            ripple = 1.0 + 0.065 * math.sin(u * math.tau * flutes + v * 4.2) * math.sin(v * math.pi)
+            r = r_ring * ripple
+            positions.append((math.cos(theta) * r, y, math.sin(theta) * r))
+            uvs.append((u * 2.0, v))
+
+    stride = radial_segs + 1
+    for iv in range(ring_segs):
+        for iu in range(radial_segs):
+            a = iv * stride + iu
+            b = iv * stride + (iu + 1)
+            c = (iv + 1) * stride + (iu + 1)
+            d = (iv + 1) * stride + iu
+            indices.extend((a, c, b, a, d, c))
+
+    # Close apex and recessed bottom cleanly (0 open edges)
+    top_c = len(positions)
+    positions.append((0.0, height * 1.01, 0.0))
+    uvs.append((0.5, 1.0))
+    top_row = ring_segs * stride
+    for iu in range(radial_segs):
+        indices.extend((top_c, top_row + iu + 1, top_row + iu))
+    bot_c = len(positions)
+    positions.append((0.0, 0.02, 0.0))
+    uvs.append((0.5, 0.0))
+    for iu in range(radial_segs):
+        indices.extend((bot_c, iu, iu + 1))
+
+    return {"name": "vfx_shock_dome", "positions": positions, "normals": _compute_vertex_normals(positions, indices), "uvs": uvs, "indices": indices}
 
 
 def build_impact_crown_mesh(
@@ -425,6 +480,7 @@ def build_void_sphere_mesh(*, radius: float = 1.0, lat_segs: int = 12, lon_segs:
 _BUILDERS = {
     "vfx_halo_ring": build_halo_ring_mesh,
     "vfx_sky_pillar": build_sky_pillar_mesh,
+    "vfx_shock_dome": build_shock_dome_mesh,
     "vfx_impact_crown": build_impact_crown_mesh,
     "vfx_slash_crescent": build_slash_crescent_mesh,
     "vfx_vortex_ribbon": build_vortex_ribbon_mesh,
@@ -544,7 +600,7 @@ def build_vfx_mesh_pack(
     primitives: tuple[str, ...] = (
         "vfx_halo_ring",
         "vfx_sky_pillar",
-        "vfx_impact_crown",
+        "vfx_shock_dome",
         "vfx_slash_crescent",
         "vfx_vortex_ribbon",
         "vfx_prism_shard",

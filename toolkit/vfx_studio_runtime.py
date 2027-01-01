@@ -249,18 +249,17 @@ def build_cinematic_vfx_textures(
     fbm_b = tileable_fbm(128, base_freq=9, octaves=3, gain=0.52, seed=seed + 29)
     vor = tileable_voronoi(128, cells_x=6, cells_y=6, seed=seed + 53, mode="inv_f1")
 
-    # 1. PRISM_CURTAIN (128x128 @ 0,0): Dark smoky translucent glass column + soaring irregular white needle beams
-    #    + delicate optical RGB prism refraction glints (NEVER uniform flat-topped neon rainbow fences!).
+    # 1. PRISM_CURTAIN (128x128 @ 0,0): Dark translucent glassy obsidian column + delicate soaring white
+    #    light-veins + crisp vertical spectral RGB glass-refraction pockets (matching thumb_maxres.jpg & frame_16.png!).
     buf = bytearray(128 * 128 * 4)
-    # 7 asymmetric needle-shaft columns with varied heights so silhouette tapers organically to the sky!
     shafts = [
-        (0.18, 0.032, 0.58, 0.12, True),
-        (0.31, 0.024, 0.78, 0.34, False),
-        (0.43, 0.040, 0.94, 0.56, True),
-        (0.51, 0.020, 0.98, 0.70, False),
-        (0.61, 0.036, 0.86, 0.84, True),
-        (0.73, 0.026, 0.68, 0.22, False),
-        (0.84, 0.028, 0.52, 0.48, True),
+        (0.18, 0.024, 0.64, 0.06, True),
+        (0.32, 0.020, 0.84, 0.24, True),
+        (0.44, 0.030, 0.96, 0.48, True),
+        (0.51, 0.018, 0.99, 0.66, False),
+        (0.59, 0.028, 0.90, 0.78, True),
+        (0.70, 0.022, 0.74, 0.16, True),
+        (0.83, 0.022, 0.58, 0.38, True),
     ]
     for y in range(128):
         ny = (y + 0.5) / 128.0      # 0 top -> 1 bottom
@@ -269,9 +268,8 @@ def build_cinematic_vfx_textures(
             nx = (x + 0.5) / 128.0
             n1 = fbm_a[((y // 2) % 128) * 128 + x]
             n2 = fbm_b[(y % 128) * 128 + ((x * 2) % 128)]
-            # Subtle dark smoky translucent obsidian column backdrop (fades softly toward sides & top!)
-            col_env = smoothstep(0.06, 0.26, nx) * smoothstep(0.94, 0.74, nx) * smoothstep(0.0, 0.15, vy) * smoothstep(0.98, 0.22, vy)
-            smoke_a = col_env * (0.28 + 0.38 * n1) * smoothstep(0.15, 0.55, abs(nx - 0.5) * 1.4 + 0.25)
+            col_env = smoothstep(0.08, 0.26, nx) * smoothstep(0.92, 0.74, nx) * smoothstep(0.0, 0.10, vy) * smoothstep(0.99, 0.16, vy)
+            smoke_a = col_env * (0.36 + 0.42 * n1) * (0.52 + 0.48 * math.exp(-(((nx - 0.5) / 0.28) ** 2)))
 
             white_peak = 0.0
             prism_peak = 0.0
@@ -279,29 +277,27 @@ def build_cinematic_vfx_textures(
             for sx, sw, sh, shue, has_prism in shafts:
                 if vy > sh:
                     continue
-                h_env = smoothstep(0.0, 0.14, vy) * smoothstep(sh, sh * 0.35, vy)
-                dx = (nx - sx) + (n1 - 0.5) * 0.028
-                # Razor-thin bright white filament core
-                core = math.exp(-((dx / (sw * 0.42)) ** 2)) * h_env * (0.65 + 0.45 * n2)
+                h_env = smoothstep(0.0, 0.10, vy) * smoothstep(sh, sh * 0.24, vy)
+                dx = (nx - sx) + (n1 - 0.5) * 0.022
+                core = math.exp(-((dx / (sw * 0.40)) ** 2)) * h_env * (0.72 + 0.38 * n2)
                 white_peak = max(white_peak, core)
                 if has_prism:
-                    # Delicate feathered optical glass RGB refraction pocket (subtle, NOT solid neon bar!)
-                    pocket_y = math.exp(-(((vy - sh * 0.46) / (sh * 0.26)) ** 2))
-                    glow = math.exp(-((dx / (sw * 1.45)) ** 2)) * pocket_y * (0.42 + 0.48 * n2)
+                    # Vivid optical glass dispersion pockets embedded cleanly along the vertical dark-glass veins!
+                    pocket_y = math.exp(-(((vy - sh * 0.42) / (sh * 0.30)) ** 2))
+                    glow = math.exp(-((dx / (sw * 1.38)) ** 2)) * pocket_y * (0.62 + 0.42 * n2)
                     if glow > prism_peak:
                         prism_peak = glow
-                        prism_hue = shue + dx * 6.5 + vy * 0.6
+                        prism_hue = shue + dx * 14.0 + vy * 0.75
 
-            total_a = clamp01(max(smoke_a * 0.72, white_peak * 0.92, prism_peak * 0.76))
+            total_a = clamp01(max(smoke_a * 0.76, white_peak * 0.94, prism_peak * 0.86))
             if total_a > 0.02:
-                # Blend dark smoky obsidian base -> delicate spectral prism glow -> pure blinding white spear!
                 pr, pg, pb = _accent_for_cinematic_style(style, prism_hue)
-                base_r, base_g, base_b = 10.0, 11.0, 16.0
-                pm = clamp01(prism_peak * 1.15)
+                base_r, base_g, base_b = 7.0, 8.0, 12.0
+                pm = clamp01(prism_peak * 1.25)
                 r = lerp(base_r, pr, pm)
                 g = lerp(base_g, pg, pm)
                 b = lerp(base_b, pb, pm)
-                wm = clamp01(white_peak * 1.25)
+                wm = clamp01(white_peak * 1.15)
                 r = lerp(r, 255.0, wm)
                 g = lerp(g, 255.0, wm)
                 b = lerp(b, 255.0, wm)
@@ -323,49 +319,60 @@ def build_cinematic_vfx_textures(
             ay = int(clamp01(r_dist) * 127) % 128
             n_rad = fbm_b[ay * 128 + ax]
             n_smoke = fbm_a[ay * 128 + ax]
-            warp_r = r_dist + (n_rad - 0.5) * 0.065
-            # Razor-delicate concentric glassy rings (matches thumb_maxres.jpg floor ripple!)
-            ring1 = math.exp(-(((warp_r - 0.84) / 0.022) ** 2)) * 0.88
-            ring2 = math.exp(-(((warp_r - 0.68) / 0.018) ** 2)) * 0.58
-            ring3 = math.exp(-(((warp_r - 0.46) / 0.025) ** 2)) * 0.35
-            mist = (n_smoke ** 1.6) * smoothstep(0.28, 0.78, r_dist) * smoothstep(0.96, 0.80, r_dist) * 0.42
+            warp_r = r_dist + (n_rad - 0.5) * 0.055
+            ring1 = math.exp(-(((warp_r - 0.86) / 0.020) ** 2)) * 0.92
+            ring2 = math.exp(-(((warp_r - 0.71) / 0.016) ** 2)) * 0.62
+            ring3 = math.exp(-(((warp_r - 0.50) / 0.022) ** 2)) * 0.36
+            mist = (n_smoke ** 1.5) * smoothstep(0.22, 0.76, r_dist) * smoothstep(0.96, 0.82, r_dist) * 0.48
             val = clamp01(max(ring1, ring2, ring3) + mist) * smoothstep(0.96, 0.88, r_dist)
             if val > 0.03:
-                pr, pg, pb = _accent_for_cinematic_style(style, ang * 2.0 + r_dist * 1.2)
-                # Mostly delicate silver-white with whisper-subtle prism shimmer on the razor outer lip!
-                prism_w = smoothstep(0.82, 0.90, warp_r) * 0.42
-                rr = int(lerp(228, pr, prism_w))
-                gg = int(lerp(234, pg, prism_w))
-                bb = int(lerp(244, pb, prism_w))
+                pr, pg, pb = _accent_for_cinematic_style(style, ang * 2.0 + r_dist * 1.4)
+                prism_w = smoothstep(0.83, 0.91, warp_r) * 0.36
+                rr = int(lerp(236, pr, prism_w))
+                gg = int(lerp(240, pg, prism_w))
+                bb = int(lerp(248, pb, prism_w))
                 p = (y * 128 + x) * 4
-                buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = rr, gg, bb, int(clamp01(val * 0.86) * 255)
+                buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = rr, gg, bb, int(clamp01(val * 0.88) * 255)
     atlas.paste(Image.frombytes("RGBA", (128, 128), bytes(buf)), (128, 0))
 
-    # 3. IMPACT_FLARE (128x128 @ 0,128): Dreamy soft optical RGB chromatic dispersion bloom + razor white anamorphic cross!
+    # 3. IMPACT_FLARE (128x128 @ 0,128): Feathered radiant white-hot anime starburst light-rays + razor anamorphic
+    #    glint with subtle whisper-thin optical RGB edge fringes (ZERO cartoonish rainbow bullseye donuts!).
     buf = bytearray(128 * 128 * 4)
+    ray_angles = [0.0, 0.52, 1.08, 1.57, 2.05, 2.64, 3.14, 3.68, 4.22, 4.71, 5.26, 5.78]
+    ray_lens = [0.92, 0.68, 0.84, 0.94, 0.72, 0.86, 0.92, 0.66, 0.82, 0.90, 0.70, 0.80]
     for y in range(128):
         dy = ((y + 0.5) / 128.0 - 0.5) * 2.0
         for x in range(128):
             dx = ((x + 0.5) / 128.0 - 0.5) * 2.0
             r_dist = math.hypot(dx, dy)
-            if r_dist > 0.95:
+            if r_dist > 0.96:
                 continue
-            ang = (math.atan2(dy, dx) + math.pi) / math.tau
-            # Soft offset R/G/B lens dispersion bloom clouds + sharp anamorphic flare cross!
-            h_blade = math.exp(-abs(dy) * 32.0) * math.exp(-r_dist * 2.6)
-            v_blade = math.exp(-abs(dx) * 28.0) * math.exp(-r_dist * 2.8)
-            core = math.exp(-(r_dist * 5.2) ** 2) * 0.95
-            # Asymmetric soft chromatic refraction crescent (matches dreamy rainbow bokeh glints in thumb_maxres.jpg!)
-            disp_halo = math.exp(-(((r_dist - 0.44) / 0.20) ** 2)) * (0.45 + 0.55 * math.cos((ang - 0.15) * math.tau)) * 0.65
-            val = clamp01(max(h_blade, v_blade, core) + disp_halo) * smoothstep(0.95, 0.72, r_dist)
+            ang = math.atan2(dy, dx)
+            if ang < 0:
+                ang += math.tau
+            n_wisp = fbm_b[(y % 128) * 128 + (x % 128)]
+            # Sharp blinding central star + crisp anamorphic cross
+            h_blade = math.exp(-abs(dy) * 30.0) * math.exp(-r_dist * 2.2)
+            v_blade = math.exp(-abs(dx) * 26.0) * math.exp(-r_dist * 2.4)
+            core = math.exp(-(r_dist * 3.8) ** 2) * 0.98
+            # 12 feathered radiant light-rays bursting outward (matches frame_12.png & frame_13.png!)
+            ray_peak = 0.0
+            for ra, rl in zip(ray_angles, ray_lens):
+                da = abs((ang - ra + math.pi) % math.tau - math.pi)
+                w_ang = 0.055 + 0.045 * r_dist
+                rv = math.exp(-((da / w_ang) ** 2)) * smoothstep(rl, rl * 0.18, r_dist) * (0.58 + 0.42 * n_wisp)
+                if rv > ray_peak:
+                    ray_peak = rv
+            val = clamp01(max(h_blade, v_blade, core, ray_peak * 0.86)) * smoothstep(0.96, 0.72, r_dist)
             if val > 0.02:
-                pr, pg, pb = _accent_for_cinematic_style(style, ang * 1.4 + r_dist * 2.2)
-                white_w = smoothstep(0.38, 0.80, max(h_blade, v_blade, core))
+                # Pure blinding white core/rays with delicate chromatic prism tint ONLY along faint outer ray tips!
+                pr, pg, pb = _accent_for_cinematic_style(style, (ang / math.tau) * 1.5 + r_dist * 0.8)
+                prism_tip = smoothstep(0.35, 0.78, r_dist) * (1.0 - smoothstep(0.55, 0.90, val)) * 0.65
                 p = (y * 128 + x) * 4
-                buf[p] = int(lerp(pr, 255, white_w))
-                buf[p + 1] = int(lerp(pg, 255, white_w))
-                buf[p + 2] = int(lerp(pb, 255, white_w))
-                buf[p + 3] = int(clamp01(val * 0.82) * 255)
+                buf[p] = int(lerp(255, pr, prism_tip))
+                buf[p + 1] = int(lerp(255, pg, prism_tip))
+                buf[p + 2] = int(lerp(255, pb, prism_tip))
+                buf[p + 3] = int(clamp01(val * 0.92) * 255)
     atlas.paste(Image.frombytes("RGBA", (128, 128), bytes(buf)), (0, 128))
 
     # 4. CA_VIGNETTE (128x64 @ 128,128): Screen-edge anime Chromatic Aberration (magenta-left / cyan-right, clear center!)
@@ -389,45 +396,38 @@ def build_cinematic_vfx_textures(
                 buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = cr, cg, cb, int(edge_a * 205)
     atlas.paste(Image.frombytes("RGBA", (128, 64), bytes(buf)), (128, 128))
 
-    # 5. VOID_CORE (64x64 @ 128,192): Pitch-black implosion void sphere + razor silver-prism eclipse corona!
+    # 5. VOID_CORE (64x64 @ 128,192): Velvety feathered pitch-black negative-space abyssal void cloud!
+    #    ZERO specular reflection, ZERO hard sphere rim — soft smoky abyss fading seamlessly into darkness (frame_08.png!)
     buf = bytearray(64 * 64 * 4)
     for y in range(64):
         dy = ((y + 0.5) / 64.0 - 0.5) * 2.0
         for x in range(64):
             dx = ((x + 0.5) / 64.0 - 0.5) * 2.0
             r_dist = math.hypot(dx, dy)
-            if r_dist > 0.94:
+            if r_dist > 0.96:
                 continue
-            ang = (math.atan2(dy, dx) + math.pi) / math.tau
-            nv = vor[(y * 2) % 128 * 128 + (x * 2) % 128]
-            if r_dist < 0.62:
-                # Pitch black negative space void core!
+            n_cloud = fbm_a[((y * 2) % 128) * 128 + ((x * 2) % 128)]
+            n_edge = vor[((y * 2) % 128) * 128 + ((x * 2) % 128)]
+            # Soft smoky organic edge modulation around dense velvet-black abyss heart
+            warped_r = r_dist + (n_cloud - 0.5) * 0.22 + (n_edge - 0.5) * 0.08
+            void_a = smoothstep(0.92, 0.42, warped_r)
+            if void_a > 0.01:
                 p = (y * 64 + x) * 4
-                buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = 4, 4, 8, 252
-            else:
-                corona = math.exp(-(((r_dist - 0.66) / 0.11) ** 2)) * (0.7 + 0.4 * nv) * smoothstep(0.94, 0.78, r_dist)
-                if corona > 0.03:
-                    pr, pg, pb = _accent_for_cinematic_style(style, ang * 2.0)
-                    wmix = smoothstep(0.35, 0.85, corona)
-                    p = (y * 64 + x) * 4
-                    buf[p] = int(lerp(pr, 255, wmix))
-                    buf[p + 1] = int(lerp(pg, 255, wmix))
-                    buf[p + 2] = int(lerp(pb, 255, wmix))
-                    buf[p + 3] = int(clamp01(corona) * 255)
+                buf[p], buf[p + 1], buf[p + 2], buf[p + 3] = 0, 0, 2, int(clamp01(void_a) * 255)
     atlas.paste(Image.frombytes("RGBA", (64, 64), bytes(buf)), (128, 192))
 
-    # 6. SLASH_STREAK (64x64 @ 192,192): High-contrast white/black brushed anime energy streak + prism lip
+    # 6. SLASH_STREAK (64x64 @ 192,192): Razor-sharp brushed white/ink & chromatic prism energy slash streak
     buf = bytearray(64 * 64 * 4)
     for y in range(64):
         ny = (y + 0.5) / 64.0
         for x in range(64):
             nx = (x + 0.5) / 64.0
-            taper_x = smoothstep(0.02, 0.18, nx) * smoothstep(0.98, 0.80, nx)
-            n = fbm_b[(y * 2) % 128 * 128 + (x * 2) % 128]
-            band = math.exp(-(((ny - 0.5 + (n - 0.5) * 0.14) / 0.18) ** 2)) * taper_x
-            if band > 0.04:
-                pr, pg, pb = _accent_for_cinematic_style(style, nx * 1.8)
-                wmix = smoothstep(0.35, 0.75, band)
+            taper_x = smoothstep(0.02, 0.16, nx) * smoothstep(0.98, 0.78, nx)
+            n = fbm_b[((y * 2) % 128) * 128 + ((x * 2) % 128)]
+            band = math.exp(-(((ny - 0.5 + (n - 0.5) * 0.12) / 0.14) ** 2)) * taper_x
+            if band > 0.03:
+                pr, pg, pb = _accent_for_cinematic_style(style, nx * 1.4)
+                wmix = smoothstep(0.42, 0.80, band)
                 p = (y * 64 + x) * 4
                 buf[p] = int(lerp(pr, 255, wmix))
                 buf[p + 1] = int(lerp(pg, 255, wmix))

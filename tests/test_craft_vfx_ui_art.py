@@ -270,21 +270,28 @@ def test_cinematic_vfx_mesh_forge_atlas_sequencer_and_director_gate(tmp_path):
     for key in ("prism_curtain", "shockwave_ring", "impact_flare", "ca_vignette", "void_core", "slash_streak"):
         assert key in atlas["rects"]
 
-    # 3. Full construct_vfx_sequence builds & passes the Pro VFX Director Gate (100/100!)
+    # 3. Full construct_vfx_sequence builds & passes the Pro Combat VFX Director Gate (100/100!)
     seq_res = construct_vfx_sequence("chromatic_opus", tmp_path / "opus", name="TestChromaticOpus")
     assert seq_res["ok"] is True
     assert seq_res["evaluation"]["score"] == 100
+    assert seq_res["evaluation"]["metrics"]["caster_anim_keyframes"] >= 8
+    assert seq_res["evaluation"]["metrics"]["homing_blasts"] == 3
+    assert seq_res["evaluation"]["metrics"]["target_reactions"] >= 1
     assert seq_res["budget"]["editable_meshes"] <= 6
     assert seq_res["budget"]["editable_images"] == 1
     assert Path(seq_res["files"]["sequence_module"]).is_file()
     assert Path(seq_res["files"]["sequencer_runtime"]).is_file()
+    assert Path(seq_res["files"]["combat_animator"]).is_file()
 
-    # 4. Mediocre particle-only / no-anticipation / no-impact-frame VFX sequence is AUTOMATICALLY BLOCKED!
+    # 4. Mediocre / targetless / un-animated / glossy-ball VFX sequence is AUTOMATICALLY BLOCKED!
     slop_spec = {
         "name": "SlopBurst",
         "style": "fire",
+        "kind": "combat_ability",
         "duration": 0.6,
-        "meshes": [{"id": "PlainBall", "mesh": "Ball", "startTime": 0.0, "duration": 0.4, "color0": [255, 255, 255]}],
+        "meshes": [
+            {"id": "PlainBall", "mesh": "void_sphere", "material": "SmoothPlastic", "startTime": 0.0, "duration": 0.4, "color0": [255, 255, 255]},
+        ],
         "whips": [],
         "surfaces": [],
         "bursts": [{"kind": "prism_sparks", "startTime": 0.0, "count": 10}],
@@ -296,6 +303,10 @@ def test_cinematic_vfx_mesh_forge_atlas_sequencer_and_director_gate(tmp_path):
     slop_codes = {d["code"] for d in slop_eval["defects"]}
     assert not slop_eval["passed"]
     assert "VFX_SEQ_NO_CUSTOM_3D_MESHES" in slop_codes
+    assert "VFX_SEQ_MISSING_CASTER_ANIMATION" in slop_codes
+    assert "VFX_SEQ_MISSING_TARGET_INTERACTION" in slop_codes
+    assert "VFX_SEQ_LOW_LAYER_RICHNESS" in slop_codes
+    assert "VFX_SEQ_SPECULAR_VOID_SPHERE" in slop_codes
     assert "VFX_SEQ_MISSING_IMPACT_FRAME" in slop_codes
     assert "VFX_SEQ_MISSING_GROUND_RESPONSE" in slop_codes
     assert "VFX_SEQ_NO_VALUE_CONTRAST" in slop_codes
