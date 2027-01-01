@@ -93,7 +93,27 @@ python3 tools/install_skills.py codex
 python3 tools/install_skills.py --write-rules /path/to/your-roblox-project/AGENTS.md
 ```
 
-Swap `codex` for `antigravity`, `opencode`, `hermes`, `claude`, `cursor`, `gemini`, `copilot`, `vscode`, `cline`, `kiro`, or `goose`.
+<details>
+<summary>All 14 supported AI apps and default skill folders</summary>
+
+| AI App | Install command | Default skill folder |
+| --- | --- | --- |
+| Antigravity | `python3 tools/install_skills.py antigravity` | `~/.gemini/config/skills/` |
+| Claude Code | `python3 tools/install_skills.py claude` | `~/.claude/skills/` |
+| Cline | `python3 tools/install_skills.py cline` | `~/.cline/skills/` |
+| Codex CLI | `python3 tools/install_skills.py codex` | `~/.agents/skills/` |
+| GitHub Copilot | `python3 tools/install_skills.py copilot` | `~/.copilot/skills/` |
+| Cursor | `python3 tools/install_skills.py cursor` | `~/.cursor/skills/` |
+| DeepSeek CLI | `python3 tools/install_skills.py deepseek` | `~/.dsh/skills/` |
+| Gemini CLI | `python3 tools/install_skills.py gemini` | `~/.gemini/skills/` |
+| Goose | `python3 tools/install_skills.py goose` | `~/.agents/skills/` |
+| Hermes Agent | `python3 tools/install_skills.py hermes` | `~/.hermes/skills/` |
+| Kiro | `python3 tools/install_skills.py kiro` | `~/.kiro/skills/` |
+| OpenCode | `python3 tools/install_skills.py opencode` | `~/.config/opencode/skills/` |
+| Pi | `python3 tools/install_skills.py pi` | `~/.pi/agent/skills/` |
+| VS Code | `python3 tools/install_skills.py vscode` | `~/.copilot/skills/` |
+
+</details>
 
 ## Quick start
 
